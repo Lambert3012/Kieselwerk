@@ -219,8 +219,18 @@ Feierabend? Nie! (1 Stunde gespielt).
 - **Einstellungen:** Lautstärke, Maus-Empfindlichkeit, Sichtfeld (60–100°), Grafik
   (Automatisch, Niedrig ohne Schatten, Mittel, Hoch), Maus Y umkehren, Kamerawackeln an/aus,
   Bilder pro Sekunde anzeigen. Wird im Browser gespeichert.
+- **Spielstand sichern:** Export als Text und Import, zum Aufheben oder für ein anderes Gerät.
+- **Musik:** ruhige Akkordflächen, eigener Lautstärkeregler.
+- **Was ist neu:** Änderungsliste im Hauptmenü, Tipps im Pausenmenü.
 - **Statistik:** Spielzeit, Kiesel per Hand und per Maschine, über Bänder, Verdienst gesamt
   und im aktuellen Werk, bestes Einkommen, Funde, Glitzerkiesel, Aktien und mehr.
+
+## Komfort
+
+- Oben im HUD steht, wie viele Skilltree-Fähigkeiten gerade kaufbar sind.
+- Shift-Klick im Skilltree kauft so viele Stufen, wie das Geld reicht.
+- Wer vor einer Maschine steht, sieht ihre Technik-Stufe, Kiesel pro Sekunde und ob sie
+  aufs Band liefert oder der Lkw abholt.
 
 ## Nebensysteme
 

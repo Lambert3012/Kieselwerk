@@ -15,6 +15,7 @@ Die ausführliche Beschreibung mit allen Phasen, Preisen und Systemen steht in
 | `index.html` | 3D-Version in Ego-Sicht (three.js r128, ohne Build direkt im Browser) |
 | `kieswerk-2d.html` | früher 2D-Prototyp von oben (noch mit Euro-Preisen statt Cent) |
 | `SPIELBESCHREIBUNG.md` | ausführliche Beschreibung des Spiels |
+| `CHANGELOG.md` | Änderungen pro Version |
 | `tools/balance-sim.js` | Wirtschafts-Simulation zum Abstimmen der Preise (`node tools/balance-sim.js`) |
 
 Beide Dateien laufen für sich allein. Die 3D-Version lädt three.js beim Start von cdnjs,
@@ -48,6 +49,7 @@ Auf dem Handy: linke Bildschirmhälfte laufen, rechte umsehen, tippen zum Graben
   Schaufelradbagger, Sprengstelle, Abbau-Laser
 - Preise mit einer Simulation abgestimmt (`tools/balance-sim.js`), Tempo siehe Spielbeschreibung
 - Hauptmenü, Pause (Esc), Einstellungen (Lautstärke, Maus, Sichtfeld, Grafik), Statistik
+- Musik, Spielstand-Export und -Import, Kaufhinweis, Shift-Mehrfachkauf im Skilltree, Maschinen-Infos
 - 29 Erfolge, 19 Aufträge zum Einstieg, Glitzerkiesel-Ereignisse mit Geldregen oder Kiesrausch
 - Prestige: neues Werk gründen, Werks-Aktien geben dauerhaft +10 % pro Aktie
 - 8 Schaufeln von den Händen bis zur Goldschaufel, 12 Behälter vom Eimer bis zum Goldbunker
