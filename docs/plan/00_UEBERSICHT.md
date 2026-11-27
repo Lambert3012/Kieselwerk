@@ -13,6 +13,7 @@ Mechanik und Balance, bis die Unity-Fassung ihn eingeholt hat.
 | [04_RISIKEN.md](04_RISIKEN.md) | Risiken und Gegenmaßnahmen |
 | [05_PORTIERUNG.md](05_PORTIERUNG.md) | Was aus dem Prototyp übernommen wird und wie |
 | [07_QUALITAET.md](07_QUALITAET.md) | Art Direction, Qualitätsmaßstab, Technik, Team und Budget |
+| [08_BUDGET.md](08_BUDGET.md) | Kosten im Detail, Budget-Stufen, Förderung, Einnahmen-Rechnung |
 | [06_AUFGABEN.md](06_AUFGABEN.md) | Alle Issues mit Links, nach Meilenstein |
 
 Die Aufgaben selbst stehen als **GitHub-Issues**, sortiert nach **Meilensteinen** und

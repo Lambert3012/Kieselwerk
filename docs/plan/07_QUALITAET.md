@@ -91,11 +91,11 @@ aussehen wie ein liebevoll gebautes Modell-Kieswerk, in dem man stundenlang ents
 
 | Variante | Team | Dauer | Budget |
 |---|---|---|---|
-| A – Solo | 1 Entwickler, Assets selbst + Asset Store, Musik lizenziert | 18–24 Monate Vollzeit (Teilzeit etwa doppelt) | 3.000–10.000 € |
+| A – Solo | 1 Entwickler, Assets selbst + Asset Store, Musik lizenziert | 18–24 Monate Vollzeit (Teilzeit etwa doppelt) | 2.500–6.000 € (Minimum ab ca. 300 €) |
 | B – Solo + Zukauf | 1 Entwickler, Maschinenmodelle, Musik und Trailer extern | 15–20 Monate Vollzeit | 15.000–40.000 € |
 | C – Duo | Entwickler + 3D-Künstler/in | 12–18 Monate | je nach Beteiligung |
 
-Größte Kostenposten bei Variante B: Maschinenmodelle (10 × 800–2.500 €), Musik
+Details und Budget-Stufen: [08_BUDGET.md](08_BUDGET.md). Größte Kostenposten bei Variante B: Maschinenmodelle (10 × 800–2.500 €), Musik
 (2.000–8.000 €), Trailer (1.500–5.000 €), Steam-Gebühr (100 $).
 
 ## Produktionsphasen
