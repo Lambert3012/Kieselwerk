@@ -1,36 +1,39 @@
 # Roadmap
 
-Aufwand in Personenwochen (PW) bei ~15 Std./Woche. Jede Phase endet mit einem spielbaren
-Build und einer kurzen Abnahme.
+Der Plan folgt den Produktionsphasen aus [07_AAA_QUALITAET.md](07_AAA_QUALITAET.md).
+Aufwand in Personenmonaten (PM) für Variante A (1 Entwickler Vollzeit + externe Assets).
+Mit einem Kernteam (Variante B) verkürzt sich die Dauer etwa um 40 %.
 
-| Meilenstein | Ziel | Aufwand | Summe |
-|---|---|---|---|
-| M0 Projektgrundlage | Unity-Projekt, Struktur, CI, Daten-Pipeline | 2 PW | 2 |
-| M1 Spielbarer Kern | Graben, Eimer, Silo, Verkaufen, HUD, Speichern | 4 PW | 6 |
-| M2 Der Kiesberg | Höhenfeld-Chunks, Rutschen, GPU-Steine, Funde | 6 PW | 12 |
-| M3 Maschinen und Logistik | 10 Maschinen, Bänder, Lkw, Offline | 6 PW | 18 |
-| M4 Wirtschaft und Fortschritt | Skilltree, Aufträge, Prestige, Erfolge | 5 PW | 23 |
-| M5 Atmosphäre | Tag/Nacht, Wetter, Audio, Musik, Effekte | 4 PW | 27 |
-| M6 UI/UX und Optionen | Menüs, Einstellungen, Gamepad, DE/EN, Tutorial | 4 PW | 31 |
-| M7 Steam-Integration | Steamworks, Erfolge, Cloud, Builds | 2 PW | 33 |
-| M8 Feinschliff und QA | Balance, Leistung, Playtests, Fehler | 5 PW | 38 |
-| M9 Early-Access-Release | Store, Trailer, Demo, Launch | 3 PW | 41 |
+| Phase | Meilenstein | Ziel | Aufwand | Summe |
+|---|---|---|---|---|
+| Vorproduktion | M0 Projektgrundlage | Projekt, HDRP-Look-Ziel, Technik-Prototypen, Pipeline | 3 PM | 3 |
+| Vertical Slice | M1 Vertical Slice (AAA-Qualität) | Hof, Graben, Verkaufen in finaler Qualität | 4 PM | 7 |
+| Vertical Slice | M2 Der Kiesberg | Berg, Rutschen, GPU-Steine mit echten Formen | 5 PM | 12 |
+| Produktion | M3 Maschinen und Logistik | 10 Maschinen mit Rigs, Bänder | 6 PM | 18 |
+| Produktion | M4 Wirtschaft und Fortschritt | Skilltree, Aufträge, Prestige | 3 PM | 21 |
+| Produktion | M5 Atmosphäre | Tag/Nacht, Wetter, FMOD-Audio, Musik, VFX | 4 PM | 25 |
+| Produktion | M6 UI/UX und Optionen | UI-Design, Optionen, Barrierefreiheit, DE/EN | 3 PM | 28 |
+| Beta | M7 Steam-Integration | Steamworks, Erfolge, Cloud, Builds | 1 PM | 29 |
+| Beta | M8 Feinschliff und QA | Optimierung, Playtests, Fehler | 4 PM | 33 |
+| Release | M9 Release | Store, Trailer, Demo, Launch | 2 PM | 35 |
 
-Grob 9–10 Monate bis Early Access bei Teilzeit. Store-Seite sollte spätestens nach M3
-online gehen, damit Wunschlisten gesammelt werden.
+Etwa 3 Jahre bis zum Release bei Variante A. Die Store-Seite geht nach dem Vertical Slice
+(M2) online, wenn es präsentierbare AAA-Bilder gibt.
 
 ## M0 – Projektgrundlage
 **Ziel:** Ein leeres, aber sauber aufgesetztes Projekt, in dem alle weiteren Arbeiten landen.
-- Unity 6 LTS + URP, Ordnerstruktur, Assembly Definitions
+- Unity 6 LTS + HDRP, FMOD, Ordnerstruktur, Assembly Definitions
+- Art Direction und Target Renders (wie soll das fertige Spiel aussehen)
+- Technik-Prototypen: GPU-Steine, Gelände mit Displacement, HDRP-Look
 - Git LFS, `.gitignore`, Branch-Regeln, CI-Build (GitHub Actions + GameCI)
 - Datenmodell: ScriptableObjects für Maschinen, Fähigkeiten, Schaufeln, Behälter
 - Export der Daten nach JSON für die Balance-Simulation
 **Abnahme:** Leere Szene baut automatisch auf CI, Daten lassen sich exportieren.
 
-## M1 – Spielbarer Kern (Vertical Slice)
-**Ziel:** Die ersten 10 Minuten des Spiels fühlen sich fertig an.
+## M1 – Vertical Slice (AAA-Qualität)
+**Ziel:** Die ersten 10 Minuten des Spiels in finaler AAA-Qualität: Bild, Ton, Gefühl.
 - Ego-Controller mit gutem Bewegungsgefühl
-- Hof mit Silo, Baucontainer, Sortiertisch (Platzhalter-Modelle)
+- Hof mit Silo, Baucontainer, Sortiertisch in finaler Qualität
 - Kleines Höhenfeld mit Kieshaufen, Graben per Hand, Eimer, Verkaufen am Silo
 - Grund-HUD (Kasse, Behälter), Verkaufs-Effekte, Sound
 - Speichern/Laden
@@ -43,8 +46,8 @@ online gehen, damit Wunschlisten gesammelt werden.
 - GPU-Physik für lose Steine mit Stein-zu-Stein-Kollision, Einschlafen, Rückführung
 - Funde und Diamant
 - Lawinen-Audio, Kamerawackeln
-**Abnahme:** 25 Mio. Kiesel, stabil beim Start, Lawinen mit 30.000 Steinen bei 60 FPS
-auf Zielhardware.
+**Abnahme:** 25 Mio. Kiesel, stabil beim Start, Lawinen mit 300.000 gescannten Steinen bei
+60 FPS auf Zielhardware (RTX 3060, 1440p, Upscaling Qualität).
 
 ## M3 – Maschinen und Logistik
 **Ziel:** Vom Handwerk zur Fabrik.

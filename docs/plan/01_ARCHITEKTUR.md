@@ -1,5 +1,13 @@
 # Architektur (Unity)
 
+## Rendering (HDRP)
+
+- HDRP mit physikalischem Himmel, volumetrischen Wolken und Nebel, Area Lights für Flutlicht
+- Gelände mit Displacement (Tessellation) und Detail-Kieselschicht in der Nähe
+- GPU Resident Drawer und GPU Occlusion Culling für viele Maschinen und Steine
+- Upscaling: DLSS, FSR, STP; Ray-Traced AO/Reflexionen als optionale Stufe
+- Staub als lokale volumetrische Nebel-Volumen, die mit Lawinen und Sprengungen entstehen
+
 ## Überblick
 
 ```
@@ -37,7 +45,8 @@ Assets/
       UI/            HUD, Menüs, Skilltree-Ansicht, Baucontainer
       Audio/         Sound-Pools, Musik
     Data/            ScriptableObjects: Maschinen, Fähigkeiten, Schaufeln, Behälter, Funde
-    Shaders/         Gelände, Kiesel-Instancing, Compute (Steine, Rutschen)
+    Shaders/         Gelände (HDRP Lit + Tessellation), Kiesel-Instancing, Compute (Steine, Rutschen)
+    Audio/FMOD/      FMOD-Projekt und Banks
     Art/  Audio/  Prefabs/  Scenes/
   Tests/             Edit-Mode- und Play-Mode-Tests
 tools/               Balance-Simulation, Datenexport
@@ -70,7 +79,8 @@ tools/               Balance-Simulation, Datenexport
 - **Einschlafen:** Steine, die eine Weile ruhen, werden auf der GPU markiert, beim nächsten
   Rücklesen (asynchron, `AsyncGPUReadback`) dem Höhenfeld gutgeschrieben und gelöscht.
   Die Kieselzahl bleibt exakt.
-- Budget nach Grafikstufe: 10.000 / 30.000 / 80.000+ aktive Steine.
+- Budget nach Grafikstufe: 100.000 / 300.000 / 1.000.000 aktive Steine (Ziel nach Messung in der Vorproduktion).
+- Echte Steinformen (gescannt) statt Kugeln: Kollision als Kugel-Cluster, Darstellung mit 3 LODs.
 - Ein loser Stein kann für mehrere Kiesel stehen (Gewicht), wenn das Budget voll ist
   (Brocken-Bündelung).
 
@@ -108,7 +118,7 @@ tools/               Balance-Simulation, Datenexport
 - Gamepad-Navigation in allen Menüs.
 - Lokalisierung mit dem Unity Localization Package (DE/EN).
 
-## Leistungsbudget (Ziel GTX 1060, 1080p, 60 FPS = 16,6 ms)
+## Leistungsbudget (Ziel RTX 3060, 1440p mit DLSS/FSR Qualität, 60 FPS = 16,6 ms)
 
 | Bereich | Budget |
 |---|---|

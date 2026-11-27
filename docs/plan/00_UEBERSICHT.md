@@ -1,7 +1,7 @@
 # Kieselwerk – Projektplan (Unity / Steam)
 
 Dieses Verzeichnis plant den Umstieg vom Browser-Prototyp (`index.html`) auf ein
-vollständiges Unity-Spiel für Steam. Der Prototyp bleibt die spielbare Referenz für
+Unity-Spiel in **AAA-Qualität** für Steam (siehe [07_AAA_QUALITAET.md](07_AAA_QUALITAET.md)). Der Prototyp bleibt die spielbare Referenz für
 Mechanik und Balance, bis die Unity-Fassung ihn eingeholt hat.
 
 | Dokument | Inhalt |
@@ -12,7 +12,8 @@ Mechanik und Balance, bis die Unity-Fassung ihn eingeholt hat.
 | [03_STEAM.md](03_STEAM.md) | Steam: Steamworks, Store-Seite, Release-Ablauf, Checkliste |
 | [04_RISIKEN.md](04_RISIKEN.md) | Risiken und Gegenmaßnahmen |
 | [05_PORTIERUNG.md](05_PORTIERUNG.md) | Was aus dem Prototyp übernommen wird und wie |
-| [06_AUFGABEN.md](06_AUFGABEN.md) | Alle 58 Issues mit Links, nach Meilenstein |
+| [07_AAA_QUALITAET.md](07_AAA_QUALITAET.md) | Qualitätsmaßstab, Technik, Asset-Pipeline, Team und Budget |
+| [06_AUFGABEN.md](06_AUFGABEN.md) | Alle Issues mit Links, nach Meilenstein |
 
 Die Aufgaben selbst stehen als **GitHub-Issues**, sortiert nach **Meilensteinen** und
 **Labels** (`bereich:*`, `typ:*`, `prio:*`).
@@ -40,21 +41,23 @@ prallen. Irgendwo darin steckt ein einziger Diamant.
 | Ziel | Messgröße |
 |---|---|
 | Steam-Veröffentlichung als Early Access | Store-Seite live, Build freigegeben |
-| Läuft auf Mittelklasse-PCs | 60 FPS bei 1080p auf GTX 1060 / RX 580, 16 GB RAM |
-| Viele lose Steine gleichzeitig | 50.000+ (Hoch), 10.000+ (Niedrig) mit Steinen untereinander |
+| AAA-Optik und -Klang | Qualitätsmaßstab aus 07_AAA_QUALITAET.md erfüllt |
+| Leistung | 60 FPS bei 1440p auf RTX 3060 (mit DLSS/FSR Qualität), 1080p/60 auf GTX 1070 |
+| Viele lose Steine gleichzeitig | 100.000–1.000.000 GPU-Steine mit echten Formen und Stein-zu-Stein-Kollision |
 | Spielzeit erster Durchgang | 6–10 Std. bis Berg leer, Prestige ab ca. 1 Std. |
 | Wartezeit bis zum nächsten Kauf | median unter 1 Min., max. 10 Min. (Simulation) |
-| Steam-Deck-tauglich | „Spielbar“-Einstufung |
+| Steam Deck | kein Startziel, später mit eigener Grafikstufe prüfen |
 
 ## Rahmen
 
-- **Engine:** Unity 6 LTS (bei Projektstart die aktuellste LTS-Version nehmen), Universal
-  Render Pipeline (URP).
+- **Engine:** Unity 6 LTS (bei Projektstart die aktuellste LTS-Version nehmen), **High Definition
+  Render Pipeline (HDRP)**, FMOD für Audio.
 - **Sprache:** C#; leistungskritische Teile mit Burst/Jobs und Compute-Shadern.
-- **Plattform:** Windows zuerst, Steam Deck (Linux/Proton) prüfen, macOS optional später.
+- **Plattform:** Windows (DirectX 12). Steam Deck und Konsolen erst nach dem Release prüfen.
 - **Sprachen im Spiel:** Deutsch und Englisch zum Start.
-- **Team-Annahme:** 1 Entwickler, Teilzeit (~15 Std./Woche), Assets teils zugekauft.
-- **Preis (Vorschlag):** 9,99–14,99 € in Early Access.
+- **Team und Budget:** siehe Varianten A–C in 07_AAA_QUALITAET.md. Die Roadmap rechnet mit
+  Variante A (1 Entwickler Vollzeit, Assets und Audio extern).
+- **Preis (Vorschlag):** 19,99–24,99 € (AAA-Qualität, begrenzter Umfang).
 
 ## Arbeitsprinzipien
 

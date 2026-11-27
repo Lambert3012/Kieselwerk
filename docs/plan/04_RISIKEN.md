@@ -10,3 +10,7 @@
 | Assets kosten zu viel Zeit | mittel | Optik bleibt Platzhalter | Stil mit einfachen Formen + gute Beleuchtung; Asset-Store gezielt |
 | Steam-Deck-Leistung | mittel | schlechte Einstufung | Eigene Grafikstufe „Deck“, früh testen |
 | Zu wenige Wunschlisten | mittel | schwacher Launch | Store-Seite früh, GIFs von Lawinen auf Social Media, Next Fest |
+| Budget reicht nicht für AAA-Assets | hoch | Optik fällt ab | Vertical Slice zuerst, damit Publisher oder Förderung (z. B. Games-Förderung des Bundes) gewonnen werden kann |
+| HDRP zu schwer für Mittelklasse-PCs | mittel | schlechte Bewertungen | Skalierbare Stufen, Upscaling, früh auf GTX 1070 messen |
+| Umfang zu groß für AAA-Qualität | hoch | nichts wird richtig fertig | Bewusst begrenzter Umfang: ein Werk, ein Berg, 10 Maschinen – lieber weniger, dafür perfekt |
+| Outsourcing-Qualität schwankt | mittel | uneinheitlicher Look | Style Guide, Asset-Prüfung per Skript, Referenzmodell zuerst |
