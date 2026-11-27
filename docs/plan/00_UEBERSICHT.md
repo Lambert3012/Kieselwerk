@@ -12,6 +12,7 @@ Mechanik und Balance, bis die Unity-Fassung ihn eingeholt hat.
 | [03_STEAM.md](03_STEAM.md) | Steam: Steamworks, Store-Seite, Release-Ablauf, Checkliste |
 | [04_RISIKEN.md](04_RISIKEN.md) | Risiken und Gegenmaßnahmen |
 | [05_PORTIERUNG.md](05_PORTIERUNG.md) | Was aus dem Prototyp übernommen wird und wie |
+| [06_AUFGABEN.md](06_AUFGABEN.md) | Alle 58 Issues mit Links, nach Meilenstein |
 
 Die Aufgaben selbst stehen als **GitHub-Issues**, sortiert nach **Meilensteinen** und
 **Labels** (`bereich:*`, `typ:*`, `prio:*`).
