@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Privates Projekt:** M7 und M9 sind optional. Qualität bleibt gleich, aber ohne Kosten:
+> **Ohne Kosten:** Alle Meilensteine bleiben, Release kostenlos auf itch.io, Steam fertig vorbereitet. Qualität bleibt gleich:
 > Modelle, Musik und Effekte entstehen selbst oder aus CC0-Quellen, dadurch eher 24–28 Monate. Ohne Termindruck. Siehe [09_ENTSCHEIDUNGEN.md](09_ENTSCHEIDUNGEN.md).
 
 Der Plan folgt den Produktionsphasen aus [07_QUALITAET.md](07_QUALITAET.md).
