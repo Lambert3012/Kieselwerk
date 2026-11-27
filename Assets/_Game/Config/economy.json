@@ -744,7 +744,8 @@
       "nameEn": "Grabber arm",
       "rate": 0.5,
       "reach": 1.6,
-      "cost": 4
+      "cost": 4,
+      "techRequires": ""
     },
     {
       "id": "vac",
@@ -752,7 +753,8 @@
       "nameEn": "Suction pipe",
       "rate": 1.2,
       "reach": 2.2,
-      "cost": 30
+      "cost": 30,
+      "techRequires": "arm"
     },
     {
       "id": "mini",
@@ -760,7 +762,8 @@
       "nameEn": "Mini digger",
       "rate": 3,
       "reach": 3,
-      "cost": 220
+      "cost": 220,
+      "techRequires": "arm"
     },
     {
       "id": "bag",
@@ -768,7 +771,8 @@
       "nameEn": "Excavator",
       "rate": 6,
       "reach": 4,
-      "cost": 1600
+      "cost": 1600,
+      "techRequires": "vac"
     },
     {
       "id": "loader",
@@ -776,7 +780,8 @@
       "nameEn": "Wheel loader",
       "rate": 12,
       "reach": 9,
-      "cost": 12000
+      "cost": 12000,
+      "techRequires": "mini"
     },
     {
       "id": "big",
@@ -784,7 +789,8 @@
       "nameEn": "Big excavator",
       "rate": 24,
       "reach": 6,
-      "cost": 90000
+      "cost": 90000,
+      "techRequires": "bag"
     },
     {
       "id": "drag",
@@ -792,7 +798,8 @@
       "nameEn": "Dragline",
       "rate": 45,
       "reach": 12,
-      "cost": 700000
+      "cost": 700000,
+      "techRequires": "loader"
     },
     {
       "id": "wheel",
@@ -800,7 +807,8 @@
       "nameEn": "Bucket-wheel excavator",
       "rate": 85,
       "reach": 9,
-      "cost": 5500000
+      "cost": 5500000,
+      "techRequires": "big"
     },
     {
       "id": "blast",
@@ -808,7 +816,8 @@
       "nameEn": "Blast site",
       "rate": 160,
       "reach": 5,
-      "cost": 42000000
+      "cost": 42000000,
+      "techRequires": "drag"
     },
     {
       "id": "laser",
@@ -816,7 +825,8 @@
       "nameEn": "Mining laser",
       "rate": 300,
       "reach": 14,
-      "cost": 320000000
+      "cost": 320000000,
+      "techRequires": "wheel"
     }
   ],
   "machineCostFactor": 1.25,
@@ -964,5 +974,10 @@
   "detectorRangeBase": 4,
   "detectorRangePerLevel": 4,
   "treasureBonusPerLevel": 0.5,
-  "junkDealerPerLevel": 0.5
+  "junkDealerPerLevel": 0.5,
+  "truckBase": 0.5,
+  "truckPerLevel": 0.1,
+  "truckMax": 0.9,
+  "crewBonusPerLevel": 0.1,
+  "boomReachPerLevel": 0.1
 }

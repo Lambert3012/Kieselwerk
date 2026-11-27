@@ -19,6 +19,16 @@ namespace KW.Core.Economy
         public double value;
     }
 
+    /// <summary>A placed machine. acc = fractional pebbles carried over between ticks.</summary>
+    [Serializable]
+    public class MachineRecord
+    {
+        public string type;
+        public float x, z, yaw;
+        public double acc;
+        public long dug;
+    }
+
     [Serializable]
     public class Stats
     {
@@ -31,6 +41,8 @@ namespace KW.Core.Economy
         public int junkSorted;
         public int findsFound;
         public int glitterCaught;
+        public long dugByMachines;
+        public double machineEarned;
     }
 
     /// <summary>Everything about the player's progress that is saved (the pebble field is saved separately).</summary>
@@ -51,6 +63,7 @@ namespace KW.Core.Economy
         public int diamondCell = -1;
         public int diamondState;          // 0 buried, 1 revealed, 2 found
         public int milestone;             // index of the next mountain milestone
+        public List<MachineRecord> machines = new List<MachineRecord>();
         public float timeOfDay = 0.35f;    // 0..1, 0.35 = morning
 
         public int Level(string id)

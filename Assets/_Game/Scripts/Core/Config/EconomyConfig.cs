@@ -72,6 +72,8 @@ namespace KW.Core.Config
         public double rate;
         public float reach;
         public double cost;
+        public string techRequires;    // machine id whose tech must be level 1 first ("" = none)
+        public string TechSkillId => "tech_" + id;
     }
 
     [Serializable]
@@ -155,6 +157,42 @@ namespace KW.Core.Config
         public float detectorRangePerLevel;
         public double treasureBonusPerLevel;
         public double junkDealerPerLevel;
+        public double truckBase;
+        public double truckPerLevel;
+        public double truckMax;
+        public double crewBonusPerLevel;
+        public double boomReachPerLevel;
+
+        public MachineDef Machine(string id)
+        {
+            if (machines != null) foreach (var m in machines) if (m.id == id) return m;
+            return null;
+        }
+
+        /// <summary>
+        /// Adds one technology skill per machine type to the automation branch (cost = machine price x techCostMultiplier,
+        /// x techCostFactor per level). Idempotent; call once after loading.
+        /// </summary>
+        public void GenerateTechSkills()
+        {
+            if (machines == null) return;
+            var list = new List<SkillDef>(skills ?? new SkillDef[0]);
+            int row = 0;
+            foreach (var m in machines)
+            {
+                if (list.Exists(x => x.id == m.TechSkillId)) { row++; continue; }
+                list.Add(new SkillDef
+                {
+                    id = m.TechSkillId, branch = "auto", row = row++, col = 0,
+                    nameDe = m.nameDe + "-Technik", nameEn = m.nameEn + " tech",
+                    max = techMaxLevel, baseCost = m.cost * techCostMultiplier, factor = techCostFactor,
+                    costs = new double[0],
+                    requires = string.IsNullOrEmpty(m.techRequires) ? new string[0] : new[] { "tech_" + m.techRequires },
+                });
+            }
+            skills = list.ToArray();
+            _skillIndex = null;
+        }
 
         [NonSerialized] Dictionary<string, SkillDef> _skillIndex;
 

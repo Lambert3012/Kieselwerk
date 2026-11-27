@@ -22,6 +22,7 @@ namespace KW.Core
         public readonly PebbleField Field;
         public readonly SlideSimulation Slide;
         public readonly EconomyRules Economy;
+        public readonly Machines Machines;
         public GameState State => Economy.S;
         public readonly long StartTotal;
         public readonly Random Rng;
@@ -42,9 +43,19 @@ namespace KW.Core
             world.Repose = config.reposeHeight;
             Field = WorldGenerator.Generate(world, out Slide);
             StartTotal = Field.Total;
+            config.GenerateTechSkills();
             Economy = new EconomyRules(config, state ?? new GameState());
+            Machines = new Machines(config, Economy, Field, Slide);
             Rng = new Random(seed);
             Field.CellEmptied += OnCellEmptied;
+        }
+
+        /// <summary>Advances everything that runs on its own (machines). Returns pebbles dug by machines.</summary>
+        public long Tick(float dt)
+        {
+            long dug = Machines.Tick(dt);
+            if (dug > 0) CheckMilestones();
+            return dug;
         }
 
         // ------------------------------------------------------------------ digging

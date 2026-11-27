@@ -40,7 +40,11 @@
 - [x] Wirkung: Magnet, Kramtasche, Funkgerät (Q), Glücksgriff, Detektor, Sortieranlage, Schatzsucher, Kram-Händler (#28). Offen: Glitzerjäger-Belohnung prüfen, Wünschelrute, Fund-Drohne, Festgeld, Maschinen-Skills.
 - [x] 74 Funde + Diamant (#19), Berg-Meilensteine 0,001 % … 100 % (#80). Offen: Berg-Abschnitte (#81), Fund-Modelle in Blender statt Primitiven.
 - [ ] M2: Burst-Job fürs Rutschen, LOD-Chunks, GPU-Steine (#13–#18), Lawinen-Audio (#20).
-- [ ] M3: Maschinen (Greifarm zuerst), Förderbänder, Silo-Ring, Lkw, Offline-Fortschritt (#21–#26); Automatik-Zweig aus der Maschinenliste erzeugen.
+- [ ] **M3 Maschinen – Kern fertig, Darstellung offen (weiter hier!):** `KW.Core/Economy/Machines.cs` (Kauf ×1,25, Rate mit Technik/Wartungstrupp, Reichweite mit Langen Auslegern, gräbt höchste Kiesstelle in Reichweite, Lkw zahlt 50–90 % Grundpreis), Technik-Skills automatisch im Zweig Automatik (`GenerateTechSkills`), `GameSession.Tick(dt)`; 6 Tests grün. **Als Nächstes:**
+  - GameRoot: `Session.Tick(dt)` im Update aufrufen (nur wenn nicht pausiert), Offline-Fortschritt (#26).
+  - Shop: Maschinen-Karten (Preis, Anzahl, Rate) in der Spalte Automatik, Kaufen → Platzierungsmodus (Geist-Modell, LMB setzen, RMB/Esc abbrechen), E an Maschine = umsetzen (#21/#42).
+  - Blender `build_machines.py`: Greifarm mit getrennten Gelenken (Sockel, Turm, Arm 1/2, Greifer) → Unity 2-Gelenk-IK auf das Ziel, Kiesel-Effekt beim Greifen; danach Saugrohr, Minibagger … (#22/#72).
+  - Lkw-Abholung sichtbar machen (kleiner Lkw fährt alle x s vor) oder Geld-Popup über der Maschine; Förderbänder + Silo-Ring (#24/#25).
 - [ ] M4: Skilltree-Ansicht mit Zoom (#27), Prestige (#33), Erfolge (#34), Balance-Sim liest `economy.json` (#5/#35).
 - [ ] M5: Tag/Nacht, Regen, echte Foley statt Synth-Sound (#36–#40, #65), Musik.
 - [ ] FMOD bleibt offen (Download nur mit fmod.com-Konto) – bis dahin Unity-Audio (#63).
