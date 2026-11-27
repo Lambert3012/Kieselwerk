@@ -18,7 +18,7 @@ namespace KW.Presentation.World
         {
             public MachineRecord Rec;
             public Transform Root;
-            public ArmRig Arm;
+            public MachineRig Arm;
             public double PendingMoney;
             public int PendingPebbles;
         }
@@ -28,6 +28,7 @@ namespace KW.Presentation.World
         public Material GhostOk, GhostBad;
         public Mesh[] PebbleMeshes;
         public Material PebbleMat;
+        public Material LaserMat, RopeMat;
 
         readonly List<Rig> _rigs = new List<Rig>();
         readonly Dictionary<MachineRecord, Rig> _byRec = new Dictionary<MachineRecord, Rig>();
@@ -86,17 +87,19 @@ namespace KW.Presentation.World
             var rig = new Rig { Rec = rec, Root = go.transform };
             Place(rig.Root, rec.x, rec.z, rec.yaw, true);
             // the base blocks the player (all physical things collide)
-            var b = ArmRig.Find(go.transform, "Base");
+            var b = MachineRig.Find(go.transform, "Base");
             if (b != null && b.GetComponent<MeshFilter>() is MeshFilter mf && mf.sharedMesh != null)
             {
                 var bc = b.gameObject.AddComponent<BoxCollider>();
                 bc.center = mf.sharedMesh.bounds.center;
                 bc.size = mf.sharedMesh.bounds.size + new Vector3(0, 0.4f, 0);
             }
-            if (ArmRig.IsArm(go.transform))
+            rig.Arm = MachineRig.Create(go.transform, PebbleMeshes, PebbleMat, LaserMat, RopeMat);
+            if (rig.Arm != null)
             {
-                rig.Arm = new ArmRig(go.transform, PebbleMeshes, PebbleMat);
                 rig.Arm.NextTarget = () => TargetOf(rig);
+                rig.Arm.Ground = (x, z) => _s.Field.SampleHeight(x, z);
+                rig.Arm.Drilling += p => OnDrill(rig, p);
                 rig.Arm.Grabbed += p => OnGrab(rig, p);
                 rig.Arm.Dropped += p => OnDrop(rig, p);
             }
@@ -133,12 +136,38 @@ namespace KW.Presentation.World
             rig.PendingMoney += got * _s.Machines.TruckPrice;
             _terrain.MarkDug(_s.Field.CellAt(tx, tz));
             if (_player != null && (new Vector2(tx - _player.position.x, tz - _player.position.z)).sqrMagnitude < 22 * 22) _scatter?.MarkDirty();
+            rig.Arm?.OnCoreDig(new Vector3(tx, _s.Field.CellHeight(_s.Field.CellAt(tx, tz)), tz), got);
         }
 
         float Near(Vector3 p) => _player == null ? 1f : Mathf.Clamp01(1.2f - Vector3.Distance(p, _player.position) / 22f);
 
+        /// <summary>A blast went off at p with strength 0..1 for the camera (GameRoot shakes the player).</summary>
+        public event Action<Vector3, float> Explosion;
+
+        void OnDrill(Rig rig, Vector3 p)
+        {
+            float n = Near(p);
+            if (n <= 0) return;
+            _fx.Dust(p, 0.6f, new Color(0.85f, 0.8f, 0.7f, 0.45f), 1);
+            _snd.Play(_snd.Click, 0.12f * n, 0.6f + UnityEngine.Random.value * 0.2f);
+        }
+
         void OnGrab(Rig rig, Vector3 p)
         {
+            if (rig.Arm.Explosive)
+            {
+                float d = _player == null ? 0 : Vector3.Distance(p, _player.position);
+                Explosion?.Invoke(p, Mathf.Clamp01(1.3f - d / 45f));
+                if (d > 90) return;
+                float v = Mathf.Clamp01(1.4f - d / 60f);
+                _fx.Dust(p + Vector3.up * 0.5f, 3.5f, new Color(0.86f, 0.8f, 0.68f, 0.75f), 14);
+                _fx.Dust(p + Vector3.up * 2.0f, 5f, new Color(0.7f, 0.66f, 0.6f, 0.6f), 8);
+                _fx.PebbleBurst(p + Vector3.up * 0.3f, 40, 3.5f, new Color(0.78f, 0.72f, 0.64f));
+                _snd.Play(_snd.Thud, 0.9f * v, 0.55f);
+                _snd.Play(_snd.SiloRumble, 0.7f * v, 0.7f, 0.05f);
+                _snd.PlayAny(_snd.Crunch, 0.6f * v);
+                return;
+            }
             float n = Near(p);
             if (n <= 0) return;
             if (rig.Arm.Vacuum)
@@ -151,15 +180,16 @@ namespace KW.Presentation.World
                 _snd.PlayAny(_snd.Pebble, 0.18f * n);
                 return;
             }
-            _fx.Dust(p + Vector3.up * 0.1f, rig.Arm.Curl ? 0.9f : 0.5f, new Color(0.88f, 0.8f, 0.66f, 0.5f), rig.Arm.Curl ? 4 : 2);
-            _fx.PebbleBurst(p, rig.Arm.Curl ? 6 : 3, rig.Arm.Curl ? 0.5f : 0.25f, new Color(0.78f, 0.72f, 0.64f));
-            _snd.PlayAny(_snd.Crunch, (rig.Arm.Curl ? 0.4f : 0.25f) * n);
+            float fs = rig.Arm.FxScale;
+            _fx.Dust(p + Vector3.up * 0.1f, (rig.Arm.Curl ? 0.9f : 0.5f) * Mathf.Sqrt(fs), new Color(0.88f, 0.8f, 0.66f, 0.5f), Mathf.RoundToInt((rig.Arm.Curl ? 4 : 2) * fs));
+            _fx.PebbleBurst(p, Mathf.RoundToInt((rig.Arm.Curl ? 6 : 3) * fs), (rig.Arm.Curl ? 0.5f : 0.25f) * fs, new Color(0.78f, 0.72f, 0.64f));
+            _snd.PlayAny(_snd.Crunch, Mathf.Min(0.8f, (rig.Arm.Curl ? 0.4f : 0.25f) * Mathf.Sqrt(fs)) * n);
         }
 
         void OnDrop(Rig rig, Vector3 p)
         {
             float n = Near(p);
-            if (n > 0 && !rig.Arm.Vacuum)
+            if (n > 0 && rig.Arm.DropFlyers)
             {
                 var tip = rig.Arm.TipWorld;
                 for (int i = 0; i < 3; i++)
@@ -200,7 +230,11 @@ namespace KW.Presentation.World
         }
 
         /// <summary>Radius a machine needs on the ground.</summary>
-        public static float Footprint(string type) => type == "arm" ? 1.0f : type == "vac" ? 1.25f : 1.75f;
+        public static float Footprint(string type) => type switch
+        {
+            "arm" => 1.0f, "vac" => 1.25f, "mini" => 1.75f, "bag" => 2.3f, "big" => 3.4f,
+            "loader" => 2.4f, "drag" => 3.2f, "wheel" => 3.6f, "blast" => 2.2f, "laser" => 2.2f, _ => 2.5f,
+        };
 
         public bool TooClose(Vector3 p, string type, Rig except)
         {

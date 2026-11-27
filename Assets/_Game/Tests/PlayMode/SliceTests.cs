@@ -292,6 +292,45 @@ namespace KW.Presentation.Tests
             Shot(Path.Combine(OutDir(), "unity-20-minibagger.jpg"), new Vector3(15.5f, 3.0f, 12.5f), new Vector3(10.5f, 1.2f, 19f));
             yield return Wait(0.6f);
             Shot(Path.Combine(OutDir(), "unity-21-minibagger-2.jpg"), new Vector3(15.5f, 3.0f, 12.5f), new Vector3(10.5f, 1.2f, 19f));
+            // 22-28: the big machines, each on a free level spot found automatically
+            foreach (var t in new[] { "bag", "big", "loader", "drag", "wheel", "blast", "laser" }) g.Session.State.SetLevel("tech_" + t, 1);
+            g.Session.State.SetLevel("tech_vac", 1); g.Session.State.SetLevel("tech_mini", 1);
+            g.Session.State.money = 1e12;
+            g.Player.Teleport(new Vector3(0, g.Session.Field.SampleHeight(0, -18) + 0.2f, -18), 0, 0);
+            int shot = 22;
+            foreach (var (type, cx, cz, cam) in new[] { ("bag", 16f, 14f, 9f), ("big", -15f, 13f, 14f), ("loader", 2f, 8f, 13f), ("drag", 32f, 6f, 22f),
+                                                       ("wheel", -34f, 6f, 20f), ("blast", 22f, 34f, 13f), ("laser", -24f, 34f, 14f) })
+            {
+                var spot = FindSpot(g, type, new Vector2(cx, cz), 30f);
+                if (spot == null) { Debug.Log("[KW Evidence] no spot for " + type); continue; }
+                var s = spot.Value;
+                var rig = g.TestPlaceMachine(type, s.x, s.z, 0);
+                Assert.That(rig, Is.Not.Null, type);
+                Assert.That(rig.Arm, Is.Not.Null, type + " rig");
+                Debug.Log($"[KW Evidence] {type} at {s.x:0.0},{s.z:0.0}");
+                yield return Wait(type == "drag" || type == "loader" ? 6f : type == "blast" ? 4.6f : 3f);
+                Shot(Path.Combine(OutDir(), $"unity-{shot++}-{type}.jpg"), s + new Vector3(-0.55f * cam, 0.45f * cam, -0.8f * cam), s + Vector3.up * (cam * 0.12f) + Vector3.forward * cam * 0.15f);
+            }
+        }
+
+        /// <summary>Nearest level, free spot to `center` from which `type` reaches gravel.</summary>
+        static Vector3? FindSpot(GameRoot g, string type, Vector2 center, float radius)
+        {
+            Vector3? best = null;
+            float bestD = float.MaxValue;
+            float reach = g.Session.Machines.Reach(type);
+            for (float z = center.y - radius; z <= center.y + radius; z += 1f)
+                for (float x = center.x - radius; x <= center.x + radius; x += 1f)
+                {
+                    float d = (new Vector2(x, z) - center).sqrMagnitude;
+                    if (d > radius * radius || d >= bestD) continue;
+                    var p = new Vector3(x, g.Session.Field.SampleHeight(x, z), z);
+                    if (!g.PlacementOk(type, p, null)) continue;
+                    if (g.Machines.GravelCellsInReach(x, z, reach * 0.8f) < 4) continue;
+                    bestD = d;
+                    best = p;
+                }
+            return best;
         }
 
         static IEnumerator Wait(float seconds)

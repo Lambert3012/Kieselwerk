@@ -138,6 +138,16 @@ def export(name):
         render_preview(name)
 
 
+def scale_all(f):
+    """Uniform scale of every part and empty (mesh data + joint positions), so bigger machines reuse a design."""
+    if abs(f - 1.0) < 1e-6:
+        return
+    for o in bpy.context.scene.objects:
+        if o.type == "MESH":
+            o.data.transform(Matrix.Scale(f, 4))
+        o.location = o.location * f
+
+
 PALETTE = {"Paint_Yellow": (0.95, 0.68, 0.04), "Paint_Orange": (0.85, 0.35, 0.08), "Metal_Grey": (0.6, 0.6, 0.6),
            "Metal_Dark": (0.18, 0.18, 0.2), "Concrete": (0.7, 0.68, 0.64), "Rubber": (0.06, 0.06, 0.06),
            "Light_Emissive": (1, 0.6, 0.2), "Sign_Yellow": (1, 0.8, 0.1), "Sign_Black": (0.04, 0.04, 0.04),
@@ -148,8 +158,14 @@ def render_preview(name):
     scn = bpy.context.scene
     cam = bpy.data.objects.new("PCam", bpy.data.cameras.new("PCam"))
     scn.collection.objects.link(cam)
-    ctr = Vector((0, -0.4, 0.75))
-    cam.location = ctr + Vector((2.2, -2.6, 1.5))
+    mn, mx = Vector((1e9,) * 3), Vector((-1e9,) * 3)
+    for o in scn.objects:
+        if o.type == "MESH":
+            for c in o.bound_box:
+                w = o.matrix_world @ Vector(c)
+                mn, mx = Vector(map(min, mn, w)), Vector(map(max, mx, w))
+    ctr = (mn + mx) / 2
+    cam.location = ctr + Vector((1.0, -1.2, 0.7)).normalized() * (mx - mn).length * 1.15
     cam.rotation_euler = (ctr - cam.location).to_track_quat("-Z", "Y").to_euler()
     cam.data.lens = 40
     scn.camera = cam
@@ -372,7 +388,7 @@ def build_vac():
     export("Machine_vac")
 
 
-def build_mini():
+def build_mini(name="Machine_mini", scale=1.0, paint="Paint_Yellow"):
     """Minibagger on tracks, with a small tipping trailer behind it as the bin."""
     reset()
     sh = Vector((0, -0.55, 1.05))
@@ -384,17 +400,17 @@ def build_mini():
         box((0.3, 1.7, 0.36), (x, 0.0, 0.22), "Rubber", bevel=0.06)
         for y in (-0.85, 0.85):
             cyl(0.18, 0.3, (x, y, 0.22), "Rubber", verts=20, rot=(0, math.pi / 2, 0))
-        box((0.12, 1.5, 0.16), (x * 0.8, 0.0, 0.26), "Paint_Yellow", bevel=0.02)
+        box((0.12, 1.5, 0.16), (x * 0.8, 0.0, 0.26), paint, bevel=0.02)
         for k in range(4):
             cyl(0.07, 0.32, (x, -0.55 + k * 0.37, 0.12), "Metal_Dark", verts=12, rot=(0, math.pi / 2, 0))
         for k in range(18):                                                                  # track pads
             box((0.31, 0.04, 0.03), (x, -0.8 + k * 0.095, 0.415), "Metal_Dark", bevel=0)
     box((0.9, 1.0, 0.22), (0, 0, 0.34), "Metal_Dark", bevel=0.03)
     cyl(0.4, 0.08, (0, 0, 0.48), "Metal_Grey", verts=32)
-    box((1.5, 0.12, 0.34), (0, -1.12, 0.22), "Paint_Yellow", bevel=0.04)                          # blade
+    box((1.5, 0.12, 0.34), (0, -1.12, 0.22), paint, bevel=0.04)                          # blade
     box((1.5, 0.04, 0.05), (0, -1.19, 0.06), "Metal_Grey", bevel=0)
     for x in (-0.35, 0.35):
-        beam((x, -1.05, 0.25), (x, -0.5, 0.32), 0.08, "Paint_Yellow")
+        beam((x, -1.05, 0.25), (x, -0.5, 0.32), 0.08, paint)
     # trailer
     ty = 1.75
     beam((0, 0.8, 0.3), (0, ty - 0.45, 0.42), 0.08, "Metal_Dark")
@@ -408,15 +424,15 @@ def build_mini():
     empty("BinPoint", (0, ty, 1.05))
     part("Base", (0, 0, 0))
     # ---- turret: upper structure with cab, engine hood, counterweight
-    box((1.25, 1.35, 0.22), (0, 0.05, 0.63), "Paint_Yellow", bevel=0.05)
-    box((1.2, 0.45, 0.5), (0, 0.5, 0.95), "Paint_Yellow", bevel=0.07)                             # engine hood
+    box((1.25, 1.35, 0.22), (0, 0.05, 0.63), paint, bevel=0.05)
+    box((1.2, 0.45, 0.5), (0, 0.5, 0.95), paint, bevel=0.07)                             # engine hood
     box((1.25, 0.25, 0.42), (0, 0.78, 0.72), "Metal_Dark", bevel=0.06)                            # counterweight
     for k in range(5):
         box((0.6, 0.02, 0.02), (0.15, 0.4 + k * 0.05, 1.205), "Metal_Dark", bevel=0)              # hood grille
     cx = -0.25
     for (x, y) in ((cx - 0.3, -0.42), (cx + 0.3, -0.42), (cx - 0.3, 0.2), (cx + 0.3, 0.2)):
-        box((0.06, 0.06, 1.0), (x, y, 1.24), "Paint_Yellow", bevel=0.01)                          # cab posts
-    box((0.7, 0.72, 0.08), (cx, -0.11, 1.76), "Paint_Yellow", bevel=0.03)                         # roof
+        box((0.06, 0.06, 1.0), (x, y, 1.24), paint, bevel=0.01)                          # cab posts
+    box((0.7, 0.72, 0.08), (cx, -0.11, 1.76), paint, bevel=0.03)                         # roof
     box((0.56, 0.02, 0.8), (cx, -0.42, 1.22), "Glass", bevel=0)
     box((0.02, 0.56, 0.8), (cx - 0.3, -0.11, 1.22), "Glass", bevel=0)
     box((0.02, 0.56, 0.8), (cx + 0.3, -0.11, 1.22), "Glass", bevel=0)
@@ -424,21 +440,21 @@ def build_mini():
     cyl(0.04, 0.35, (0.45, 0.55, 1.35), "Metal_Dark", verts=12)                                    # exhaust
     cyl(0.05, 0.08, (cx + 0.25, 0.15, 1.84), "Light_Emissive", verts=12, bevel=0)
     for s in (-1, 1):
-        box((0.06, 0.4, 0.42), (s * 0.12, sh.y + 0.05, sh.z - 0.15), "Paint_Yellow", bevel=0.015)  # swing bracket
+        box((0.06, 0.4, 0.42), (s * 0.12, sh.y + 0.05, sh.z - 0.15), paint, bevel=0.015)  # swing bracket
     stripes(-0.62, 0.62, 0.92, 0.72, 0.08, 10)
     part("Turret", (0, 0, 0.5))
     # ---- boom: banana shape (pivots stay on one horizontal line)
     pin_x(0.06, 0.32, sh)
     mid = sh + Vector((0, -l1 * 0.45, 0.3))
-    beam(sh, mid, 0.2, "Paint_Yellow", bevel=0.03)
-    beam(mid, el, 0.18, "Paint_Yellow", bevel=0.03)
+    beam(sh, mid, 0.2, paint, bevel=0.03)
+    beam(mid, el, 0.18, paint, bevel=0.03)
     beam(sh + Vector((0, -0.15, 0.15)), mid + Vector((0, 0.1, 0.16)), 0.09, "Metal_Dark", round_=True)
     beam(mid + Vector((0, 0.1, 0.16)), mid + Vector((0, -0.4, 0.13)), 0.04, "Metal_Grey", round_=True)
     beam(sh + Vector((0.1, 0, 0.05)), el + Vector((0.1, 0.1, 0.08)), 0.025, "Rubber", round_=True)
     part("Boom", tuple(sh))
     # ---- stick
     pin_x(0.05, 0.28, el)
-    box((0.14, l2 + 0.1, 0.16), (0, el.y - l2 / 2 + 0.05, el.z), "Paint_Yellow", bevel=0.03)
+    box((0.14, l2 + 0.1, 0.16), (0, el.y - l2 / 2 + 0.05, el.z), paint, bevel=0.03)
     beam((0, el.y + 0.1, el.z + 0.14), (0, el.y - 0.5, el.z + 0.12), 0.07, "Metal_Dark", round_=True)
     beam((0, el.y - 0.5, el.z + 0.12), (0, wr.y + 0.2, el.z + 0.1), 0.035, "Metal_Grey", round_=True)
     pin_x(0.045, 0.24, wr)
@@ -448,19 +464,284 @@ def build_mini():
     box((bw, 0.06, 0.34), (0, wr.y + 0.02, wr.z - 0.2), "Metal_Dark", bevel=0.015)               # back plate
     box((bw, 0.32, 0.05), (0, wr.y - 0.13, wr.z - 0.38), "Metal_Dark", bevel=0.015)              # floor
     for s in (-1, 1):
-        box((0.04, 0.34, 0.36), (s * bw / 2, wr.y - 0.12, wr.z - 0.21), "Paint_Yellow", bevel=0.01)
+        box((0.04, 0.34, 0.36), (s * bw / 2, wr.y - 0.12, wr.z - 0.21), paint, bevel=0.01)
     for k in range(4):
         x = -bw / 2 + 0.07 + k * (bw - 0.14) / 3
         beam((x, wr.y - 0.28, wr.z - 0.38), (x, wr.y - 0.38, wr.z - 0.42), 0.04, "Metal_Grey")    # teeth
-    box((0.14, 0.12, 0.1), (0, wr.y + 0.02, wr.z - 0.02), "Paint_Yellow", bevel=0.02)
+    box((0.14, 0.12, 0.1), (0, wr.y + 0.02, wr.z - 0.02), paint, bevel=0.02)
     box((bw - 0.06, 0.26, 0.1), (0, wr.y - 0.12, wr.z - 0.3), "Stone", bevel=0.04)
     part("Head", tuple(wr))
     empty("ClawTip", (wr.x, wr.y - 0.3, wr.z - 0.42))
     empty("Curl", (0, 0, 0))
-    export("Machine_mini")
+    scale_all(scale)
+    export(name)
+
+
+def crawler(w, l, h, gauge, paint):
+    """Two tracks with rollers, centred on the origin, along Y."""
+    for x in (-gauge / 2, gauge / 2):
+        box((w, l, h), (x, 0, h / 2 + 0.02), "Rubber", bevel=h * 0.18)
+        for y in (-l / 2, l / 2):
+            cyl(h / 2, w, (x, y, h / 2 + 0.02), "Rubber", verts=20, rot=(0, math.pi / 2, 0))
+        box((w * 0.4, l * 0.85, h * 0.4), (x * 0.82, 0, h * 0.55), paint, bevel=0.03)
+        for k in range(5):
+            cyl(h * 0.18, w + 0.02, (x, -l * 0.38 + k * l * 0.19, h * 0.3), "Metal_Dark", verts=12, rot=(0, math.pi / 2, 0))
+        n = int(l / 0.22)
+        for k in range(n):
+            box((w + 0.01, 0.06, 0.04), (x, -l / 2 + (k + 0.5) * l / n, h + 0.03), "Metal_Dark", bevel=0)
+
+
+def hopper(cx, cy, w, d, h, paint="Concrete"):
+    """Open bunker: three walls + floor, open towards -Y."""
+    box((w, d, 0.15), (cx, cy, 0.075), paint, bevel=0.03)
+    box((w, 0.25, h), (cx, cy + d / 2, h / 2), paint, bevel=0.04)
+    for s in (-1, 1):
+        box((0.25, d, h), (cx + s * w / 2, cy, h / 2), paint, bevel=0.04)
+    for k in range(int(w / 0.6)):
+        box((0.3, 0.05, 0.15), (cx - w / 2 + 0.3 + k * 0.6, cy + d / 2 - 0.15, h - 0.2), "Sign_Black" if k % 2 else "Sign_Yellow", bevel=0)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=(0, 0, 0))
+    o = bpy.context.active_object
+    o.data.transform(Matrix.Diagonal((w * 0.42, d * 0.42, h * 0.5, 1)))
+    o.location = (cx, cy + d * 0.1, 0.1)
+    o.data.materials.append(mat("Stone"))
+    for p in o.data.polygons:
+        p.use_smooth = True
+
+
+def build_loader():
+    """Radlader: concrete bunker (Base) + a wheel loader that drives out (Body, LiftArm, Bucket, Wheel0..3)."""
+    reset()
+    hopper(0, 0.6, 3.6, 2.6, 1.5)
+    sign = box((1.4, 0.06, 0.5), (0, 1.97, 1.75), "Paint_Yellow", bevel=0.02)
+    empty("BinPoint", (0, 0.6, 1.9))
+    part("Base", (0, 0, 0))
+    vy = -4.2                                   # home: in front of the bunker, facing it (+Y)
+    # body (built facing -Y, the rig turns it)
+    box((1.6, 2.0, 0.9), (0, vy + 1.0, 1.25), "Paint_Yellow", bevel=0.12)          # rear frame/engine
+    box((1.5, 1.2, 0.5), (0, vy + 1.4, 1.95), "Paint_Yellow", bevel=0.1)           # hood
+    box((1.3, 1.2, 1.3), (0, vy - 0.1, 2.25), "Paint_Yellow", bevel=0.06)          # cab
+    box((1.36, 1.0, 0.85), (0, vy - 0.1, 2.35), "Glass", bevel=0.03)
+    box((1.45, 1.4, 0.1), (0, vy - 0.1, 2.95), "Paint_Yellow", bevel=0.03)
+    box((1.4, 1.4, 0.7), (0, vy - 1.0, 1.05), "Paint_Yellow", bevel=0.1)           # front frame
+    box((1.65, 0.35, 0.6), (0, vy + 2.05, 1.05), "Metal_Dark", bevel=0.08)         # counterweight
+    cyl(0.07, 0.6, (0.5, vy + 1.6, 2.4), "Metal_Dark", verts=12)
+    cyl(0.09, 0.12, (-0.45, vy + 0.3, 3.05), "Light_Emissive", verts=12, bevel=0)
+    stripes(-0.8, 0.8, vy + 2.24, 1.05, 0.12, 8)
+    part("Body", (0, vy, 0))
+    for i, (x, y) in enumerate(((-0.95, vy - 0.9), (0.95, vy - 0.9), (-0.95, vy + 1.3), (0.95, vy + 1.3))):
+        cyl(0.62, 0.48, (x, y, 0.62), "Rubber", verts=28, rot=(0, math.pi / 2, 0), bevel=0.06)
+        cyl(0.34, 0.5, (x, y, 0.62), "Paint_Yellow", verts=16, rot=(0, math.pi / 2, 0))
+        for k in range(8):
+            a = k / 8 * math.tau
+            box((0.5, 0.12, 0.08), (x, y + 0.6 * math.cos(a), 0.62 + 0.6 * math.sin(a)), "Rubber", bevel=0.02)
+        part(f"Wheel{i}", (x, y, 0.62))
+    piv = Vector((0, vy - 0.9, 1.55))
+    for s in (-0.55, 0.55):
+        beam((s, piv.y, piv.z), (s, piv.y - 1.8, 0.8), 0.2, "Paint_Yellow", bevel=0.03)
+    beam((0, piv.y - 0.2, piv.z - 0.1), (0, piv.y - 1.4, 0.95), 0.12, "Metal_Dark", round_=True)
+    box((1.3, 0.15, 0.15), (0, piv.y - 1.0, 1.12), "Paint_Yellow", bevel=0.03)
+    pin_x(0.08, 1.4, piv)
+    part("LiftArm", tuple(piv))
+    bp = Vector((0, piv.y - 1.8, 0.8))
+    box((2.3, 0.1, 0.8), (0, bp.y - 0.05, bp.z - 0.2), "Metal_Dark", bevel=0.03)
+    box((2.3, 0.8, 0.08), (0, bp.y - 0.42, bp.z - 0.58), "Metal_Dark", bevel=0.03)
+    for s in (-1, 1):
+        box((0.08, 0.8, 0.7), (s * 1.12, bp.y - 0.4, bp.z - 0.25), "Paint_Yellow", bevel=0.02)
+    box((2.3, 0.12, 0.05), (0, bp.y - 0.84, bp.z - 0.6), "Metal_Grey", bevel=0)
+    box((2.1, 0.6, 0.22), (0, bp.y - 0.4, bp.z - 0.45), "Stone", bevel=0.08)
+    pin_x(0.07, 1.3, bp)
+    part("Bucket", tuple(bp))
+    empty("Loader", (0, 0, 0))
+    export("Machine_loader")
+
+
+def lattice(a, b, w, paint, n):
+    """Lattice boom between a and b (four chords + diagonals)."""
+    a, b = Vector(a), Vector(b)
+    d = (b - a).normalized()
+    side = Vector((1, 0, 0))
+    up = d.cross(side).normalized()
+    for sx in (-1, 1):
+        for su in (-1, 1):
+            o = side * sx * w / 2 + up * su * w / 2
+            beam(a + o, b + o * 0.45, 0.07, paint)
+    for k in range(n):
+        p0 = a.lerp(b, k / n)
+        p1 = a.lerp(b, (k + 1) / n)
+        f0 = 1 - 0.55 * k / n
+        f1 = 1 - 0.55 * (k + 1) / n
+        for sx in (-1, 1):
+            beam(p0 + side * sx * w / 2 * f0 + up * w / 2 * f0, p1 + side * sx * w / 2 * f1 - up * w / 2 * f1, 0.035, paint)
+        beam(p0 - side * w / 2 * f0 + up * w / 2 * f0, p1 + side * w / 2 * f1 + up * w / 2 * f1, 0.035, paint)
+
+
+def build_drag():
+    """Seilbagger (dragline): crawler, house with a long lattice boom, bucket on ropes."""
+    reset()
+    crawler(0.8, 4.2, 0.9, 3.2, "Metal_Dark")
+    box((2.6, 3.0, 0.4), (0, 0, 1.1), "Metal_Dark", bevel=0.05)
+    cyl(1.4, 0.15, (0, 0, 1.35), "Metal_Grey", verts=40)
+    hopper(-5.2, 1.0, 3.0, 2.6, 1.4)
+    empty("BinPoint", (-5.2, 1.0, 1.9))
+    part("Base", (0, 0, 0))
+    box((3.4, 4.2, 2.2), (0, 0.6, 2.55), "Paint_Orange", bevel=0.12)
+    box((1.4, 1.4, 1.3), (1.0, -1.8, 2.3), "Paint_Orange", bevel=0.08)            # cab
+    box((1.45, 1.2, 0.8), (1.0, -1.85, 2.45), "Glass", bevel=0.03)
+    box((3.5, 0.6, 1.1), (0, 2.85, 2.1), "Metal_Dark", bevel=0.08)                # counterweight
+    for s in (-1, 1):
+        beam((s * 1.2, 1.8, 3.6), (0, 0.6, 6.2), 0.16, "Paint_Yellow")            # A-frame
+        beam((s * 1.2, -0.4, 3.6), (0, 0.6, 6.2), 0.16, "Paint_Yellow")
+    for k in range(6):
+        box((0.06, 0.8, 0.5), (1.72, 0.0 + k * 0.4, 2.7), "Metal_Grey", bevel=0)      # vents
+    foot = Vector((0, -1.6, 2.0))
+    tip = foot + Vector((0, -9.5, 6.5))
+    lattice(foot, tip, 0.9, "Paint_Yellow", 10)
+    cyl(0.35, 0.3, tuple(tip), "Metal_Dark", verts=20, rot=(0, math.pi / 2, 0))        # sheave
+    beam((0, 0.6, 6.2), tuple(tip), 0.05, "Metal_Dark", round_=True)                 # pendant ropes
+    stripes(-1.7, 1.7, -1.51, 1.55, 0.18, 12)
+    empty("BoomTip", tuple(tip + Vector((0, 0, -0.3))))
+    empty("Fairlead", tuple(foot + Vector((0, -0.4, -0.3))))
+    part("Turret", (0, 0, 1.4))
+    bk = tip + Vector((0, 0, -3.5))
+    box((1.6, 0.12, 0.9), (0, bk.y + 0.75, bk.z - 0.55), "Metal_Dark", bevel=0.03)
+    box((1.6, 1.5, 0.1), (0, bk.y, bk.z - 1.0), "Metal_Dark", bevel=0.03)
+    for s in (-1, 1):
+        box((0.1, 1.5, 0.9), (s * 0.8, bk.y, bk.z - 0.55), "Paint_Orange", bevel=0.02)
+        beam((s * 0.8, bk.y - 0.6, bk.z - 0.2), (0, bk.y - 0.2, bk.z + 0.35), 0.05, "Metal_Grey", round_=True)
+    for k in range(5):
+        x = -0.64 + k * 0.32
+        beam((x, bk.y - 0.75, bk.z - 1.0), (x, bk.y - 0.98, bk.z - 1.05), 0.08, "Metal_Grey")
+    box((1.4, 1.2, 0.35), (0, bk.y + 0.05, bk.z - 0.8), "Stone", bevel=0.1)
+    part("Bucket", tuple(bk + Vector((0, 0, 0.35))))
+    empty("Dragline", (0, 0, 0))
+    export("Machine_drag")
+
+
+def build_wheel():
+    """Schaufelradbagger: crawler, house with counter-boom, wheel boom (pitch) and a spinning bucket wheel."""
+    reset()
+    crawler(1.0, 5.0, 1.0, 4.0, "Metal_Dark")
+    box((3.4, 3.6, 0.5), (0, 0, 1.25), "Metal_Dark", bevel=0.05)
+    cyl(1.7, 0.18, (0, 0, 1.55), "Metal_Grey", verts=40)
+    hopper(0, 6.2, 3.4, 2.8, 1.6)
+    empty("BinPoint", (0, 6.0, 2.1))
+    part("Base", (0, 0, 0))
+    box((3.6, 4.4, 2.6), (0, 0.6, 2.95), "Paint_Yellow", bevel=0.12)
+    box((1.4, 1.4, 1.2), (1.6, -1.9, 3.6), "Paint_Yellow", bevel=0.08)
+    box((1.45, 1.2, 0.75), (1.6, -1.95, 3.7), "Glass", bevel=0.03)
+    lattice((0, 2.6, 3.4), (0, 8.2, 4.6), 1.1, "Paint_Yellow", 6)                  # counter boom
+    box((2.4, 1.6, 1.6), (0, 8.6, 4.0), "Metal_Dark", bevel=0.1)                   # counterweight
+    beam((0, 8.4, 5.0), (0, 0.6, 9.0), 0.08, "Metal_Dark", round_=True)
+    for s in (-1, 1):
+        beam((s * 1.0, 1.6, 4.2), (0, 0.6, 9.0), 0.25, "Paint_Yellow")             # mast
+    beam((0, 0.6, 9.0), (0, -6.0, 6.0), 0.06, "Metal_Dark", round_=True)          # boom stay
+    stripes(-1.8, 1.8, -1.61, 1.95, 0.2, 12)
+    part("Turret", (0, 0, 1.6))
+    piv = Vector((0, -1.6, 3.4))
+    L = 7.2
+    end = piv + Vector((0, -L, 0))
+    lattice(piv, end, 1.3, "Paint_Yellow", 9)
+    box((0.7, L, 0.12), (0, piv.y - L / 2, piv.z + 0.05), "Rubber", bevel=0.01)     # conveyor belt
+    for k in range(12):
+        cyl(0.07, 0.75, (0, piv.y - 0.3 - k * L / 12, piv.z - 0.05), "Metal_Grey", verts=10, rot=(0, math.pi / 2, 0))
+    pin_x(0.25, 1.6, piv)
+    empty("Hub", tuple(end))
+    part("Boom", tuple(piv))
+    R = 2.2
+    cyl(0.3, 1.0, tuple(end), "Metal_Dark", verts=20, rot=(0, math.pi / 2, 0))
+    for s in (-0.45, 0.45):
+        bpy.ops.mesh.primitive_torus_add(major_radius=R - 0.25, minor_radius=0.12, location=(0, 0, 0))
+        o = bpy.context.active_object
+        o.data.transform(Euler((0, math.pi / 2, 0)).to_matrix().to_4x4())
+        o.location = (s, end.y, end.z)
+        o.data.materials.append(mat("Paint_Orange"))
+    for k in range(10):
+        a = k / 10 * math.tau
+        c, sn = math.cos(a), math.sin(a)
+        beam((0, end.y, end.z), (0, end.y + c * (R - 0.3), end.z + sn * (R - 0.3)), 0.12, "Paint_Orange")
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0))
+        o = bpy.context.active_object
+        o.data.transform(Matrix.Diagonal((1.1, 0.75, 0.55, 1)))
+        o.data.transform(Euler((a, 0, 0)).to_matrix().to_4x4())
+        o.location = (0, end.y + c * R, end.z + sn * R)
+        o.data.materials.append(mat("Metal_Dark"))
+        finish(o, 0.05)
+    part("Wheel", tuple(end))
+    empty("WheelDig", (0, 0, 0))
+    export("Machine_wheel")
+
+
+def build_blast():
+    """Sprengstelle: drill rig with a tilting mast, explosives crates, detonator, warning fence."""
+    reset()
+    crawler(0.5, 2.6, 0.6, 1.8, "Metal_Dark")
+    box((1.9, 2.6, 0.9), (0, 0.4, 1.1), "Paint_Orange", bevel=0.1)
+    box((1.0, 1.0, 1.1), (0.4, 1.1, 2.1), "Paint_Orange", bevel=0.06)
+    box((1.05, 0.8, 0.7), (0.4, 1.1, 2.2), "Glass", bevel=0.03)
+    for k, (x, y) in enumerate(((2.0, 1.6), (2.0, 2.3), (2.6, 1.9))):
+        box((0.6, 0.45, 0.4), (x, y, 0.2 + (0.4 if k == 2 else 0)), "Wood", bevel=0.02)
+        box((0.4, 0.02, 0.2), (x, y - 0.23, 0.22 + (0.4 if k == 2 else 0)), "Paint_Orange", bevel=0)
+    box((0.35, 0.3, 0.3), (-1.6, 2.0, 0.15), "Paint_Yellow", bevel=0.02)            # detonator
+    beam((-1.6, 2.0, 0.3), (-1.6, 2.0, 0.65), 0.04, "Metal_Dark")
+    box((0.3, 0.06, 0.06), (-1.6, 2.0, 0.66), "Metal_Dark", bevel=0)
+    for k in range(8):                                                             # barrier posts with tape
+        a = math.radians(-60 + k * 17)
+        x, y = 3.6 * math.sin(a), 3.6 * math.cos(a) + 0.4
+        cyl(0.05, 1.0, (x, y, 0.5), "Paint_Orange", verts=8)
+    cyl(0.12, 0.3, (-0.6, 1.5, 1.7), "Light_Emissive", verts=12, bevel=0)
+    empty("BinPoint", (2.2, 1.9, 1.0))
+    part("Base", (0, 0, 0))
+    piv = Vector((0, -0.9, 1.4))
+    box((0.35, 0.35, 5.0), (0, piv.y - 0.25, piv.z + 2.3), "Paint_Yellow", bevel=0.03)
+    for k in range(10):
+        box((0.38, 0.38, 0.04), (0, piv.y - 0.25, piv.z + 0.3 + k * 0.45), "Metal_Dark", bevel=0)
+    cyl(0.07, 4.6, (0, piv.y - 0.5, piv.z + 2.2), "Metal_Grey", verts=12)            # drill rod
+    box((0.5, 0.5, 0.5), (0, piv.y - 0.45, piv.z + 4.5), "Metal_Dark", bevel=0.05)  # rotary head
+    pin_x(0.1, 0.8, piv)
+    part("Mast", tuple(piv))
+    empty("Blast", (0, 0, 0))
+    export("Machine_blast")
+
+
+def build_laser():
+    """Abbau-Laser: pad with power cells, yaw turret, pitched barrel with coils; collector hopper behind."""
+    reset()
+    cyl(2.0, 0.3, (0, 0, 0.15), "Concrete", verts=48, bevel=0.04)
+    cyl(1.0, 0.9, (0, 0, 0.75), "Metal_Dark", verts=32, bevel=0.04)
+    for k in range(6):
+        a = k / 6 * math.tau
+        x, y = 1.55 * math.cos(a), 1.55 * math.sin(a)
+        box((0.4, 0.4, 0.8), (x, y, 0.7), "Metal_Grey", bevel=0.05)
+        box((0.25, 0.42, 0.5), (x, y, 0.75), "Light_Emissive", bevel=0)
+    hopper(0, 3.6, 2.4, 2.0, 1.2, "Metal_Grey")
+    empty("BinPoint", (0, 3.5, 1.6))
+    part("Base", (0, 0, 0))
+    box((1.6, 1.8, 1.0), (0, 0.2, 1.75), "Metal_Grey", bevel=0.15)
+    box((1.7, 0.6, 0.6), (0, 1.0, 1.7), "Metal_Dark", bevel=0.1)
+    for s in (-1, 1):
+        box((0.2, 1.0, 1.3), (s * 0.7, -0.4, 2.4), "Metal_Grey", bevel=0.05)
+    cyl(0.1, 0.2, (0.5, 0.9, 2.35), "Light_Emissive", verts=12, bevel=0)
+    part("Turret", (0, 0, 1.25))
+    piv = Vector((0, -0.4, 2.6))
+    cyl(0.35, 1.2, tuple(piv), "Metal_Dark", verts=24, rot=(0, math.pi / 2, 0))
+    cyl(0.28, 2.6, (0, piv.y - 1.3, piv.z), "Metal_Grey", verts=24, rot=(math.pi / 2, 0, 0))
+    for k in range(5):
+        cyl(0.36, 0.14, (0, piv.y - 0.6 - k * 0.42, piv.z), "Light_Emissive", verts=24, rot=(math.pi / 2, 0, 0))
+    cyl(0.2, 0.3, (0, piv.y - 2.75, piv.z), "Metal_Dark", verts=20, rot=(math.pi / 2, 0, 0), r2=0.12)
+    empty("Muzzle", (0, piv.y - 2.95, piv.z))
+    part("Barrel", tuple(piv))
+    empty("Laser", (0, 0, 0))
+    export("Machine_laser")
 
 
 build_arm()
 build_vac()
 build_mini()
+build_mini("Machine_bag", 1.35, "Paint_Orange")
+build_mini("Machine_big", 2.05, "Paint_Yellow")
+build_loader()
+build_drag()
+build_wheel()
+build_blast()
+build_laser()
 print("DONE build_machines")

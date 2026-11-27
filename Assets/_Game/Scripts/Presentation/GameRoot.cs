@@ -43,7 +43,7 @@ namespace KW.Presentation
         public TreasureView Treasures { get; private set; }
         [Header("Machines")] public GameObject[] MachinePrefabs;   // Models/Machines/Machine_<id>.fbx
         public Material[] MachineMaterials;                          // M_<palette name>
-        public Material GhostOk, GhostBad;
+        public Material GhostOk, GhostBad, LaserMat, RopeMat;
         public MachineViews Machines { get; private set; }
 
         public static bool SavesDisabled;
@@ -663,11 +663,14 @@ namespace KW.Presentation
             Machines.GhostBad = GhostBad;
             Machines.PebbleMeshes = PebbleMeshes;
             Machines.PebbleMat = PebbleMat;
+            Machines.LaserMat = LaserMat;
+            Machines.RopeMat = RopeMat;
             // night shift first, so the machines stand on the terrain they left behind
             _offlineMoney = Session.RunOffline(_offlineSeconds);
             _machineEarnedSeen = State.stats.machineEarned;
             Machines.Init(Session, _fx, _snd, Terrain, Scatter, Player.transform);
             Machines.Delivered += OnMachineDelivered;
+            Machines.Explosion += (p, k) => { if (k > 0) Player.Shake = Mathf.Max(Player.Shake, 0.09f * k); };
         }
 
         void OnMachineDelivered(MachineViews.Rig rig, double v)

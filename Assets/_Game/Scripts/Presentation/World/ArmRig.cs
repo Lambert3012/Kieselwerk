@@ -8,7 +8,7 @@ namespace KW.Presentation.World
     /// tip reaches a point, head stays level, three fingers open/close. Cycle: reach -> grab -> lift to bin -> drop.
     /// All rest values are read from the imported parts, so FBX axis conversions do not matter.
     /// </summary>
-    public sealed class ArmRig
+    public sealed class ArmRig : MachineRig
     {
         readonly Transform _root, _turret, _boom, _stick, _head;
         readonly Transform[] _fingers;
@@ -19,45 +19,28 @@ namespace KW.Presentation.World
         readonly float _l1, _l2, _openSign;
         readonly int _fingerCount;
         readonly Vector3 _right;
+        readonly bool _vac, _curl;
         /// <summary>Suction pipe: stays at the gravel and sucks (no lift/drop trip).</summary>
-        public readonly bool Vacuum;
+        public override bool Vacuum => _vac;
         /// <summary>Excavator bucket: the head curls instead of hanging level.</summary>
-        public readonly bool Curl;
+        public override bool Curl => _curl;
+        public override float FxScale => Mathf.Clamp((_l1 + _l2) / 1.8f, 1f, 4f);
         readonly GameObject _load;
 
         enum Phase { Idle, Reach, Grab, Lift, Drop }
         Phase _phase = Phase.Idle;
-        Vector3 _tip, _from, _to;     // claw tip, root space
+        Vector3 _from, _to;     // root space
         float _t, _dur, _arc, _open = 1f, _yaw, _idleT, _suckT;
 
-        /// <summary>Asks for the next dig point (world space); null = nothing in reach.</summary>
-        public Func<Vector3?> NextTarget;
-        public event Action<Vector3> Grabbed;   // world point
-        public event Action<Vector3> Dropped;   // world point (bin)
-        public float Speed = 1f;
-
-        public static Transform Find(Transform t, string name)
-        {
-            if (t.name == name) return t;
-            foreach (Transform c in t)
-            {
-                var r = Find(c, name);
-                if (r != null) return r;
-            }
-            return null;
-        }
-
-        public static bool IsArm(Transform root) => Find(root, "Boom") != null && Find(root, "Stick") != null;
-
-        public ArmRig(Transform root, Mesh[] pebbleMeshes, Material pebbleMat)
+        public ArmRig(Transform root, Mesh[] pebbleMeshes, Material pebbleMat) : base(root)
         {
             _root = root;
             _turret = Find(root, "Turret");
             _boom = Find(root, "Boom");
             _stick = Find(root, "Stick");
             _head = Find(root, "Head");
-            Vacuum = Find(root, "Vacuum") != null;
-            Curl = Find(root, "Curl") != null;
+            _vac = Find(root, "Vacuum") != null;
+            _curl = Find(root, "Curl") != null;
             var fl = new System.Collections.Generic.List<Transform>();
             for (int i = 0; i < 6; i++) { var fi = Find(root, "Finger" + i); if (fi != null) fl.Add(fi); }
             _fingers = fl.ToArray();
@@ -108,15 +91,13 @@ namespace KW.Presentation.World
             }
             _load.SetActive(false);
 
-            _tip = _bin + Vector3.up * 0.25f;
+            Tip = _bin + Vector3.up * 0.25f;
             _yaw = Vector3.SignedAngle(_fwd, Flat(_bin - _pT), Vector3.up);
-            Pose(_tip, 1f);
+            Pose(Tip, 1f);
         }
 
-        static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
-        static float Smooth(float x) => x * x * (3 - 2 * x);
 
-        public void Tick(float dt)
+        public override void Tick(float dt)
         {
             dt *= Speed;
             _t += dt;
@@ -126,30 +107,30 @@ namespace KW.Presentation.World
                 case Phase.Idle:
                     _idleT += dt;
                     _open = Mathf.MoveTowards(_open, 1f, dt * 4);
-                    _tip = Vector3.Lerp(_tip, _bin + Vector3.up * (0.28f + 0.03f * Mathf.Sin(_idleT * 1.7f)), dt * 3f);
+                    Tip = Vector3.Lerp(Tip, _bin + Vector3.up * (0.28f + 0.03f * Mathf.Sin(_idleT * 1.7f)), dt * 3f);
                     if (_t > 0.8f) TryStart();
                     break;
                 case Phase.Reach:
                 case Phase.Lift:
-                    _tip = Vector3.Lerp(_from, _to, Smooth(k)) + Vector3.up * (_arc * Mathf.Sin(k * Mathf.PI));
+                    Tip = Vector3.Lerp(_from, _to, Smooth(k)) + Vector3.up * (_arc * Mathf.Sin(k * Mathf.PI));
                     if (k >= 1) Next(_phase == Phase.Reach ? Phase.Grab : Phase.Drop, _phase == Phase.Reach ? (Vacuum ? 1.6f : Curl ? 0.45f : 0.28f) : (Curl ? 0.45f : 0.22f));
                     break;
                 case Phase.Grab:
                     if (Vacuum)
                     {
-                        _tip = _to + new Vector3(Mathf.Sin(_t * 9f), 0, Mathf.Cos(_t * 7f)) * 0.04f;
+                        Tip = _to + new Vector3(Mathf.Sin(_t * 9f), 0, Mathf.Cos(_t * 7f)) * 0.04f;
                         _suckT -= dt;
-                        if (_suckT <= 0) { _suckT = 0.3f; Grabbed?.Invoke(_root.TransformPoint(_to)); }
-                        if (k >= 1) { Dropped?.Invoke(_root.TransformPoint(_bin)); TryStart(); }
+                        if (_suckT <= 0) { _suckT = 0.3f; RaiseGrabbed(_root.TransformPoint(_to)); }
+                        if (k >= 1) { RaiseDropped(_root.TransformPoint(_bin)); TryStart(); }
                         break;
                     }
                     _open = 1f - Smooth(k);
-                    _tip = _to + Vector3.down * 0.06f * Mathf.Sin(k * Mathf.PI);
+                    Tip = _to + Vector3.down * 0.06f * Mathf.Sin(k * Mathf.PI);
                     if (k >= 1)
                     {
                         _load.SetActive(true);
-                        Grabbed?.Invoke(_root.TransformPoint(_to));
-                        _from = _tip;
+                        RaiseGrabbed(_root.TransformPoint(_to));
+                        _from = Tip;
                         _to = _bin + Vector3.up * 0.18f;
                         Next(Phase.Lift, 0.9f, 0.55f);
                     }
@@ -159,12 +140,12 @@ namespace KW.Presentation.World
                     if (k >= 0.4f && _load.activeSelf)
                     {
                         _load.SetActive(false);
-                        Dropped?.Invoke(_root.TransformPoint(_bin));
+                        RaiseDropped(_root.TransformPoint(_bin));
                     }
                     if (k >= 1) TryStart();
                     break;
             }
-            Pose(_tip, _open);
+            Pose(Tip, _open);
         }
 
         void Next(Phase p, float dur, float arc = 0f)
@@ -179,7 +160,7 @@ namespace KW.Presentation.World
         {
             var w = NextTarget?.Invoke();
             if (w == null) { if (_phase != Phase.Idle) Next(Phase.Idle, 0); _t = 0; return; }
-            _from = _tip;
+            _from = Tip;
             _to = _root.InverseTransformPoint(w.Value) + Vector3.up * 0.04f;
             float d = (Flat(_to - _from)).magnitude;
             Next(Phase.Reach, 0.6f + 0.25f * d, 0.35f);
@@ -226,9 +207,6 @@ namespace KW.Presentation.World
             }
         }
 
-        /// <summary>World position of the claw tip (for effects and tests).</summary>
-        public Vector3 TipWorld => _root.TransformPoint(_tip);
-        public Vector3 BinWorld => _root.TransformPoint(_bin);
         public bool Busy => _phase != Phase.Idle;
     }
 }

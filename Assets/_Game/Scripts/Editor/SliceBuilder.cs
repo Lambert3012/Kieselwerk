@@ -279,6 +279,12 @@ namespace KW.EditorTools
             root.MachineMaterials = mats.Values.ToArray();
             root.GhostOk = GhostMat("M_Ghost_Ok", new Color(0.45f, 0.95f, 0.55f, 0.38f));
             root.GhostBad = GhostMat("M_Ghost_Bad", new Color(1f, 0.32f, 0.22f, 0.38f));
+            root.RopeMat = mats["Metal_Dark"];
+            var laser = AssetDatabase.LoadAssetAtPath<Material>($"{MatDir}/M_Laser.mat");
+            if (laser == null) { laser = new Material(Shader.Find("Universal Render Pipeline/Unlit")); AssetDatabase.CreateAsset(laser, $"{MatDir}/M_Laser.mat"); }
+            laser.SetColor("_BaseColor", new Color(4f, 0.9f, 0.35f));   // HDR: blooms
+            EditorUtility.SetDirty(laser);
+            root.LaserMat = laser;
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);
