@@ -1,25 +1,25 @@
 # Aufgabenliste
 
-Alle Aufgaben als GitHub-Issues, nach Meilenstein. 78 Issues, davon mit dem Label `qualität: aaa` die Aufgaben für den AAA-Qualitätsmaßstab.
+Alle Aufgaben als GitHub-Issues, nach Meilenstein. 79 Issues. ★ = Label `qualität: premium` (Aufgaben für den Qualitätsmaßstab aus 07_QUALITAET.md).
 
 ## M0 Projektgrundlage
 
-| # | Aufgabe | Bereich | Priorität | AAA |
+| # | Aufgabe | Bereich | Priorität | ★ |
 |---|---|---|---|---|
-| [#1](https://github.com/Lambert3012/Kieselwerk/issues/1) | Unity-6-LTS-Projekt mit HDRP und FMOD anlegen | technik | hoch | ★ |
+| [#1](https://github.com/Lambert3012/Kieselwerk/issues/1) | Unity-6-LTS-Projekt mit URP und FMOD anlegen | technik | hoch | ★ |
 | [#2](https://github.com/Lambert3012/Kieselwerk/issues/2) | Git LFS, .gitignore und Branch-Regeln einrichten | technik | hoch |  |
 | [#3](https://github.com/Lambert3012/Kieselwerk/issues/3) | CI-Build mit GitHub Actions und GameCI | technik | mittel |  |
 | [#4](https://github.com/Lambert3012/Kieselwerk/issues/4) | Datenmodell als ScriptableObjects | technik, wirtschaft | hoch |  |
 | [#5](https://github.com/Lambert3012/Kieselwerk/issues/5) | JSON-Export der Spielwerte für die Balance-Simulation | technik, wirtschaft | mittel |  |
 | [#59](https://github.com/Lambert3012/Kieselwerk/issues/59) | Team- und Budgetentscheidung (Variante A, B oder C) | technik | hoch | ★ |
-| [#60](https://github.com/Lambert3012/Kieselwerk/issues/60) | Art Direction und Target Renders | grafik | hoch | ★ |
-| [#61](https://github.com/Lambert3012/Kieselwerk/issues/61) | Technik-Prototyp: HDRP-Gelände mit Displacement und Kiesel-Detailschicht | welt, grafik | hoch | ★ |
+| [#60](https://github.com/Lambert3012/Kieselwerk/issues/60) | Art Direction „gemütliche Baustelle“ und Zielbilder | grafik | hoch | ★ |
+| [#61](https://github.com/Lambert3012/Kieselwerk/issues/61) | Technik-Prototyp: Stil-Shader und Gelände mit Kiesel-Detailschicht | welt, grafik | hoch | ★ |
 | [#62](https://github.com/Lambert3012/Kieselwerk/issues/62) | Asset-Prüfung per Editor-Skript | technik, grafik | mittel | ★ |
 | [#63](https://github.com/Lambert3012/Kieselwerk/issues/63) | FMOD-Projekt aufsetzen | audio | mittel | ★ |
 
-## M1 Vertical Slice (AAA-Qualität)
+## M1 Vertical Slice
 
-| # | Aufgabe | Bereich | Priorität | AAA |
+| # | Aufgabe | Bereich | Priorität | ★ |
 |---|---|---|---|---|
 | [#6](https://github.com/Lambert3012/Kieselwerk/issues/6) | Ego-Controller mit gutem Bewegungsgefühl | spieler | hoch |  |
 | [#7](https://github.com/Lambert3012/Kieselwerk/issues/7) | Hof mit Silo, Baucontainer und Sortiertisch (Platzhalter) | welt, grafik | hoch |  |
@@ -33,7 +33,7 @@ Alle Aufgaben als GitHub-Issues, nach Meilenstein. 78 Issues, davon mit dem Labe
 
 ## M2 Der Kiesberg
 
-| # | Aufgabe | Bereich | Priorität | AAA |
+| # | Aufgabe | Bereich | Priorität | ★ |
 |---|---|---|---|---|
 | [#13](https://github.com/Lambert3012/Kieselwerk/issues/13) | Prototyp: GPU-Steinphysik messen (Spike) | physik | hoch |  |
 | [#14](https://github.com/Lambert3012/Kieselwerk/issues/14) | Höhenfeld in Chunks mit LOD | welt | hoch |  |
@@ -43,14 +43,14 @@ Alle Aufgaben als GitHub-Issues, nach Meilenstein. 78 Issues, davon mit dem Labe
 | [#18](https://github.com/Lambert3012/Kieselwerk/issues/18) | Lose Steine: Erzeugen, Einschlafen, Rückführung | physik | hoch |  |
 | [#19](https://github.com/Lambert3012/Kieselwerk/issues/19) | Funde und Diamant im Berg | welt, meta | mittel |  |
 | [#20](https://github.com/Lambert3012/Kieselwerk/issues/20) | Lawinen-Audio und Kamerawackeln | audio | mittel |  |
-| [#66](https://github.com/Lambert3012/Kieselwerk/issues/66) | Kiesel-Scan-Bibliothek (40–80 Formen) | grafik | hoch | ★ |
+| [#66](https://github.com/Lambert3012/Kieselwerk/issues/66) | Kiesel-Formen-Bibliothek (30–50 handmodellierte Formen) | grafik | hoch | ★ |
 | [#67](https://github.com/Lambert3012/Kieselwerk/issues/67) | Lose Steine mit echten Formen und Stapeln | physik | hoch | ★ |
-| [#68](https://github.com/Lambert3012/Kieselwerk/issues/68) | Volumetrischer Staub bei Lawinen und Graben | grafik | mittel | ★ |
+| [#68](https://github.com/Lambert3012/Kieselwerk/issues/68) | Weiche Staubwolken bei Lawinen und Graben | grafik | mittel | ★ |
 | [#69](https://github.com/Lambert3012/Kieselwerk/issues/69) | Große Brocken mit Fragmentierung | physik, grafik | niedrig | ★ |
 
 ## M3 Maschinen und Logistik
 
-| # | Aufgabe | Bereich | Priorität | AAA |
+| # | Aufgabe | Bereich | Priorität | ★ |
 |---|---|---|---|---|
 | [#21](https://github.com/Lambert3012/Kieselwerk/issues/21) | Platzierungssystem für Maschinen | maschinen | hoch |  |
 | [#22](https://github.com/Lambert3012/Kieselwerk/issues/22) | 10 Maschinen mit Modellen und Animationen | maschinen, grafik | hoch |  |
@@ -59,13 +59,13 @@ Alle Aufgaben als GitHub-Issues, nach Meilenstein. 78 Issues, davon mit dem Labe
 | [#25](https://github.com/Lambert3012/Kieselwerk/issues/25) | Silo-Ring, Lkw-Abholung und Preisregeln | logistik, wirtschaft | mittel |  |
 | [#26](https://github.com/Lambert3012/Kieselwerk/issues/26) | Offline-Fortschritt | maschinen, wirtschaft | mittel |  |
 | [#70](https://github.com/Lambert3012/Kieselwerk/issues/70) | Maschinen-Konzepte und Style Guide | maschinen, grafik | hoch | ★ |
-| [#71](https://github.com/Lambert3012/Kieselwerk/issues/71) | Maschinenmodelle (Outsourcing) mit Verschleiß-Materialien | maschinen, grafik | hoch | ★ |
+| [#71](https://github.com/Lambert3012/Kieselwerk/issues/71) | Maschinenmodelle im Stil-Guide (teils extern) | maschinen, grafik | hoch | ★ |
 | [#72](https://github.com/Lambert3012/Kieselwerk/issues/72) | Hydraulik-Rigs mit IK und Ketten-/Radphysik | maschinen | hoch | ★ |
 | [#73](https://github.com/Lambert3012/Kieselwerk/issues/73) | Maschinen-Motorsound nach Drehzahl | maschinen, audio | mittel | ★ |
 
 ## M4 Wirtschaft und Fortschritt
 
-| # | Aufgabe | Bereich | Priorität | AAA |
+| # | Aufgabe | Bereich | Priorität | ★ |
 |---|---|---|---|---|
 | [#27](https://github.com/Lambert3012/Kieselwerk/issues/27) | Skilltree-Ansicht mit Zoom und Verschieben | wirtschaft, ui | hoch |  |
 | [#28](https://github.com/Lambert3012/Kieselwerk/issues/28) | Wirkungen aller Fähigkeiten umsetzen | wirtschaft | hoch |  |
@@ -79,19 +79,19 @@ Alle Aufgaben als GitHub-Issues, nach Meilenstein. 78 Issues, davon mit dem Labe
 
 ## M5 Atmosphäre
 
-| # | Aufgabe | Bereich | Priorität | AAA |
+| # | Aufgabe | Bereich | Priorität | ★ |
 |---|---|---|---|---|
 | [#36](https://github.com/Lambert3012/Kieselwerk/issues/36) | Tag-und-Nacht-Wechsel | grafik | mittel |  |
 | [#37](https://github.com/Lambert3012/Kieselwerk/issues/37) | Wetter: Regen mit Preisbonus | wirtschaft, grafik | niedrig |  |
 | [#38](https://github.com/Lambert3012/Kieselwerk/issues/38) | Sound-Design | audio | hoch |  |
 | [#39](https://github.com/Lambert3012/Kieselwerk/issues/39) | Musik | audio | mittel |  |
 | [#40](https://github.com/Lambert3012/Kieselwerk/issues/40) | Partikel und Effekte | grafik | mittel |  |
-| [#74](https://github.com/Lambert3012/Kieselwerk/issues/74) | Physikalischer Himmel und volumetrische Wolken | grafik | mittel | ★ |
-| [#75](https://github.com/Lambert3012/Kieselwerk/issues/75) | Musik von einem Komponisten | audio | mittel | ★ |
+| [#74](https://github.com/Lambert3012/Kieselwerk/issues/74) | Stilisierter Himmel, Wolken und Wolkenschatten | grafik | mittel | ★ |
+| [#75](https://github.com/Lambert3012/Kieselwerk/issues/75) | Musik (Komponist oder Lizenz) | audio | mittel | ★ |
 
 ## M6 UI/UX und Optionen
 
-| # | Aufgabe | Bereich | Priorität | AAA |
+| # | Aufgabe | Bereich | Priorität | ★ |
 |---|---|---|---|---|
 | [#41](https://github.com/Lambert3012/Kieselwerk/issues/41) | HUD final mit Kompass und Hinweisen | ui | hoch |  |
 | [#42](https://github.com/Lambert3012/Kieselwerk/issues/42) | Baucontainer-Menü mit Maschinen-Karten | ui | mittel |  |
@@ -104,7 +104,7 @@ Alle Aufgaben als GitHub-Issues, nach Meilenstein. 78 Issues, davon mit dem Labe
 
 ## M7 Steam-Integration
 
-| # | Aufgabe | Bereich | Priorität | AAA |
+| # | Aufgabe | Bereich | Priorität | ★ |
 |---|---|---|---|---|
 | [#47](https://github.com/Lambert3012/Kieselwerk/issues/47) | Steamworks-Konto, App-ID und Steamworks.NET | steam | hoch |  |
 | [#48](https://github.com/Lambert3012/Kieselwerk/issues/48) | Steam-Erfolge und Statistiken | meta, steam | hoch |  |
@@ -113,17 +113,18 @@ Alle Aufgaben als GitHub-Issues, nach Meilenstein. 78 Issues, davon mit dem Labe
 
 ## M8 Feinschliff und QA
 
-| # | Aufgabe | Bereich | Priorität | AAA |
+| # | Aufgabe | Bereich | Priorität | ★ |
 |---|---|---|---|---|
 | [#51](https://github.com/Lambert3012/Kieselwerk/issues/51) | Leistungsoptimierung auf Zielhardware | technik, qa | hoch |  |
 | [#52](https://github.com/Lambert3012/Kieselwerk/issues/52) | Geschlossene Playtests und Feedback-Auswertung | qa | hoch |  |
 | [#53](https://github.com/Lambert3012/Kieselwerk/issues/53) | Absturzberichte und Fehlerbehebung | qa | hoch |  |
 | [#54](https://github.com/Lambert3012/Kieselwerk/issues/54) | Steam Playtest (offen) | steam, qa | mittel |  |
 | [#78](https://github.com/Lambert3012/Kieselwerk/issues/78) | Leistungstests auf Ziel- und Mindesthardware | qa | hoch | ★ |
+| [#79](https://github.com/Lambert3012/Kieselwerk/issues/79) | Steam-Deck-Grafikstufe und Verifizierung | grafik, qa | mittel | ★ |
 
 ## M9 Release
 
-| # | Aufgabe | Bereich | Priorität | AAA |
+| # | Aufgabe | Bereich | Priorität | ★ |
 |---|---|---|---|---|
 | [#55](https://github.com/Lambert3012/Kieselwerk/issues/55) | Store-Seite: Texte, Bilder, Tags | steam | hoch |  |
 | [#56](https://github.com/Lambert3012/Kieselwerk/issues/56) | Trailer | grafik, steam | hoch |  |

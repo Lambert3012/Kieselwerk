@@ -16,7 +16,7 @@ Die ausführliche Beschreibung mit allen Phasen, Preisen und Systemen steht in
 | `kieswerk-2d.html` | früher 2D-Prototyp von oben (noch mit Euro-Preisen statt Cent) |
 | `SPIELBESCHREIBUNG.md` | ausführliche Beschreibung des Spiels |
 | `CHANGELOG.md` | Änderungen pro Version |
-| `docs/plan/` | Projektplan für die Unity- und Steam-Fassung (Vision, Architektur, Roadmap, Steam, Risiken) |
+| `docs/plan/` | Projektplan für die Unity- und Steam-Fassung: hochwertiges Indie-Spiel (Vision, Art Direction, Architektur, Roadmap, Steam, Risiken) |
 | `tools/balance-sim.js` | Wirtschafts-Simulation zum Abstimmen der Preise (`node tools/balance-sim.js`) |
 
 Beide Dateien laufen für sich allein. Die 3D-Version lädt three.js beim Start von cdnjs,

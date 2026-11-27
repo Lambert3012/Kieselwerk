@@ -1,12 +1,14 @@
 # Architektur (Unity)
 
-## Rendering (HDRP)
+## Rendering (URP, stilisiert)
 
-- HDRP mit physikalischem Himmel, volumetrischen Wolken und Nebel, Area Lights für Flutlicht
-- Gelände mit Displacement (Tessellation) und Detail-Kieselschicht in der Nähe
-- GPU Resident Drawer und GPU Occlusion Culling für viele Maschinen und Steine
-- Upscaling: DLSS, FSR, STP; Ray-Traced AO/Reflexionen als optionale Stufe
-- Staub als lokale volumetrische Nebel-Volumen, die mit Lawinen und Sprengungen entstehen
+- URP mit eigenem Stil-Shader (Shader Graph): weiche Licht-Übergänge, farbige Schatten,
+  Rand-Licht, Vertex-Farben für Kiesel-Variation
+- Screen Space Ambient Occlusion, weiche Schatten, Bloom, Farbkorrektur je Tageszeit
+- Höhendunst und Wolkenschatten als eigener Effekt, stilisierter Himmel mit Farbverläufen
+- GPU Resident Drawer und Occlusion Culling für viele Maschinen und Steine
+- Upscaling: STP, FSR, DLSS; eigene Grafikstufe für das Steam Deck
+- Staub als weiche Partikelwolken (VFX Graph), die vom Licht eingefärbt werden
 
 ## Überblick
 
@@ -45,7 +47,7 @@ Assets/
       UI/            HUD, Menüs, Skilltree-Ansicht, Baucontainer
       Audio/         Sound-Pools, Musik
     Data/            ScriptableObjects: Maschinen, Fähigkeiten, Schaufeln, Behälter, Funde
-    Shaders/         Gelände (HDRP Lit + Tessellation), Kiesel-Instancing, Compute (Steine, Rutschen)
+    Shaders/         Stil-Shader (Shader Graph), Gelände, Kiesel-Instancing, Compute (Steine, Rutschen)
     Audio/FMOD/      FMOD-Projekt und Banks
     Art/  Audio/  Prefabs/  Scenes/
   Tests/             Edit-Mode- und Play-Mode-Tests
@@ -60,8 +62,8 @@ tools/               Balance-Simulation, Datenexport
 - **Chunks** von 32 × 32 Zellen, je ein eigenes Mesh. Nur geänderte Chunks werden neu
   gebaut; Vertex-Updates über `Mesh.SetVertexBufferData` mit Teilbereichen.
 - **LOD:** ferne Chunks mit halber oder Viertel-Auflösung, Nähte über Skirts.
-- Gelände-Shader: Kiesel-Textur mit Triplanar-Mapping an Steilhängen, Detail-Normalmap,
-  Feuchtigkeit bei Regen.
+- Gelände-Shader im Stil-Guide: weiche Farbverläufe, handgemalte Detail-Textur, Rand-Licht
+  an Hängen, Glanz bei Regen.
 
 ### Rutschen (Schüttwinkel)
 - Zellulärer Automat wie im Prototyp: Ist eine Zelle mehr als 0,72 m höher als ein Nachbar,
@@ -79,8 +81,8 @@ tools/               Balance-Simulation, Datenexport
 - **Einschlafen:** Steine, die eine Weile ruhen, werden auf der GPU markiert, beim nächsten
   Rücklesen (asynchron, `AsyncGPUReadback`) dem Höhenfeld gutgeschrieben und gelöscht.
   Die Kieselzahl bleibt exakt.
-- Budget nach Grafikstufe: 100.000 / 300.000 / 1.000.000 aktive Steine (Ziel nach Messung in der Vorproduktion).
-- Echte Steinformen (gescannt) statt Kugeln: Kollision als Kugel-Cluster, Darstellung mit 3 LODs.
+- Budget nach Grafikstufe: 30.000 (Steam Deck) / 60.000 / 120.000 / 200.000 aktive Steine (Ziel nach Messung in der Vorproduktion).
+- Handmodellierte Kiesel-Formen statt Kugeln: Kollision als Kugel-Cluster, Darstellung mit 3 LODs.
 - Ein loser Stein kann für mehrere Kiesel stehen (Gewicht), wenn das Budget voll ist
   (Brocken-Bündelung).
 
@@ -118,7 +120,7 @@ tools/               Balance-Simulation, Datenexport
 - Gamepad-Navigation in allen Menüs.
 - Lokalisierung mit dem Unity Localization Package (DE/EN).
 
-## Leistungsbudget (Ziel RTX 3060, 1440p mit DLSS/FSR Qualität, 60 FPS = 16,6 ms)
+## Leistungsbudget (Ziel GTX 1060, 1080p, 60 FPS = 16,6 ms)
 
 | Bereich | Budget |
 |---|---|

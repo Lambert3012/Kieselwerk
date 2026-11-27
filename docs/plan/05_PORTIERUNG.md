@@ -8,8 +8,8 @@ Der Prototyp (`index.html`, Version 1.4) ist die Referenz. Diese Tabelle zeigt, 
 | Welt | Höhenfeld 201×201, ein Mesh | 256×256 in 32er-Chunks mit LOD |
 | Kiesel pro Meter | 600 | 600 |
 | Schüttwinkel | 0,72 m Höhenunterschied | gleich, als Burst-Job |
-| Lose Steine | 250–900, nur Boden-Kollision | 10.000–80.000+, GPU, Stein-zu-Stein |
-| Maschinen | 10, einfache Formen | 10, echte Modelle, Animator |
+| Lose Steine | 250–900, nur Boden-Kollision | 30.000–200.000, GPU, Stein-zu-Stein |
+| Maschinen | 10, einfache Formen | 10, stilisierte Modelle mit Hydraulik-Rigs |
 | Förderbänder | 1-m-Raster, Ladungen | gleich, Instancing |
 | Wirtschaft | Werte im Code | ScriptableObjects + JSON-Export |
 | Skilltree | 46 Fähigkeiten, HTML | gleiche Daten, UI Toolkit mit Zoom |
