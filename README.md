@@ -18,6 +18,9 @@ Die ausführliche Beschreibung mit allen Phasen, Preisen und Systemen steht in
 | `CHANGELOG.md` | Änderungen pro Version |
 | `docs/plan/` | Projektplan für die Unity- und Steam-Fassung: hochwertiges Indie-Spiel (Vision, Art Direction, Architektur, Roadmap, Steam, Risiken) |
 | `tools/balance-sim.js` | Wirtschafts-Simulation zum Abstimmen der Preise (`node tools/balance-sim.js`) |
+| `tools/` | Weitere Werkzeuge: Berg-Messung, Screenshots, GitHub-Skripte (siehe `tools/README.md`) |
+| `docs/screenshots/` | Bilder des aktuellen Stands |
+| `archive/` | Ältere Zwischenstände des Prototyps und der Balance-Simulation |
 
 Beide Dateien laufen für sich allein. Die 3D-Version lädt three.js beim Start von cdnjs,
 braucht also eine Internetverbindung. Der Spielstand wird im Browser (localStorage) gespeichert.

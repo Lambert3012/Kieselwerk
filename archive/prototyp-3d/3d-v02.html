@@ -1,0 +1,575 @@
+<title>Kieswerk 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a first-person game, chunky and industrial
+   IDEA standing inside a gravel works: yard, silo, site container, fenced pits beyond
+   PICTURE the 3D world fills the screen; HUD chips like site signage
+   COLOUR sky blue, sand, gravel grey, safety yellow #f2b705, charcoal panels
+   TYPE Archivo Black + Archivo
+   LAYOUT full-screen canvas; stats top-left, prompts bottom-centre, shop as a centred panel; phone adds touch pads */
+:root{color-scheme:dark;--y:#f2b705;--ink:#f3efe6;--mute:#b3ab9c;--panel:#1d1c1ae6;--line:#3d3a35}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#141311;color:var(--ink);font:15px/1.4 Archivo,system-ui,sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:fixed;left:max(12px,env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100% - 24px);pointer-events:none}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.chip b{display:block;font:800 18px/1.1 Archivo,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip span{font-size:12px;color:var(--mute)}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:4px;overflow:hidden;width:96px}
+.bar i{display:block;height:100%;background:var(--y);width:0}
+.bar.g i{background:#7cc36b}
+.bar.d i{background:#4fc1e8}
+#cross{position:fixed;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;pointer-events:none}
+#cross::before,#cross::after{content:"";position:absolute;background:#fff;box-shadow:0 0 2px #000}
+#cross::before{left:8px;top:0;width:2px;height:18px}
+#cross::after{top:8px;left:0;height:2px;width:18px}
+#plus{position:fixed;left:50%;top:calc(50% - 38px);transform:translateX(-50%);font:800 20px Archivo,sans-serif;color:var(--y);text-shadow:0 2px 0 #000;pointer-events:none;opacity:0}
+#plus.go{animation:up .7s ease-out}
+@keyframes up{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-30px)}}
+#prompt{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--y);color:#1d1c1a;font-weight:800;padding:8px 14px;border-radius:6px;pointer-events:none;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+#toast{position:fixed;left:50%;top:calc(90px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:#e5482e;color:#fff;font-weight:700;padding:8px 14px;border-radius:6px;pointer-events:none;opacity:0;transition:opacity .25s;max-width:92%;text-align:center}
+#toast.gold{background:var(--y);color:#1d1c1a}
+.over{position:fixed;inset:0;display:grid;place-items:center;background:#141311b3;padding:16px}
+.card{background:#24221f;border:2px solid var(--y);border-radius:12px;padding:22px 24px;max-width:520px;width:100%;max-height:calc(100svh - 32px);overflow:auto}
+.card h1{font:clamp(32px,6vw,48px)/1 "Archivo Black",sans-serif;letter-spacing:-.02em;color:var(--y);margin:0 0 10px}
+.card h2{font:20px/1.2 "Archivo Black",sans-serif;margin:0 0 6px;color:var(--y)}
+.card h3{font:15px/1.2 "Archivo Black",sans-serif;margin:16px 0 8px;color:var(--ink)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0 16px;font-size:14px}
+.keys kbd{font:700 13px Archivo,sans-serif;background:#3a3733;border:1px solid #4a463f;border-radius:5px;padding:2px 7px;white-space:nowrap;justify-self:start}
+.big{font:800 17px Archivo,sans-serif;background:var(--y);color:#1d1c1a;border:0;border-radius:8px;padding:12px 22px;cursor:pointer;min-height:44px}
+.shop{display:grid;gap:6px}
+.shop button{font:600 14px/1.25 Archivo,sans-serif;color:var(--ink);background:#3a3733;border:1px solid #4a463f;border-radius:8px;padding:9px 12px;min-height:52px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;width:100%}
+.shop button span{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.shop button em{font-style:normal;font-weight:800;color:var(--y);white-space:nowrap}
+.shop button:hover:not(:disabled){border-color:var(--y)}
+.shop button:disabled{opacity:.45;cursor:not-allowed}
+.shop button.zone{background:#3d3420;border-color:#7a6220}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.x{background:#3a3733;border:1px solid #4a463f;color:var(--ink);border-radius:8px;width:44px;height:44px;font:800 18px Archivo;cursor:pointer}
+#touch{position:fixed;inset:auto 0 0 0;height:0}
+.tb{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:64px;height:64px;border-radius:50%;background:#1d1c1acc;border:2px solid var(--y);color:var(--y);font:800 18px Archivo;display:grid;place-items:center}
+#tE{right:calc(100px + env(safe-area-inset-right,0px))}
+#tJ{right:calc(24px + env(safe-area-inset-right,0px))}
+#joy{position:fixed;left:calc(24px + env(safe-area-inset-left,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));width:110px;height:110px;border-radius:50%;border:2px solid #f3efe655;background:#1d1c1a55;pointer-events:none}
+#joy i{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:#f2b705aa}
+@media(max-width:600px){.chip b{font-size:15px}.bar{width:70px}.chip{padding:5px 8px}}
+</style>
+
+<canvas id="c"></canvas>
+<div class="hud">
+  <div class="chip"><b id="hMoney">0 €</b><span>Kasse</span></div>
+  <div class="chip"><b id="hBag">0 / 10</b><span id="hBin">Eimer</span><div class="bar" id="bBag"><i></i></div></div>
+  <div class="chip"><b id="hTool">Hände</b><span>Werkzeug</span></div>
+  <div class="chip"><b id="hSold">0</b><span id="hRate">verkauft · 0 /s</span></div>
+  <div class="chip"><b id="hLeft">15 Mio.</b><span>Kies im Werk</span><div class="bar g" id="bGoal"><i></i></div></div>
+  <div class="chip"><b id="hDia">verschollen</b><span>Der Diamant</span></div>
+  <div class="chip" id="cDet" hidden><b id="hFind">0 / 74</b><span>Funde · Detektor</span><div class="bar d" id="bDet"><i></i></div></div>
+</div>
+<div id="cross"></div>
+<div id="plus"></div>
+<div id="prompt" hidden></div>
+<div id="toast"></div>
+<div id="touch" hidden><div id="joy"><i></i></div><div class="tb" id="tE">E</div><div class="tb" id="tJ">⤒</div></div>
+
+<div class="over" id="start">
+  <div class="card">
+    <h1>Kieswerk</h1>
+    <p>Du stehst im Hof eines riesigen Kieswerks. 15 Millionen Kiesel liegen in den Gruben. Fang mit den bloßen Händen an, kauf Schaufeln und Bagger und räum alles leer. Irgendwo unter den 15 Millionen Kieseln liegt <b style="color:#7fe3ff">ein einziger Diamant</b>, und kein Detektor spürt ihn auf. Dazu kommen 74 seltene Funde und jede Menge Kram, den du am Sortiertisch trennst.</p>
+    <div class="keys">
+      <kbd>W A S D</kbd><span>laufen, mit Shift rennen</span>
+      <kbd>Maus</kbd><span>umsehen</span>
+      <kbd>Linksklick</kbd><span>graben (gedrückt halten)</span>
+      <kbd>E</kbd><span>am Silo verkaufen, Baucontainer öffnen</span>
+      <kbd>Leertaste</kbd><span>springen</span>
+      <kbd>Q</kbd><span>per Funk verkaufen (wenn gekauft)</span>
+      <kbd>B</kbd><span>Förderband bauen: Klick baut in Blickrichtung, Rechtsklick entfernt</span>
+    </div>
+    <button class="big" id="play">Spielen</button>
+  </div>
+</div>
+<div class="over" id="shopBox" hidden>
+  <div class="card">
+    <div class="row"><h2>Baucontainer</h2><button class="x" id="shopX" aria-label="Schließen">✕</button></div>
+    <div id="shopMoney" style="color:var(--mute)"></div>
+    <div id="shop"></div>
+  </div>
+</div>
+<div class="over" id="win" hidden><div class="card"><h2 id="winH">Kieswerk leer!</h2><p id="winTxt"></p><button class="big" id="winOk">Weiterspielen</button></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const N=161,HALF=80,GOAL=15000000;
+const ZONES=[
+ {name:'Hof',r:[[-20,-20,20,20]],n:4000,c:0},
+ {name:'Nordgrube',r:[[-40,22,40,80]],n:100000,c:1500},
+ {name:'Ostgrube',r:[[22,-40,80,20]],n:1400000,c:50000},
+ {name:'Großtagebau',r:[[-80,-80,80,-42],[-80,-40,-22,20],[42,22,80,80],[-80,22,-42,80]],n:13496000,c:1500000}];
+const SIGNS=[null,[[0,21]],[[21,0]],[[-21,0],[0,-41]]];
+const SHOV=[['Hände',1,.35,0],['Sandschaufel',3,.6,25],['Spaten',8,.9,120],['Schaufel',20,1.2,600],['Großschaufel',60,1.6,4000],['Baggerschaufel',200,2.2,30000],['Motorschaufel',800,3,250000],['Goldschaufel',3000,4,2500000]];
+const BIN=['Eimer','Großer Eimer','Wanne','Schubkarre','Doppelkarre','Kipplore','Dumper','Container','Großcontainer','Muldenkipper','Kiesbunker','Goldbunker'];
+const capL=l=>Math.round(10*1.9**l);
+const MT={bag:{n:'Bagger',iv:1.5,sc:4,R:4,base:50,f:1.18,unlock:150,col:0xf2b705,s:1},
+ big:{n:'Großbagger',iv:1.2,sc:150,R:6,base:8000,f:1.2,unlock:30000,col:0xf28c05,s:1.6},
+ wheel:{n:'Schaufelradbagger',iv:.4,sc:1200,R:9,base:300000,f:1.25,unlock:1200000,col:0xe5482e,s:2.3}};
+const FINDS=[['Goldnugget',1],['Ammonit',.6],['Bergkristall',.8],['alter Ehering',.5],['Römermünze',.7],['Haifischzahn',.4],['Achat',.6],['Meteorit',1.5]];
+const FIND_VAL=[60,2500,60000,600000],FIND_N=[4,12,22,36],NFIND=74;
+const BUILD={sort:[-7,-11],silo:[14,-15],cont:[-14,-15],sieb:[-4,-16.5],shake:[2,-16.5],press:[8,-16.5]};
+const JUNK=[['Schrott',4],['Glas',2],['Muschel',3],['Fossilsplitter',25]];
+const DIRS=[[1,0],[0,1],[-1,0],[0,-1]];
+const fmt=n=>Math.floor(n).toLocaleString('de-DE');
+const fmtD=n=>n.toLocaleString('de-DE',{maximumFractionDigits:1});
+const short=n=>n>=1e6?fmtD(n/1e6)+' Mio.':fmt(n);
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647,(seed-1)/2147483646);
+const hash=(i,j,s)=>{const h=Math.sin(i*127.1+j*311.7+s*74.7)*43758.5453;return h-Math.floor(h)};
+function vnoise(x,y,s){const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
+  const a=hash(i,j,s),b=hash(i+1,j,s),c=hash(i,j+1,s),d=hash(i+1,j+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+const fbm=(x,z,s)=>vnoise(x/14,z/14,s)*.55+vnoise(x/6,z/6,s+1)*.3+vnoise(x/2.5,z/2.5,s+2)*.15;
+function zoneOf(x,z){for(let k=0;k<ZONES.length;k++)for(const r of ZONES[k].r)if(x>=r[0]&&x<=r[2]&&z>=r[1]&&z<=r[3])return k;return -1}
+function edgeD(x,z,k){let d=0;for(const r of ZONES[k].r)if(x>=r[0]&&x<=r[2]&&z>=r[1]&&z<=r[3])d=Math.max(d,Math.min(x-r[0],r[2]-x,z-r[1],r[3]-z));return d}
+const idx=(x,z)=>(z+HALF)*N+(x+HALF);
+const isOpen=(x,z)=>{const k=zoneOf(Math.round(x),Math.round(z));return k<0||k<=S.zone};
+
+// ---------- state
+let S,C,ZN=new Int8Array(N*N),B=new Float32Array(N*N),Y=new Float32Array(N*N);
+for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i-HALF,z=j-HALF,k=zoneOf(x,z),q=j*N+i;ZN[q]=k;
+  let b=(vnoise(x/5,z/5,9)-.5)*.12;if(k>=1){const d=Math.min(1,edgeD(x,z,k)/8);b-=(k===3?4:3)*d*d*(3-2*d)}B[q]=b}
+function gen(){
+  C=new Float32Array(N*N);seed=7;
+  ZONES.forEach((zn,k)=>{const cells=[];let sw=0;
+    for(let q=0;q<N*N;q++){if(ZN[q]!==k)continue;const x=q%N-HALF,z=Math.floor(q/N)-HALF;
+      if(edgeD(x,z,k)<1.5)continue;
+      if(k===0&&(z<-7||Math.hypot(x,z+3)<4))continue;
+      const w=Math.max(0,fbm(x,z,k*13)-(k===0?.42:.36))**2+(k===0?Math.max(0,1-Math.hypot(x,z-6)/4)*.06:0);if(w>0){cells.push([q,w]);sw+=w}}
+    let left=zn.n;for(const [q,w] of cells){const a=Math.floor(zn.n*w/sw);C[q]=a;left-=a}
+    while(left>0){C[cells[Math.floor(rnd()*cells.length)][0]]++;left--}});
+}
+function fresh(){
+  S={money:0,sold:0,bag:0,zone:0,won:0,found:0,up:{shov:0,bin:0,shoes:0,det:0,radio:0,sieb:0,shake:0,press:0,motor:0,scoop:0,trade:0,sorter:0,bspd:0},M:[],T:{},R:[],junk:[0,0,0,0],belts:[],D:-1,dShown:0,dFound:0,p:{x:0,z:-3,yaw:Math.PI,pitch:-.15}};
+  gen();seed=99;
+  pickDiamond();
+  ZONES.forEach((zn,k)=>{let n=0,g=0;while(n<FIND_N[k]&&g++<20000){const q=Math.floor(rnd()*N*N);if(ZN[q]!==k||C[q]<1||S.T[q])continue;
+    const f=Math.floor(rnd()*FINDS.length);S.T[q]=[f,Math.round(FIND_VAL[k]*FINDS[f][1])];n++}});
+}
+let saved=null;try{saved=JSON.parse(localStorage.getItem('kieswerk3d'))}catch(e){}
+function load(d){if(d&&d.S&&d.C&&d.C.length===N*N){S=d.S;C=Float32Array.from(d.C);S.junk=S.junk||[0,0,0,0];S.up.sorter=S.up.sorter||0;S.up.bspd=S.up.bspd||0;S.belts=S.belts||[];if(S.D==null||S.D<0){seed=4242;pickDiamond();S.dShown=0;S.dFound=0}}else fresh()}
+function pickDiamond(){let t=0;for(let q=0;q<N*N;q++)t+=C[q];let r=Math.random()*t;for(let q=0;q<N*N;q++){r-=C[q];if(r<=0&&C[q]>0){S.D=q;return}}}
+function snap(){S.p={x:P.x,z:P.z,yaw:P.yaw,pitch:P.pitch};S.belts=[...belts].map(([q,b])=>[q,b.d]);return{S,C:Array.from(C)}}
+function save(){try{localStorage.setItem('kieswerk3d',JSON.stringify(snap()))}catch(e){}}
+const cap=()=>capL(S.up.bin);
+const price=()=>(1+.5*S.up.trade)*(S.up.sieb?2:1)*(1+.5*S.up.shake)*(1+.3*S.up.press);
+const countM=t=>S.M.filter(m=>m.t===t).length;
+
+// ---------- three setup
+const cv=$('c');
+const R3=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R3.setPixelRatio(Math.min(2,devicePixelRatio||1));
+const scene=new THREE.Scene();
+const SKY=new THREE.Color('#a9cfe8');scene.background=SKY;scene.fog=new THREE.Fog(SKY,70,230);
+const cam=new THREE.PerspectiveCamera(70,1,.05,500);cam.rotation.order='YXZ';scene.add(cam);
+scene.add(new THREE.HemisphereLight(0xeaf4ff,0x8a7350,.75));
+const sun=new THREE.DirectionalLight(0xfff1d6,.85);sun.position.set(40,70,25);scene.add(sun);
+function resize(){const w=innerWidth,h=innerHeight;R3.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);
+
+// ground texture
+const tc=document.createElement('canvas');tc.width=tc.height=128;
+{const g=tc.getContext('2d');g.fillStyle='#e9e2d3';g.fillRect(0,0,128,128);seed=5;
+ for(let i=0;i<260;i++){const v=150+Math.floor(rnd()*90);g.fillStyle=`rgb(${v},${v-6},${v-16})`;g.beginPath();g.ellipse(rnd()*128,rnd()*128,1.5+rnd()*4,1.2+rnd()*3,rnd()*3,0,7);g.fill()}}
+const tex=new THREE.CanvasTexture(tc);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(160,160);tex.anisotropy=4;
+
+// terrain
+const tg=new THREE.PlaneGeometry(160,160,160,160);tg.rotateX(-Math.PI/2);
+const tpos=tg.attributes.position,tcol=new Float32Array(N*N*3);tg.setAttribute('color',new THREE.BufferAttribute(tcol,3));
+const terrain=new THREE.Mesh(tg,new THREE.MeshLambertMaterial({vertexColors:true,map:tex}));scene.add(terrain);
+const outer=new THREE.Mesh(new THREE.PlaneGeometry(900,900).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0xc9b48a}));outer.position.y=-.05;scene.add(outer);
+seed=11;for(let i=0;i<26;i++){const a=i/26*Math.PI*2+rnd()*.2,r=150+rnd()*60,h=15+rnd()*30;
+  const m=new THREE.Mesh(new THREE.ConeGeometry(30+rnd()*30,h,7),new THREE.MeshLambertMaterial({color:new THREE.Color().setHSL(.09,.25,.45+rnd()*.15)}));m.position.set(Math.cos(a)*r,h/2-2,Math.sin(a)*r);scene.add(m)}
+const dirty=new Set();let allDirty=true;
+const Hc=a=>.12*Math.sqrt(a);
+function paint(q){
+  const y=B[q]+Hc(C[q]);Y[q]=y;tpos.setY(q,y);
+  let r=.86,g=.77,b=.6;if(B[q]<-.4){r=.78;g=.69;b=.53}
+  if(C[q]>0){const t=Math.min(1,C[q]/5),sh=1-Math.min(.3,Math.log10(1+C[q])*.07);r=(r+(.56-r)*t)*sh;g=(g+(.54-g)*t)*sh;b=(b+(.5-b)*t)*sh}
+  tcol[q*3]=r;tcol[q*3+1]=g;tcol[q*3+2]=b}
+let nT=0;
+function applyTerrain(force){
+  if(allDirty){for(let q=0;q<N*N;q++)paint(q);allDirty=false;dirty.clear()}
+  else if(dirty.size){for(const q of dirty)paint(q);dirty.clear()}else if(!force)return;
+  tpos.needsUpdate=true;tg.attributes.color.needsUpdate=true;tg.computeVertexNormals();pebDirty=true}
+function heightAt(x,z){
+  const gx=Math.min(N-1.001,Math.max(0,x+HALF)),gz=Math.min(N-1.001,Math.max(0,z+HALF)),i=Math.floor(gx),j=Math.floor(gz),fx=gx-i,fz=gz-j;
+  const a=Y[j*N+i],b=Y[j*N+i+1],c=Y[(j+1)*N+i],d=Y[(j+1)*N+i+1];return a+(b-a)*fx+(c-a)*fz+(a-b-c+d)*fx*fz}
+
+// single pebbles drawn as real stones where a cell holds only a few
+const MAXI=9000;
+const peb=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),new THREE.MeshLambertMaterial({color:0xffffff}),MAXI);
+peb.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(peb);peb.setColorAt(0,new THREE.Color('#999'));peb.count=0;
+const TONES=['#8f8a80','#a39d92','#b8ac95','#7c776f','#c9bea7','#9a8a72','#6f6a62','#b59f82','#d2c9b8'].map(c=>new THREE.Color(c));
+let pebDirty=true,pebAt={x:1e9,z:1e9},pebT=0;const dm=new THREE.Object3D();
+function rebuildPebbles(){
+  let n=0;const px=Math.round(P.x),pz=Math.round(P.z),R=22;
+  for(let z=Math.max(-HALF,pz-R);z<=Math.min(HALF,pz+R);z++)for(let x=Math.max(-HALF,px-R);x<=Math.min(HALF,px+R);x++){
+    const q=idx(x,z),c=C[q];if(c<1||c>14)continue;
+    for(let m=0;m<c&&n<MAXI;m++){const h1=hash(q,m,1),h2=hash(q,m,2),h3=hash(q,m,3);
+      const ox=x+(h1-.5)*.9,oz=z+(h2-.5)*.9,s=.045+h3*.05;
+      dm.position.set(ox,heightAt(ox,oz)+s*.45,oz);dm.rotation.set(h1*6,h2*6,h3*6);dm.scale.set(s,s*.7,s*.85);dm.updateMatrix();
+      peb.setMatrixAt(n,dm.matrix);peb.setColorAt(n,TONES[Math.floor(h3*9)]);n++}}
+  peb.count=n;peb.instanceMatrix.needsUpdate=true;if(peb.instanceColor)peb.instanceColor.needsUpdate=true;pebAt={x:P.x,z:P.z};pebDirty=false}
+
+// ---------- models
+const L=c=>new THREE.MeshLambertMaterial({color:c});
+function box(w,h,d,c,x,y,z,parent){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),L(c));m.position.set(x,y,z);parent&&parent.add(m);return m}
+function cyl(r1,r2,h,c,x,y,z,parent,seg=20){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),L(c));m.position.set(x,y,z);parent&&parent.add(m);return m}
+function label(text,w=6,col='#f2b705'){
+  const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');
+  g.fillStyle='#1d1c1ae6';g.beginPath();g.roundRect(4,4,504,120,18);g.fill();g.strokeStyle=col;g.lineWidth=6;g.stroke();
+  g.fillStyle=col;g.font='800 46px Archivo, sans-serif';g.textAlign='center';g.textBaseline='middle';
+  const lines=text.split('\n');lines.forEach((t,i)=>{if(i)g.font='600 34px Archivo, sans-serif',g.fillStyle='#f3efe6';g.fillText(t,256,64+(i-(lines.length-1)/2)*44)});
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthWrite:false}));s.scale.set(w,w/4,1);return s}
+const solids=[];
+function placeAt(g,x,z){g.position.set(x,heightAt(x,z),z);scene.add(g);return g}
+// silo
+const silo=new THREE.Group();
+cyl(2.2,2.2,8,0xc9c5bd,0,6,0,silo);new THREE.Mesh();cyl(.3,2.2,2,0xa8a49c,0,1,0,silo);
+const cone=new THREE.Mesh(new THREE.ConeGeometry(2.3,1.4,20),L(0xb5b1a9));cone.position.y=10.7;silo.add(cone);
+cyl(2.25,2.25,.6,0xf2b705,0,7.5,0,silo);
+for(const a of [0,1,2,3]){const l=box(.25,4,.25,0x6c6861,Math.cos(a*1.57+.78)*1.9,2,Math.sin(a*1.57+.78)*1.9,silo)}
+const sl=label('Silo\nE: verkaufen',5);sl.position.y=12.6;silo.add(sl);
+placeAt(silo,...BUILD.silo);solids.push({x:BUILD.silo[0],z:BUILD.silo[1],r:2.6});
+// site container
+const cont=new THREE.Group();box(6,2.7,2.6,0xd2582a,0,1.35,0,cont);box(6.1,.15,2.7,0x9c3f1c,0,2.75,0,cont);
+box(1.1,2.1,.06,0x7a2f13,1.6,1.1,1.33,cont);box(1.6,.9,.06,0x9fc6d6,-1.2,1.6,1.33,cont);
+const sortT=new THREE.Group();box(2.4,.12,1.2,0x8a5a32,0,.95,0,sortT);for(const x of [-1.1,1.1])for(const z of [-.5,.5])box(.1,.9,.1,0x55524c,x,.45,z,sortT);
+[[0x8f959c,-.8],[0x6fbf8a,0],[0xe9e2d3,.8]].forEach(([c,x])=>box(.6,.45,.5,c,x,.25,.9,sortT));
+const stl=label('Sortiertisch\nE: Kram sortieren',4.4);stl.position.y=2.6;sortT.add(stl);
+placeAt(sortT,...BUILD.sort);solids.push({x:BUILD.sort[0],z:BUILD.sort[1],r:1.5});
+const cl=label('Baucontainer\nE: Shop',5);cl.position.y=4.2;cont.add(cl);
+placeAt(cont,...BUILD.cont);solids.push({x:BUILD.cont[0],z:BUILD.cont[1],r:3});
+// plant buildings (appear when bought)
+const plant={};
+{const g=new THREE.Group();box(3.4,.3,2.4,0x55524c,0,2,0,g);for(const x of [-1.5,1.5])for(const z of [-1,1])box(.2,2,.2,0x55524c,x,1,z,g);
+ const mesh=box(3.2,.08,2.2,0x7cc36b,0,2.2,0,g);mesh.rotation.z=.15;const t=label('Sieb ×2',3.4,'#7cc36b');t.position.y=3.8;g.add(t);plant.sieb=g}
+{const g=new THREE.Group();box(3,1.4,2.2,0x6b4c8a,0,1.6,0,g);for(const x of [-1.2,1.2])for(const z of [-.8,.8])cyl(.18,.18,.9,0xb57edc,x,.45,z,g,8);
+ const t=label('Rüttelanlage',3.6,'#b57edc');t.position.y=3.6;g.add(t);g.userData.shake=g.children[0];plant.shake=g}
+{const g=new THREE.Group();box(2.6,1,2.6,0x4b4f55,0,.5,0,g);for(const x of [-1.1,1.1])box(.35,3.4,.35,0x4b4f55,x,2.2,0,g);box(2.6,.5,1,0x4b4f55,0,3.9,0,g);
+ const pl=box(2,.35,2,0x9aa0a8,0,2.8,0,g);g.userData.pl=pl;const t=label('Presse',3,'#d9dde2');t.position.y=5.2;g.add(t);plant.press=g}
+for(const k in plant){placeAt(plant[k],...BUILD[k]);plant[k].visible=false}
+function showPlant(){for(const k in plant){const on=S.up[k]>0;plant[k].visible=on;const s=solids.find(o=>o.k===k);if(on&&!s)solids.push({x:BUILD[k][0],z:BUILD[k][1],r:1.8,k})}}
+// excavators
+function makeMach(t,ghost){
+  const M=MT[t],g=new THREE.Group(),c=ghost?0x7cc36b:M.col,dk=ghost?0x4b8a3c:0x3a3733;
+  box(2.6,.6,.6,dk,0,.3,-.8,g);box(2.6,.6,.6,dk,0,.3,.8,g);
+  const body=new THREE.Group();body.position.y=.6;g.add(body);
+  box(2.2,1,2,c,-.2,.6,0,body);box(.9,.9,1,ghost?c:0x2b3a44,-.6,1.5,.4,body);
+  const arm=new THREE.Group();arm.position.set(.8,1,0);body.add(arm);
+  if(t==='wheel'){box(3.2,.35,.35,c,1.6,.6,0,arm);const wh=new THREE.Group();wh.position.set(3.2,.6,0);arm.add(wh);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(1.1,.15,6,16),L(0x55524c));wh.add(ring);
+    for(let i=0;i<8;i++){const b=box(.45,.45,.5,c,Math.cos(i*.785)*1.1,Math.sin(i*.785)*1.1,0,wh)}g.userData.wh=wh}
+  else{const boom=box(1.8,.25,.25,c,.8,.5,0,arm);boom.rotation.z=.5;const stick=box(1.3,.2,.2,c,1.9,.6,0,arm);stick.rotation.z=-.9;box(.5,.45,.6,0x55524c,2.3,.05,0,arm)}
+  g.userData.arm=arm;g.userData.body=body;g.scale.setScalar(M.s);
+  if(ghost)g.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.55}});
+  return g}
+const machMeshes=[];
+function spawnMach(m){const g=makeMach(m.t);g.rotation.y=m.a||0;placeAt(g,m.x,m.z);machMeshes.push(g);Object.defineProperty(m,'g',{value:g,enumerable:false,writable:true})}
+// fences and signs for locked pits
+let fenceObjs=[];
+function buildFences(){
+  for(const o of fenceObjs)scene.remove(o);fenceObjs=[];
+  const posts=[],rails=[];
+  for(let k=S.zone+1;k<ZONES.length;k++)for(const r of ZONES[k].r){
+    const seg=(x1,z1,x2,z2)=>{const len=Math.hypot(x2-x1,z2-z1),n=Math.ceil(len/2.5);
+      for(let i=0;i<n;i++){const a=i/n,b=(i+1)/n,ax=x1+(x2-x1)*a,az=z1+(z2-z1)*a,bx=x1+(x2-x1)*b,bz=z1+(z2-z1)*b;
+        if(zoneOf(Math.round((ax+bx)/2),Math.round((az+bz)/2))<0||true){posts.push([ax,az]);rails.push([(ax+bx)/2,(az+bz)/2,Math.atan2(bz-az,bx-ax),Math.hypot(bx-ax,bz-az)])}}};
+    seg(r[0]-.5,r[1]-.5,r[2]+.5,r[1]-.5);seg(r[2]+.5,r[1]-.5,r[2]+.5,r[3]+.5);seg(r[2]+.5,r[3]+.5,r[0]-.5,r[3]+.5);seg(r[0]-.5,r[3]+.5,r[0]-.5,r[1]-.5)}
+  const pm=new THREE.InstancedMesh(new THREE.BoxGeometry(.15,1.6,.15),L(0x55524c),posts.length);
+  posts.forEach((p,i)=>{dm.position.set(p[0],heightAt(p[0],p[1])+.8,p[1]);dm.rotation.set(0,0,0);dm.scale.set(1,1,1);dm.updateMatrix();pm.setMatrixAt(i,dm.matrix)});
+  const rm=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.12,.06),L(0xf2b705),rails.length*2);
+  rails.forEach((p,i)=>{for(const h of [0,1]){dm.position.set(p[0],heightAt(p[0],p[1])+.6+h*.7,p[1]);dm.rotation.set(0,-p[2],0);dm.scale.set(p[3],1,1);dm.updateMatrix();rm.setMatrixAt(i*2+h,dm.matrix)}});
+  scene.add(pm,rm);fenceObjs.push(pm,rm);
+  for(let k=S.zone+1;k<ZONES.length;k++)for(const [x,z] of SIGNS[k]){const s=label(ZONES[k].name+'\n'+short(ZONES[k].n)+' Kiesel · '+short(ZONES[k].c)+' €',6);s.position.set(x,heightAt(x,z)+3.2,z);scene.add(s);fenceObjs.push(s)}
+}
+// revealed finds
+const findMeshes=[];
+function spawnFind(r){const m=new THREE.Mesh(new THREE.OctahedronGeometry(.28,0),new THREE.MeshLambertMaterial({color:0xffd34d,emissive:0x8a5a00}));
+  const x=r[0]%N-HALF,z=Math.floor(r[0]/N)-HALF;m.position.set(x,heightAt(x,z)+.5,z);m.userData.r=r;scene.add(m);findMeshes.push(m)}
+// view model shovel
+const vm=new THREE.Group();cam.add(vm);vm.position.set(.42,-.42,-.75);
+const handle=cyl(.022,.022,.95,0x8a5a32,0,.1,0,vm,8);handle.rotation.x=.35;
+const blade=box(.24,.02,.28,0x8f959c,0,-.33,.18,vm);blade.rotation.x=.35+Math.PI/2*.85;
+const glove=box(.07,.06,.1,0xd8a070,-.05,.05,-.1,vm);
+function styleVM(){const t=S.up.shov;handle.visible=blade.visible=t>0;glove.visible=t===0;
+  const s=.8+t*.08;blade.scale.set(s,1,s);blade.material.color.set(t===7?0xf2c230:t>=5?0xf2b705:0x8f959c)}
+
+// ---------- player & input
+const P={x:0,z:-3,y:0,vy:0,yaw:Math.PI,pitch:-.15,ground:true};
+const keys={};let locked=false,started=false,shopOpen=false,digging=false,cd=0,swing=0,placing=null,ghost=null;
+const touch='ontouchstart' in window||navigator.maxTouchPoints>0;
+addEventListener('keydown',e=>{keys[e.code]=true;
+  if(!started)return;
+  if(e.code==='KeyE'){shopOpen?closeShop():interact()}
+  if(e.code==='KeyQ'&&S.up.radio)sell(true);
+  if(e.code==='KeyB'&&!shopOpen){if(S.sold<150&&!belts.size){toast('Förderbänder gibt es ab 150 verkauften Kieseln');return}if(placing)cancelPlace();beltMode=!beltMode;showBeltGhost();if(beltMode)toast('Band-Modus: Klick baut in Blickrichtung, Rechtsklick entfernt, B beendet',true)}
+  if(e.code==='Escape'){if(shopOpen)closeShop();if(placing)cancelPlace();if(beltMode){beltMode=false;showBeltGhost()}}
+  if(e.code==='Space'&&P.ground&&!shopOpen){P.vy=5.2;P.ground=false}});
+addEventListener('keyup',e=>keys[e.code]=false);
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cv});
+let drag=null;
+cv.addEventListener('mousedown',e=>{if(!started||shopOpen||touch)return;
+  if(!locked){try{const r=cv.requestPointerLock();r&&r.catch&&r.catch(()=>{})}catch(err){}drag={x:e.clientX,y:e.clientY,m:0};return}
+  if(e.button===2&&beltMode){removeBelt();return}
+  if(e.button===0){if(placing)doPlace();else if(beltMode){beltHold=true;lastBeltQ=-1;placeBelt()}else{digging=true;cd=0}}});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('mousemove',e=>{
+  if(locked){look(e.movementX,e.movementY)}
+  else if(drag&&e.buttons){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.m+=Math.abs(dx)+Math.abs(dy);look(dx*1.6,dy*1.6)}});
+addEventListener('mouseup',()=>{digging=false;beltHold=false;if(drag&&!locked&&drag.m<6&&started&&!shopOpen){primary()}drag=null});
+function look(dx,dy){P.yaw-=dx*.0023;P.pitch=Math.max(-1.5,Math.min(1.5,P.pitch-dy*.0023))}
+// touch: left pad moves, right side looks, tap digs
+const joy={id:null,x:0,y:0,ox:0,oy:0},lk={id:null,x:0,y:0,m:0,t:0};
+if(touch){$('touch').hidden=false;$('cross').style.display='block'}
+cv.addEventListener('touchstart',e=>{e.preventDefault();for(const t of e.changedTouches){
+  if(t.clientX<innerWidth*.45&&joy.id===null){joy.id=t.identifier;joy.ox=t.clientX;joy.oy=t.clientY;joy.x=joy.y=0}
+  else if(lk.id===null){lk.id=t.identifier;lk.x=t.clientX;lk.y=t.clientY;lk.m=0;lk.t=performance.now()}}},{passive:false});
+cv.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){
+  if(t.identifier===joy.id){joy.x=Math.max(-1,Math.min(1,(t.clientX-joy.ox)/45));joy.y=Math.max(-1,Math.min(1,(t.clientY-joy.oy)/45));$('joy').firstElementChild.style.transform=`translate(${joy.x*35}px,${joy.y*35}px)`}
+  if(t.identifier===lk.id){const dx=t.clientX-lk.x,dy=t.clientY-lk.y;lk.x=t.clientX;lk.y=t.clientY;lk.m+=Math.abs(dx)+Math.abs(dy);look(dx*2.2,dy*2.2)}}},{passive:false});
+cv.addEventListener('touchend',e=>{for(const t of e.changedTouches){
+  if(t.identifier===joy.id){joy.id=null;joy.x=joy.y=0;$('joy').firstElementChild.style.transform=''}
+  if(t.identifier===lk.id){if(lk.m<10&&performance.now()-lk.t<350&&started&&!shopOpen)primary();lk.id=null}}});
+$('tE').addEventListener('touchstart',e=>{e.preventDefault();shopOpen?closeShop():interact()});
+$('tJ').addEventListener('touchstart',e=>{e.preventDefault();if(P.ground){P.vy=5.2;P.ground=false}});
+
+// ---------- feedback
+let audio=null;
+function beep(f,d=.06,v=.05){if(!audio)return;try{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;o.type='square';g.gain.value=v;o.connect(g);g.connect(audio.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);o.stop(audio.currentTime+d)}catch(e){}}
+function toast(t,gold){const el=$('toast');el.textContent=t;el.className=gold?'gold':'';el.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.opacity=0,gold?2600:1600)}
+function plus(t){const el=$('plus');el.textContent=t;el.classList.remove('go');void el.offsetWidth;el.classList.add('go')}
+
+// ---------- gameplay
+function ray(max){
+  const o=new THREE.Vector3(),d=new THREE.Vector3();cam.getWorldPosition(o);cam.getWorldDirection(d);
+  let t=0;while(t<max){t+=t<6?.08:.3;const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t;
+    if(Math.abs(x)>HALF||Math.abs(z)>HALF)return null;if(y<=heightAt(x,z))return{x,y,z}}return null}
+function take(q,a){C[q]-=a;dirty.add(q);if(C[q]<=0){C[q]=0;if(q===S.D&&!S.dShown){S.dShown=1;spawnDiamond();toast('Da funkelt etwas Riesiges im Kies!',true);beep(1200,.3,.07)}if(S.T[q]){const [f,v]=S.T[q];delete S.T[q];const r=[q,f,v];S.R.push(r);spawnFind(r);toast('Da glänzt etwas im Kies!',true);beep(880,.15,.06)}}}
+function dig(px,pz,r,n){
+  const R=Math.ceil(r),cells=[];let A=0;
+  for(let z=Math.round(pz)-R;z<=Math.round(pz)+R;z++)for(let x=Math.round(px)-R;x<=Math.round(px)+R;x++){
+    if(Math.abs(x)>HALF||Math.abs(z)>HALF)continue;const d=Math.hypot(x-px,z-pz);if(d>r+.5)continue;
+    const q=idx(x,z);if(C[q]<1||!isOpen(x,z))continue;cells.push([d,q]);A+=C[q]}
+  if(!A)return 0;const need=Math.min(n,A);
+  if(need>=A){for(const [,q] of cells)take(q,C[q]);return A}
+  cells.sort((a,b)=>a[0]-b[0]);let got=0;const f=need/A;
+  for(const [,q] of cells){const a=Math.floor(C[q]*f);if(a){take(q,a);got+=a}}
+  for(const [,q] of cells){if(got>=need)break;const a=Math.min(need-got,C[q]);if(a){take(q,a);got+=a}}
+  return got}
+function action(){
+  const room=cap()-S.bag-jt();
+  if(room<=0){toast(BIN[S.up.bin]+' ist voll – ab zum Silo'+(jt()?' und Sortiertisch':''));return}
+  const h=ray(4.5);if(!h)return;
+  if(!isOpen(h.x,h.z)){toast('Gesperrt – erst im Baucontainer kaufen');return}
+  const sh=SHOV[S.up.shov],got=dig(h.x,h.z,sh[2],Math.min(room,sh[1]));swing=1;
+  if(got){S.bag+=got;let k=got<20?[...Array(got)].filter(()=>Math.random()<.06).length:Math.round(got*.06*(.5+Math.random()));
+    k=Math.min(k,cap()-S.bag-jt());let msg='+'+fmt(got);
+    for(let i=0;i<k;i++){const r=Math.random(),t=r<.4?0:r<.7?1:r<.97?2:3;S.junk[t]++;if(k<4)msg+=' · '+JUNK[t][0]}
+    if(k>=4)msg+=' · '+k+'× Kram';plus(msg);beep(180+Math.random()*60,.04,.03)}
+  if(S.bag+jt()>=cap())toast(BIN[S.up.bin]+' voll! Am Silo mit E verkaufen')}
+let soldLog=[];
+const jt=()=>S.junk.reduce((a,b)=>a+b,0);
+const jv=()=>S.junk.reduce((a,c,i)=>a+c*JUNK[i][1],0)*(1+.5*S.up.trade);
+function sortJunk(){if(!jt()){toast('Kein Kram im '+BIN[S.up.bin]);return}const v=jv();
+  const t=S.junk.map((c,i)=>c?c+'× '+JUNK[i][0]:'').filter(Boolean).join(', ');S.money+=v;S.junk=[0,0,0,0];toast('Sortiert: '+t+' · +'+fmt(v)+' €',true);plus('+'+short(v)+' €');beep(700,.06);beep(900,.08)}
+function earn(n,pr){const v=n*(pr??price());S.money+=v;S.sold+=n;soldLog.push([performance.now(),n]);return v}
+function sell(radio){if(S.up.sorter&&jt())sortJunk();else if(jt()&&!radio)toast('Dein Kram bleibt im '+BIN[S.up.bin]+' – sortier ihn am Sortiertisch');if(!S.bag){if(!jt())toast(BIN[S.up.bin]+' ist leer');return}const v=earn(S.bag);S.bag=0;plus('+'+short(v)+' €');beep(520,.08);beep(780,.12);if(radio)toast('Per Funk verkauft: '+fmt(v)+' €',true)}
+const dist=(a,b)=>Math.hypot(P.x-a[0],P.z-a[1]);
+function near(){if(dist(BUILD.silo)<5.5)return'silo';if(dist(BUILD.cont)<5.6)return'cont';if(dist(BUILD.sort)<3.2)return'sort';return null}
+function interact(){if(beltMode){beltMode=false;showBeltGhost();return}const n=near();if(n==='silo')sell();else if(n==='cont')openShop();else if(n==='sort')sortJunk()}
+// ---------- conveyor belts
+const belts=new Map();let beltMode=false,beltHold=false,lastBeltQ=-1;
+const btc=document.createElement('canvas');btc.width=btc.height=64;
+{const g=btc.getContext('2d');g.fillStyle='#2b2a27';g.fillRect(0,0,64,64);g.strokeStyle='#8a7420';g.lineWidth=5;
+ for(const x of [10,42]){g.beginPath();g.moveTo(x,12);g.lineTo(x+14,32);g.lineTo(x,52);g.stroke()}g.fillStyle='#55524c';g.fillRect(0,0,64,5);g.fillRect(0,59,64,5)}
+const beltTex=new THREE.CanvasTexture(btc);beltTex.wrapS=beltTex.wrapT=THREE.RepeatWrapping;
+const beltMats=[L(0x55524c),L(0x55524c),new THREE.MeshLambertMaterial({map:beltTex}),L(0x3a3733),L(0x55524c),L(0x55524c)];
+const beltGeo=new THREE.BoxGeometry(1,.16,1);
+function addBelt(q,d){const x=q%N-HALF,z=Math.floor(q/N)-HALF,m=new THREE.Mesh(beltGeo,beltMats);m.position.set(x,heightAt(x,z)+.1,z);m.rotation.y=-d*Math.PI/2;scene.add(m);belts.set(q,{d,m})}
+const bGhost=new THREE.Mesh(new THREE.BoxGeometry(1,.18,1),new THREE.MeshLambertMaterial({color:0x7cc36b,transparent:true,opacity:.55}));
+{const c=new THREE.Mesh(new THREE.ConeGeometry(.22,.5,8),L(0xf2b705));c.rotation.z=-Math.PI/2;c.position.set(.1,.3,0);bGhost.add(c)}
+bGhost.visible=false;scene.add(bGhost);
+function showBeltGhost(){bGhost.visible=beltMode}
+const yawDir=()=>{const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);return Math.abs(fx)>Math.abs(fz)?(fx>0?0:2):(fz>0?1:3)};
+function aimCell(){const h=ray(14);if(!h)return null;const x=Math.round(h.x),z=Math.round(h.z);if(Math.abs(x)>HALF||Math.abs(z)>HALF)return null;return{x,z,q:idx(x,z)}}
+let bToastT=0;function bToast(t){if(time-bToastT>1.2){bToastT=time;toast(t)}}
+function placeBelt(quiet){const a=aimCell();if(!a)return;if(quiet&&a.q===lastBeltQ)return;lastBeltQ=a.q;const d=yawDir();
+  if(!isOpen(a.x,a.z))return bToast('Gesperrt – Grube erst kaufen');
+  if(C[a.q]>0)return bToast('Hier liegt noch Kies – erst wegräumen');
+  if(solids.some(o=>Math.hypot(a.x-o.x,a.z-o.z)<o.r))return bToast('Da steht schon etwas');
+  const b=belts.get(a.q);if(b){b.d=d;b.m.rotation.y=-d*Math.PI/2;return}
+  if(S.money<4)return bToast('Zu wenig Geld: 4 € pro Meter');S.money-=4;addBelt(a.q,d);beep(300,.03,.02)}
+function removeBelt(){const a=aimCell();if(!a)return;const b=belts.get(a.q);if(!b)return;scene.remove(b.m);belts.delete(a.q);S.money+=2;beep(200,.04,.02)}
+const loads=[],MAXL=2500;
+const lm=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),L(0x9a9284),MAXL);lm.instanceMatrix.setUsage(THREE.DynamicDrawUsage);lm.count=0;scene.add(lm);
+function updateLoads(dt){
+  const bs=2.2*(1+.3*S.up.bspd),[sx,sz]=BUILD.silo;let n=0;
+  for(let i=loads.length-1;i>=0;i--){const o=loads[i];
+    if(Math.hypot(o.x-sx,o.z-sz)<3.4){earn(o.n);if(S.up.sorter)S.money+=o.n*.06*3.4*(1+.5*S.up.trade);loads.splice(i,1);continue}
+    const cx=Math.round(o.x),cz=Math.round(o.z),inside=Math.abs(cx)<=HALF&&Math.abs(cz)<=HALF,b=inside?belts.get(idx(cx,cz)):null;
+    if(!b){if(inside){const q=idx(cx,cz);C[q]+=o.n;dirty.add(q)}loads.splice(i,1);continue}
+    const [dx,dz]=DIRS[b.d];o.x+=dx*bs*dt;o.z+=dz*bs*dt;const pull=Math.min(1,dt*6);
+    if(dx)o.z+=(cz+o.j-o.z)*pull;else o.x+=(cx+o.j-o.x)*pull}
+  for(const o of loads){if(n>=MAXL)break;const s=.1+Math.min(.28,Math.log10(1+o.n)*.08);
+    dm.position.set(o.x,heightAt(Math.round(o.x),Math.round(o.z))+.18+s*.6,o.z);dm.rotation.set(o.j*9,o.j*7,0);dm.scale.set(s,s*.75,s);dm.updateMatrix();lm.setMatrixAt(n++,dm.matrix)}
+  lm.count=n;lm.instanceMatrix.needsUpdate=true}
+// ---------- the one diamond
+let diaObj=null;
+function spawnDiamond(){const x=S.D%N-HALF,z=Math.floor(S.D/N)-HALF,g=new THREE.Group();
+  const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.45,0),new THREE.MeshLambertMaterial({color:0xbff4ff,emissive:0x2a8fb0}));gem.scale.y=1.3;g.add(gem);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,60,8,1,true),new THREE.MeshBasicMaterial({color:0x7fe3ff,transparent:true,opacity:.35,depthWrite:false}));beam.position.y=30;g.add(beam);
+  g.position.set(x,heightAt(x,z)+.6,z);scene.add(g);diaObj=g}
+function primary(){if(placing)doPlace();else if(beltMode)placeBelt();else action()}
+function startPlace(t){placing=t;ghost=makeMach(t,true);scene.add(ghost);closeShop();toast('Klick: '+MT[t].n+' aufstellen · Esc bricht ab',true)}
+function cancelPlace(){if(ghost)scene.remove(ghost);ghost=null;placing=null}
+function doPlace(){
+  const h=ray(40);if(!h){toast('Zu weit weg');return}
+  if(!isOpen(h.x,h.z)||zoneOf(Math.round(h.x),Math.round(h.z))<0&&false){toast('Hier geht es nicht');return}
+  const M=MT[placing],c=Math.round(M.base*M.f**countM(placing));
+  if(S.money<c){toast('Zu wenig Geld');cancelPlace();return}
+  S.money-=c;const m={t:placing,x:h.x,z:h.z,a:P.yaw+Math.PI/2,tt:0};S.M.push(m);spawnMach(m);
+  solids.push({x:m.x,z:m.z,r:1.4*M.s});toast(M.n+' arbeitet. Leg ein Förderband (B) dorthin, wo sein Arm hinzeigt, dann bringt es den vollen Preis.',true);cancelPlace()}
+
+// ---------- shop
+function items(){
+  const it=[],nx=SHOV[S.up.shov+1],nb=BIN[S.up.bin+1];
+  it.push({s:'Werkzeug',id:'shov',n:nx?'Neue Schaufel: '+nx[0]:'Goldschaufel',d:nx?fmt(nx[1])+' Kiesel pro Stich, '+fmtD(nx[2])+' m breit':'Die beste Schaufel',c:nx?nx[3]:null});
+  it.push({s:'Werkzeug',id:'bin',n:nb?'Größerer Behälter: '+nb:BIN[S.up.bin],d:nb?'Fasst '+fmt(capL(S.up.bin+1))+' Kiesel':'Größter Behälter',c:nb?Math.round(15*1.9**S.up.bin):null});
+  it.push({s:'Werkzeug',id:'shoes',n:'Sicherheitsstiefel',d:S.up.shoes<5?'Laufen '+(15*(S.up.shoes+1))+' % schneller':'Fertig ausgebaut',c:S.up.shoes<5?Math.round(60*2.2**S.up.shoes):null});
+  it.push({s:'Werkzeug',id:'det',n:'Metalldetektor',d:S.up.det<6?'Spürt Funde im Umkreis von '+(4+4*(S.up.det+1))+' m':'Fertig ausgebaut',c:S.up.det<6?Math.round(300*2.6**S.up.det):null});
+  it.push({s:'Werkzeug',id:'radio',n:'Funkgerät',d:S.up.radio?'Gekauft: Q verkauft von überall':'Taste Q verkauft den Behälter von überall',c:S.up.radio?null:2500,lock:S.sold<300?'ab 300 verkauft':null});
+  for(const t in MT){const M=MT[t];it.push({s:'Maschinen',id:'m_'+t,n:M.n+(countM(t)?' ('+countM(t)+')':''),d:'Gräbt im Umkreis von '+M.R+' m. Allein: 50 % Preis. Mit Band zum Silo: voller Preis',c:Math.round(M.base*M.f**countM(t)),lock:S.sold<M.unlock?'ab '+short(M.unlock)+' verkauft':null})}
+  const hasM=S.M.length>0;
+  it.push({s:'Maschinen',id:'motor',n:'Stärkere Motoren',d:'Alle Bagger '+Math.round(100/.85**(S.up.motor+1)-100)+' % schneller',c:Math.round(140*1.75**S.up.motor),lock:hasM?null:'erst einen Bagger kaufen'});
+  it.push({s:'Maschinen',id:'scoop',n:'Größere Baggerschaufeln',d:'Bagger greifen '+fmtD(1.6**(S.up.scoop+1))+'× so viel',c:Math.round(200*2.1**S.up.scoop),lock:hasM?null:'erst einen Bagger kaufen'});
+  it.push({s:'Anlage',id:'sieb',n:'Sieb',d:S.up.sieb?'Steht: jeder Kiesel ist doppelt so viel wert':'Jeder Kiesel ist doppelt so viel wert',c:S.up.sieb?null:150,lock:S.sold<600?'ab 600 verkauft':null});
+  it.push({s:'Anlage',id:'shake',n:'Rüttelanlage',d:'Kiesel +50 % wert (Stufe '+S.up.shake+')',c:Math.round(900*2**S.up.shake),lock:S.sold<3000?'ab 3.000 verkauft':null});
+  it.push({s:'Anlage',id:'press',n:'Presse',d:'Steinblöcke: +30 % Wert (Stufe '+S.up.press+')',c:Math.round(4000*2**S.up.press),lock:S.sold<15000?'ab 15.000 verkauft':null});
+  it.push({s:'Maschinen',id:'belt',n:'Förderband bauen (Taste B)',d:'4 € pro Meter. Legt den Kies der Bagger zum Silo: voller Preis, Sieb, Rüttler und Presse zählen',c:4,lock:S.sold<150&&!belts.size?'ab 150 verkauft':null});
+  it.push({s:'Maschinen',id:'bspd',n:'Schnellere Bänder',d:'Bänder '+Math.round(30*(S.up.bspd+1))+' % schneller',c:Math.round(80*1.7**S.up.bspd),lock:belts.size?null:'erst ein Band bauen'});
+  it.push({s:'Anlage',id:'sorter',n:'Sortieranlage',d:S.up.sorter?'Steht: sortiert Kram am Silo und vom Band automatisch':'Sortiert Kram automatisch, auch den der Bagger',c:S.up.sorter?null:2000,lock:S.sold<1000?'ab 1.000 verkauft':null});
+  it.push({s:'Anlage',id:'trade',n:'Besserer Händler',d:'+0,50 € Grundpreis pro Kiesel',c:Math.round(300*2.1**S.up.trade),lock:S.sold<600?'ab 600 verkauft':null});
+  const nz=ZONES[S.zone+1];if(nz)it.unshift({s:'Gruben',id:'zone',n:'Grube öffnen: '+nz.name,d:'+'+short(nz.n)+' Kiesel, der Zaun fällt',c:nz.c,z:1});
+  return it}
+function renderShop(){
+  $('shopMoney').textContent='Kasse: '+fmt(S.money)+' € · ein Kiesel bringt gerade '+fmtD(price())+' €';
+  let html='',sec='';
+  for(const i of items()){if(i.s!==sec){sec=i.s;html+=`<h3>${sec}</h3>`}
+    const dis=i.c==null||i.lock||S.money<i.c;
+    html+=`<div class="shop"><button data-id="${i.id}" class="${i.z?'zone':''}" ${dis?'disabled':''}><div>${i.n}<span>${i.lock||i.d}</span></div><em>${i.c==null?'✓':short(i.c)+' €'}</em></button></div>`}
+  $('shop').innerHTML=html}
+function openShop(){shopOpen=true;digging=false;try{document.exitPointerLock()}catch(e){}renderShop();$('shopBox').hidden=false}
+function closeShop(){shopOpen=false;$('shopBox').hidden=true}
+$('shopX').onclick=closeShop;
+$('shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const it=items().find(i=>i.id===b.dataset.id);if(!it||it.c==null||it.lock||S.money<it.c)return;
+  const id=it.id;
+  if(id.startsWith('m_')){startPlace(id.slice(2));return}
+  if(id==='belt'){closeShop();if(placing)cancelPlace();beltMode=true;showBeltGhost();toast('Band-Modus: Klick baut in Blickrichtung, Rechtsklick entfernt, B beendet',true);return}
+  S.money-=it.c;
+  if(id==='zone'){S.zone++;buildFences();toast(ZONES[S.zone].name+' ist offen!',true)}
+  else S.up[id]++;
+  if(id==='shov')styleVM();if(['sieb','shake','press'].includes(id))showPlant();
+  beep(660,.1);renderShop()});
+
+// ---------- loop
+let last=performance.now(),acc=0,saveT=0,detT=0,terrT=0,time=0;
+function update(dt){
+  time+=dt;
+  // move
+  const sp=4.6*(1+.15*S.up.shoes)*(keys.ShiftLeft||keys.ShiftRight?1.6:1);
+  let fx=0,fz=0;if(!shopOpen){if(keys.KeyW||keys.ArrowUp)fz-=1;if(keys.KeyS||keys.ArrowDown)fz+=1;if(keys.KeyA||keys.ArrowLeft)fx-=1;if(keys.KeyD||keys.ArrowRight)fx+=1;fx+=joy.x;fz+=joy.y}
+  const l=Math.hypot(fx,fz);if(l>1){fx/=l;fz/=l}
+  const s=Math.sin(P.yaw),c=Math.cos(P.yaw),dx=(fx*c+fz*s)*sp*dt,dz=(-fx*s+fz*c)*sp*dt;
+  const tryMove=(nx,nz)=>{if(Math.abs(nx)>HALF-1||Math.abs(nz)>HALF-1||!isOpen(nx,nz))return false;
+    for(const o of solids)if(Math.hypot(nx-o.x,nz-o.z)<o.r&&Math.hypot(P.x-o.x,P.z-o.z)>=o.r-.01)return false;return true};
+  if(tryMove(P.x+dx,P.z))P.x+=dx;if(tryMove(P.x,P.z+dz))P.z+=dz;
+  const gh=heightAt(P.x,P.z);P.vy-=14*dt;P.y+=P.vy*dt;if(P.y<=gh){P.y=gh;P.vy=0;P.ground=true}
+  if(P.ground&&P.y-gh<.6)P.y=gh;
+  const bob=l>0&&P.ground?Math.sin(time*9)*.04:0;
+  cam.position.set(P.x,P.y+1.7+bob,P.z);cam.rotation.set(P.pitch,P.yaw,0);
+  // dig
+  cd-=dt;if(digging&&cd<=0&&!placing){action();cd=.3}
+  swing=Math.max(0,swing-dt*4);vm.rotation.x=-Math.sin(swing*Math.PI)*.9;vm.position.y=-.42+bob*.5;
+  // machines
+  const mot=.85**S.up.motor,scm=1.6**S.up.scoop;
+  for(const m of S.M){const M=MT[m.t];m.tt-=dt;const g=m.g;
+    if(g){if(g.userData.wh)g.userData.wh.rotation.z-=dt*3;else g.userData.arm.rotation.z=Math.sin(time*3+m.x)*.35;g.position.y=heightAt(m.x,m.z)}
+    if(m.tt>0)continue;m.tt=M.iv*mot;const got=dig(m.x,m.z,M.R,Math.max(1,Math.round(M.sc*scm)));if(!got)continue;
+    const a=m.a||0,od=M.s*2.4,ox=Math.round(m.x+Math.cos(a)*od),oz=Math.round(m.z-Math.sin(a)*od);
+    if(Math.abs(ox)<=HALF&&Math.abs(oz)<=HALF&&belts.has(idx(ox,oz))&&loads.length<MAXL)loads.push({x:ox,z:oz,n:got,j:(Math.random()-.5)*.4});
+    else earn(got,(1+.5*S.up.trade)*.5)}
+  updateLoads(dt);beltTex.offset.x=(beltTex.offset.x-dt*1.1*(1+.3*S.up.bspd))%1;
+  if(beltHold&&beltMode)placeBelt(true);
+  if(beltMode){const a=aimCell();bGhost.visible=!!a;if(a){const d=yawDir();bGhost.position.set(a.x,heightAt(a.x,a.z)+.12,a.z);bGhost.rotation.y=-d*Math.PI/2;
+    bGhost.material.color.set(C[a.q]>0||!isOpen(a.x,a.z)?0xe5482e:0x7cc36b)}}
+  if(diaObj){diaObj.rotation.y+=dt*1.5;if(Math.hypot(P.x-diaObj.position.x,P.z-diaObj.position.z)<1.8){scene.remove(diaObj);diaObj=null;S.dFound=1;S.money+=1e6;
+    beep(880,.3,.07);beep(1320,.5,.06);$('winH').textContent='Der Diamant!';$('winTxt').textContent='Du hast ihn gefunden: den einen Diamanten unter 15 Millionen Kieseln. +1.000.000 € Finderlohn. Bis dahin hast du '+short(S.sold)+' Kiesel verkauft.';$('win').hidden=false;try{document.exitPointerLock()}catch(e){}}}
+  // plant animation
+  if(plant.shake.visible)plant.shake.userData.shake.position.x=Math.sin(time*50)*.03;
+  if(plant.press.visible)plant.press.userData.pl.position.y=2.2+Math.abs(Math.sin(time*1.5))*.9;
+  // finds
+  for(let i=findMeshes.length-1;i>=0;i--){const m=findMeshes[i];m.rotation.y+=dt*2;m.position.y=heightAt(m.position.x,m.position.z)+.5+Math.sin(time*3)*.1;
+    if(Math.hypot(P.x-m.position.x,P.z-m.position.z)<1.7){const [q,f,v]=m.userData.r;S.money+=v;S.found++;S.R=S.R.filter(r=>r!==m.userData.r);scene.remove(m);findMeshes.splice(i,1);
+      toast('Fund: '+FINDS[f][0]+'! +'+fmt(v)+' €',true);beep(990,.2,.06);beep(1320,.25,.05)}}
+  // detector
+  if(S.up.det){const rng=4+4*S.up.det;let best=0;for(const q in S.T){const x=q%N-HALF,z=Math.floor(q/N)-HALF;if(!isOpen(x,z))continue;const d=Math.hypot(P.x-x,P.z-z);if(d<rng)best=Math.max(best,1-d/rng)}
+    $('bDet').firstElementChild.style.width=(best*100)+'%';detT-=dt;if(best>0&&detT<=0){beep(400+best*800,.05,.025);detT=.9-best*.8}}
+  // ghost
+  if(ghost){const h=ray(40);ghost.visible=!!h;if(h){ghost.position.set(h.x,h.y,h.z);ghost.rotation.y=P.yaw+Math.PI/2}}
+  // prompt
+  const n=near(),pr=$('prompt');
+  const txt=placing?'Klick: '+MT[placing].n+' aufstellen · der Arm zeigt, wohin er den Kies legt · Esc bricht ab':beltMode?'Band-Modus · Klick baut in Blickrichtung (4 €/m) · Rechtsklick entfernt · B beendet':n==='sort'?(jt()?'E: '+jt()+'× Kram sortieren (+'+short(jv())+' €)':'Sortiertisch – du hast keinen Kram dabei'):n==='silo'?(S.bag?'E: '+fmt(S.bag)+' Kiesel verkaufen ('+short(S.bag*price())+' €)'+(jt()&&!S.up.sorter?' · Kram erst sortieren':''):'Silo – dein '+BIN[S.up.bin]+' ist leer'):n==='cont'?'E: Baucontainer öffnen':'';
+  pr.hidden=!txt||shopOpen;if(txt)pr.textContent=(touch?txt.replace('E:','E-Knopf:'):txt);
+  // terrain + pebbles
+  terrT-=dt;if(terrT<=0&&(dirty.size||allDirty)){applyTerrain();terrT=.08}
+  pebT-=dt;if(pebT<=0&&(pebDirty||Math.hypot(P.x-pebAt.x,P.z-pebAt.z)>4)){rebuildPebbles();pebT=.25}
+}
+let rest=GOAL;
+function hud(){
+  const now=performance.now();while(soldLog.length&&now-soldLog[0][0]>5000)soldLog.shift();
+  let r=S.bag;for(let q=0;q<C.length;q++)r+=C[q];rest=r;
+  $('hMoney').textContent=short(S.money)+' €';
+  $('hBag').textContent=short(S.bag+jt())+' / '+short(cap());$('hBin').textContent=BIN[S.up.bin]+(jt()?' · '+jt()+'× Kram':'');
+  $('bBag').firstElementChild.style.width=(100*(S.bag+jt())/cap())+'%';$('hDia').textContent=S.dFound?'gefunden!':S.dShown?'liegt frei!':'verschollen';
+  $('hTool').textContent=SHOV[S.up.shov][0];
+  $('hSold').textContent=short(S.sold);
+  const rate=soldLog.reduce((a,b)=>a+b[1],0)/5;$('hRate').textContent='verkauft · '+(rate>=1000?short(rate):fmtD(rate))+' /s';
+  $('hLeft').textContent=short(rest);$('bGoal').firstElementChild.style.width=(100*(GOAL-rest)/GOAL)+'%';
+  $('cDet').hidden=!S.up.det&&!S.found;$('hFind').textContent=S.found+' / '+NFIND;
+  if(shopOpen)$('shopMoney').textContent='Kasse: '+fmt(S.money)+' € · ein Kiesel bringt gerade '+fmtD(price())+' €';
+  if(rest===0&&!S.won){S.won=1;$('winH').textContent='Kieswerk leer!';$('winTxt').textContent='Alle 15.000.000 Kiesel sind raus. Kasse: '+short(S.money)+' €, Funde: '+S.found+' von '+NFIND+'.';$('win').hidden=false}}
+function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;
+  if(started)update(dt);R3.render(scene,cam);acc+=dt;saveT+=dt;
+  if(acc>.25){acc=0;hud()}if(saveT>5&&started){saveT=0;save()}
+  requestAnimationFrame(loop)}
+$('play').onclick=()=>{$('start').hidden=true;started=true;
+  try{audio=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+  if(!touch){try{const r=cv.requestPointerLock();r&&r.catch&&r.catch(()=>{})}catch(e){}}};
+$('winOk').onclick=()=>$('win').hidden=true;
+window.claude?.hot?.snapshot?.(()=>snap());
+function start(d){
+  load(d&&d.S?d:saved);
+  Object.assign(P,S.p||{});
+  applyTerrain(true);P.y=heightAt(P.x,P.z);
+  for(const m of S.M){spawnMach(m);solids.push({x:m.x,z:m.z,r:1.4*MT[m.t].s})}
+  for(const r of S.R)spawnFind(r);
+  for(const [q,d] of S.belts)addBelt(q,d);
+  if(S.dShown&&!S.dFound)spawnDiamond();
+  showPlant();buildFences();styleVM();resize();hud();
+  cam.position.set(P.x,P.y+1.7,P.z);cam.rotation.set(P.pitch,P.yaw,0);
+  if(S.sold>0)$('play').textContent='Weiterspielen';
+  requestAnimationFrame(loop)}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>

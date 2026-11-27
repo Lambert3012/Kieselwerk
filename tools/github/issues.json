@@ -1,0 +1,604 @@
+[
+ {
+  "m": "M0",
+  "t": "Unity-6-LTS-Projekt mit URP anlegen",
+  "l": [
+   "bereich: technik",
+   "prio: hoch",
+   "typ: aufgabe"
+  ],
+  "b": "## Ziel\nLeeres Unity-Projekt, in dem alle weiteren Arbeiten landen.\n\n## Umfang\n- Aktuellste Unity 6 LTS, Universal Render Pipeline\n- Ordnerstruktur wie in docs/plan/01_ARCHITEKTUR.md\n- Assembly Definitions je Bereich (Core, World, Player, Machines, Logistics, Economy, Meta, UI, Audio)\n- Packages: Input System, Burst, Collections, Mathematics, Localization, UI Toolkit\n\n## Abnahme\n- [ ] Projekt öffnet ohne Fehler\n- [ ] Leere Testszene läuft mit 60 FPS\n- [ ] Struktur und Packages im README des Unity-Projekts beschrieben"
+ },
+ {
+  "m": "M0",
+  "t": "Git LFS, .gitignore und Branch-Regeln einrichten",
+  "l": [
+   "bereich: technik",
+   "prio: hoch",
+   "typ: aufgabe"
+  ],
+  "b": "## Ziel\nSaubere Versionsverwaltung für ein Unity-Projekt mit großen Dateien.\n\n## Umfang\n- Unity-.gitignore\n- Git LFS für Texturen, Audio, Modelle (*.png, *.wav, *.fbx, *.psd …)\n- Smart Merge (UnityYAMLMerge) konfigurieren\n- Unity-Projekt im Unterordner `unity/`, Browser-Prototyp bleibt im Hauptordner\n\n## Abnahme\n- [ ] LFS-Dateien landen nicht im normalen Git-Verlauf\n- [ ] Merge von Szenen funktioniert mit UnityYAMLMerge"
+ },
+ {
+  "m": "M0",
+  "t": "CI-Build mit GitHub Actions und GameCI",
+  "l": [
+   "bereich: technik",
+   "prio: mittel",
+   "typ: aufgabe"
+  ],
+  "b": "## Ziel\nJeder Push auf main erzeugt automatisch einen Windows-Build und führt Tests aus.\n\n## Umfang\n- GameCI-Workflow (unity-builder, unity-test-runner)\n- Unity-Lizenz als Secret hinterlegen (durch den Besitzer)\n- Build als Artefakt hochladen\n- Edit-Mode-Tests laufen mit\n\n## Abnahme\n- [ ] Grüner Workflow auf main\n- [ ] Build-Artefakt lässt sich herunterladen und starten\n\n## Hängt ab von\nUnity-Projekt angelegt"
+ },
+ {
+  "m": "M0",
+  "t": "Datenmodell als ScriptableObjects",
+  "l": [
+   "bereich: technik",
+   "bereich: wirtschaft",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nAlle Spielwerte an einer Stelle, editierbar im Inspector.\n\n## Umfang\n- MachineDef (Name, Takt, Menge, Reichweite, Preis, Preiswachstum, Farbe, Prefab)\n- ShovelDef, ContainerDef, SkillDef (Zweig, Voraussetzung, Stufen, Kostenformel, Wirkung)\n- FindDef, JunkDef, AchievementDef, QuestDef\n- Werte aus SPIELBESCHREIBUNG.md und tools/balance-params.js übernehmen\n\n## Abnahme\n- [ ] Alle 10 Maschinen, 8 Schaufeln, 12 Behälter, 46 Fähigkeiten angelegt\n- [ ] Werte stimmen mit dem Prototyp überein\n\n## Referenz im Prototyp\n`MT`, `SHOV`, `BIN`, `TREE` in index.html"
+ },
+ {
+  "m": "M0",
+  "t": "JSON-Export der Spielwerte für die Balance-Simulation",
+  "l": [
+   "bereich: technik",
+   "bereich: wirtschaft",
+   "prio: mittel",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nDie Simulation (`tools/balance-sim.js`) liest dieselben Zahlen wie das Spiel.\n\n## Umfang\n- Editor-Menüpunkt „Kieselwerk/Werte exportieren“\n- JSON-Format, das balance-sim.js direkt einliest\n- Optional: CI-Schritt, der die Simulation ausführt und Tempo-Kennzahlen ausgibt\n\n## Abnahme\n- [ ] Export und Simulation laufen durch\n- [ ] Abweichung zu den bisherigen Simulationswerten erklärt\n\n## Hängt ab von\nDatenmodell als ScriptableObjects"
+ },
+ {
+  "m": "M1",
+  "t": "Ego-Controller mit gutem Bewegungsgefühl",
+  "l": [
+   "bereich: spieler",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nLaufen, Rennen, Springen und Umsehen fühlen sich weich und wertig an.\n\n## Umfang\n- Character Controller mit Beschleunigung und Abbremsen\n- Kopfwippen im Schritt-Rhythmus, Landen-Federung, FOV beim Sprinten\n- Schrittgeräusche je Untergrund\n- Mausempfindlichkeit, Y-Umkehr, Gamepad\n\n## Abnahme\n- [ ] Steile Kieshänge (bis 36°) sind begehbar\n- [ ] Kein Ruckeln bei 60/144 Hz\n\n## Referenz im Prototyp\nBewegung in `update()`"
+ },
+ {
+  "m": "M1",
+  "t": "Hof mit Silo, Baucontainer und Sortiertisch (Platzhalter)",
+  "l": [
+   "bereich: welt",
+   "bereich: grafik",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nDie Startumgebung steht, Interaktionen sind auffindbar.\n\n## Umfang\n- Silo mit Abladering, Baucontainer, Sortiertisch, Flutlichtmasten\n- Kollisionen\n- Interaktions-Hinweise (E / Gamepad X)\n\n## Abnahme\n- [ ] Alle drei Stationen erreichbar und benutzbar"
+ },
+ {
+  "m": "M1",
+  "t": "Kleines Höhenfeld mit Kieshaufen zum Testen",
+  "l": [
+   "bereich: welt",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nVorstufe des Kiesbergs: ein Höhenfeld, an dem Graben und Verkaufen funktionieren.\n\n## Umfang\n- Kieselzahl pro Zelle, 600 Kiesel = 1 m\n- Mesh-Update nur für geänderte Zellen\n- Einzelkiesel als Instancing, wo wenige liegen\n\n## Abnahme\n- [ ] Graben verändert das Gelände sichtbar ohne Ruckler\n\n## Referenz im Prototyp\n`gen()`, `paint()`, `applyTerrain()`"
+ },
+ {
+  "m": "M1",
+  "t": "Graben per Hand und mit Schaufeln",
+  "l": [
+   "bereich: spieler",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nDer Kern des Spiels: Kiesel aufnehmen.\n\n## Umfang\n- Raycast aufs Höhenfeld, Entnahme im Radius\n- Schaufel-Animation mit Ausholen und Zustechen\n- Effekte: fliegende Steine, Staub, Knirschen, leichtes Wackeln\n- Fadenkreuz zeigt grabbaren Kies\n\n## Abnahme\n- [ ] 1 Kiesel pro Klick mit Händen, Werte der Schaufeln aus den Daten\n- [ ] Effekte skalieren mit der Schaufelgröße\n\n## Referenz im Prototyp\n`action()`, `dig()`"
+ },
+ {
+  "m": "M1",
+  "t": "Behälter und Verkauf am Silo mit Effekten",
+  "l": [
+   "bereich: wirtschaft",
+   "bereich: grafik",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nVerkaufen ist der Höhepunkt jeder Runde und muss sich großartig anfühlen.\n\n## Umfang\n- Behälter mit Kapazität, voll-Anzeige\n- Steine fliegen in Bögen ins Silo, Silo wippt\n- Münzfontäne, Akkord, große Einblendung, hochzählende Kasse\n\n## Abnahme\n- [ ] Verkauf ist für Testspieler „befriedigend“ (Playtest-Frage)\n\n## Referenz im Prototyp\n`sell()`, `coinBurst()`"
+ },
+ {
+  "m": "M1",
+  "t": "Grund-HUD: Kasse, Behälter, Werkzeug",
+  "l": [
+   "bereich: ui",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nDie wichtigsten Infos immer im Blick.\n\n## Umfang\n- Kasse mit Einnahmen pro Sekunde\n- Behälter-Füllstand, Werkzeug\n- Tastenhinweise\n\n## Abnahme\n- [ ] Lesbar bei 1080p und auf dem Steam Deck\n\n## Referenz im Prototyp\nHUD v2 (Version 1.2)"
+ },
+ {
+  "m": "M1",
+  "t": "Speichern und Laden mit Versionsnummer",
+  "l": [
+   "bereich: technik",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nFortschritt geht nie verloren.\n\n## Umfang\n- Automatisch alle 30 s und beim Beenden\n- Höhenfeld komprimiert speichern\n- Versionsfeld und Migrationsschritte\n\n## Abnahme\n- [ ] Absturz während des Speicherns zerstört den Spielstand nicht (Schreiben in Temp-Datei, dann umbenennen)"
+ },
+ {
+  "m": "M2",
+  "t": "Prototyp: GPU-Steinphysik messen (Spike)",
+  "l": [
+   "bereich: physik",
+   "prio: hoch",
+   "typ: recherche"
+  ],
+  "b": "## Ziel\nFrüh klären, wie viele lose Steine auf Zielhardware möglich sind.\n\n## Umfang\n- Compute-Shader mit Kugeln, Schwerkraft, Höhenfeld-Kollision\n- Stein-zu-Stein-Kollision per räumlichem Hash-Gitter\n- Darstellung mit RenderMeshIndirect\n- Messung auf GTX 1060 / Steam Deck bei 10k, 30k, 80k Steinen\n\n## Abnahme\n- [ ] Messbericht mit FPS und GPU-Zeit je Anzahl\n- [ ] Entscheidung: Budgets pro Grafikstufe"
+ },
+ {
+  "m": "M2",
+  "t": "Höhenfeld in Chunks mit LOD",
+  "l": [
+   "bereich: welt",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nDer 256×256-m-Berg wird effizient gezeichnet und aktualisiert.\n\n## Umfang\n- Chunks 32×32 Zellen, nur geänderte neu bauen\n- LOD für ferne Chunks, Nähte ohne Lücken\n- Frustum-Culling je Chunk\n\n## Abnahme\n- [ ] Gelände-Budget unter 3 ms auf Zielhardware\n\n## Referenz im Prototyp\nVersion 1.4: Teil-Updates"
+ },
+ {
+  "m": "M2",
+  "t": "Gelände-Shader für Kies",
+  "l": [
+   "bereich: grafik",
+   "prio: mittel",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nDer Berg sieht nach echtem Kies aus.\n\n## Umfang\n- Kiesel-Textur mit Triplanar an Steilhängen\n- Detail-Normalmap, Farbvariation\n- Feuchtigkeit bei Regen\n\n## Abnahme\n- [ ] Nahe und ferne Ansicht wirken stimmig"
+ },
+ {
+  "m": "M2",
+  "t": "Kiesberg mit 25 Mio. Kieseln erzeugen",
+  "l": [
+   "bereich: welt",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nDer Berg als Hauptfigur des Spiels.\n\n## Umfang\n- Kegelform mit Rauschen, exakt 25.000.000 Kiesel\n- Einmalige Stabilisierung beim Start (Ladebildschirm)\n- Hof-Haufen für den Einstieg\n\n## Abnahme\n- [ ] Kein Hang steiler als der Schüttwinkel nach dem Start\n\n## Referenz im Prototyp\n`gen()`, `settleAll()`"
+ },
+ {
+  "m": "M2",
+  "t": "Rutsch-Simulation (Schüttwinkel) als Burst-Job",
+  "l": [
+   "bereich: welt",
+   "bereich: physik",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nDer Berg sackt nach, wenn unten gegraben wird.\n\n## Umfang\n- Zellulärer Automat auf aktiver Liste\n- Budget pro Frame, über Frames verteilt\n- Ereignisse für lose Steine und Audio\n\n## Abnahme\n- [ ] Rutsch-Budget unter 1 ms\n- [ ] Kieselzahl bleibt exakt\n\n## Referenz im Prototyp\n`slideStep()`"
+ },
+ {
+  "m": "M2",
+  "t": "Lose Steine: Erzeugen, Einschlafen, Rückführung",
+  "l": [
+   "bereich: physik",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nNur die äußeren, gerade gelösten Steine haben Physik; liegen sie, werden sie wieder feste Masse.\n\n## Umfang\n- Erzeugung aus Rutsch- und Grab-Ereignissen\n- Einschlafen auf der GPU, asynchrones Rücklesen\n- Gutschrift ins Höhenfeld, exakte Zählung\n- Brocken-Bündelung, wenn das Budget voll ist\n\n## Abnahme\n- [ ] Lawine mit 30.000 Steinen bei 60 FPS auf Zielhardware\n- [ ] Kieselzahl nach Lawine exakt\n\n## Hängt ab von\nPrototyp: GPU-Steinphysik messen\n\n## Referenz im Prototyp\n`rollStones()`, `updateFX()`"
+ },
+ {
+  "m": "M2",
+  "t": "Funde und Diamant im Berg",
+  "l": [
+   "bereich: welt",
+   "bereich: meta",
+   "prio: mittel",
+   "typ: feature"
+  ],
+  "b": "## Ziel\n74 Funde und ein Diamant, die beim Leergraben erscheinen.\n\n## Umfang\n- Platzierung gewichtet nach Kieselmenge\n- Erscheinen bei leerer Zelle (Graben oder Rutschen)\n- Lichtstrahl für den Diamanten\n\n## Abnahme\n- [ ] Funde verschwinden nie unbemerkt\n\n## Referenz im Prototyp\n`take()`, `spawnFind()`, `spawnDiamond()`"
+ },
+ {
+  "m": "M2",
+  "t": "Lawinen-Audio und Kamerawackeln",
+  "l": [
+   "bereich: audio",
+   "prio: mittel",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nHangrutsche hört und spürt man.\n\n## Umfang\n- Rieseln, Grollen je nach Menge und Abstand\n- Kamerawackeln bei großen Lawinen (abschaltbar)\n\n## Abnahme\n- [ ] Keine Lautstärke-Spitzen bei vielen gleichzeitigen Rutschen"
+ },
+ {
+  "m": "M3",
+  "t": "Platzierungssystem für Maschinen",
+  "l": [
+   "bereich: maschinen",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nMaschinen aufstellen, drehen und umsetzen.\n\n## Umfang\n- Vorschau-Modell, gelber Pfeil für die Ablage, grün bei Band\n- Kostenloses Umsetzen\n- Kollision mit Gebäuden und Spieler\n\n## Abnahme\n- [ ] Mit Maus und Gamepad bedienbar\n\n## Referenz im Prototyp\n`startPlace()`, `doPlace()`, `pickUp()`"
+ },
+ {
+  "m": "M3",
+  "t": "10 Maschinen mit Modellen und Animationen",
+  "l": [
+   "bereich: maschinen",
+   "bereich: grafik",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nGreifarm, Saugrohr, Minibagger, Bagger, Radlader, Großbagger, Seilbagger, Schaufelradbagger, Sprengstelle, Abbau-Laser.\n\n## Umfang\n- Low-Poly-Modelle im einheitlichen Stil\n- Arbeitsanimationen, Radlader fährt, Laserstrahl, Sprengung\n- Arbeitslichter bei Nacht\n\n## Abnahme\n- [ ] Alle 10 Maschinen sind auf einen Blick unterscheidbar\n\n## Referenz im Prototyp\n`makeMach()`, `animMach()`, `boom()`"
+ },
+ {
+  "m": "M3",
+  "t": "Maschinen-Simulation getrennt von der Darstellung",
+  "l": [
+   "bereich: maschinen",
+   "bereich: technik",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\n200+ Maschinen ohne Leistungseinbruch.\n\n## Umfang\n- Fester Takt (10 Hz) als Burst-Job\n- Ferne Maschinen gebündelt, keine Animation außer Sichtweite\n- Leer-Erkennung mit Schild\n\n## Abnahme\n- [ ] 200 Maschinen unter 1,5 ms Simulationszeit\n\n## Referenz im Prototyp\nMaschinenschleife in `update()`, Version 1.4"
+ },
+ {
+  "m": "M3",
+  "t": "Förderbänder: Bauen, Kurven, Ladungen",
+  "l": [
+   "bereich: logistik",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nBänder bringen den Kies der Maschinen zum Silo.\n\n## Umfang\n- Bau-Modus mit Ziehen, automatische Kurven\n- Ladungen als Datenstrom, Darstellung per Instancing\n- Abriss mit Erstattung\n\n## Abnahme\n- [ ] 2.000 m Band bei 60 FPS\n\n## Referenz im Prototyp\n`placeBelt()`, `updateLoads()`"
+ },
+ {
+  "m": "M3",
+  "t": "Silo-Ring, Lkw-Abholung und Preisregeln",
+  "l": [
+   "bereich: logistik",
+   "bereich: wirtschaft",
+   "prio: mittel",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nKlare Regel: Band zum Silo = voller Preis, sonst Lkw.\n\n## Umfang\n- Ablagering am Silo\n- Lkw-Abholung mit 50–90 %\n- Optional: sichtbarer Lkw, der vorfährt\n\n## Abnahme\n- [ ] Spieler verstehen den Unterschied ohne Erklärung (Playtest)"
+ },
+ {
+  "m": "M3",
+  "t": "Offline-Fortschritt",
+  "l": [
+   "bereich: maschinen",
+   "bereich: wirtschaft",
+   "prio: mittel",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nMaschinen arbeiten weiter, während das Spiel zu ist.\n\n## Umfang\n- Zeit seit dem Speichern × Leistung, Obergrenze nach Nachtschicht\n- Rutschen nach dem Laden abarbeiten\n- „Willkommen zurück“-Fenster\n\n## Abnahme\n- [ ] Ergebnis weicht höchstens 5 % von einer gleich langen Online-Sitzung ab\n\n## Referenz im Prototyp\nOffline-Block in `start()`"
+ },
+ {
+  "m": "M4",
+  "t": "Skilltree-Ansicht mit Zoom und Verschieben",
+  "l": [
+   "bereich: ui",
+   "bereich: wirtschaft",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nDer Skilltree als zentrales Fortschrittsmenü.\n\n## Umfang\n- 7 Zweige, Verbindungslinien, Zustände (kaufbar, gesperrt, fertig)\n- Shift-/Halten-Mehrfachkauf\n- Gamepad-Navigation\n\n## Abnahme\n- [ ] Alle 46+ Fähigkeiten erreichbar, flüssig bei 144 Hz\n\n## Referenz im Prototyp\n`renderTree()`, `buyNode()`"
+ },
+ {
+  "m": "M4",
+  "t": "Wirkungen aller Fähigkeiten umsetzen",
+  "l": [
+   "bereich: wirtschaft",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nJede Fähigkeit wirkt wie in der Spielbeschreibung.\n\n## Umfang\n- Werkzeug, Körper, Automatik, Betrieb, Veredelung, Handel, Entdecker\n- Unit-Tests für Preis- und Leistungsformeln\n\n## Abnahme\n- [ ] Tests decken jede Formel ab\n\n## Referenz im Prototyp\nSPIELBESCHREIBUNG.md, Abschnitt Skilltree"
+ },
+ {
+  "m": "M4",
+  "t": "Veredelungs-Gebäude sichtbar im Hof",
+  "l": [
+   "bereich: wirtschaft",
+   "bereich: grafik",
+   "prio: niedrig",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nSieb, Rüttelanlage, Kieswäsche, Presse erscheinen als Gebäude.\n\n## Umfang\n- Modelle und Animationen\n- Erscheinen beim Kauf mit Effekt\n\n## Abnahme\n- [ ] Hof wirkt mit allen Anlagen nicht überladen"
+ },
+ {
+  "m": "M4",
+  "t": "Kram und Sortiertisch",
+  "l": [
+   "bereich: wirtschaft",
+   "prio: mittel",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nSchrott, Glas, Muscheln, Fossilsplitter als Nebenverdienst.\n\n## Umfang\n- Zufälliger Kram beim Graben\n- Sortiertisch, Sortieranlage, Kramtasche\n\n## Abnahme\n- [ ] Kram fühlt sich als Bonus an, nicht als Störung\n\n## Referenz im Prototyp\n`sortJunk()`"
+ },
+ {
+  "m": "M4",
+  "t": "Lieferaufträge von Kunden",
+  "l": [
+   "bereich: meta",
+   "bereich: wirtschaft",
+   "prio: mittel",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nWiederkehrende Ziele mit Zeitlimit füllen Wartezeiten.\n\n## Umfang\n- Drei Angebote im Baucontainer, z. B. „5.000 Kiesel in 10 Min.“\n- Menge und Belohnung skalieren mit der aktuellen Leistung\n- Anzeige im HUD, Erfolg und Misserfolg\n\n## Abnahme\n- [ ] Simulation zeigt kürzere maximale Wartezeiten mit Aufträgen"
+ },
+ {
+  "m": "M4",
+  "t": "Glitzerkiesel und Kiesrausch",
+  "l": [
+   "bereich: meta",
+   "prio: niedrig",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nZufällige Bonus-Ereignisse.\n\n## Umfang\n- Erscheinen in der Nähe, 25 s sichtbar\n- Geldregen oder 30 s dreifacher Preis\n- Glitzerjäger-Fähigkeit\n\n## Abnahme\n- [ ] Im Kompass markiert\n\n## Referenz im Prototyp\n`updateGlitter()`"
+ },
+ {
+  "m": "M4",
+  "t": "Prestige: neues Werk mit Werks-Aktien",
+  "l": [
+   "bereich: wirtschaft",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nNeustart mit dauerhaftem Bonus als Langzeit-Schleife.\n\n## Umfang\n- Aktien = Wurzel(Verdienst/25.000), +10 % je Aktie\n- Startbonus nach Aktienzahl\n- Jedes Werk mit anderer Bergform und Farbe\n\n## Abnahme\n- [ ] Zweiter Durchgang laut Simulation 30–50 % schneller\n\n## Referenz im Prototyp\n`doPrestige()`, `startBonus()`"
+ },
+ {
+  "m": "M4",
+  "t": "Erfolge und Statistik",
+  "l": [
+   "bereich: meta",
+   "prio: mittel",
+   "typ: feature"
+  ],
+  "b": "## Ziel\n29+ Erfolge, Statistik-Seite.\n\n## Umfang\n- Erfolgs-Definitionen als Daten\n- Einblendung, Liste mit gesperrten Erfolgen\n- Statistik: Spielzeit, Kiesel per Hand/Maschine, Verdienst, Rekorde\n\n## Abnahme\n- [ ] IDs identisch mit den Steam-Erfolgen (M7)\n\n## Referenz im Prototyp\n`ACH`, `renderStats()`"
+ },
+ {
+  "m": "M4",
+  "t": "Balance gegen die Simulation prüfen",
+  "l": [
+   "bereich: wirtschaft",
+   "bereich: qa",
+   "prio: hoch",
+   "typ: aufgabe"
+  ],
+  "b": "## Ziel\nTempo im echten Spiel entspricht der Planung.\n\n## Umfang\n- Telemetrie im Testbuild: Zeitpunkt jedes Kaufs\n- Vergleich mit balance-sim.js\n- Anpassen der Daten, nicht des Codes\n\n## Abnahme\n- [ ] Abweichung Spiel zu Simulation höchstens 20 % bei den Meilenstein-Zeiten"
+ },
+ {
+  "m": "M5",
+  "t": "Tag-und-Nacht-Wechsel",
+  "l": [
+   "bereich: grafik",
+   "prio: mittel",
+   "typ: feature"
+  ],
+  "b": "## Ziel\n12-Minuten-Tag mit Sonnenlauf, Dämmerung und Sternen.\n\n## Umfang\n- Licht, Himmel, Nebel, Sterne\n- Flutlicht im Hof, Stirnlampe, Maschinenlichter\n- Abschaltbar\n\n## Abnahme\n- [ ] Nachts weiter gut spielbar\n\n## Referenz im Prototyp\n`dayNight()`"
+ },
+ {
+  "m": "M5",
+  "t": "Wetter: Regen mit Preisbonus",
+  "l": [
+   "bereich: grafik",
+   "bereich: wirtschaft",
+   "prio: niedrig",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nRegenschauer verändern Stimmung und Preis.\n\n## Umfang\n- Regen-Partikel, nasser Kies im Shader, Pfützen\n- Regengeräusch\n- +20 % Preis während des Regens\n\n## Abnahme\n- [ ] Kein Leistungseinbruch bei Regen\n\n## Referenz im Prototyp\n`weather()`"
+ },
+ {
+  "m": "M5",
+  "t": "Sound-Design",
+  "l": [
+   "bereich: audio",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nJede Aktion hat einen passenden, befriedigenden Klang.\n\n## Umfang\n- Graben je Schaufel, Schritte, Verkauf, Münzen, Maschinen, Bänder, Sprengung, Laser\n- Audio-Mixer mit Gruppen (Effekte, Maschinen, Umgebung, Musik)\n- Abstandsabhängig, Begrenzung gleichzeitiger Stimmen\n\n## Abnahme\n- [ ] Kein Übersteuern bei 200 Maschinen"
+ },
+ {
+  "m": "M5",
+  "t": "Musik",
+  "l": [
+   "bereich: audio",
+   "prio: mittel",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nRuhige, wechselnde Hintergrundmusik.\n\n## Umfang\n- 3–5 Stücke oder adaptive Schichten nach Tageszeit\n- Eigener Lautstärkeregler\n\n## Abnahme\n- [ ] Musik nervt auch nach 2 Std. nicht (Playtest)"
+ },
+ {
+  "m": "M5",
+  "t": "Partikel und Effekte",
+  "l": [
+   "bereich: grafik",
+   "prio: mittel",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nStaub, Funken, Sprengungen, Laser, Münzen.\n\n## Umfang\n- VFX Graph oder Partikelsystem mit Pools\n- Qualitätsstufen\n\n## Abnahme\n- [ ] Effekt-Budget eingehalten"
+ },
+ {
+  "m": "M6",
+  "t": "HUD final mit Kompass und Hinweisen",
+  "l": [
+   "bereich: ui",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nKlare, schöne Spieloberfläche.\n\n## Umfang\n- Kasse, Behälter, Kompass mit Markierungen, Auftrag, Uhr, Fortschritt\n- Plaketten für Ereignisse\n- Skalierung für Steam Deck\n\n## Abnahme\n- [ ] Ein Testspieler findet jede Info in unter 3 Sekunden\n\n## Referenz im Prototyp\nHUD v2 (Version 1.2)"
+ },
+ {
+  "m": "M6",
+  "t": "Baucontainer-Menü mit Maschinen-Karten",
+  "l": [
+   "bereich: ui",
+   "prio: mittel",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nÜbersichtlicher Kauf von Maschinen und Ausbau.\n\n## Umfang\n- Karten mit Kennzahlen\n- Vergleich: Einnahme pro Euro\n\n## Abnahme\n- [ ] Mit Gamepad bedienbar\n\n## Referenz im Prototyp\n`renderShop()`"
+ },
+ {
+  "m": "M6",
+  "t": "Hauptmenü, Pause und Einstellungen",
+  "l": [
+   "bereich: ui",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nAlles, was ein Steam-Spiel braucht.\n\n## Umfang\n- Hauptmenü, Pause, Spielstände\n- Grafik (Auflösung, Fenstermodus, Qualitätsstufen, FPS-Limit, V-Sync)\n- Ton (Gesamt, Effekte, Musik), Steuerung (Belegung ändern), Sichtfeld\n- Barrierefreiheit: Kamerawackeln aus, Textgröße, Farbsehschwäche\n\n## Abnahme\n- [ ] Alle Einstellungen werden gespeichert und sofort angewendet"
+ },
+ {
+  "m": "M6",
+  "t": "Gamepad und Steam Deck überall",
+  "l": [
+   "bereich: ui",
+   "bereich: spieler",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nKomplett ohne Maus spielbar.\n\n## Umfang\n- Navigation in allen Menüs\n- Bau- und Platzierungsmodus mit Gamepad\n- Steam-Deck-Layout (Textgrößen, Bildschirmtastatur)\n\n## Abnahme\n- [ ] Durchspiel der ersten Stunde nur mit Gamepad"
+ },
+ {
+  "m": "M6",
+  "t": "Lokalisierung Deutsch und Englisch",
+  "l": [
+   "bereich: ui",
+   "prio: mittel",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nAlle Texte in beiden Sprachen.\n\n## Umfang\n- Unity Localization Package\n- Zahlenformate je Sprache (1.000,50 € / €1,000.50)\n\n## Abnahme\n- [ ] Keine fest eingebauten Texte im Code"
+ },
+ {
+  "m": "M6",
+  "t": "Geführter Einstieg über Aufträge",
+  "l": [
+   "bereich: ui",
+   "bereich: meta",
+   "prio: mittel",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nNeue Spieler lernen das Spiel ohne Textwand.\n\n## Umfang\n- Auftragskette wie im Prototyp (19 Aufträge)\n- Hervorhebungen im HUD und in der Welt\n\n## Abnahme\n- [ ] 5 von 5 Testspielern bauen in den ersten 15 Min. ein Förderband\n\n## Referenz im Prototyp\n`QUESTS`"
+ },
+ {
+  "m": "M7",
+  "t": "Steamworks-Konto, App-ID und Steamworks.NET",
+  "l": [
+   "bereich: steam",
+   "prio: hoch",
+   "typ: aufgabe"
+  ],
+  "b": "## Ziel\nGrundlage für alles mit Steam.\n\n## Umfang\n- Partnerkonto und App-ID (durch den Besitzer)\n- Steamworks.NET einbinden, Initialisierung, Fehlerfall ohne Steam\n\n## Abnahme\n- [ ] Spiel startet mit und ohne laufendes Steam"
+ },
+ {
+  "m": "M7",
+  "t": "Steam-Erfolge und Statistiken",
+  "l": [
+   "bereich: steam",
+   "bereich: meta",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nErfolge erscheinen in Steam.\n\n## Umfang\n- 29+ Erfolge mit Symbolen in Steamworks anlegen\n- Statistiken: Kiesel, Geld, Spielzeit, Prestige\n\n## Abnahme\n- [ ] Alle Erfolge in einem Testbuild ausgelöst\n\n## Hängt ab von\nErfolge und Statistik (M4)"
+ },
+ {
+  "m": "M7",
+  "t": "Steam Cloud und Rich Presence",
+  "l": [
+   "bereich: steam",
+   "prio: mittel",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nSpielstand auf allen Geräten, Status für Freunde.\n\n## Umfang\n- Cloud für den Spielstand-Ordner\n- Rich Presence mit Fortschritt\n\n## Abnahme\n- [ ] Spielstand wandert zwischen zwei PCs"
+ },
+ {
+  "m": "M7",
+  "t": "Build-Pipeline mit Depots und Beta-Zweigen",
+  "l": [
+   "bereich: steam",
+   "bereich: technik",
+   "prio: mittel",
+   "typ: aufgabe"
+  ],
+  "b": "## Ziel\nNeue Versionen mit einem Befehl hochladen.\n\n## Umfang\n- SteamCMD-Upload aus CI\n- Depots Windows und Linux\n- Zweige: default, beta, playtest\n\n## Abnahme\n- [ ] Upload aus CI in den beta-Zweig klappt\n\n## Hängt ab von\nCI-Build mit GitHub Actions und GameCI"
+ },
+ {
+  "m": "M8",
+  "t": "Leistungsoptimierung auf Zielhardware",
+  "l": [
+   "bereich: qa",
+   "bereich: technik",
+   "prio: hoch",
+   "typ: aufgabe"
+  ],
+  "b": "## Ziel\nZielwerte aus docs/plan/00_UEBERSICHT.md erreichen.\n\n## Umfang\n- Profiler-Durchläufe mit 200 Maschinen und großen Lawinen\n- Grafikstufen abstimmen, Steam-Deck-Stufe\n\n## Abnahme\n- [ ] 60 FPS auf GTX 1060 bei 1080p, 30+ FPS auf Steam Deck"
+ },
+ {
+  "m": "M8",
+  "t": "Geschlossene Playtests und Feedback-Auswertung",
+  "l": [
+   "bereich: qa",
+   "prio: hoch",
+   "typ: aufgabe"
+  ],
+  "b": "## Ziel\nEchte Spieler testen Spielgefühl und Tempo.\n\n## Umfang\n- 10–20 Tester, Fragebogen\n- Telemetrie zu Kauf-Zeitpunkten (freiwillig)\n- Auswertung und Anpassungen\n\n## Abnahme\n- [ ] Mindestens zwei Testrunden ausgewertet"
+ },
+ {
+  "m": "M8",
+  "t": "Absturzberichte und Fehlerbehebung",
+  "l": [
+   "bereich: qa",
+   "prio: hoch",
+   "typ: aufgabe"
+  ],
+  "b": "## Ziel\nStabiler Release.\n\n## Umfang\n- Unity Cloud Diagnostics oder Sentry\n- Fehler-Triage nach Schwere\n\n## Abnahme\n- [ ] Keine bekannten Absturzfehler"
+ },
+ {
+  "m": "M8",
+  "t": "Steam Playtest (offen)",
+  "l": [
+   "bereich: steam",
+   "bereich: qa",
+   "prio: mittel",
+   "typ: aufgabe"
+  ],
+  "b": "## Ziel\nBreiterer Test vor dem Launch.\n\n## Umfang\n- Playtest-App in Steamworks aktivieren\n- Feedback-Kanal (Discord oder Steam-Forum)\n\n## Abnahme\n- [ ] Mindestens 100 Tester"
+ },
+ {
+  "m": "M9",
+  "t": "Store-Seite: Texte, Bilder, Tags",
+  "l": [
+   "bereich: steam",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nStore-Seite, die Wunschlisten sammelt (online nach M3).\n\n## Umfang\n- Kapselbilder in allen Größen, Screenshots, GIFs von Lawinen\n- Texte DE/EN, Tags, Systemanforderungen\n- „Coming Soon“ mindestens 2 Wochen vor Release\n\n## Abnahme\n- [ ] Seite freigegeben und live\n\n## Referenz im Prototyp\ndocs/plan/03_STEAM.md"
+ },
+ {
+  "m": "M9",
+  "t": "Trailer",
+  "l": [
+   "bereich: steam",
+   "bereich: grafik",
+   "prio: hoch",
+   "typ: feature"
+  ],
+  "b": "## Ziel\n60–90 s, zeigt vom ersten Kiesel bis zur Lawine.\n\n## Umfang\n- Storyboard, Aufnahmen mit Kamera-Werkzeug, Schnitt, Musik\n\n## Abnahme\n- [ ] Trailer auf der Store-Seite"
+ },
+ {
+  "m": "M9",
+  "t": "Demo für das Steam Next Fest",
+  "l": [
+   "bereich: steam",
+   "prio: mittel",
+   "typ: feature"
+  ],
+  "b": "## Ziel\nErste Stunde als kostenlose Demo.\n\n## Umfang\n- Eigene Demo-App, Spielstand übertragbar\n- Anmeldung zum nächsten Next Fest\n\n## Abnahme\n- [ ] Demo live während des Festivals"
+ },
+ {
+  "m": "M9",
+  "t": "Early-Access-Launch und Patch-Plan",
+  "l": [
+   "bereich: steam",
+   "prio: hoch",
+   "typ: aufgabe"
+  ],
+  "b": "## Ziel\nErfolgreicher Start und schnelle Reaktion.\n\n## Umfang\n- Early-Access-Fragen beantworten (siehe 03_STEAM.md)\n- Launch-Rabatt, Ankündigung\n- Patch-Plan: Woche 1 Fehler, Woche 3 Balance, Monat 2 Inhalt\n\n## Abnahme\n- [ ] Release freigegeben, erster Patch innerhalb einer Woche"
+ }
+]
