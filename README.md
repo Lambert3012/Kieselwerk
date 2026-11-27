@@ -42,7 +42,7 @@ Auf dem Handy: linke Bildschirmhälfte laufen, rechte umsehen, tippen zum Graben
 
 **Inhalt**
 
-- Hof mit 5.000 Kieseln und ein 27 m hoher Kiesberg aus 25 Mio. Kieseln mit Hang-Physik:
+- Hof mit 5.000 Kieseln und ein riesiges Kiesberg-Massiv (drei Gipfel, über 50 m hoch, gut 200 m breit) aus 25 Mio. Kieseln mit Hang-Physik:
   Kies rutscht nach, nur die losgelösten Steine rollen mit echter Physik
 - Jeder Kiesel bringt 5 Cent, Anlagen und Händler erhöhen den Preis
 - Keine Freischaltungen: alles ist sofort kaufbar, die Preise steigen mit jeder Stufe

@@ -34,7 +34,7 @@ Greifarm oder lange auf einen Bagger.
 
 - **Hof** in der Mitte: Silo, Baucontainer (Shop), Sortiertisch, Flutlichtmasten und ein paar
   kleine Haufen mit zusammen 5.000 Kieseln zum Einstieg.
-- **Der Kiesberg** gleich daneben: rund 80 m breit und 27 m hoch, zusammen 25 Millionen
+- **Der Kiesberg** gleich daneben: ein Massiv mit drei Gipfeln, gut 200 m breit und über 50 m hoch, zusammen 25 Millionen
   Kiesel. Er ist von Anfang an offen.
 
 ### Wie der Berg sich verhält

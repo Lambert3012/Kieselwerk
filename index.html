@@ -214,7 +214,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#141311;color:var(--in
         <button id="mNew">Neues Spiel</button>
       </div>
       <p class="sub" id="mTip" style="margin-top:14px"></p>
-      <p class="sub" style="font-size:12px">Version 1.4 · Spielstand wird automatisch gespeichert</p>
+      <p class="sub" style="font-size:12px">Version 1.5 · Spielstand wird automatisch gespeichert</p>
     </div>
     <div id="pSet" hidden>
       <h2>Einstellungen</h2>
@@ -255,7 +255,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#141311;color:var(--in
     <div id="pNews" hidden>
       <h2>Was ist neu</h2>
       <div class="sub" style="font-size:14px;line-height:1.5">
-        <b>Version 1.4</b><br>Mehr Leistung: Gelände wird nur noch dort neu berechnet, wo es sich ändert, Schatten nur bei Bedarf, ferne Maschinen arbeiten gebündelt, Kieselzahl wird mitgezählt, Staubwolken werden wiederverwendet.<br><br><b>Version 1.3</b><br>Der Kiesberg: 25 Millionen Kiesel als 27 m hoher Berg. Wird abgetragen, rutscht der Hang nach, und nur die losgelösten Steine rollen mit echter Physik hinunter. Rieseln und Grollen bei Hangrutschen.<br><br><b>Version 1.2</b><br>Neue Oberfläche: Kasse mit Einnahmen pro Sekunde, Kompassleiste mit Silo, Shop, Glitzerkiesel und Diamant, Behälter unten links, Fortschritt unten rechts, Fadenkreuz zeigt grabbaren Kies, Tastenhinweise, Baucontainer mit Maschinen-Karten.<br><br><b>Version 1.1</b><br>Tag-und-Nacht-Wechsel mit Sternenhimmel, Flutlicht und Stirnlampe, Regenschauer (+20 % Preis), Gamepad-Steuerung, Startbonus nach dem Prestige.<br><br><b>Version 1.0</b><br>Musik, Spielstand exportieren und importieren, Kaufhinweis für den Skilltree, Mehrfachkauf mit Shift, Maschinen-Infos beim Hinschauen, Tipps im Pausenmenü.<br><br>
+        <b>Version 1.5</b><br>Der Kiesberg ist jetzt ein riesiges Massiv: drei Gipfel, über 50 m hoch, gut 200 m breit. An seinem Fuß liegen halb verschüttete Fahrzeuge, die Anzeige zeigt, wie viel Prozent schon abgetragen sind.<br><br><b>Version 1.4</b><br>Mehr Leistung: Gelände wird nur noch dort neu berechnet, wo es sich ändert, Schatten nur bei Bedarf, ferne Maschinen arbeiten gebündelt, Kieselzahl wird mitgezählt, Staubwolken werden wiederverwendet.<br><br><b>Version 1.3</b><br>Der Kiesberg: 25 Millionen Kiesel als 27 m hoher Berg. Wird abgetragen, rutscht der Hang nach, und nur die losgelösten Steine rollen mit echter Physik hinunter. Rieseln und Grollen bei Hangrutschen.<br><br><b>Version 1.2</b><br>Neue Oberfläche: Kasse mit Einnahmen pro Sekunde, Kompassleiste mit Silo, Shop, Glitzerkiesel und Diamant, Behälter unten links, Fortschritt unten rechts, Fadenkreuz zeigt grabbaren Kies, Tastenhinweise, Baucontainer mit Maschinen-Karten.<br><br><b>Version 1.1</b><br>Tag-und-Nacht-Wechsel mit Sternenhimmel, Flutlicht und Stirnlampe, Regenschauer (+20 % Preis), Gamepad-Steuerung, Startbonus nach dem Prestige.<br><br><b>Version 1.0</b><br>Musik, Spielstand exportieren und importieren, Kaufhinweis für den Skilltree, Mehrfachkauf mit Shift, Maschinen-Infos beim Hinschauen, Tipps im Pausenmenü.<br><br>
         <b>Version 0.9</b><br>10 Maschinen (neu: Minibagger, Seilbagger, Sprengstelle), 46 Fähigkeiten, Preise per Simulation abgestimmt.<br><br>
         <b>Version 0.8</b><br>Hauptmenü, Pause, Einstellungen, 29 Erfolge, Aufträge, Glitzerkiesel, neues Werk gründen (Prestige).<br><br>
         <b>Version 0.7</b><br>Skilltree mit 7 Zweigen, eine Riesengrube mit 25 Millionen Kieseln, 5 Cent pro Kiesel.
@@ -293,10 +293,10 @@ html,body{height:100%;margin:0;overflow:hidden;background:#141311;color:var(--in
 const $=id=>document.getElementById(id);
 const SET=Object.assign({day:true,wx:true,mus:.35,vol:.8,sens:1,fov:72,q:'auto',inv:false,shake:true,fps:false},(()=>{try{return JSON.parse(localStorage.getItem('kieselwerk-settings'))||{}}catch(e){return{}}})());
 const saveSet=()=>{try{localStorage.setItem('kieselwerk-settings',JSON.stringify(SET))}catch(e){}};
-const N=201,HALF=100,GOAL=25000000;
+const N=321,HALF=160,GOAL=25000000;
 const ZONES=[
  {name:'Hof',r:[[-20,-20,20,20]],n:5000,c:0},
- {name:'Der Berg',r:[[-98,22,98,98],[-98,-98,98,-22],[-98,-20,-22,20],[22,-20,98,20]],n:24995000,c:0}];
+ {name:'Der Berg',r:[[-158,22,158,158],[-158,-158,158,-22],[-158,-20,-22,20],[22,-20,158,20]],n:24995000,c:0}];
 const SIGNS=[null,[]];
 const SHOV=[['Hände',1,.35,0],['Sandschaufel',3,.6,2.5],['Spaten',6,.9,15],['Schaufel',12,1.2,90],['Großschaufel',25,1.5,700],['Baggerschaufel',50,1.9,6000],['Motorschaufel',100,2.4,50000],['Goldschaufel',200,3,500000]];
 const BIN=['Eimer','Großer Eimer','Wanne','Schubkarre','Doppelkarre','Kipplore','Dumper','Container','Großcontainer','Muldenkipper','Kiesbunker','Goldbunker'];
@@ -339,7 +339,9 @@ let S,C,ZN=new Int8Array(N*N),B=new Float32Array(N*N),Y=new Float32Array(N*N);
 for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i-HALF,z=j-HALF,k=zoneOf(x,z),q=j*N+i;ZN[q]=k;
   let b=(vnoise(x/5,z/5,9)-.5)*.12;B[q]=b}
 // ---------- the gravel mountain: solid core, only the loosened surface moves
-const PER=600,REPOSE=.72,MOUNT={x:0,z:58,r:40};
+const PER=64,REPOSE=.72,MOUNT={x:0,z:96,r:78};
+// a massif rather than a single cone: main peak plus two shoulders
+const LOBES=[{x:0,z:96,r:78,h:1},{x:-52,z:84,r:50,h:.62},{x:50,z:108,r:48,h:.7}];
 const hq=q=>B[q]+C[q]/PER;
 const act=new Set(),NB=[1,-1,N,-N];let slideVol=0,slideNear=0;
 function wake(q){act.add(q);for(const o of NB){const a=q+o;if(a>=0&&a<N*N)act.add(a)}}
@@ -358,7 +360,7 @@ function gen(){
     for(let q=0;q<N*N;q++){if(ZN[q]!==k)continue;const x=q%N-HALF,z=Math.floor(q/N)-HALF;
       if(k===0&&(edgeD(x,z,k)<1.5||z<-7||Math.hypot(x,z+3)<4))continue;
       let w;if(k===0)w=Math.max(0,fbm(x,z,13)-.5)**2+Math.max(0,1-Math.hypot(x,z-6)/4)*.06;
-      else{const d=Math.hypot(x-MOUNT.x,(z-MOUNT.z)*1.08)/MOUNT.r;if(d>=1||Math.max(Math.abs(x),Math.abs(z))>HALF-2)continue;w=(1-d)**1.1*(.85+.3*fbm(x,z,27))}if(w>0){cells.push([q,w]);sw+=w}}
+      else{if(Math.max(Math.abs(x),Math.abs(z))>HALF-2)continue;w=0;for(const L of LOBES){const d=Math.hypot(x-L.x,(z-L.z)*1.08)/L.r;if(d<1)w=Math.max(w,L.h*(1-d)**1.1)}if(w<=0)continue;w*=.8+.4*fbm(x,z,27)}if(w>0){cells.push([q,w]);sw+=w}}
     let left=zn.n;for(const [q,w] of cells){const a=Math.floor(zn.n*w/sw);C[q]=a;left-=a}
     while(left>0){C[cells[Math.floor(rnd()*cells.length)][0]]++;left--}});
   settleAll();recount();
@@ -371,18 +373,18 @@ function fresh(){
   ZONES.forEach((zn,k)=>{let n=0,g=0;while(n<FIND_N[k]&&g++<20000){const q=Math.floor(rnd()*N*N);if(ZN[q]!==k||C[q]<1||S.T[q])continue;
     const f=Math.floor(rnd()*FINDS.length);S.T[q]=[f,Math.round(FIND_VAL[k]*FINDS[f][1])];n++}});
 }
-let saved=null,oldSave=null,migrated=0;try{saved=JSON.parse(localStorage.getItem('kieselwerk-berg'))}catch(e){}
-if(!saved)try{oldSave=JSON.parse(localStorage.getItem('kieselwerk-25m'))}catch(e){}
+let saved=null,oldSave=null,migrated=0;try{saved=JSON.parse(localStorage.getItem('kieselwerk-riese'))}catch(e){}
+if(!saved)try{oldSave=JSON.parse(localStorage.getItem('kieselwerk-berg')||localStorage.getItem('kieselwerk-25m'))}catch(e){}
 function migrate(o){const keep=o.S;fresh();let refund=0;
   for(const m of keep.M||[]){const M=MT[m.t];if(!M)continue;const n=(keep.M||[]).filter(x=>x.t===m.t).indexOf(m);refund+=M.base*M.f**n}
   for(const k of ['money','sold','zone','found','up','lv','st','ach','q','shares','junk','day'])if(keep[k]!=null)S[k]=keep[k];
   S.money=(S.money||0)+refund;S.bag=0;S.zone=1;migrated=refund+1}
-function load(d){if((!d||!d.S)&&oldSave&&oldSave.S){migrate(oldSave);d=null}
+function load(d){if(d&&d.S&&d.C&&d.C.length!==N*N){migrate(d);d=null}else if((!d||!d.S)&&oldSave&&oldSave.S){migrate(oldSave);d=null}
   if(d&&d.S&&d.C&&d.C.length===N*N){S=d.S;C=Float32Array.from(d.C);S.up=Object.assign({shov:0,bin:0,shoes:0,det:0,radio:0,sieb:0,shake:0,press:0,trade:0,sorter:0,bspd:0,pow:0,reach:0,jump:0,magnet:0,silo:0,truck:0,crit:0,wide:0,sprint:0,mR:0,offl:0,beltB:0,polish:0,bulk:0,interest:0,junkV:0,treasure:0,dowse:0,glitter:0,drone:0,hand:0,pockets:0,crew:0,wash:0,market:0},S.up);S.lv=Object.assign({arm:0,vac:0,mini:0,bag:0,loader:0,big:0,drag:0,wheel:0,blast:0,laser:0},S.lv||{});S.st=Object.assign(newStats(),S.st||{});S.ach=S.ach||{};S.q=S.q||0;S.shares=S.shares||0;S.junk=S.junk||[0,0,0,0];S.up.sorter=S.up.sorter||0;S.up.bspd=S.up.bspd||0;S.belts=S.belts||[];if(S.D==null||S.D<0){seed=4242;pickDiamond();S.dShown=0;S.dFound=0}}else if(!migrated)fresh();
   S.up=Object.assign({shov:0,bin:0,shoes:0,det:0,radio:0,sieb:0,shake:0,press:0,trade:0,sorter:0,bspd:0,pow:0,reach:0,jump:0,magnet:0,silo:0,truck:0,crit:0,wide:0,sprint:0,mR:0,offl:0,beltB:0,polish:0,bulk:0,interest:0,junkV:0,treasure:0,dowse:0,glitter:0,drone:0,hand:0,pockets:0,crew:0,wash:0,market:0},S.up);S.lv=Object.assign({arm:0,vac:0,mini:0,bag:0,loader:0,big:0,drag:0,wheel:0,blast:0,laser:0},S.lv||{});S.st=Object.assign(newStats(),S.st||{});S.ach=S.ach||{};S.junk=S.junk||[0,0,0,0];S.belts=S.belts||[]}
 function pickDiamond(){let t=0;for(let q=0;q<N*N;q++)t+=C[q];let r=Math.random()*t;for(let q=0;q<N*N;q++){r-=C[q];if(r<=0&&C[q]>0){S.D=q;return}}}
 function snap(){S.t=Date.now();S.p={x:P.x,z:P.z,yaw:P.yaw,pitch:P.pitch};S.belts=[...belts].map(([q,b])=>[q,b.d]);return{S,C:Array.from(C)}}
-function save(){if(importData)return;try{localStorage.setItem('kieselwerk-berg',JSON.stringify(snap()))}catch(e){}}
+function save(){if(importData)return;try{localStorage.setItem('kieselwerk-riese',JSON.stringify(snap()))}catch(e){}}
 const cap=()=>capL(S.up.bin);
 const BASE=.05,K=1;let rushT=0;
 let rainT=0;
@@ -396,13 +398,13 @@ const cv=$('c');
 const R3=new THREE.WebGLRenderer({canvas:cv,antialias:true});
 R3.setPixelRatio(Math.min(2,devicePixelRatio||1));R3.shadowMap.enabled=true;R3.shadowMap.type=THREE.PCFSoftShadowMap;R3.shadowMap.autoUpdate=false;R3.shadowMap.needsUpdate=true;
 const scene=new THREE.Scene();
-const SKY=new THREE.Color('#cfe0e8');scene.background=SKY;scene.fog=new THREE.Fog(SKY,60,260);
-{const sky=new THREE.Mesh(new THREE.SphereGeometry(450,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+const SKY=new THREE.Color('#cfe0e8');scene.background=SKY;scene.fog=new THREE.Fog(SKY,90,520);
+{const sky=new THREE.Mesh(new THREE.SphereGeometry(850,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
   uniforms:{top:{value:new THREE.Color('#2f6fc4')},hor:{value:new THREE.Color('#d8e6ea')},bot:{value:new THREE.Color('#d9c7a0')},sunDir:{value:new THREE.Vector3(40,70,25).normalize()}},
   vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'uniform vec3 top,hor,bot,sunDir;varying vec3 vP;void main(){float h=vP.y;vec3 c=h>0.?mix(hor,top,pow(clamp(h,0.,1.),.55)):mix(hor,bot,clamp(-h*4.,0.,1.));float s=max(dot(vP,sunDir),0.);c+=vec3(1.,.9,.7)*(pow(s,600.)*2.+pow(s,12.)*.25);gl_FragColor=vec4(c,1.);}'}));
  sky.renderOrder=-1;scene.add(sky);window.__sky=sky}
-const cam=new THREE.PerspectiveCamera(70,1,.05,500);cam.rotation.order='YXZ';scene.add(cam);
+const cam=new THREE.PerspectiveCamera(70,1,.05,1000);cam.rotation.order='YXZ';scene.add(cam);
 const hemi=new THREE.HemisphereLight(0xdcecff,0x9a7d55,.62);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff0d0,1.05);sun.position.set(40,70,25);scene.add(sun,sun.target);
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);{const c=sun.shadow.camera;c.left=c.bottom=-42;c.right=c.top=42;c.near=1;c.far=220}sun.shadow.bias=-.0004;sun.shadow.normalBias=.04;
@@ -419,9 +421,9 @@ const tex=new THREE.CanvasTexture(tc);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;t
 const tg=new THREE.PlaneGeometry(N-1,N-1,N-1,N-1);tg.rotateX(-Math.PI/2);
 const tpos=tg.attributes.position,tcol=new Float32Array(N*N*3);tg.setAttribute('color',new THREE.BufferAttribute(tcol,3));
 const terrain=new THREE.Mesh(tg,new THREE.MeshLambertMaterial({vertexColors:true,map:tex}));terrain.receiveShadow=true;terrain.castShadow=true;scene.add(terrain);
-{const om=new THREE.MeshLambertMaterial({color:0xc9b48a}),W2=900,h=HALF;for(const [x,z,w,d] of [[0,-(h+W2/4),W2,W2/2],[0,h+W2/4,W2,W2/2],[-(h+W2/4),0,W2/2,2*h],[h+W2/4,0,W2/2,2*h]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d).rotateX(-Math.PI/2),om);m.position.set(x,-.05,z);m.receiveShadow=true;scene.add(m)}}
-seed=11;for(let i=0;i<26;i++){const a=i/26*Math.PI*2+rnd()*.2,r=150+rnd()*60,h=15+rnd()*30;
-  const m=new THREE.Mesh(new THREE.ConeGeometry(30+rnd()*30,h,7),new THREE.MeshLambertMaterial({color:new THREE.Color().setHSL(.09,.25,.45+rnd()*.15)}));m.position.set(Math.cos(a)*r,h/2-2,Math.sin(a)*r);scene.add(m)}
+{const om=new THREE.MeshLambertMaterial({color:0xc9b48a}),W2=1600,h=HALF;for(const [x,z,w,d] of [[0,-(h+W2/4),W2,W2/2],[0,h+W2/4,W2,W2/2],[-(h+W2/4),0,W2/2,2*h],[h+W2/4,0,W2/2,2*h]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d).rotateX(-Math.PI/2),om);m.position.set(x,-.05,z);m.receiveShadow=true;scene.add(m)}}
+seed=11;for(let i=0;i<26;i++){const a=i/26*Math.PI*2+rnd()*.2,r=340+rnd()*120,h=14+rnd()*22;
+  const m=new THREE.Mesh(new THREE.ConeGeometry(50+rnd()*50,h,7),new THREE.MeshLambertMaterial({color:new THREE.Color().setHSL(.09,.25,.45+rnd()*.15)}));m.position.set(Math.cos(a)*r,h/2-2,Math.sin(a)*r);scene.add(m)}
 const dirty=new Set();let allDirty=true;
 const Hc=a=>a/PER;
 function paint(q){
@@ -546,6 +548,9 @@ const machMeshes=[];
 function spawnMach(m){const g=makeMach(m.t);g.rotation.y=m.a||0;placeAt(g,m.x,m.z);machMeshes.push(g);for(const [k,v] of [['g',g],['o',makeMark()],['lab',null],['idle',0]])Object.defineProperty(m,k,{value:v,enumerable:false,writable:true})}
 // fences and signs for locked pits
 let fenceObjs=[];
+const wrecks=[];
+function placeWrecks(){for(const w of wrecks)w.g.position.set(w.x,heightAt(w.x,w.z)-w.sink,w.z)}
+setInterval(()=>{if(wrecks.length)placeWrecks()},1500);
 function buildFences(){
   for(const o of fenceObjs)scene.remove(o);fenceObjs=[];
   const posts=[],rails=[];
@@ -559,6 +564,17 @@ function buildFences(){
   const rm=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.12,.06),L(0xf2b705),rails.length*2);
   rails.forEach((p,i)=>{for(const h of [0,1]){dm.position.set(p[0],heightAt(p[0],p[1])+.6+h*.7,p[1]);dm.rotation.set(0,-p[2],0);dm.scale.set(p[3],1,1);dm.updateMatrix();rm.setMatrixAt(i*2+h,dm.matrix)}});
   pm.castShadow=rm.castShadow=true;scene.add(pm,rm);fenceObjs.push(pm,rm);
+  // the mountain has already swallowed parts of the works: half-buried wrecks at its foot
+  wrecks.length=0;
+  const wr=(g,x,z,sink,rx,rz)=>{g.rotation.set(rx,g.rotation.y,rz);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g);fenceObjs.push(g);wrecks.push({g,x,z,sink});};
+  {const g=new THREE.Group(),c=0x8c6d4a;box(2.4,1.3,2.2,0x6f7c83,1.6,1.2,0,g);box(4,1.4,2.3,c,-1.4,1.3,0,g);box(4.2,.3,2.4,0x55524c,-1.4,.5,0,g);
+    for(const [x,zz] of [[1.6,1.1],[1.6,-1.1],[-2.4,1.1],[-2.4,-1.1]]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.4,12).rotateX(Math.PI/2),L(0x2b2b2b));w.position.set(x,.5,zz);g.add(w)}
+    g.rotation.y=.6;wr(g,13,27,1.4,.18,-.22)}
+  {const g=makeMach('bag');g.rotation.y=-2.2;wr(g,-17,29,1.1,-.35,.25)}
+  {const g=new THREE.Group();box(3.4,2.6,2.4,0xb7b0a2,0,1.3,0,g);box(3.6,.15,2.6,0x8a8478,0,2.65,0,g);g.rotation.y=.3;wr(g,31,36,1.6,.12,.3)}
+  for(const [x,z,r] of [[-5,22.5,.35],[6,22,-.5],[-26,33,.7],[22,30,-.9]]){const g=new THREE.Group();box(.12,1.8,.12,0x55524c,0,.9,0,g);box(1.6,1,.06,0xf2b705,0,1.7,0,g);box(1.4,.18,.07,0x1d1d1b,0,1.75,0,g);g.rotation.y=Math.PI;wr(g,x,z,.5,r*.6,r)}
+  {const s=label('ACHTUNG\n25 Mio. Kiesel · Rutschgefahr',4);s.position.set(-14,heightAt(-14,19)+2.6,19);scene.add(s);fenceObjs.push(s)}
+  placeWrecks();
   for(let k=S.zone+1;k<ZONES.length;k++)for(const [x,z] of SIGNS[k]){const s=label(ZONES[k].name+'\n'+short(ZONES[k].n)+' Kiesel · '+eur(ZONES[k].c),6);s.position.set(x,heightAt(x,z)+3.2,z);scene.add(s);fenceObjs.push(s)}
 }
 // revealed finds
@@ -843,7 +859,7 @@ let importData=null;
 $('sExp').onclick=()=>{try{const t=btoa(unescape(encodeURIComponent(JSON.stringify(snap()))));$('saveTxt').value=t;$('saveTxt').select();
   try{navigator.clipboard.writeText(t).then(()=>$('sMsg').textContent='Kopiert.',()=>$('sMsg').textContent='Text markiert, bitte kopieren.')}catch(e){$('sMsg').textContent='Text markiert, bitte kopieren.'}}catch(e){$('sMsg').textContent='Export fehlgeschlagen.'}};
 $('sImp').onclick=()=>{try{const d=JSON.parse(decodeURIComponent(escape(atob($('saveTxt').value.trim()))));if(!d.S||!d.C||d.C.length!==N*N)throw 0;
-  importData=d;localStorage.setItem('kieselwerk-berg',JSON.stringify(d));$('sMsg').textContent='Geladen, das Spiel startet neu …';setTimeout(()=>location.reload(),400)}catch(e){$('sMsg').textContent='Der Text ist kein gültiger Spielstand.'}};
+  importData=d;localStorage.setItem('kieselwerk-riese',JSON.stringify(d));$('sMsg').textContent='Geladen, das Spiel startet neu …';setTimeout(()=>location.reload(),400)}catch(e){$('sMsg').textContent='Der Text ist kein gültiger Spielstand.'}};
 $('newYes').onclick=()=>{resetWorld(null);$('play').textContent='Spielen';$('mTitle').textContent='Kieselwerk';showView('pMain');toast('Neues Spiel gestartet',true)};
 function applyQuality(){const q=SET.q==='auto'?'high':SET.q,sh=q!=='low';R3.setPixelRatio(q==='high'?Math.min(2,devicePixelRatio||1):1);
   const ms=q==='high'?2048:1024;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
@@ -969,7 +985,7 @@ function dayNight(dt){
   sunV.set(Math.cos(az)*Math.cos(Math.asin(el)),el,Math.sin(az)*Math.cos(Math.asin(el))).normalize();
   const u=window.__sky.material.uniforms;u.sunDir.value.copy(sunV);
   u.top.value.copy(SK.top[0]).lerp(SK.top[1],k2*dim);u.hor.value.copy(SK.hor[0]).lerp(SK.hor[1],k2*dim).lerp(SK.set,dusk*.55);u.bot.value.copy(SK.bot[0]).lerp(SK.bot[1],k2);
-  scene.background.copy(u.hor.value);scene.fog.color.copy(u.hor.value);scene.fog.near=60-25*wet;scene.fog.far=260-120*wet;
+  scene.background.copy(u.hor.value);scene.fog.color.copy(u.hor.value);scene.fog.near=90-35*wet;scene.fog.far=520-220*wet;
   sun.intensity=1.05*k2*dim;sun.color.copy(SK.sun[0]).lerp(SK.sun[1],Math.min(1,Math.max(0,el/.35)));
   hemi.intensity=.18+.44*k2*dim;hemi.color.copy(SK.hs[0]).lerp(SK.hs[1],k2);hemi.groundColor.copy(SK.hg[0]).lerp(SK.hg[1],k2);
   const lift=el>0?el:.05,sx0=Math.round(P.x/6)*6,sz0=Math.round(P.z/6)*6;sun.position.set(sx0+sunV.x*90,Math.max(8,lift*90),sz0+sunV.z*90);sun.target.position.set(sx0,0,sz0);
@@ -1224,7 +1240,7 @@ function hud(){
   $('hTool').textContent=SHOV[S.up.shov][0];
   $('hSold').textContent=short(S.sold);
   const vr=soldLog.reduce((a,b)=>a+(b[2]||0),0)/5;if(vr>S.st.maxRate)S.st.maxRate=vr;$('hRate').textContent='+'+eur(vr)+' pro Sek.';$('bBag').classList.toggle('full',S.bag+jt()>=cap());
-  $('hLeft').textContent=short(rest);$('bGoal').firstElementChild.style.width=(100*(GOAL-rest)/GOAL)+'%';
+  $('hLeft').textContent=short(rest)+' · '+fmtD(Math.floor(1000*(GOAL-rest)/GOAL)/10)+' %';$('bGoal').firstElementChild.style.width=(100*(GOAL-rest)/GOAL)+'%';
   $('cDet').hidden=!S.up.det&&!S.found;$('hFind').textContent=S.found+' / '+NFIND;
   if(shopOpen&&!$('shopBox').hidden)renderShop();
   if(rest===0&&!S.won){S.won=1;$('winH').textContent='Kieswerk leer!';$('winTxt').textContent='Alle 25.000.000 Kiesel sind raus. Kasse: '+eur(S.money)+', Funde: '+S.found+' von '+NFIND+'.';$('win').hidden=false}}

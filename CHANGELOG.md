@@ -1,5 +1,16 @@
 # Änderungen
 
+## 1.5 – der Riesenberg
+- Der Kiesberg ist jetzt ein Massiv aus Hauptgipfel und zwei Schultern: über 50 m hoch,
+  gut 200 m breit, weiterhin genau 25 Millionen Kiesel. Vom Hof aus füllt er den Horizont
+- Die Karte ist dafür größer (320 × 320 m), die Sichtweite reicht weiter, ferne Hügel stehen
+  weiter weg und sind flacher, damit der Berg sie überragt
+- Am Fuß des Bergs liegen halb verschüttete Fahrzeuge, ein Bürocontainer und umgedrückte
+  Warnschilder. Sie sinken mit, wenn Kies nachrutscht
+- Die Anzeige „Kies im Berg“ zeigt zusätzlich, wie viel Prozent schon abgetragen sind
+- Alte Spielstände werden übernommen: Geld, Fähigkeiten und Fortschritt bleiben, Maschinen
+  werden erstattet, der Berg startet neu
+
 ## 1.4 – Leistung
 - Gelände: Beim Graben und Rutschen werden nur die geänderten Felder und ihre Nachbarn neu
   berechnet und nur dieser Bereich an die Grafikkarte geschickt. Gemessen: 0,04 ms statt

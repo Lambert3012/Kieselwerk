@@ -30,6 +30,29 @@ Kiesberg, Maschinen, Kiesel-Wirtschaft.
 | Store-Auftritt | Kapselbild, Screenshots, Trailer auf Niveau der Vorbilder (vor der Veröffentlichung nebeneinanderlegen) |
 | Bewertungen | Ziel: Testspieler bewerten Spaß und Optik mit mindestens 8 von 10 |
 
+## Maßstab des Berges
+
+Der Berg muss sofort zeigen, dass er aus 25 Millionen Kieseln besteht: riesig, bedrohlich,
+fast unmöglich. Zielwerte (im Browser-Prototyp ab Version 1.5 umgesetzt):
+
+| Wert | Ziel |
+|---|---|
+| Form | Massiv aus Hauptgipfel und zwei Schultern, keine glatte Kegelform |
+| Höhe | 50–55 m (Hauptgipfel), etwa 18-mal so hoch wie der Spieler, 4-mal so hoch wie das Silo |
+| Breite | gut 200 m, füllt vom Hof aus den ganzen Horizont |
+| Abstand zum Hof | Fuß beginnt rund 20 m hinter dem Hof, der Berg „hängt“ über dem Werk |
+| Kiesel | Oberfläche zeigt überall einzelne Steine, von nah bis fern (Detail-Schicht im Gelände-Shader) |
+
+Mittel, die den Maßstab spürbar machen:
+- **Vergleichsgrößen:** halb verschüttete Lkw, Bagger, Container und Warnschilder am Fuß;
+  Hofgebäude wirken daneben winzig
+- **Luftperspektive:** Der Gipfel wird mit der Entfernung leicht blasser und blauer (Nebel)
+- **Schatten:** Der Berg wirft am Nachmittag seinen Schatten über das ganze Werk
+- **Ton:** dauerndes leises Rieseln und gelegentliches Grollen vom Hang
+- **Zahlen:** großer Zähler „25.000.000 Kiesel“ und Prozentanzeige, die anfangs kaum
+  vorankommt (0,0 % nach der ersten Stunde ist gewollt)
+- **Lawinen:** Gräbt man unten, rutschen sichtbar große Massen nach
+
 ## Neue Spielideen aus den Vorbildern (eigenständig umgesetzt)
 
 1. **Berg-Fortschritt in Prozent:** Großer, immer sichtbarer Zähler „Berg abgetragen: 12,4 %“,
