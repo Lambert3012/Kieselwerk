@@ -14,7 +14,11 @@ Mechanik und Balance, bis die Unity-Fassung ihn eingeholt hat.
 | [05_PORTIERUNG.md](05_PORTIERUNG.md) | Was aus dem Prototyp übernommen wird und wie |
 | [07_QUALITAET.md](07_QUALITAET.md) | Art Direction, Qualitätsmaßstab, Technik, Team und Budget |
 | [08_BUDGET.md](08_BUDGET.md) | Kosten im Detail, Budget-Stufen, Förderung, Einnahmen-Rechnung |
+| [09_ENTSCHEIDUNGEN.md](09_ENTSCHEIDUNGEN.md) | Getroffene Entscheidungen: privat, 0 €, Steam optional |
 | [06_AUFGABEN.md](06_AUFGABEN.md) | Alle Issues mit Links, nach Meilenstein |
+
+> **Stand:** Kieselwerk ist ein privates Hobby-Projekt ohne Verkauf, Budget 0 €. Steam ist optional.
+> Alle Entscheidungen: [09_ENTSCHEIDUNGEN.md](09_ENTSCHEIDUNGEN.md).
 
 Die Aufgaben selbst stehen als **GitHub-Issues**, sortiert nach **Meilensteinen** und
 **Labels** (`bereich:*`, `typ:*`, `prio:*`).

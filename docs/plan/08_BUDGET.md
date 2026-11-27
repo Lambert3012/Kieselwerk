@@ -1,5 +1,8 @@
 # Budget
 
+> **Gewählt:** privates Projekt, **0 €**. Diese Übersicht gilt nur noch, falls das Spiel doch
+> veröffentlicht wird. Siehe [09_ENTSCHEIDUNGEN.md](09_ENTSCHEIDUNGEN.md).
+
 Alle Beträge sind grobe Schätzungen (Stand Ende 2026) und sollten vor einer Ausgabe
 geprüft werden. Nicht enthalten: Lebenshaltungskosten während der Entwicklung. Die sind
 bei ca. 21 Monaten Vollzeit meist der größte Posten.

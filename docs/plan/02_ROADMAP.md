@@ -1,5 +1,8 @@
 # Roadmap
 
+> **Privates Projekt:** M7 und M9 sind optional, Audio mit Unity-Bordmitteln statt FMOD, ohne
+> Termindruck. Siehe [09_ENTSCHEIDUNGEN.md](09_ENTSCHEIDUNGEN.md).
+
 Der Plan folgt den Produktionsphasen aus [07_QUALITAET.md](07_QUALITAET.md).
 Aufwand in Personenmonaten (PM) für Variante B (1 Entwickler Vollzeit, einzelne Assets,
 Musik und Trailer extern). Bei Teilzeit (~15 Std./Woche) etwa die doppelte Dauer.
