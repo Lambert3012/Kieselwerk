@@ -1,5 +1,18 @@
 # Änderungen
 
+## 1.2 – neue Oberfläche
+- Kasse groß oben links mit Einnahmen pro Sekunde, darunter Hinweise (kaufbare Fähigkeiten,
+  Regen, Kiesrausch, Werks-Aktien) als kleine Plaketten
+- Kompassleiste oben mit Himmelsrichtungen und Markierungen für Silo, Baucontainer,
+  Sortiertisch, Glitzerkiesel und (mit Wünschelrute) den Diamanten
+- Auftrag und Uhr oben rechts
+- Behälter unten links mit großem Füllbalken (rot, wenn voll), Werkzeug und Tastenhinweisen
+- Fortschritt unten rechts: Kies in der Grube, verkauft, Diamant, Funde
+- Fadenkreuz wird gelb über grabbarem Kies und rot über gesperrtem Gelände
+- Baucontainer mit Maschinen-Karten: Kürzel-Symbol, Anzahl, Kiesel/s, Reichweite,
+  Technik-Stufe, Einnahme mit Band und Preis
+- Angepasst für kleine Bildschirme und Touch
+
 ## 1.1
 - Tag-und-Nacht-Wechsel (12 Minuten pro Tag): Sonnenauf- und -untergang, Sternenhimmel,
   Flutlicht im Hof, Stirnlampe in der Nacht, Uhr und Tageszähler im HUD

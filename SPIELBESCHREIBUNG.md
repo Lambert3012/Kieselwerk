@@ -245,6 +245,17 @@ Feierabend? Nie! (1 Stunde gespielt).
 - **Statistik:** Spielzeit, Kiesel per Hand und per Maschine, über Bänder, Verdienst gesamt
   und im aktuellen Werk, bestes Einkommen, Funde, Glitzerkiesel, Aktien und mehr.
 
+## Oberfläche
+
+| Bereich | Inhalt |
+|---|---|
+| oben links | Kasse, Einnahmen pro Sekunde, Hinweise (kaufbare Fähigkeiten, Regen, Kiesrausch, Aktien) |
+| oben Mitte | Kompassleiste mit Silo, Shop, Sortiertisch, Glitzerkiesel, Diamant |
+| oben rechts | aktueller Auftrag, Uhrzeit und Tag |
+| unten links | Behälter-Füllstand, Werkzeug, Tastenhinweise |
+| unten rechts | Kies in der Grube, verkauft, Diamant, Funde |
+| Mitte | Fadenkreuz: gelb über grabbarem Kies, rot über gesperrtem Gelände |
+
 ## Komfort
 
 - Oben im HUD steht, wie viele Skilltree-Fähigkeiten gerade kaufbar sind.
