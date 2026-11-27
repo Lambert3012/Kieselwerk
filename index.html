@@ -60,6 +60,37 @@ html,body{height:100%;margin:0;overflow:hidden;background:#141311;color:var(--in
 #touch{position:fixed;inset:auto 0 0 0;height:0}
 .tb{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:64px;height:64px;border-radius:50%;background:#1d1c1acc;border:2px solid var(--y);color:var(--y);font:800 18px Archivo;display:grid;place-items:center}
 #tE{right:calc(100px + env(safe-area-inset-right,0px))}
+#quest{position:fixed;right:max(12px,env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));width:min(300px,46vw);background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--y);border-radius:8px;padding:8px 12px;pointer-events:none;font-size:13px}
+#quest b{display:block;font-size:14px;margin:2px 0}
+#quest small{color:var(--mute)}
+#quest .qbar{height:5px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}#quest .qbar i{display:block;height:100%;background:var(--y);width:0}
+#achPop{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(110px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;pointer-events:none;z-index:9}
+.ach{display:flex;gap:12px;align-items:center;background:#1d1c1af2;border:1px solid #7a6220;border-radius:10px;padding:10px 14px;min-width:260px;max-width:86vw;box-shadow:0 8px 24px #0008;animation:achIn 5s ease forwards}
+.ach i{width:40px;height:40px;border-radius:8px;background:linear-gradient(135deg,#ffd34d,#b8860b);display:grid;place-items:center;font-style:normal;font-size:22px;flex:none}
+.ach small{display:block;color:var(--mute);font-size:12px}.ach b{font-size:15px}
+@keyframes achIn{0%{opacity:0;transform:translateX(40px)}8%{opacity:1;transform:none}88%{opacity:1;transform:none}100%{opacity:0;transform:translateX(40px)}}
+#cRush b{color:#ffd34d}
+.menu{display:grid;gap:8px;margin-top:14px}
+.menu button,.back{font:800 16px Archivo,sans-serif;background:#3a3733;color:var(--ink);border:1px solid #4a463f;border-radius:8px;padding:12px 16px;text-align:left;cursor:pointer;min-height:46px}
+.menu button:hover,.back:hover{border-color:var(--y)}
+.menu button.main{background:var(--y);color:#1d1c1a;border-color:var(--y)}
+.menu button:disabled{opacity:.4;cursor:not-allowed}
+.back{margin-top:14px;font-size:14px;min-height:40px;padding:8px 14px}
+.setrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 56px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.setrow input[type=range]{width:100%;accent-color:#f2b705}
+.setrow select{font:600 14px Archivo,sans-serif;background:#3a3733;color:var(--ink);border:1px solid #4a463f;border-radius:6px;padding:6px;grid-column:2/4}
+.setrow input[type=checkbox]{width:22px;height:22px;accent-color:#f2b705}
+.setrow output{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.achgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:10px}
+.achc{display:flex;gap:10px;align-items:center;background:#2c2a26;border:1px solid #4a463f;border-radius:8px;padding:8px 10px;font-size:13px}
+.achc i{width:32px;height:32px;border-radius:6px;background:#3a3733;display:grid;place-items:center;font-style:normal;flex:none}
+.achc.on{border-color:#7a6220}.achc.on i{background:linear-gradient(135deg,#ffd34d,#b8860b)}
+.achc:not(.on){opacity:.55}
+.achc small{display:block;color:var(--mute);font-size:12px}
+.stats{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;margin-top:10px;font-size:14px}
+.stats b{text-align:right;font-variant-numeric:tabular-nums}
+.sub{color:var(--mute);margin:0 0 6px}
+#fps{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);font:600 11px Archivo;color:#fff8;pointer-events:none}
 #tT{right:calc(176px + env(safe-area-inset-right,0px));font-size:14px}
 .tcard{background:#1f1d1a;border:2px solid var(--y);border-radius:12px;padding:16px 18px;width:100%;max-width:1280px;max-height:calc(100svh - 32px);display:flex;flex-direction:column;gap:10px}
 .tcard .row{flex-wrap:wrap}
@@ -96,6 +127,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:#141311;color:var(--in
   <div class="chip"><b id="hSold">0</b><span id="hRate">verkauft · 0 /s</span></div>
   <div class="chip"><b id="hLeft">25 Mio.</b><span>Kies im Werk</span><div class="bar g" id="bGoal"><i></i></div></div>
   <div class="chip"><b id="hDia">verschollen</b><span>Der Diamant</span></div>
+  <div class="chip" id="cRush" hidden><b id="hRush"></b><span>Kiesrausch: Preis ×3</span></div>
+  <div class="chip" id="cShares" hidden><b id="hShares"></b><span>Werks-Aktien</span></div>
   <div class="chip" id="cDet" hidden><b id="hFind">0 / 74</b><span>Funde · Detektor</span><div class="bar d" id="bDet"><i></i></div></div>
 </div>
 <div id="vig"></div><div id="flash"></div><div id="cross"></div><div id="big"></div>
@@ -105,22 +138,57 @@ html,body{height:100%;margin:0;overflow:hidden;background:#141311;color:var(--in
 <div id="touch" hidden><div id="joy"><i></i></div><div class="tb" id="tT">Skill</div><div class="tb" id="tE">E</div><div class="tb" id="tJ">⤒</div></div>
 
 <div class="over" id="start">
-  <div class="card">
-    <h1>Kieswerk</h1>
-    <p>Du übernimmst ein riesiges Kieswerk: Rund um den Hof liegt eine riesige Grube mit 25 Millionen Kieseln. Jeder Kiesel bringt am Silo 5 Cent. Fang mit den bloßen Händen an, Kiesel für Kiesel. Im Baucontainer ist alles von Anfang an zu haben, du entscheidest selbst, worauf du sparst: Schaufeln, Behälter, Upgrades für dich, Greifarme, Bagger, Förderbänder. Die guten Sachen sind teuer, und jede Stufe kostet mehr als die letzte. Irgendwo liegt <b style="color:#7fe3ff">ein einziger Diamant</b>.</p>
-    <div class="keys">
-      <kbd>W A S D</kbd><span>laufen, mit Shift rennen</span>
-      <kbd>Maus</kbd><span>umsehen</span>
-      <kbd>Linksklick</kbd><span>graben (gedrückt halten)</span>
-      <kbd>E</kbd><span>am Silo verkaufen, Baucontainer öffnen</span>
-      <kbd>Leertaste</kbd><span>springen</span>
-      <kbd>T</kbd><span>Skilltree mit allen Upgrades</span>
-      <kbd>Q</kbd><span>per Funk verkaufen (wenn gekauft)</span>
-      <kbd>B</kbd><span>Förderband bauen: Klick baut in Blickrichtung, Rechtsklick entfernt</span>
+  <div class="card" style="max-width:560px">
+    <h1 id="mTitle">Kieselwerk</h1>
+    <div id="pMain">
+      <p class="sub" id="mSub">Ein Incremental-Spiel in Ego-Sicht. Rund um den Hof liegt eine riesige Grube mit 25 Millionen Kieseln, jeder bringt 5 Cent. Fang mit den Händen an und bau dir ein Werk, das ohne dich läuft. Irgendwo liegt <b style="color:#7fe3ff">ein einziger Diamant</b>.</p>
+      <div class="menu">
+        <button class="main" id="play">Spielen</button>
+        <button id="mSet">Einstellungen</button>
+        <button id="mAch">Erfolge</button>
+        <button id="mStat">Statistik</button>
+        <button id="mCtl">Steuerung</button>
+        <button id="mNew">Neues Spiel</button>
+      </div>
     </div>
-    <button class="big" id="play">Spielen</button>
+    <div id="pSet" hidden>
+      <h2>Einstellungen</h2>
+      <div class="setrow"><label for="sVol">Lautstärke</label><input type="range" id="sVol" min="0" max="1" step="0.05"><output id="oVol"></output></div>
+      <div class="setrow"><label for="sSens">Maus-Empfindlichkeit</label><input type="range" id="sSens" min="0.3" max="3" step="0.1"><output id="oSens"></output></div>
+      <div class="setrow"><label for="sFov">Sichtfeld</label><input type="range" id="sFov" min="60" max="100" step="1"><output id="oFov"></output></div>
+      <div class="setrow"><label for="sQ">Grafik</label><select id="sQ"><option value="auto">Automatisch</option><option value="low">Niedrig (ohne Schatten)</option><option value="mid">Mittel</option><option value="high">Hoch</option></select></div>
+      <div class="setrow"><label for="sInv">Maus Y umkehren</label><input type="checkbox" id="sInv"><span></span></div>
+      <div class="setrow"><label for="sShake">Kamerawackeln</label><input type="checkbox" id="sShake"><span></span></div>
+      <div class="setrow"><label for="sFps">Bilder pro Sekunde anzeigen</label><input type="checkbox" id="sFps"><span></span></div>
+      <button class="back" data-back>Zurück</button>
+    </div>
+    <div id="pAch" hidden><h2>Erfolge</h2><p class="sub" id="achSum"></p><div class="achgrid" id="achList"></div><button class="back" data-back>Zurück</button></div>
+    <div id="pStat" hidden><h2>Statistik</h2><div class="stats" id="statList"></div><button class="back" data-back>Zurück</button></div>
+    <div id="pCtl" hidden>
+      <h2>Steuerung</h2>
+      <div class="keys">
+        <kbd>W A S D</kbd><span>laufen, mit Shift rennen</span>
+        <kbd>Maus</kbd><span>umsehen</span>
+        <kbd>Linksklick</kbd><span>graben (gedrückt halten)</span>
+        <kbd>E</kbd><span>Silo, Baucontainer, Sortiertisch, Maschine umsetzen</span>
+        <kbd>T</kbd><span>Skilltree</span>
+        <kbd>B</kbd><span>Förderband: Klick baut, Rechtsklick entfernt</span>
+        <kbd>Q</kbd><span>per Funk verkaufen</span>
+        <kbd>Leertaste</kbd><span>springen</span>
+        <kbd>Esc</kbd><span>Pause-Menü</span>
+      </div>
+      <button class="back" data-back>Zurück</button>
+    </div>
+    <div id="pNew" hidden>
+      <h2>Neues Spiel?</h2>
+      <p class="sub">Alles wird gelöscht: Kasse, Maschinen, Skilltree, Aktien, Erfolge und Statistik. Die Einstellungen bleiben.</p>
+      <div class="menu"><button id="newYes" style="border-color:#e5482e">Ja, alles löschen</button><button data-back>Abbrechen</button></div>
+    </div>
   </div>
 </div>
+<div id="quest" hidden></div>
+<div id="achPop"></div>
+<div id="fps" hidden></div>
 <div class="over" id="treeBox" hidden>
   <div class="tcard">
     <div class="row"><h2 style="font:22px/1.1 'Archivo Black',sans-serif;color:var(--y);margin:0">Skilltree</h2><b id="treeMoney"></b><button class="x" id="treeX" aria-label="Schließen">✕</button></div>
@@ -141,6 +209,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:#141311;color:var(--in
 <script>
 {
 const $=id=>document.getElementById(id);
+const SET=Object.assign({vol:.8,sens:1,fov:72,q:'auto',inv:false,shake:true,fps:false},(()=>{try{return JSON.parse(localStorage.getItem('kieselwerk-settings'))||{}}catch(e){return{}}})());
+const saveSet=()=>{try{localStorage.setItem('kieselwerk-settings',JSON.stringify(SET))}catch(e){}};
 const N=201,HALF=100,GOAL=25000000;
 const ZONES=[
  {name:'Hof',r:[[-20,-20,20,20]],n:5000,c:0},
@@ -150,9 +220,12 @@ const SHOV=[['Hände',1,.35,0],['Sandschaufel',3,.6,1],['Spaten',8,.9,6],['Schau
 const BIN=['Eimer','Großer Eimer','Wanne','Schubkarre','Doppelkarre','Kipplore','Dumper','Container','Großcontainer','Muldenkipper','Kiesbunker','Goldbunker'];
 const capL=l=>Math.round(10*1.9**l);
 const MT={arm:{n:'Greifarm',pl:'Greifarme',iv:1.1,sc:1,R:1.6,base:2,f:1.15,unlock:100,col:0x4aa3df,s:.8},
+ vac:{n:'Saugrohr',pl:'Saugrohre',iv:.45,sc:2,R:2.2,base:12,f:1.16,col:0xd9dde2,s:.9},
  bag:{n:'Bagger',pl:'Bagger',iv:1.5,sc:4,R:4,base:60,f:1.18,unlock:1000,col:0xf2b705,s:1},
+ loader:{n:'Radlader',pl:'Radlader',iv:1.4,sc:40,R:9,base:1200,f:1.18,col:0xe8c547,s:1.1},
  big:{n:'Großbagger',pl:'Großbagger',iv:1.2,sc:150,R:6,base:10000,f:1.2,unlock:100000,col:0xf28c05,s:1.6},
- wheel:{n:'Schaufelradbagger',pl:'Schaufelradbagger',iv:.4,sc:1200,R:9,base:400000,f:1.25,unlock:2000000,col:0xe5482e,s:2.3}};
+ wheel:{n:'Schaufelradbagger',pl:'Schaufelradbagger',iv:.4,sc:1200,R:9,base:400000,f:1.25,unlock:2000000,col:0xe5482e,s:2.3},
+ laser:{n:'Abbau-Laser',pl:'Abbau-Laser',iv:.25,sc:8000,R:14,base:1e7,f:1.3,col:0x7fe3ff,s:1.6}};
 const FINDS=[['Goldnugget',1],['Ammonit',.6],['Bergkristall',.8],['alter Ehering',.5],['Römermünze',.7],['Haifischzahn',.4],['Achat',.6],['Meteorit',1.5]];
 const FIND_VAL=[8,2500],FIND_N=[6,68],NFIND=74;
 const BUILD={sort:[-7,-11],silo:[14,-15],cont:[-14,-15],sieb:[-4,-16.5],shake:[2,-16.5],press:[8,-16.5]};
@@ -187,22 +260,24 @@ function gen(){
     let left=zn.n;for(const [q,w] of cells){const a=Math.floor(zn.n*w/sw);C[q]=a;left-=a}
     while(left>0){C[cells[Math.floor(rnd()*cells.length)][0]]++;left--}});
 }
+function newStats(){return{hand:0,mach:0,earned:0,runEarned:0,time:0,junk:0,glitter:0,maxRate:0,belt:0,prestige:0}}
 function fresh(){
-  S={money:0,sold:0,bag:0,zone:1,won:0,found:0,up:{shov:0,bin:0,shoes:0,det:0,radio:0,sieb:0,shake:0,press:0,trade:0,sorter:0,bspd:0,pow:0,reach:0,jump:0,magnet:0,silo:0,truck:0,crit:0,wide:0,sprint:0,mR:0,offl:0,beltB:0,polish:0,bulk:0,interest:0,junkV:0,treasure:0,dowse:0},lv:{arm:0,bag:0,big:0,wheel:0},M:[],T:{},R:[],junk:[0,0,0,0],belts:[],D:-1,dShown:0,dFound:0,p:{x:0,z:-3,yaw:Math.PI,pitch:-.15}};
+  S={money:0,sold:0,bag:0,zone:1,won:0,found:0,up:{shov:0,bin:0,shoes:0,det:0,radio:0,sieb:0,shake:0,press:0,trade:0,sorter:0,bspd:0,pow:0,reach:0,jump:0,magnet:0,silo:0,truck:0,crit:0,wide:0,sprint:0,mR:0,offl:0,beltB:0,polish:0,bulk:0,interest:0,junkV:0,treasure:0,dowse:0,glitter:0,drone:0},lv:{arm:0,vac:0,bag:0,loader:0,big:0,wheel:0,laser:0},st:newStats(),ach:{},q:0,shares:0,M:[],T:{},R:[],junk:[0,0,0,0],belts:[],D:-1,dShown:0,dFound:0,p:{x:0,z:-3,yaw:Math.PI,pitch:-.15}};
   gen();seed=99;
   pickDiamond();
   ZONES.forEach((zn,k)=>{let n=0,g=0;while(n<FIND_N[k]&&g++<20000){const q=Math.floor(rnd()*N*N);if(ZN[q]!==k||C[q]<1||S.T[q])continue;
     const f=Math.floor(rnd()*FINDS.length);S.T[q]=[f,Math.round(FIND_VAL[k]*FINDS[f][1])];n++}});
 }
 let saved=null;try{saved=JSON.parse(localStorage.getItem('kieselwerk-25m'))}catch(e){}
-function load(d){if(d&&d.S&&d.C&&d.C.length===N*N){S=d.S;C=Float32Array.from(d.C);S.up=Object.assign({shov:0,bin:0,shoes:0,det:0,radio:0,sieb:0,shake:0,press:0,trade:0,sorter:0,bspd:0,pow:0,reach:0,jump:0,magnet:0,silo:0,truck:0,crit:0,wide:0,sprint:0,mR:0,offl:0,beltB:0,polish:0,bulk:0,interest:0,junkV:0,treasure:0,dowse:0},S.up);S.lv=Object.assign({arm:0,bag:0,big:0,wheel:0},S.lv||{});S.junk=S.junk||[0,0,0,0];S.up.sorter=S.up.sorter||0;S.up.bspd=S.up.bspd||0;S.belts=S.belts||[];if(S.D==null||S.D<0){seed=4242;pickDiamond();S.dShown=0;S.dFound=0}}else fresh()}
+function load(d){if(d&&d.S&&d.C&&d.C.length===N*N){S=d.S;C=Float32Array.from(d.C);S.up=Object.assign({shov:0,bin:0,shoes:0,det:0,radio:0,sieb:0,shake:0,press:0,trade:0,sorter:0,bspd:0,pow:0,reach:0,jump:0,magnet:0,silo:0,truck:0,crit:0,wide:0,sprint:0,mR:0,offl:0,beltB:0,polish:0,bulk:0,interest:0,junkV:0,treasure:0,dowse:0,glitter:0,drone:0},S.up);S.lv=Object.assign({arm:0,vac:0,bag:0,loader:0,big:0,wheel:0,laser:0},S.lv||{});S.st=Object.assign(newStats(),S.st||{});S.ach=S.ach||{};S.q=S.q||0;S.shares=S.shares||0;S.junk=S.junk||[0,0,0,0];S.up.sorter=S.up.sorter||0;S.up.bspd=S.up.bspd||0;S.belts=S.belts||[];if(S.D==null||S.D<0){seed=4242;pickDiamond();S.dShown=0;S.dFound=0}}else fresh()}
 function pickDiamond(){let t=0;for(let q=0;q<N*N;q++)t+=C[q];let r=Math.random()*t;for(let q=0;q<N*N;q++){r-=C[q];if(r<=0&&C[q]>0){S.D=q;return}}}
 function snap(){S.t=Date.now();S.p={x:P.x,z:P.z,yaw:P.yaw,pitch:P.pitch};S.belts=[...belts].map(([q,b])=>[q,b.d]);return{S,C:Array.from(C)}}
 function save(){try{localStorage.setItem('kieselwerk-25m',JSON.stringify(snap()))}catch(e){}}
 const cap=()=>capL(S.up.bin);
-const BASE=.05,K=2.5;
-const price=()=>BASE*(1+.25*S.up.trade)*(S.up.sieb?2:1)*(1+.5*S.up.shake)*(1+.3*S.up.press)*(1+.1*S.up.silo)*(1+.2*S.up.polish);
-const truckPrice=()=>BASE*(1+.25*S.up.trade)*Math.min(.9,.5+.1*S.up.truck);
+const BASE=.05,K=2.5;let rushT=0;
+const boost=()=>(1+.1*(S.shares||0))*(rushT>0?3:1);
+const price=()=>BASE*(1+.25*S.up.trade)*(S.up.sieb?2:1)*(1+.5*S.up.shake)*(1+.3*S.up.press)*(1+.1*S.up.silo)*(1+.2*S.up.polish)*boost();
+const truckPrice=()=>BASE*(1+.25*S.up.trade)*Math.min(.9,.5+.1*S.up.truck)*boost();
 const countM=t=>S.M.filter(m=>m.t===t).length;
 
 // ---------- three setup
@@ -312,6 +387,18 @@ function showPlant(){for(const k in plant){const on=S.up[k]>0;plant[k].visible=o
 // excavators
 function makeMach(t,ghost){
   const M=MT[t],g=new THREE.Group(),c=ghost?0x7cc36b:M.col,dk=ghost?0x4b8a3c:0x3a3733;
+  if(t==='vac'){box(1.4,.5,1.2,dk,0,.25,0,g);const body=new THREE.Group();body.position.y=.5;g.add(body);cyl(.45,.45,1,c,-.2,.5,0,body,16);cyl(.47,.47,.12,0xf2b705,-.2,.85,0,body,16);
+    const arm=new THREE.Group();arm.position.set(.2,.9,0);body.add(arm);const p1=cyl(.1,.1,1.4,0x8f959c,.6,.1,0,arm,10);p1.rotation.z=-1.1;const p2=cyl(.1,.14,.6,0x8f959c,1.25,-.35,0,arm,10);
+    g.userData.arm=arm;g.userData.body=body;g.scale.setScalar(M.s);if(ghost)g.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.55}});return g}
+  if(t==='loader'){const body=new THREE.Group();g.add(body);box(2.4,.8,1.4,c,0,.9,0,body);box(.9,.9,1.2,ghost?c:0x2b3a44,-.5,1.75,0,body);box(.6,.25,1.3,c,-1.1,1.45,0,body);
+    for(const [x,z] of [[-.8,.75],[-.8,-.75],[.8,.75],[.8,-.75]]){const w=cyl(.45,.45,.35,0x222,x,.45,z,body,14);w.rotation.x=Math.PI/2}
+    const arm=new THREE.Group();arm.position.set(1,.9,0);body.add(arm);box(.9,.15,.15,c,.4,.1,.55,arm);box(.9,.15,.15,c,.4,.1,-.55,arm);box(.5,.55,1.7,0x55524c,.95,-.2,0,arm);
+    g.userData.arm=arm;g.userData.body=body;g.scale.setScalar(M.s);if(ghost)g.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.55}});return g}
+  if(t==='laser'){for(let i=0;i<3;i++){const a=i*2.094,l=box(.12,1.8,.12,0x55524c,Math.cos(a)*.7,.8,Math.sin(a)*.7,g);l.rotation.set(Math.sin(a)*.35,0,-Math.cos(a)*.35)}
+    const body=new THREE.Group();body.position.y=1.6;g.add(body);cyl(.5,.6,.6,0x3a3733,0,0,0,body,18);
+    const arm=new THREE.Group();arm.position.y=.4;body.add(arm);const em=cyl(.22,.3,1.4,c,.5,0,0,arm,14);em.rotation.z=-Math.PI/2;cyl(.32,.32,.12,0x7fe3ff,.25,0,0,arm,14).rotation.z=Math.PI/2;
+    if(!ghost){const beam=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1,8,1,true),new THREE.MeshBasicMaterial({color:0x9ff0ff,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(beam);g.userData.beam=beam}
+    g.userData.arm=arm;g.userData.body=body;g.scale.setScalar(M.s);if(ghost)g.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.55}});return g}
   if(t==='arm'){cyl(.55,.65,.3,dk,0,.15,0,g,16);const body=new THREE.Group();body.position.y=.3;g.add(body);cyl(.32,.32,.35,c,0,.17,0,body,16);
     const arm=new THREE.Group();arm.position.set(0,.45,0);body.add(arm);const s1=box(1.1,.16,.16,c,.45,.3,0,arm);s1.rotation.z=.55;cyl(.12,.12,.2,0xd9dde2,0,0,0,arm,10).rotation.x=Math.PI/2;
     const s2=box(.9,.13,.13,c,1.25,.45,0,arm);s2.rotation.z=-.7;box(.08,.25,.08,0xd9dde2,1.6,.05,.08,arm);box(.08,.25,.08,0xd9dde2,1.6,.05,-.08,arm);
@@ -350,7 +437,7 @@ function buildFences(){
 // revealed finds
 const findMeshes=[];
 function spawnFind(r){const m=new THREE.Mesh(new THREE.OctahedronGeometry(.28,0),new THREE.MeshLambertMaterial({color:0xffd34d,emissive:0x8a5a00}));
-  const x=r[0]%N-HALF,z=Math.floor(r[0]/N)-HALF;m.position.set(x,heightAt(x,z)+.5,z);m.userData.r=r;scene.add(m);findMeshes.push(m)}
+  const x=r[0]%N-HALF,z=Math.floor(r[0]/N)-HALF;m.position.set(x,heightAt(x,z)+.5,z);m.userData.r=r;m.userData.t0=time;scene.add(m);findMeshes.push(m)}
 // view model shovel
 const vm=new THREE.Group();cam.add(vm);vm.position.set(.3,-.42,-.45);const VMX=-1.3;vm.rotation.set(VMX,.3,0);
 const handle=cyl(.018,.018,.7,0x8a5a32,0,.15,0,vm,8);
@@ -366,14 +453,15 @@ const keys={};let locked=false,started=false,shopOpen=false,digging=false,cd=0,s
 const touch='ontouchstart' in window||navigator.maxTouchPoints>0;
 addEventListener('keydown',e=>{keys[e.code]=true;
   if(!started)return;
+  if(paused){if(e.code==='Escape'&&performance.now()-menuT>400&&$('pMain').hidden===false)resume();return}
   if(e.code==='KeyE'){shopOpen?closeShop():interact()}
   if(e.code==='KeyT'){if(!$('treeBox').hidden)closeShop();else if(!shopOpen||!$('shopBox').hidden)openTree()}
   if(e.code==='KeyQ'&&S.up.radio)sell(true);
   if(e.code==='KeyB'&&!shopOpen){if(placing)cancelPlace();beltMode=!beltMode;showBeltGhost();if(beltMode)toast('Band-Modus: Klick baut in Blickrichtung, Rechtsklick entfernt, B beendet',true)}
-  if(e.code==='Escape'){if(shopOpen)closeShop();if(placing)cancelPlace();if(beltMode){beltMode=false;showBeltGhost()}}
+  if(e.code==='Escape'){if(shopOpen)closeShop();else if(placing)cancelPlace();else if(beltMode){beltMode=false;showBeltGhost()}else openMenu()}
   if(e.code==='Space'&&P.ground&&!shopOpen){P.vy=5.2*(1+.15*S.up.jump);P.ground=false}});
 addEventListener('keyup',e=>keys[e.code]=false);
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cv});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cv;if(!locked&&started&&!paused&&!shopOpen&&$('win').hidden)openMenu()});
 let drag=null;
 cv.addEventListener('mousedown',e=>{if(!started||shopOpen||touch)return;
   if(!locked){try{const r=cv.requestPointerLock();r&&r.catch&&r.catch(()=>{})}catch(err){}drag={x:e.clientX,y:e.clientY,m:0};return}
@@ -384,7 +472,7 @@ addEventListener('mousemove',e=>{
   if(locked){look(e.movementX,e.movementY)}
   else if(drag&&e.buttons){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.m+=Math.abs(dx)+Math.abs(dy);look(dx*1.6,dy*1.6)}});
 addEventListener('mouseup',()=>{digging=false;beltHold=false;if(drag&&!locked&&drag.m<6&&started&&!shopOpen){primary()}drag=null});
-let swayX=0,swayY=0;function look(dx,dy){P.yaw-=dx*.0023;P.pitch=Math.max(-1.5,Math.min(1.5,P.pitch-dy*.0023));swayX=Math.max(-.06,Math.min(.06,swayX+dx*.00025));swayY=Math.max(-.05,Math.min(.05,swayY+dy*.00025))}
+let swayX=0,swayY=0;function look(dx,dy){dx*=SET.sens;dy*=SET.sens*(SET.inv?-1:1);P.yaw-=dx*.0023;P.pitch=Math.max(-1.5,Math.min(1.5,P.pitch-dy*.0023));swayX=Math.max(-.06,Math.min(.06,swayX+dx*.00025));swayY=Math.max(-.05,Math.min(.05,swayY+dy*.00025))}
 // touch: left pad moves, right side looks, tap digs
 const joy={id:null,x:0,y:0,ox:0,oy:0},lk={id:null,x:0,y:0,m:0,t:0};
 if(touch){$('touch').hidden=false;$('cross').style.display='block'}
@@ -402,7 +490,7 @@ $('tJ').addEventListener('touchstart',e=>{e.preventDefault();if(P.ground){P.vy=5
 
 // ---------- feedback
 let audio=null,master=null,noiseBuf=null;
-function initAudio(){if(audio)return;try{audio=new (window.AudioContext||window.webkitAudioContext)();master=audio.createGain();master.gain.value=.9;const comp=audio.createDynamicsCompressor();master.connect(comp);comp.connect(audio.destination);
+function initAudio(){if(audio)return;try{audio=new (window.AudioContext||window.webkitAudioContext)();master=audio.createGain();master.gain.value=SET.vol;const comp=audio.createDynamicsCompressor();master.connect(comp);comp.connect(audio.destination);
   noiseBuf=audio.createBuffer(1,audio.sampleRate,audio.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   const src=audio.createBufferSource();src.buffer=noiseBuf;src.loop=true;const f=audio.createBiquadFilter();f.type='lowpass';f.frequency.value=320;const g=audio.createGain();g.gain.value=.03;src.connect(f);f.connect(g);g.connect(master);src.start()}catch(e){audio=null}}
 function tone(f,dur=.15,vol=.05,type='sine',delay=0,slide=0){if(!audio)return;try{const t=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+dur);
@@ -473,6 +561,7 @@ function action(){
   const room=cap()-S.bag-jt();
   if(room<=0){toast(BIN[S.up.bin]+' ist voll – ab zum Silo'+(jt()?' und Sortiertisch':''));return}
   const h=ray(4.5+S.up.reach);if(!h)return;
+  if(glit&&Math.hypot(h.x-glit.x,h.z-glit.z)<1.3){catchGlitter();swing=1;return}
   if(!isOpen(h.x,h.z)){toast('Gesperrt – erst im Baucontainer kaufen');return}
   const sh=SHOV[S.up.shov],rad=sh[2]*(1+.15*S.up.wide);let got=dig(h.x,h.z,rad,Math.min(room,sh[1]));swing=1;
   if(got&&S.up.crit&&Math.random()<.05*S.up.crit){const ex=dig(h.x,h.z,rad,Math.min(room-got,got));if(ex){got+=ex;toast('Glücksgriff! Doppelte Ladung',true);tone(1760,.2,.04,'triangle')}}
@@ -483,7 +572,7 @@ function action(){
     for(let i=0;i<Math.min(6,got);i++)flyTo(hp.clone().add(new V3((Math.random()-.5)*sh[2],.05,(Math.random()-.5)*sh[2])),tgt,.38+Math.random()*.12,.6+Math.random()*.4,null,.08+i*.03,.06);
     pebT=0}
   else{crunch(.12,1600,.06);puff(hp,.6,0xe8dcc0)}
-  if(got){S.bag+=got;let k=got<20?[...Array(got)].filter(()=>Math.random()<.06).length:Math.round(got*.06*(.5+Math.random()));
+  if(got){S.bag+=got;S.st.hand+=got;let k=got<20?[...Array(got)].filter(()=>Math.random()<.06).length:Math.round(got*.06*(.5+Math.random()));
     k=Math.min(k,cap()-S.bag-jt());let msg='+'+fmt(got);
     for(let i=0;i<k;i++){const r=Math.random(),t=r<.4?0:r<.7?1:r<.97?2:3;S.junk[t]++;if(k<4)msg+=' · '+JUNK[t][0]}
     if(k>=4)msg+=' · '+k+'× Kram';plus(msg);if(k)tone(900,.12,.03,'triangle',.1)}
@@ -492,8 +581,8 @@ let soldLog=[];
 const jt=()=>S.junk.reduce((a,b)=>a+b,0);
 const jv=()=>S.junk.reduce((a,c,i)=>a+c*JUNK[i][1],0)*(1+.25*S.up.trade)*(1+.5*S.up.junkV);
 function sortJunk(){if(!jt()){toast('Kein Kram im '+BIN[S.up.bin]);return}const v=jv();
-  const t=S.junk.map((c,i)=>c?c+'× '+JUNK[i][0]:'').filter(Boolean).join(', ');S.money+=v;S.junk=[0,0,0,0];toast('Sortiert: '+t+' · +'+eur(v),true);plus('+'+eur(v));beep(700,.06);beep(900,.08)}
-function earn(n,pr){const v=n*(pr??price());S.money+=v;S.sold+=n;soldLog.push([performance.now(),n,v]);return v}
+  const t=S.junk.map((c,i)=>c?c+'× '+JUNK[i][0]:'').filter(Boolean).join(', ');S.money+=v;S.st.junk+=jt();S.junk=[0,0,0,0];toast('Sortiert: '+t+' · +'+eur(v),true);plus('+'+eur(v));beep(700,.06);beep(900,.08)}
+function earn(n,pr){const v=n*(pr??price());S.money+=v;S.sold+=n;S.st.earned+=v;S.st.runEarned+=v;soldLog.push([performance.now(),n,v]);return v}
 let selling=0,magT=1,intT=0;
 function sell(radio){if(S.up.sorter&&jt())sortJunk();else if(jt()&&!radio)toast('Dein Kram bleibt im '+BIN[S.up.bin]+' – sortier ihn am Sortiertisch');if(!S.bag){if(!jt())toast(BIN[S.up.bin]+' ist leer');return}
   const n=S.bag,v=earn(n,price()*(n>=.9*cap()?1+.05*S.up.bulk:1));S.bag=0;moneyHold+=v;
@@ -538,7 +627,7 @@ const lm=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),L(0x9a9284)
 function updateLoads(dt){
   const bs=2.2*(1+.3*S.up.bspd),[sx,sz]=BUILD.silo;let n=0;
   for(let i=loads.length-1;i>=0;i--){const o=loads[i];
-    if(Math.hypot(o.x-sx,o.z-sz)<4.1){earn(o.n,price()*(1+.1*S.up.beltB));if(Math.hypot(P.x-sx,P.z-sz)<45&&Math.random()<.5){coinBurst(new V3(o.x,heightAt(o.x,o.z)+.6,o.z),2,.6);coinSnd(Math.random()*12)}siloPulse=Math.min(1,siloPulse+.1);if(S.up.sorter)S.money+=o.n*.06*.12*(1+.25*S.up.trade);loads.splice(i,1);continue}
+    if(Math.hypot(o.x-sx,o.z-sz)<4.1){S.st.belt+=o.n;earn(o.n,price()*(1+.1*S.up.beltB));if(Math.hypot(P.x-sx,P.z-sz)<45&&Math.random()<.5){coinBurst(new V3(o.x,heightAt(o.x,o.z)+.6,o.z),2,.6);coinSnd(Math.random()*12)}siloPulse=Math.min(1,siloPulse+.1);if(S.up.sorter)S.money+=o.n*.06*.12*(1+.25*S.up.trade);loads.splice(i,1);continue}
     const cx=Math.round(o.x),cz=Math.round(o.z),inside=Math.abs(cx)<=HALF&&Math.abs(cz)<=HALF,b=inside?belts.get(idx(cx,cz)):null;
     if(!b){if(inside){const q=idx(cx,cz);C[q]+=o.n;dirty.add(q)}loads.splice(i,1);continue}
     const [dx,dz]=DIRS[b.d];o.x+=dx*bs*dt;o.z+=dz*bs*dt;const pull=Math.min(1,dt*6);
@@ -559,8 +648,16 @@ function makeMark(){const m=new THREE.Mesh(markGeo,new THREE.MeshBasicMaterial({
 const ghostMark=makeMark();ghostMark.visible=false;
 let placeFree=false;
 function nearMach(){let best=null,bd=1e9;for(const m of S.M){const d=Math.hypot(P.x-m.x,P.z-m.z);if(d<2.4+MT[m.t].s*1.4&&d<bd){bd=d;best=m}}return best}
-function pickUp(m){S.M=S.M.filter(o=>o!==m);scene.remove(m.g);if(m.o)scene.remove(m.o);if(m.lab)scene.remove(m.lab);
+function pickUp(m){S.M=S.M.filter(o=>o!==m);scene.remove(m.g);if(m.g.userData.beam)scene.remove(m.g.userData.beam);if(m.o)scene.remove(m.o);if(m.lab)scene.remove(m.lab);
   const i=solids.findIndex(o=>o.m===m);if(i>=0)solids.splice(i,1);startPlace(m.t,true)}
+const laserTarget=(m,M)=>{const rr=M.R*(1+.1*S.up.mR)*(.3+.6*Math.abs(Math.sin((m.ph||0)*.37)));return{x:m.x+Math.cos(m.ph||0)*rr,z:m.z+Math.sin(m.ph||0)*rr}};
+const _up=new V3(0,1,0),_a=new V3(),_b=new V3();
+function animMach(m,M,g,dt){const lvS=Math.min(3,1.2**(S.lv[m.t]||0));
+  if(m.t==='loader'){m.ph=(m.ph||0)+dt*.35*lvS;const rr=M.R*(1+.1*S.up.mR)*.55,lx=m.x+Math.cos(m.ph)*rr,lz=m.z+Math.sin(m.ph)*rr;g.position.set(lx,heightAt(lx,lz),lz);g.rotation.y=-m.ph-Math.PI/2}
+  if(m.t==='laser'){m.ph=(m.ph||0)+dt*.8*lvS;const tp=laserTarget(m,M),ty=heightAt(tp.x,tp.z);g.userData.body.rotation.y=-m.ph-g.rotation.y;
+    const ey=g.position.y+2*M.s,dist=Math.hypot(tp.x-m.x,tp.z-m.z);g.userData.arm.rotation.z=-Math.atan2(ey-ty,dist);
+    const bm=g.userData.beam;if(bm){_a.set(m.x+Math.cos(m.ph)*1.2*M.s,ey-.3,m.z+Math.sin(m.ph)*1.2*M.s);_b.set(tp.x,ty+.1,tp.z);const L=_a.distanceTo(_b);
+      bm.position.copy(_a).lerp(_b,.5);bm.scale.set(1+Math.random()*.6,L,1+Math.random()*.6);bm.quaternion.setFromUnitVectors(_up,_b.clone().sub(_a).normalize());bm.material.opacity=.6+Math.random()*.4}}}
 function startPlace(t,free){placeFree=!!free;placing=t;ghost=makeMach(t,true);scene.add(ghost);closeShop();toast('Klick: '+MT[t].n+' aufstellen · Esc bricht ab',true)}
 function cancelPlace(){if(ghost)scene.remove(ghost);ghost=null;ghostMark.visible=false;if(placeFree&&placing){const m={t:placing,x:P.x+Math.sin(P.yaw)*-3,z:P.z-Math.cos(P.yaw)*3,a:P.yaw+Math.PI/2,tt:0};S.M.push(m);spawnMach(m);solids.push({x:m.x,z:m.z,r:1.4*MT[m.t].s,m});toast(MT[m.t].n+' wieder abgestellt')}placing=null;placeFree=false}
 function doPlace(){
@@ -573,6 +670,113 @@ function doPlace(){
   solids.push({x:m.x,z:m.z,r:1.4*M.s,m});toast(M.n+' arbeitet. Leg ein Förderband (B) dorthin, wo sein Arm hinzeigt, dann bringt es den vollen Preis.',true);cancelPlace()}
 
 // ---------- shop
+// ---------- menus, settings, achievements, quests, glitter, prestige
+let paused=false,menuT=0,prestArm=false;
+const VIEWS=['pMain','pSet','pAch','pStat','pCtl','pNew'];
+function showView(id){for(const v of VIEWS)$(v).hidden=v!==id;if(id==='pAch')renderAch();if(id==='pStat')renderStats();if(id==='pSet')syncSet()}
+function openMenu(){if(!started)return;paused=true;menuT=performance.now();digging=false;beltHold=false;$('mTitle').textContent='Pause';$('play').textContent='Weiterspielen';showView('pMain');$('start').hidden=false;try{document.exitPointerLock()}catch(e){}save()}
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>showView('pMain'));
+$('mSet').onclick=()=>showView('pSet');$('mAch').onclick=()=>showView('pAch');$('mStat').onclick=()=>showView('pStat');$('mCtl').onclick=()=>showView('pCtl');$('mNew').onclick=()=>showView('pNew');
+$('newYes').onclick=()=>{resetWorld(null);$('play').textContent='Spielen';$('mTitle').textContent='Kieselwerk';showView('pMain');toast('Neues Spiel gestartet',true)};
+function applyQuality(){const q=SET.q==='auto'?'high':SET.q,sh=q!=='low';R3.setPixelRatio(q==='high'?Math.min(2,devicePixelRatio||1):1);
+  const ms=q==='high'?2048:1024;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+  if(R3.shadowMap.enabled!==sh){R3.shadowMap.enabled=sh;sun.castShadow=sh;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}perfLvl=0;resize()}
+function syncSet(){$('sVol').value=SET.vol;$('oVol').textContent=Math.round(SET.vol*100)+' %';$('sSens').value=SET.sens;$('oSens').textContent=fmtD(SET.sens)+'×';$('sFov').value=SET.fov;$('oFov').textContent=SET.fov+'°';
+  $('sQ').value=SET.q;$('sInv').checked=SET.inv;$('sShake').checked=SET.shake;$('sFps').checked=SET.fps}
+for(const [id,k,num] of [['sVol','vol',1],['sSens','sens',1],['sFov','fov',1],['sQ','q',0],['sInv','inv',2],['sShake','shake',2],['sFps','fps',2]])
+  $(id).addEventListener('input',e=>{SET[k]=num===1?+e.target.value:num===2?e.target.checked:e.target.value;if(k==='vol'&&master)master.gain.value=SET.vol;if(k==='q')applyQuality();syncSet();saveSet()});
+const ACH=[
+ ['first','Der erste Kiesel','Verkauf deinen ersten Kiesel',()=>S.sold>=1,'🪨'],
+ ['s100','Hundert Stück','100 Kiesel verkauft',()=>S.sold>=100,'💯'],
+ ['s10k','Schubkarrenweise','10.000 Kiesel verkauft',()=>S.sold>=1e4,'🛒'],
+ ['s1m','Kiesmillionär','1 Million Kiesel verkauft',()=>S.sold>=1e6,'🏔️'],
+ ['s10m','Halbe Grube','10 Millionen Kiesel verkauft',()=>S.sold>=1e7,'⛰️'],
+ ['empty','Grube leer','Alle 25 Millionen Kiesel abgebaut',()=>rest===0,'🏁'],
+ ['e1','Der erste Euro','1 € verdient',()=>S.st.earned>=1,'💶'],
+ ['e1k','Tausender','1.000 € verdient',()=>S.st.earned>=1000,'💰'],
+ ['e1m','Kiesbaron','1 Mio. € verdient',()=>S.st.earned>=1e6,'🏦'],
+ ['e1b','Kies-Imperium','1 Mrd. € verdient',()=>S.st.earned>=1e9,'👑'],
+ ['gold','Goldschaufel','Die beste Schaufel gekauft',()=>S.up.shov>=7,'✨'],
+ ['bunker','Goldbunker','Den größten Behälter gekauft',()=>S.up.bin>=11,'📦'],
+ ['auto','Es läuft von allein','Die erste Maschine aufgestellt',()=>S.M.length>=1,'🤖'],
+ ['m10','Maschinenpark','10 Maschinen gleichzeitig',()=>S.M.length>=10,'🏗️'],
+ ['m50','Industriegebiet','50 Maschinen gleichzeitig',()=>S.M.length>=50,'🏭'],
+ ['laser','Science-Fiction','Einen Abbau-Laser aufgestellt',()=>countM('laser')>=1,'🔦'],
+ ['belt50','Fließband','50 m Förderband gebaut',()=>belts.size>=50,'➡️'],
+ ['belt1k','Logistiker','1.000 Kiesel über Bänder verkauft',()=>S.st.belt>=1000,'🚚'],
+ ['find1','Da glänzt was','Den ersten Fund aufgehoben',()=>S.found>=1,'🔎'],
+ ['find74','Sammler','Alle 74 Funde gefunden',()=>S.found>=74,'🏆'],
+ ['dia','Die Nadel im Kies','Den Diamanten gefunden',()=>S.dFound,'💎'],
+ ['junk','Ordnung muss sein','100 Teile Kram sortiert',()=>S.st.junk>=100,'♻️'],
+ ['glit','Glückspilz','5 Glitzerkiesel erwischt',()=>S.st.glitter>=5,'🌟'],
+ ['tree','Allrounder','In jedem Skilltree-Zweig etwas gekauft',()=>BR.every((b,i)=>TREE.some(n=>n.b===i&&nlv(n)>0)),'🌳'],
+ ['rate','Geldmaschine','100 € pro Sekunde erreicht',()=>S.st.maxRate>=100,'⚡'],
+ ['pres','Neuanfang','Ein neues Werk gegründet',()=>S.st.prestige>=1,'🔁'],
+ ['hour','Feierabend? Nie!','1 Stunde gespielt',()=>S.st.time>=3600,'⏱️']];
+const achQ=[];
+function achPop(a){const el=document.createElement('div');el.className='ach';el.innerHTML=`<i></i><div><small>Erfolg freigeschaltet</small><b></b><small></small></div>`;
+  el.querySelector('i').textContent=a[4];el.querySelector('b').textContent=a[1];el.querySelectorAll('small')[1].textContent=a[2];$('achPop').appendChild(el);setTimeout(()=>el.remove(),5200);chord()}
+function renderAch(){const n=ACH.filter(a=>S.ach[a[0]]).length;$('achSum').textContent=n+' von '+ACH.length+' freigeschaltet';
+  $('achList').innerHTML=ACH.map(a=>`<div class="achc ${S.ach[a[0]]?'on':''}"><i>${S.ach[a[0]]?a[4]:'🔒'}</i><div><b>${a[1]}</b><small>${a[2]}</small></div></div>`).join('')}
+function renderStats(){const st=S.st,h=Math.floor(st.time/3600),mi=Math.floor(st.time%3600/60);
+  const rows=[['Spielzeit',h+' Std. '+mi+' Min.'],['Kiesel verkauft',fmt(S.sold)],['davon per Hand',fmt(st.hand)],['davon von Maschinen',fmt(st.mach)],['über Förderbänder',fmt(st.belt)],
+   ['Insgesamt verdient',eur(st.earned)],['In diesem Werk verdient',eur(st.runEarned)],['Bestes Einkommen',eur(st.maxRate)+' pro Sek.'],['Kram sortiert',fmt(st.junk)],
+   ['Funde',S.found+' von '+NFIND],['Glitzerkiesel',fmt(st.glitter)],['Maschinen',fmt(S.M.length)],['Förderband',fmt(belts.size)+' m'],['Werks-Aktien',fmt(S.shares)+' (+'+(10*S.shares)+' %)'],['Neue Werke gegründet',fmt(st.prestige)],['Kies noch in der Grube',fmt(rest)]];
+  $('statList').innerHTML=rows.map(r=>`<span>${r[0]}</span><b>${r[1]}</b>`).join('')}
+const QUESTS=[
+ ['Heb 10 Kiesel mit der Hand auf','Klick auf den Kies vor dir',()=>S.st.hand,10,.5],
+ ['Verkauf deinen Eimer am Silo','Lauf zum Silo und drück E',()=>S.sold,10,.5],
+ ['Kauf die Sandschaufel','Taste T öffnet den Skilltree',()=>S.up.shov,1,1],
+ ['Kauf einen größeren Behälter','Skilltree, Zweig Körper',()=>S.up.bin,1,1],
+ ['Stell einen Greifarm auf','Baucontainer (E), dann an einen Kieshaufen stellen',()=>countM('arm'),1,2],
+ ['Bau ein Förderband zum Silo','Taste B, vom gelben Pfeil des Greifarms bis in den Ring am Silo',()=>S.st.belt,1,5],
+ ['Verdiene 50 €','Mehr Maschinen, mehr Upgrades',()=>S.st.earned,50,5],
+ ['Sortier Kram am Sortiertisch','Der Tisch steht links vom Silo',()=>S.st.junk,1,3],
+ ['Kauf das Sieb','Skilltree, Zweig Veredelung',()=>S.up.sieb,1,10],
+ ['Stell einen Bagger auf','Baucontainer',()=>countM('bag'),1,25],
+ ['Finde einen seltenen Fund','Grab Felder ganz leer, der Detektor hilft',()=>S.found,1,50],
+ ['Erreiche 5 € pro Sekunde','Maschinen und Bänder ausbauen',()=>S.st.maxRate,5,100],
+ ['Stell einen Radlader auf','Baucontainer',()=>countM('loader'),1,500],
+ ['Verkauf 1 Million Kiesel','Durchhalten',()=>S.sold,1e6,5000],
+ ['Stell einen Großbagger auf','Baucontainer',()=>countM('big'),1,10000],
+ ['Gründe ein neues Werk','Baucontainer, ab 250.000 € in diesem Werk',()=>S.st.prestige,1,0],
+ ['Finde den Diamanten','Die Wünschelrute im Skilltree hilft',()=>S.dFound?1:0,1,0]];
+function hudExtra(){
+  for(const a of ACH)if(!S.ach[a[0]]&&a[3]()){S.ach[a[0]]=Date.now();achPop(a)}
+  const q=QUESTS[S.q],el=$('quest');
+  if(q){const v=Math.min(q[2](),q[3]);if(v>=q[3]){S.money+=q[4];if(q[4])toast('Auftrag erledigt: +'+eur(q[4]),true);else toast('Auftrag erledigt!',true);tone(880,.15,.05,'triangle');tone(1320,.25,.04,'triangle',.1);S.q++;return}
+    el.hidden=false;el.innerHTML=`<small>Auftrag ${S.q+1} von ${QUESTS.length}${q[4]?' · Belohnung '+eur(q[4]):''}</small><b></b><small></small><div class="qbar"><i style="width:${100*v/q[3]}%"></i></div>`;
+    el.querySelector('b').textContent=q[0];el.querySelectorAll('small')[1].textContent=q[1]}else el.hidden=true;
+  $('cRush').hidden=!(rushT>0);if(rushT>0)$('hRush').textContent=Math.ceil(rushT)+' s';
+  $('cShares').hidden=!S.shares;$('hShares').textContent=fmt(S.shares)+' · +'+(10*S.shares)+' %'}
+// glitter pebbles: random bonus events
+let glit=null,glitT=60;
+function updateGlitter(dt){
+  if(!glit){glitT-=dt;if(glitT<=0){glitT=(90+Math.random()*150)*.8**S.up.glitter;
+      for(let k=0;k<30;k++){const a=Math.random()*Math.PI*2,d=8+Math.random()*22,x=Math.round(P.x+Math.cos(a)*d),z=Math.round(P.z+Math.sin(a)*d);
+        if(Math.abs(x)>HALF-2||Math.abs(z)>HALF-2||!isOpen(x,z))continue;
+        const g=new THREE.Group(),gem=new THREE.Mesh(new THREE.OctahedronGeometry(.22,0),new THREE.MeshLambertMaterial({color:0xffe066,emissive:0xb07800}));g.add(gem);
+        const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:dustTex,color:0xffd34d,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));sp.scale.setScalar(1.6);g.add(sp);
+        g.position.set(x,heightAt(x,z)+.35,z);scene.add(g);glit={g,x,z,t:25};toast('Ein Glitzerkiesel ist aufgetaucht!',true);tone(1568,.3,.04,'sine');tone(2093,.4,.03,'sine',.12);break}}return}
+  glit.t-=dt;glit.g.rotation.y+=dt*3;glit.g.position.y=heightAt(glit.x,glit.z)+.35+Math.sin(time*4)*.08;glit.g.children[1].material.opacity=.6+.4*Math.sin(time*9);
+  if(Math.random()<dt*3)puff(glit.g.position,.6,0xffd34d,true,.6);
+  if(Math.hypot(P.x-glit.x,P.z-glit.z)<1.4)catchGlitter();else if(glit.t<=0){scene.remove(glit.g);glit=null}}
+function catchGlitter(){if(!glit)return;const p=glit.g.position.clone();scene.remove(glit.g);glit=null;S.st.glitter++;const bonus=1+.25*S.up.glitter;
+  coinBurst(p,40);puff(p,3,0xffd34d,true,1);chord();
+  if(Math.random()<.5){const vr=soldLog.reduce((a,b)=>a+(b[2]||0),0)/5,v=Math.max(1,vr*90+S.money*.02)*bonus;S.money+=v;S.st.earned+=v;S.st.runEarned+=v;bigPop('+'+eur(v));toast('Glitzerkiesel: Geldregen!',true)}
+  else{rushT=30*bonus;bigPop('Kiesrausch ×3');toast('Kiesrausch: 30 Sekunden lang dreifacher Preis!',true)}}
+const sharesGain=()=>Math.floor(Math.sqrt(S.st.runEarned/25000));
+function resetWorld(keep){
+  for(const m of S.M){scene.remove(m.g);if(m.o)scene.remove(m.o);if(m.lab)scene.remove(m.lab);if(m.g&&m.g.userData.beam)scene.remove(m.g.userData.beam)}
+  for(let i=solids.length-1;i>=0;i--)if(solids[i].m)solids.splice(i,1);
+  for(const [,b] of belts)scene.remove(b.m);belts.clear();loads.length=0;
+  for(const m of findMeshes)scene.remove(m);findMeshes.length=0;if(diaObj){scene.remove(diaObj);diaObj=null}if(glit){scene.remove(glit.g);glit=null}
+  fresh();if(keep)Object.assign(S,keep);rushT=0;moneyHold=0;dispMoney=null;
+  allDirty=true;applyTerrain(true);showPlant();styleVM();buildFences();
+  Object.assign(P,S.p);P.y=heightAt(P.x,P.z);eyeY=P.y+1.7;VEL.x=VEL.z=0;save()}
+function doPrestige(){const g=sharesGain();if(g<1)return;closeShop();
+  resetWorld({st:Object.assign({},S.st,{runEarned:0,prestige:S.st.prestige+1}),ach:S.ach,q:S.q,shares:S.shares+g});
+  bigPop('+'+g+' Werks-Aktien');toast('Neues Werk gegründet. Alle Preise jetzt +'+(10*S.shares)+' %',true);coinBurst(new V3(P.x,P.y+2,P.z),80,1.2)}
 // ---------- skill tree
 const BR=[['Werkzeug','Schneller und mehr graben','#f2b705'],['Körper','Laufen, tragen, sammeln','#e5832e'],['Automatik','Maschinen werden stärker','#4aa3df'],
   ['Logistik','Bänder und Abholung','#c9bea7'],['Veredelung','Jeder Kiesel mehr wert','#b57edc'],['Handel','Mehr aus jedem Verkauf','#7cc36b'],['Entdecker','Funde und der Diamant','#7fe3ff']];
@@ -590,11 +794,14 @@ const TREE=[
  {id:'radio',b:1,r:2,c:0,n:'Funkgerät',max:1,cost:()=>375,req:['magnet'],d:()=>'Taste Q verkauft von überall'},
  {id:'sprint',b:1,r:2,c:1,n:'Ausdauer',max:5,cost:l=>25*2.5**l,req:['jump'],d:l=>'Rennen '+pct(10*(l+1))+' schneller'},
  {id:'lv_arm',b:2,r:0,c:0,n:'Greifarm-Technik',max:15,cost:l=>20*2.3**l,d:l=>'Greifarme 20 % schneller, 50 % mehr Griff'},
+ {id:'lv_vac',b:2,r:1,c:1,n:'Saugrohr-Technik',max:15,cost:l=>90*2.3**l,req:['lv_arm'],d:l=>'Saugrohre 20 % schneller, 50 % mehr Sog'},
  {id:'lv_bag',b:2,r:1,c:0,n:'Bagger-Technik',max:15,cost:l=>600*2.3**l,req:['lv_arm'],d:l=>'Bagger 20 % schneller, 50 % mehr Schaufel'},
- {id:'mR',b:2,r:1,c:1,n:'Lange Ausleger',max:5,cost:l=>100*3**l,req:['lv_arm'],d:l=>'Alle Maschinen '+pct(10*(l+1))+' mehr Reichweite'},
+ {id:'lv_loader',b:2,r:2,c:1,n:'Radlader-Technik',max:15,cost:l=>9000*2.3**l,req:['lv_vac'],d:l=>'Radlader schneller unterwegs, 50 % mehr Schaufel'},
  {id:'lv_big',b:2,r:2,c:0,n:'Großbagger-Technik',max:15,cost:l=>1e5*2.3**l,req:['lv_bag'],d:l=>'Großbagger 20 % schneller, 50 % mehr'},
- {id:'offl',b:2,r:2,c:1,n:'Nachtschicht',max:5,cost:l=>500*3**l,req:['mR'],d:l=>'Maschinen arbeiten offline '+(4+2*(l+1))+' Std.'},
+ {id:'mR',b:2,r:3,c:1,n:'Lange Ausleger',max:5,cost:l=>100*3**l,req:['lv_loader'],d:l=>'Alle Maschinen '+pct(10*(l+1))+' mehr Reichweite'},
  {id:'lv_wheel',b:2,r:3,c:0,n:'Schaufelrad-Technik',max:15,cost:l=>4e6*2.3**l,req:['lv_big'],d:l=>'Schaufelräder 20 % schneller, 50 % mehr'},
+ {id:'offl',b:2,r:4,c:1,n:'Nachtschicht',max:5,cost:l=>500*3**l,req:['mR'],d:l=>'Maschinen arbeiten offline '+(4+2*(l+1))+' Std.'},
+ {id:'lv_laser',b:2,r:4,c:0,n:'Laser-Technik',max:15,cost:l=>8e7*2.3**l,req:['lv_wheel'],d:l=>'Abbau-Laser 20 % schneller, 50 % mehr'},
  {id:'bspd',b:3,r:0,c:0,n:'Bandmotoren',max:10,cost:l=>12.5*1.7**l,d:l=>'Bänder '+pct(30*(l+1))+' schneller'},
  {id:'truck',b:3,r:0,c:1,n:'Lkw-Abholung',max:4,cost:l=>75*2.5**l,d:l=>'Ohne Band '+pct(60+10*l)+' statt '+pct(50+10*l)},
  {id:'beltB',b:3,r:1,c:0,n:'Bandsieb',max:5,cost:l=>200*2.8**l,req:['bspd'],d:l=>'Kies vom Band '+pct(10*(l+1))+' mehr wert'},
@@ -610,6 +817,8 @@ const TREE=[
  {id:'interest',b:5,r:2,c:1,n:'Festgeld',max:5,cost:l=>5000*4**l,req:['bulk'],d:l=>'Jede Minute '+fmtD(.05*(l+1))+' % Zinsen auf die Kasse'},
  {id:'det',b:6,r:0,c:0,n:'Metalldetektor',max:6,cost:l=>25*2.6**l,d:l=>'Spürt Funde in '+(4+4*(l+1))+' m'},
  {id:'treasure',b:6,r:1,c:0,n:'Schatzsucher',max:5,cost:l=>100*3**l,req:['det'],d:l=>'Funde '+pct(50*(l+1))+' mehr wert'},
+ {id:'glitter',b:6,r:1,c:1,n:'Glitzerjäger',max:5,cost:l=>200*3**l,req:['det'],d:l=>'Glitzerkiesel '+pct(20*(l+1))+' öfter, Belohnung +'+pct(25*(l+1))},
+ {id:'drone',b:6,r:2,c:1,n:'Fund-Drohne',max:1,cost:()=>2500,req:['glitter'],d:()=>'Sammelt freigelegte Funde von selbst ein'},
  {id:'dowse',b:6,r:2,c:0,n:'Wünschelrute',max:3,cost:l=>[5000,50000,500000][l],req:['treasure'],d:l=>['Zeigt die Richtung zum Diamanten','Dazu die Entfernung (25 m genau)','Entfernung auf 5 m genau'][Math.min(l,2)]}];
 const nlv=n=>n.id.startsWith('lv_')?S.lv[n.id.slice(3)]||0:S.up[n.id]||0;
 const nOpen=n=>!(n.req||[]).some(id=>nlv(TREE.find(t=>t.id===id))<1);
@@ -645,13 +854,14 @@ function items(){
     it.push({s:'Maschinen',id:'m_'+t,n:M.n+(countM(t)?' kaufen ('+countM(t)+' stehen)':' kaufen'),d:'Gräbt im Umkreis von '+fmtD(M.R*(1+.1*S.up.mR))+' m. Ohne Band: Lkw holt ab. Mit Band zum Silo: voller Preis',c:r2(M.base*M.f**countM(t))})}
   it.push({s:'Förderband',id:'belt',n:'Förderband bauen (Taste B)',d:'20 ct pro Meter. Bringt den Kies der Maschinen zum Silo: voller Preis, Sieb, Rüttler und Presse zählen',c:.2});
   for(const i of it)if(i.c!=null&&i.id!=='zone'&&i.id!=='belt'&&i.id!=='tree')i.c=r2(i.c*K);
+  const g=sharesGain();it.push({s:'Neues Werk (Prestige)',id:'prestige',n:prestArm?'Wirklich? Nochmal klicken zum Bestätigen':'Neues Werk gründen: +'+g+' Werks-Aktien',d:S.st.runEarned<250000?'Ab 250.000 € in diesem Werk verdient. Bisher: '+eur(S.st.runEarned)+'. Jede Aktie gibt dauerhaft +10 % auf alle Preise.':'Grube, Kasse, Maschinen und Skilltree fangen neu an. Du behältst Aktien, Erfolge und Statistik. Jede Aktie: +10 % auf alle Preise.',c:0,z:1,lock:S.st.runEarned<250000?'Ab 250.000 € in diesem Werk verdient (bisher '+eur(S.st.runEarned)+')':null});
   return it}
 function renderShop(){
   $('shopMoney').textContent='Kasse: '+eur(S.money)+' · ein Kiesel bringt gerade '+eur(price());
   let html='',sec='';
   for(const i of items()){if(i.s!==sec){sec=i.s;html+=`<h3>${sec}</h3>`}
     const dis=i.c==null||i.lock||S.money<i.c;
-    html+=`<div class="shop"><button data-id="${i.id}" class="${i.z?'zone':''}" ${dis?'disabled':''}><div>${i.n}<span>${i.lock||i.d}</span></div><em>${i.id==='tree'?'öffnen':i.c==null?'✓':eur(i.c)}</em></button></div>`}
+    html+=`<div class="shop"><button data-id="${i.id}" class="${i.z?'zone':''}" ${dis?'disabled':''}><div>${i.n}<span>${i.lock||i.d}</span></div><em>${i.id==='tree'?'öffnen':i.id==='prestige'?'Neustart':i.c==null?'✓':eur(i.c)}</em></button></div>`}
   $('shop').innerHTML=html}
 function openShop(){shopOpen=true;digging=false;try{document.exitPointerLock()}catch(e){}renderShop();$('shopBox').hidden=false}
 function closeShop(){shopOpen=false;$('shopBox').hidden=true;$('treeBox').hidden=true}
@@ -659,6 +869,7 @@ $('shopX').onclick=closeShop;
 $('shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const it=items().find(i=>i.id===b.dataset.id);if(!it||it.c==null||it.lock||S.money<it.c)return;
   const id=it.id;
   if(id==='tree'){openTree();return}
+  if(id==='prestige'){if(!prestArm){prestArm=true;renderShop();setTimeout(()=>{prestArm=false;if(shopOpen)renderShop()},3000);return}prestArm=false;doPrestige();return}
   if(id.startsWith('m_')){startPlace(id.slice(2));return}
   if(id.startsWith('lv_')){S.money-=it.c;S.lv[id.slice(3)]++;chord();renderShop();return}
   if(id==='belt'){closeShop();if(placing)cancelPlace();beltMode=true;showBeltGhost();toast('Band-Modus: Klick baut in Blickrichtung, Rechtsklick entfernt, B beendet',true);return}
@@ -671,7 +882,7 @@ $('shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 // ---------- loop
 let last=performance.now(),acc=0,saveT=0,detT=0,terrT=0,time=0;
 function update(dt){
-  time+=dt;
+  time+=dt;S.st.time+=dt;if(rushT>0)rushT-=dt;updateGlitter(dt);
   // move
   const sp=4.6*(1+.15*S.up.shoes)*(keys.ShiftLeft||keys.ShiftRight?1.6+.1*S.up.sprint:1);
   let fx=0,fz=0;if(!shopOpen){if(keys.KeyW||keys.ArrowUp)fz-=1;if(keys.KeyS||keys.ArrowDown)fz+=1;if(keys.KeyA||keys.ArrowLeft)fx-=1;if(keys.KeyD||keys.ArrowRight)fx+=1;fx+=joy.x;fz+=joy.y}
@@ -687,9 +898,9 @@ function update(dt){
   bobAmp+=(bA-bobAmp)*Math.min(1,dt*8);const bob=Math.sin(bobPh*2)*.045*bobAmp,bobX=Math.cos(bobPh)*.03*bobAmp;
   if(P.ground&&bobAmp>.3&&Math.sin(bobPh*2)<-.95&&time-stepT>.25){stepT=time;crunch(.05+bobAmp*.05,700+Math.random()*300,.07)}
   land*=Math.exp(-dt*7);eyeY+=(P.y+1.7-eyeY)*Math.min(1,dt*18);if(Math.abs(P.y+1.7-eyeY)>1)eyeY=P.y+1.7;
-  shake*=Math.exp(-dt*9);const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;
+  shake*=Math.exp(-dt*9);const shk=SET.shake?shake:0,sx=(Math.random()-.5)*shk,sy=(Math.random()-.5)*shk;
   cam.position.set(P.x+bobX*c+sx,eyeY+bob-land+sy,P.z-bobX*s);cam.rotation.set(P.pitch+sy*.3,P.yaw+sx*.2,0);
-  const fov=72+(keys.ShiftLeft||keys.ShiftRight?Math.min(1,spd/6)*8:0);if(Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix()}
+  const fov=SET.fov+(keys.ShiftLeft||keys.ShiftRight?Math.min(1,spd/6)*8:0);if(Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix()}
   sun.position.set(P.x+40,70,P.z+25);sun.target.position.set(P.x,0,P.z);
   updateFX(dt);siloPulse*=Math.exp(-dt*5);silo.scale.set(1+siloPulse*.03,1-siloPulse*.02,1+siloPulse*.03);
   // dig
@@ -702,9 +913,13 @@ function update(dt){
   if(S.up.magnet){magT-=dt;if(magT<=0){magT=1.2/(1+.3*S.up.magnet);const room=cap()-S.bag-jt();if(room>0){const got=dig(P.x,P.z,1+.35*S.up.magnet,Math.min(room,2**(S.up.magnet-1)));
     if(got){S.bag+=got;const tg=new V3();cam.getWorldPosition(tg);tg.y-=.6;flyTo(new V3(P.x+(Math.random()-.5)*2,heightAt(P.x,P.z)+.1,P.z+(Math.random()-.5)*2),tg,.35,.4,null,0,.05);tone(1500,.05,.012,'sine')}}}}
   for(const m of S.M){const M=MT[m.t];m.tt-=dt;const g=m.g;
-    if(g){if(g.userData.wh)g.userData.wh.rotation.z-=dt*3*1.2**(S.lv[m.t]||0);else g.userData.arm.rotation.z=Math.sin(time*3*1.2**(S.lv[m.t]||0)+m.x)*.35;if(m.t==='arm')g.userData.body.rotation.y=Math.sin(time*2+m.z)*.7;g.position.y=heightAt(m.x,m.z)}
+    if(g){if(g.userData.wh)g.userData.wh.rotation.z-=dt*3*1.2**(S.lv[m.t]||0);else g.userData.arm.rotation.z=Math.sin(time*3*1.2**(S.lv[m.t]||0)+m.x)*.35;if(m.t==='arm')g.userData.body.rotation.y=Math.sin(time*2+m.z)*.7;g.position.y=heightAt(m.x,m.z);animMach(m,M,g,dt)}
         {const ot=outTile(m.x,m.z,m.a||0,m.t);m.o.position.set(ot.x,heightAt(ot.x,ot.z)+.3,ot.z);m.o.rotation.y=m.a||0;m.o.material.color.set(belts.has(idx(Math.max(-HALF,Math.min(HALF,ot.x)),Math.max(-HALF,Math.min(HALF,ot.z))))?0x7cc36b:0xf2b705)}
-    if(m.tt>0)continue;const lv=S.lv[m.t]||0;m.tt=M.iv/1.2**lv;const got=dig(m.x,m.z,M.R*(1+.1*S.up.mR),Math.max(1,Math.round(M.sc*1.5**lv)));
+    if(m.tt>0)continue;const lv=S.lv[m.t]||0;m.tt=M.iv/1.2**lv;const sc=Math.max(1,Math.round(M.sc*1.5**lv)),rr0=M.R*(1+.1*S.up.mR);let got;
+    if(m.t==='loader'){const rr=rr0*.55;got=dig(m.x+Math.cos(m.ph||0)*rr,m.z+Math.sin(m.ph||0)*rr,2.6,sc)}
+    else if(m.t==='laser'){const tp=laserTarget(m,M);got=dig(tp.x,tp.z,3,sc);if(got&&Math.hypot(P.x-tp.x,P.z-tp.z)<60)puff(new V3(tp.x,heightAt(tp.x,tp.z)+.3,tp.z),2,0x9ff0ff,true,.6)}
+    else got=dig(m.x,m.z,rr0,sc);
+    if(got)S.st.mach+=got;
     if(!got){m.idle++;if(m.idle===3){if(!m.lab){m.lab=label(M.n+': nichts mehr da\nhingehen, E: umsetzen',5,'#e5482e');scene.add(m.lab)}m.lab.visible=true}if(m.lab)m.lab.position.set(m.x,heightAt(m.x,m.z)+3.5*M.s,m.z);continue}
     m.idle=0;if(m.lab)m.lab.visible=false;if(Math.hypot(P.x-m.x,P.z-m.z)<45){const dp=new V3(m.x+Math.cos(m.a||0)*M.R*.6,heightAt(m.x,m.z)+.3,m.z-Math.sin(m.a||0)*M.R*.6);puff(dp,1+M.s,0xcdbb98);if(Math.random()<.5)burst(dp,3,.6);if(Math.hypot(P.x-m.x,P.z-m.z)<20)crunch(.06,400,.12)}
     const {x:ox,z:oz}=outTile(m.x,m.z,m.a||0,m.t);
@@ -721,7 +936,7 @@ function update(dt){
   if(plant.press.visible)plant.press.userData.pl.position.y=2.2+Math.abs(Math.sin(time*1.5))*.9;
   // finds
   for(let i=findMeshes.length-1;i>=0;i--){const m=findMeshes[i];m.rotation.y+=dt*2;m.position.y=heightAt(m.position.x,m.position.z)+.5+Math.sin(time*3)*.1;
-    if(Math.hypot(P.x-m.position.x,P.z-m.position.z)<1.7){const [q,f,v0]=m.userData.r,v=v0*(1+.5*S.up.treasure);S.money+=v;S.found++;S.R=S.R.filter(r=>r!==m.userData.r);scene.remove(m);findMeshes.splice(i,1);
+    if(Math.hypot(P.x-m.position.x,P.z-m.position.z)<1.7||(S.up.drone&&time-(m.userData.t0||0)>2.5)){const [q,f,v0]=m.userData.r,v=v0*(1+.5*S.up.treasure);S.money+=v;S.found++;S.R=S.R.filter(r=>r!==m.userData.r);scene.remove(m);findMeshes.splice(i,1);
       toast('Fund: '+FINDS[f][0]+'! +'+eur(v),true);coinBurst(m.position.clone(),20);puff(m.position,3,0xffd34d,true,1.2);bigPop(FINDS[f][0]+'!');chord();beep(990,.2,.06);beep(1320,.25,.05)}}
   // detector
   if(S.up.det){const rng=4+4*S.up.det;let best=0;for(const q in S.T){const x=q%N-HALF,z=Math.floor(q/N)-HALF;if(!isOpen(x,z))continue;const d=Math.hypot(P.x-x,P.z-z);if(d<rng)best=Math.max(best,1-d/rng)}
@@ -738,6 +953,7 @@ function update(dt){
 }
 let rest=GOAL;
 function hud(){
+  hudExtra();
   if(S&&!$('treeBox').hidden)renderTree(false);
   const now=performance.now();while(soldLog.length&&now-soldLog[0][0]>5000)soldLog.shift();
   let r=S.bag;for(let q=0;q<C.length;q++)r+=C[q];for(const o of loads)r+=o.n;rest=r;
@@ -750,22 +966,24 @@ function hud(){
     $('hDia').textContent=t}
   $('hTool').textContent=SHOV[S.up.shov][0];
   $('hSold').textContent=short(S.sold);
-  const vr=soldLog.reduce((a,b)=>a+(b[2]||0),0)/5;$('hRate').textContent='verkauft · '+eur(vr)+' pro Sek.';
+  const vr=soldLog.reduce((a,b)=>a+(b[2]||0),0)/5;if(vr>S.st.maxRate)S.st.maxRate=vr;$('hRate').textContent='verkauft · '+eur(vr)+' pro Sek.';
   $('hLeft').textContent=short(rest);$('bGoal').firstElementChild.style.width=(100*(GOAL-rest)/GOAL)+'%';
   $('cDet').hidden=!S.up.det&&!S.found;$('hFind').textContent=S.found+' / '+NFIND;
   if(shopOpen)$('shopMoney').textContent='Kasse: '+eur(S.money)+' · ein Kiesel bringt gerade '+eur(price());
   if(rest===0&&!S.won){S.won=1;$('winH').textContent='Kieswerk leer!';$('winTxt').textContent='Alle 25.000.000 Kiesel sind raus. Kasse: '+eur(S.money)+', Funde: '+S.found+' von '+NFIND+'.';$('win').hidden=false}}
 let perfT=0,perfN=0,perfLvl=0;
-function adapt(raw){if(!started||perfLvl>=2)return;perfT+=raw;perfN++;if(perfT<3)return;const fps=perfN/perfT;perfT=0;perfN=0;
+let fpsN=0,fpsT=0;
+function adapt(raw){if(!started||perfLvl>=2||SET.q!=='auto')return;perfT+=raw;perfN++;if(perfT<3)return;const fps=perfN/perfT;perfT=0;perfN=0;
   if(fps<40){perfLvl++;if(perfLvl===1){R3.setPixelRatio(1);resize()}else{R3.shadowMap.enabled=false;sun.castShadow=false;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}}
 function loop(n){const raw=(n-last)/1000,dt=Math.min(.05,raw);last=n;adapt(Math.min(raw,.5));
   if(S){const tgtM=S.money-moneyHold;if(dispMoney===null)dispMoney=tgtM;dispMoney+=(tgtM-dispMoney)*Math.min(1,dt*5);if(Math.abs(tgtM-dispMoney)<.5)dispMoney=tgtM;const t=eur(dispMoney);if($('hMoney').textContent!==t)$('hMoney').textContent=t}
-  if(started)update(dt);R3.render(scene,cam);acc+=dt;saveT+=dt;
+  if(started&&!paused)update(dt);fpsN++;fpsT+=raw;if(fpsT>=.5){if(SET.fps){$('fps').hidden=false;$('fps').textContent=Math.round(fpsN/fpsT)+' FPS'}else $('fps').hidden=true;fpsN=0;fpsT=0}R3.render(scene,cam);acc+=dt;saveT+=dt;
   if(acc>.25){acc=0;hud()}if(saveT>5&&started){saveT=0;save()}
   requestAnimationFrame(loop)}
-$('play').onclick=()=>{$('start').hidden=true;started=true;
-  initAudio();
-  if(!touch){try{const r=cv.requestPointerLock();r&&r.catch&&r.catch(()=>{})}catch(e){}}};
+$('play').onclick=()=>resume();
+function resume(){$('start').hidden=true;started=true;paused=false;
+  initAudio();if(master)master.gain.value=SET.vol;
+  if(!touch){try{const r=cv.requestPointerLock();r&&r.catch&&r.catch(()=>{})}catch(e){}}}
 $('winOk').onclick=()=>$('win').hidden=true;
 window.claude?.hot?.snapshot?.(()=>snap());
 function start(d){
@@ -782,7 +1000,7 @@ function start(d){
   if(S.dShown&&!S.dFound)spawnDiamond();
   showPlant();buildFences();styleVM();resize();hud();
   cam.position.set(P.x,P.y+1.7,P.z);cam.rotation.set(P.pitch,P.yaw,0);
-  if(S.sold>0)$('play').textContent='Weiterspielen';
+  applyQuality();syncSet();if(S.sold>0)$('play').textContent='Weiterspielen';
   requestAnimationFrame(loop)}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

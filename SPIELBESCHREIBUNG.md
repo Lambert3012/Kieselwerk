@@ -40,7 +40,7 @@ Greifarm oder lange auf einen Bagger.
 ## Der Skilltree
 
 Alle Upgrades liegen im Skilltree (Taste T oder im Baucontainer). Er hat 7 Zweige mit
-33 Fähigkeiten. Jeder Zweig ist von Anfang an offen. Innerhalb eines Zweigs wird eine
+38 Fähigkeiten. Jeder Zweig ist von Anfang an offen. Innerhalb eines Zweigs wird eine
 Fähigkeit kaufbar, sobald die Fähigkeit darüber mindestens Stufe 1 hat. Jede Stufe kostet
 mehr als die vorige. Maschinen selbst und Förderbänder kauft man weiter im Baucontainer.
 
@@ -67,11 +67,14 @@ mehr als die vorige. Maschinen selbst und Förderbänder kauft man weiter im Bau
 | Fähigkeit | Braucht | Stufen | Wirkung | Erste Stufe |
 |---|---|---|---|---|
 | Greifarm-Technik | – | 15 | Greifarme +20 % Tempo, +50 % Griff pro Stufe | 20 € |
+| Saugrohr-Technik | Greifarm-Technik | 15 | dasselbe für Saugrohre | 90 € |
+| Radlader-Technik | Saugrohr-Technik | 15 | dasselbe für Radlader | 9.000 € |
 | Bagger-Technik | Greifarm-Technik | 15 | dasselbe für Bagger | 600 € |
-| Lange Ausleger | Greifarm-Technik | 5 | Alle Maschinen +10 % Reichweite pro Stufe | 300 € |
+| Lange Ausleger | Radlader-Technik | 5 | Alle Maschinen +10 % Reichweite pro Stufe | 300 € |
 | Großbagger-Technik | Bagger-Technik | 15 | dasselbe für Großbagger | 100.000 € |
 | Nachtschicht | Lange Ausleger | 5 | Offline-Arbeit +2 Std. pro Stufe (bis 14 Std.) | 500 € |
 | Schaufelrad-Technik | Großbagger-Technik | 15 | dasselbe für Schaufelradbagger | 4 Mio. € |
+| Laser-Technik | Schaufelrad-Technik | 15 | dasselbe für Abbau-Laser | 80 Mio. € |
 
 ### Logistik – Bänder und Abholung
 | Fähigkeit | Braucht | Stufen | Wirkung | Erste Stufe |
@@ -103,6 +106,8 @@ mehr als die vorige. Maschinen selbst und Förderbänder kauft man weiter im Bau
 |---|---|---|---|---|
 | Metalldetektor | – | 6 | Spürt Funde, Reichweite +4 m pro Stufe | 25 € |
 | Schatzsucher | Metalldetektor | 5 | Funde +50 % wert pro Stufe | 100 € |
+| Glitzerjäger | Metalldetektor | 5 | Glitzerkiesel 20 % öfter, Belohnung +25 % pro Stufe | 200 € |
+| Fund-Drohne | Glitzerjäger | 1 | Sammelt freigelegte Funde von selbst ein | 2.500 € |
 | Wünschelrute | Schatzsucher | 3 | Richtung zum Diamanten, dann Entfernung auf 25 m, dann auf 5 m | 5.000 € |
 
 ## Typischer Spielverlauf
@@ -117,23 +122,73 @@ Weil alles offen ist, gibt es keine festen Phasen. Ein typischer Verlauf sieht s
 3. **Erste Automatik:** Greifarm für 5 €, Förderband für 20 Cent pro Meter.
    Ohne Band holt ein Lkw den Kies ab (halber Preis), mit Band zum Silo gibt es den vollen Preis.
 4. **Ausbau:** Kieselmagnet, Bagger (150 €), Sieb, Rüttelanlage, Presse, Silo-Ausbau, Händler.
-5. **Großindustrie:** Großbagger (25.000 €), Schaufelradbagger (1 Mio. €) und immer höhere
+5. **Großindustrie:** Radlader (3.000 €), Großbagger (25.000 €), Schaufelradbagger (1 Mio. €),
+   Abbau-Laser (25 Mio. €) und immer höhere
    Technik-Stufen. Jede Stufe macht alle Maschinen einer Art 20 % schneller und lässt sie
    50 % mehr greifen. Maschinen arbeiten bis zu 4 Stunden weiter, während das Spiel zu ist.
-6. **Endziel:** alle 25 Millionen Kiesel aus der Grube holen, den Diamanten finden
+6. **Neues Werk:** Ab 250.000 € ein neues Werk gründen, Werks-Aktien sammeln und schneller wieder aufbauen.
+7. **Endziel:** alle 25 Millionen Kiesel aus der Grube holen, den Diamanten finden
    (50.000 € Finderlohn) und alle 74 seltenen Funde einsammeln.
 
 ## Im Baucontainer
 
-Der Baucontainer verkauft die Maschinen und das Förderband und öffnet den Skilltree.
+Der Baucontainer verkauft Maschinen und Förderband, öffnet den Skilltree und bietet den
+Neustart mit Werks-Aktien (Prestige) an.
 
-| Angebot | Preis |
-|---|---|
-| Greifarm | 5 € (jeder weitere +15 %) |
-| Bagger | 150 € (+18 %) |
-| Großbagger | 25.000 € (+20 %) |
-| Schaufelradbagger | 1 Mio. € (+25 %) |
-| Förderband | 20 ct pro Meter |
+| Maschine | Arbeitsweise | Preis (jede weitere teurer) |
+|---|---|---|
+| Greifarm | greift 1 Kiesel aus 1,6 m Umkreis | 5 € (+15 %) |
+| Saugrohr | saugt schnell kleine Mengen aus 2,2 m | 30 € (+16 %) |
+| Bagger | schaufelt 4 Kiesel aus 4 m | 150 € (+18 %) |
+| Radlader | fährt im Kreis (9 m) und schaufelt je 40 | 3.000 € (+18 %) |
+| Großbagger | 150 Kiesel aus 6 m | 25.000 € (+20 %) |
+| Schaufelradbagger | 1.200 Kiesel aus 9 m, sehr schnell | 1 Mio. € (+25 %) |
+| Abbau-Laser | schwenkt einen Laserstrahl über 14 m, 8.000 pro Schuss | 25 Mio. € (+30 %) |
+| Förderband | bringt Kies der Maschinen zum Silo | 20 ct pro Meter |
+
+## Prestige: neues Werk gründen
+
+Ab 250.000 € Verdienst im aktuellen Werk kannst du ein neues Werk gründen. Grube, Kasse,
+Maschinen, Bänder und Skilltree fangen von vorn an. Dafür bekommst du Werks-Aktien:
+Wurzel aus (Verdienst in diesem Werk / 25.000), also 3 Aktien bei 250.000 €, 6 bei 1 Mio. €,
+20 bei 10 Mio. €. Jede Aktie gibt dauerhaft +10 % auf alle Preise. Erfolge, Statistik,
+Aufträge und Aktien bleiben erhalten.
+
+## Glitzerkiesel
+
+Alle paar Minuten taucht in deiner Nähe ein funkelnder Glitzerkiesel auf und bleibt
+25 Sekunden. Wer hinläuft oder ihn ausgräbt, bekommt zufällig:
+- **Geldregen:** etwa 90 Sekunden Einkommen plus 2 % der Kasse auf einen Schlag, oder
+- **Kiesrausch:** 30 Sekunden lang dreifacher Preis für jeden Kiesel.
+
+Die Fähigkeit Glitzerjäger macht sie häufiger und wertvoller.
+
+## Aufträge
+
+Ein Auftragskasten oben rechts führt durch das Spiel, jeder Auftrag gibt eine Belohnung:
+10 Kiesel aufheben, am Silo verkaufen, Sandschaufel, größerer Behälter, erster Greifarm,
+erstes Förderband zum Silo, 50 € verdienen, Kram sortieren, Sieb, erster Bagger,
+erster Fund, 5 €/s, erster Radlader, 1 Mio. Kiesel, erster Großbagger, neues Werk,
+der Diamant (17 Aufträge).
+
+## Erfolge
+
+27 Erfolge mit Steam-artiger Einblendung, zum Beispiel: Der erste Kiesel, Kiesmillionär,
+Grube leer, Kiesbaron (1 Mio. €), Kies-Imperium (1 Mrd. €), Goldschaufel, Maschinenpark
+(10 Maschinen), Industriegebiet (50), Science-Fiction (Abbau-Laser), Fließband (50 m),
+Sammler (alle 74 Funde), Die Nadel im Kies (Diamant), Glückspilz (5 Glitzerkiesel),
+Allrounder (jeder Skilltree-Zweig), Geldmaschine (100 €/s), Neuanfang (Prestige),
+Feierabend? Nie! (1 Stunde gespielt).
+
+## Menüs und Einstellungen
+
+- **Hauptmenü:** Spielen/Weiterspielen, Einstellungen, Erfolge, Statistik, Steuerung, Neues Spiel.
+- **Pause:** Esc öffnet das Menü, das Spiel hält an.
+- **Einstellungen:** Lautstärke, Maus-Empfindlichkeit, Sichtfeld (60–100°), Grafik
+  (Automatisch, Niedrig ohne Schatten, Mittel, Hoch), Maus Y umkehren, Kamerawackeln an/aus,
+  Bilder pro Sekunde anzeigen. Wird im Browser gespeichert.
+- **Statistik:** Spielzeit, Kiesel per Hand und per Maschine, über Bänder, Verdienst gesamt
+  und im aktuellen Werk, bestes Einkommen, Funde, Glitzerkiesel, Aktien und mehr.
 
 ## Nebensysteme
 
@@ -167,6 +222,7 @@ nächstes Ziel gibt. Es gibt keine Freischaltungen, nur Preise.
 | Taste | Aktion |
 |---|---|
 | T | Skilltree |
+| Esc | Pause-Menü |
 | W A S D | laufen, Shift rennen |
 | Maus | umsehen |
 | Linksklick | graben (gedrückt halten) |
