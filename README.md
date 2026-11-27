@@ -1,7 +1,7 @@
 # Kieselwerk
 
-Ein Incremental-Spiel in Ego-Sicht: In einem riesigen Kieswerk liegen 15 Millionen Kiesel,
-jeder bringt nur ein paar Cent. Am Anfang sammelst du jeden einzeln mit der Hand, später graben
+Ein Incremental-Spiel in Ego-Sicht: Rund um den Hof eines Kieswerks liegt eine riesige Grube mit
+25 Millionen Kieseln, jeder bringt 5 Cent. Alles ist von Anfang an kaufbar, nur eben teuer. Am Anfang sammelst du jeden einzeln mit der Hand, später graben
 Greifarme, Bagger und Förderbänder für dich und werden mit jeder Technik-Stufe stärker.
 Irgendwo im Kies liegt ein einziger Diamant.
 
@@ -37,8 +37,9 @@ Auf dem Handy: linke Bildschirmhälfte laufen, rechte umsehen, tippen zum Graben
 
 **Inhalt**
 
-- 4 Gruben: Hof (4.000 Kiesel), Nordgrube (100.000), Ostgrube (1,4 Mio.), Großtagebau (13,5 Mio.)
-- Jeder Kiesel bringt 2 Cent, Anlagen und Händler erhöhen den Preis
+- Hof mit 5.000 Kieseln und eine riesige Grube (200 × 200 m) mit 25 Mio. Kieseln, von Anfang an offen
+- Jeder Kiesel bringt 5 Cent, Anlagen und Händler erhöhen den Preis
+- Keine Freischaltungen: alles ist sofort kaufbar, die Preise steigen mit jeder Stufe
 - 8 Schaufeln von den Händen bis zur Goldschaufel, 12 Behälter vom Eimer bis zum Goldbunker
 - Upgrades für dich: Armkraft, Lange Arme, Stiefel, Sprungfedern, Kieselmagnet, Detektor, Funkgerät
 - Greifarm, Bagger, Großbagger, Schaufelradbagger: graben selbst, Lkw-Abholung für 50 %,
@@ -55,4 +56,4 @@ Auf dem Handy: linke Bildschirmhälfte laufen, rechte umsehen, tippen zum Graben
 ## 2D-Version
 
 Karte von oben mit Zoom. Kiesel per Klick sammeln, dann Förderbänder, Greifarme, Bagger,
-Siebe, Rüttler und Pressen auf dem Raster bauen. Gleiches Ziel: 15 Millionen Kiesel.
+Siebe, Rüttler und Pressen auf dem Raster bauen. Der Prototyp hat noch 15 Millionen Kiesel und Freischaltungen.
