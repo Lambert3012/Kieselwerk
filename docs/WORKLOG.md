@@ -40,11 +40,11 @@
 - [x] Wirkung: Magnet, Kramtasche, Funkgerät (Q), Glücksgriff, Detektor, Sortieranlage, Schatzsucher, Kram-Händler (#28). Offen: Glitzerjäger-Belohnung prüfen, Wünschelrute, Fund-Drohne, Festgeld, Maschinen-Skills.
 - [x] 74 Funde + Diamant (#19), Berg-Meilensteine 0,001 % … 100 % (#80). Offen: Berg-Abschnitte (#81), Fund-Modelle in Blender statt Primitiven.
 - [ ] M2: Burst-Job fürs Rutschen, LOD-Chunks, GPU-Steine (#13–#18), Lawinen-Audio (#20).
-- [ ] **M3 Maschinen – Kern fertig, Darstellung offen (weiter hier!):** `KW.Core/Economy/Machines.cs` (Kauf ×1,25, Rate mit Technik/Wartungstrupp, Reichweite mit Langen Auslegern, gräbt höchste Kiesstelle in Reichweite, Lkw zahlt 50–90 % Grundpreis), Technik-Skills automatisch im Zweig Automatik (`GenerateTechSkills`), `GameSession.Tick(dt)`; 6 Tests grün. **Als Nächstes:**
-  - GameRoot: `Session.Tick(dt)` im Update aufrufen (nur wenn nicht pausiert), Offline-Fortschritt (#26).
-  - Shop: Maschinen-Karten (Preis, Anzahl, Rate) in der Spalte Automatik, Kaufen → Platzierungsmodus (Geist-Modell, LMB setzen, RMB/Esc abbrechen), E an Maschine = umsetzen (#21/#42).
-  - Blender `build_machines.py`: Greifarm mit getrennten Gelenken (Sockel, Turm, Arm 1/2, Greifer) → Unity 2-Gelenk-IK auf das Ziel, Kiesel-Effekt beim Greifen; danach Saugrohr, Minibagger … (#22/#72).
-  - Lkw-Abholung sichtbar machen (kleiner Lkw fährt alle x s vor) oder Geld-Popup über der Maschine; Förderbänder + Silo-Ring (#24/#25).
+- [x] **M3 Maschinen – spielbar (2026-11-27 abends):** Kern `Machines.cs` + Freischaltung über die Technik der Vorgänger-Maschine; `GameRoot` tickt die Maschinen (auch bei offenem Shop); Shop-Karten in Automatik (Anzahl, Kiesel/s, Reichweite, Preis/„braucht …“/„kommt bald“); Platzierungsmodus (Geist grün/rot + Reichweiten-Ring, Hangprüfung, Abstand je Typ, LMB setzen, Shift = weiter setzen, RMB/Esc abbrechen); E an Maschine = umsetzen; Geld-Popups beim Abliefern; Nachtschicht = Offline-Fortschritt (2 h je Stufe, `GameSession.RunOffline`).
+  - Blender `tools/blender/build_machines.py`: Greifarm (3 Finger), Saugrohr (Zyklon + Wellschlauch), Minibagger (Ketten, Kabine, Anhänger) als getrennte Teile mit Gelenk-Ursprüngen + Empties `BinPoint`/`ClawTip`/`Vacuum`/`Curl`.
+  - `ArmRig`: Turm-Drehung + 2-Gelenk-IK, Zyklus Greifen → zum Behälter → Abwerfen; Saugrohr bleibt am Kies und saugt (Kiesel fliegen in den Zyklon); Baggerschaufel kippt. Belege `unity-14…21`.
+  - Tests: dotnet 42, EditMode 42, PlayMode 8 grün (`PlacedGrabberArm_DigsAnimatesAndPays`).
+- [ ] **M3 Rest (weiter hier!):** Modelle für Bagger, Radlader, Großbagger, Seilbagger, Schaufelradbagger, Sprengstelle, Abbau-Laser (#72); Lkw-Abholung sichtbar (kleiner Lkw fährt vor) + Förderbänder/Silo-Ring (#24/#25); Maschinen-Geräusche (Servo, Hydraulik, Diesel) statt nur Kiesel-Klackern; Bagger-Schaufel: Zielpunkt mit Kippwinkel abgleichen; Maschinen-Info-Panel (Gegraben, Verdienst/min).
 - [ ] M4: Skilltree-Ansicht mit Zoom (#27), Prestige (#33), Erfolge (#34), Balance-Sim liest `economy.json` (#5/#35).
 - [ ] M5: Tag/Nacht, Regen, echte Foley statt Synth-Sound (#36–#40, #65), Musik.
 - [ ] FMOD bleibt offen (Download nur mit fmod.com-Konto) – bis dahin Unity-Audio (#63).

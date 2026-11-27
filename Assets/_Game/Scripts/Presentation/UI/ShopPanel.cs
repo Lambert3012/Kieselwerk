@@ -16,13 +16,20 @@ namespace KW.Presentation.UI
         readonly VisualElement _backdrop;
         readonly Label _money;
         readonly EconomyRules _eco;
+        readonly Machines _machines;
+        readonly Func<string, bool> _hasModel;
         readonly Dictionary<string, (VisualElement card, Label level, Label effect, Label cost)> _cards = new Dictionary<string, (VisualElement, Label, Label, Label)>();
+        readonly Dictionary<string, (VisualElement card, Label level, Label effect, Label cost)> _machineCards = new Dictionary<string, (VisualElement, Label, Label, Label)>();
         public bool IsOpen { get; private set; }
         public event Action<string, BuyResult> Clicked;
+        /// <summary>A machine card was clicked: type, whether it can be bought now.</summary>
+        public event Action<string, BuyResult> MachineClicked;
 
-        public ShopPanel(VisualElement root, EconomyRules eco)
+        public ShopPanel(VisualElement root, EconomyRules eco, Machines machines, Func<string, bool> hasModel)
         {
             _eco = eco;
+            _machines = machines;
+            _hasModel = hasModel;
             _backdrop = new VisualElement();
             _backdrop.AddToClassList("shop-backdrop");
             var shop = new VisualElement();
@@ -46,18 +53,20 @@ namespace KW.Presentation.UI
             foreach (var b in eco.Cfg.branches)
             {
                 var col = new ScrollView(ScrollViewMode.Vertical);
+                col.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
                 col.AddToClassList("branch");
                 var bt = new Label(Texts.Name(b).ToUpperInvariant());
                 bt.AddToClassList("branch-title");
                 col.Add(bt);
+                if (b.id == "auto" && eco.Cfg.machines != null)
+                {
+                    foreach (var m in eco.Cfg.machines) col.Add(MachineCard(m.id));
+                    var sub = new Label(Texts.L("TECHNIK", "TECH"));
+                    sub.AddToClassList("branch-title");
+                    col.Add(sub);
+                }
                 var skills = eco.Cfg.skills.Where(s => s.branch == b.id).OrderBy(s => s.row).ThenBy(s => s.col);
                 foreach (var s in skills) col.Add(Card(s.id));
-                if (b.id == "auto")
-                {
-                    var soon = new Label(Texts.L("Technik-Stufen für jede Maschine kommen mit den Maschinen (Meilenstein M3).", "Tech levels for every machine arrive with the machines (milestone M3)."));
-                    soon.AddToClassList("card-effect");
-                    col.Add(soon);
-                }
                 branches.Add(col);
             }
             _backdrop.style.display = DisplayStyle.None;
@@ -102,6 +111,36 @@ namespace KW.Presentation.UI
             return card;
         }
 
+        VisualElement MachineCard(string id)
+        {
+            var d = _eco.Cfg.Machine(id);
+            var card = new VisualElement();
+            card.AddToClassList("card");
+            card.AddToClassList("machine");
+            var top = new VisualElement();
+            top.AddToClassList("row");
+            var name = new Label(Texts.Name(d));
+            name.AddToClassList("card-name");
+            top.Add(name);
+            var level = new Label();
+            level.AddToClassList("card-level");
+            top.Add(level);
+            card.Add(top);
+            var effect = new Label();
+            effect.AddToClassList("card-effect");
+            card.Add(effect);
+            var cost = new Label();
+            cost.AddToClassList("card-cost");
+            card.Add(cost);
+            card.RegisterCallback<ClickEvent>(e =>
+            {
+                var r = _hasModel(id) ? _machines.CanBuy(id) : BuyResult.Unknown;
+                MachineClicked?.Invoke(id, r);
+            });
+            _machineCards[id] = (card, level, effect, cost);
+            return card;
+        }
+
         public void Open()
         {
             IsOpen = true;
@@ -137,6 +176,22 @@ namespace KW.Presentation.UI
                 card.EnableInClassList("locked", locked);
                 card.EnableInClassList("affordable", !max && _eco.CanBuy(kv.Key) == BuyResult.Ok);
                 card.EnableInClassList("inactive", !Texts.IsActiveInSlice(kv.Key));
+            }
+            foreach (var kv in _machineCards)
+            {
+                var d = _eco.Cfg.Machine(kv.Key);
+                var (card, level, effect, cost) = kv.Value;
+                int n = _machines.Count(kv.Key);
+                bool model = _hasModel(kv.Key);
+                bool locked = !_machines.IsUnlocked(kv.Key);
+                level.text = n > 0 ? "× " + n : "";
+                effect.text = Texts.L($"{Texts.Rate(_machines.Rate(kv.Key))} Kiesel/s · {Texts.Meters(_machines.Reach(kv.Key))}",
+                                      $"{Texts.Rate(_machines.Rate(kv.Key))} pebbles/s · {Texts.Meters(_machines.Reach(kv.Key))}");
+                if (!model) cost.text = Texts.L("kommt bald", "coming soon");
+                else if (locked) cost.text = Texts.L("braucht ", "needs ") + Texts.Name(_eco.Cfg.Skill("tech_" + d.techRequires));
+                else cost.text = Texts.Money(_machines.NextCost(kv.Key));
+                card.EnableInClassList("locked", locked || !model);
+                card.EnableInClassList("affordable", model && _machines.CanBuy(kv.Key) == BuyResult.Ok);
             }
         }
     }

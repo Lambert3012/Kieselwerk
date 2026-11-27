@@ -46,6 +46,17 @@ namespace KW.Core.Tests
         }
 
         [Test]
+        public void LaterMachines_NeedTheTechOfTheMachineBefore()
+        {
+            var s = NewSession();
+            Assert.That(s.Machines.CanBuy("arm"), Is.EqualTo(BuyResult.Ok));
+            Assert.That(s.Machines.CanBuy("mini"), Is.EqualTo(BuyResult.Locked));
+            Assert.That(s.Machines.Buy("mini", 0, 30, 0), Is.Null);
+            s.State.SetLevel("tech_arm", 1);
+            Assert.That(s.Machines.CanBuy("mini"), Is.EqualTo(BuyResult.Ok));
+        }
+
+        [Test]
         public void Machine_DigsAtItsRate_AndTheTruckPaysHalfPrice()
         {
             var s = NewSession(4);
@@ -66,6 +77,20 @@ namespace KW.Core.Tests
             s.Machines.Buy("arm", 0, -15, 0);              // empty yard
             for (int i = 0; i < 100; i++) s.Tick(0.1f);
             Assert.That(s.State.stats.dugByMachines, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void NightShift_DigsWhileAway_OnlyWithTheSkill_AndCapped()
+        {
+            var s = NewSession(4);
+            s.Machines.Buy("arm", 0, 30, 0);
+            s.State.milestone = 99;
+            Assert.That(s.RunOffline(3600), Is.EqualTo(0), "no night shift skill");
+            s.State.SetLevel("offl", 1);
+            long before = s.Field.Total;
+            double v = s.RunOffline(10 * 3600);                    // 10 h away, 2 h allowed
+            Assert.That(before - s.Field.Total, Is.EqualTo(3600).Within(2), "0.5 pebbles/s for 2 h");
+            Assert.That(v, Is.EqualTo((before - s.Field.Total) * s.Machines.TruckPrice).Within(1e-6));
         }
 
         [Test]

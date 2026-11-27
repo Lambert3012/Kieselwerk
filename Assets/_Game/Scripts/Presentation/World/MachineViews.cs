@@ -1,0 +1,280 @@
+using System;
+using System.Collections.Generic;
+using KW.Core;
+using KW.Core.Economy;
+using KW.Presentation.Audio;
+using KW.Presentation.Feedback;
+using UnityEngine;
+
+namespace KW.Presentation.World
+{
+    /// <summary>
+    /// Shows the placed machines (GameState.machines): one model per record, animated rigs, dig/drop effects,
+    /// money popups, the placement ghost and its reach ring. The digging itself happens in KW.Core.Economy.Machines.
+    /// </summary>
+    public sealed class MachineViews : MonoBehaviour
+    {
+        public sealed class Rig
+        {
+            public MachineRecord Rec;
+            public Transform Root;
+            public ArmRig Arm;
+            public double PendingMoney;
+            public int PendingPebbles;
+        }
+
+        public GameObject[] Prefabs;            // Machine_<id>, name decides the type
+        public Material[] Materials;            // M_<palette name>
+        public Material GhostOk, GhostBad;
+        public Mesh[] PebbleMeshes;
+        public Material PebbleMat;
+
+        readonly List<Rig> _rigs = new List<Rig>();
+        readonly Dictionary<MachineRecord, Rig> _byRec = new Dictionary<MachineRecord, Rig>();
+        readonly Dictionary<string, GameObject> _prefab = new Dictionary<string, GameObject>();
+        readonly Dictionary<string, Material> _mats = new Dictionary<string, Material>();
+        GameSession _s;
+        Fx _fx;
+        SoundKit _snd;
+        TerrainView _terrain;
+        PebbleScatter _scatter;
+        Transform _player;
+        Transform _ghost;
+        string _ghostType;
+        LineRenderer _ring;
+        Renderer[] _ghostRenderers;
+        bool _ghostValid = true;
+
+        /// <summary>A rig dropped its load: rig, money earned since the last drop.</summary>
+        public event Action<Rig, double> Delivered;
+        public IReadOnlyList<Rig> Rigs => _rigs;
+
+        public void Init(GameSession s, Fx fx, SoundKit snd, TerrainView terrain, PebbleScatter scatter, Transform player)
+        {
+            _s = s; _fx = fx; _snd = snd; _terrain = terrain; _scatter = scatter; _player = player;
+            foreach (var p in Prefabs ?? new GameObject[0]) if (p != null) _prefab[p.name.Replace("Machine_", "")] = p;
+            foreach (var m in Materials ?? new Material[0]) if (m != null) _mats[m.name.Replace("M_", "")] = m;
+            foreach (var r in s.State.machines) Spawn(r);
+            s.Machines.Dug += OnDug;
+        }
+
+        public bool HasModel(string type) => _prefab.ContainsKey(type);
+
+        GameObject Build(string type, bool ghost)
+        {
+            var go = Instantiate(_prefab[type], transform);
+            go.name = (ghost ? "Ghost_" : "Machine_") + type;
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
+            {
+                var arr = r.sharedMaterials;
+                for (int i = 0; i < arr.Length; i++)
+                {
+                    if (ghost) { arr[i] = GhostOk; continue; }
+                    var key = arr[i] == null ? "" : arr[i].name.Replace(" (Instance)", "");
+                    arr[i] = _mats.TryGetValue(key, out var mm) ? mm : (_mats.TryGetValue("Metal_Grey", out var g) ? g : arr[i]);
+                }
+                r.sharedMaterials = arr;
+                r.shadowCastingMode = ghost ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
+            }
+            return go;
+        }
+
+        public Rig Spawn(MachineRecord rec)
+        {
+            if (!HasModel(rec.type)) return null;
+            var go = Build(rec.type, false);
+            var rig = new Rig { Rec = rec, Root = go.transform };
+            Place(rig.Root, rec.x, rec.z, rec.yaw, true);
+            // the base blocks the player (all physical things collide)
+            var b = ArmRig.Find(go.transform, "Base");
+            if (b != null && b.GetComponent<MeshFilter>() is MeshFilter mf && mf.sharedMesh != null)
+            {
+                var bc = b.gameObject.AddComponent<BoxCollider>();
+                bc.center = mf.sharedMesh.bounds.center;
+                bc.size = mf.sharedMesh.bounds.size + new Vector3(0, 0.4f, 0);
+            }
+            if (ArmRig.IsArm(go.transform))
+            {
+                rig.Arm = new ArmRig(go.transform, PebbleMeshes, PebbleMat);
+                rig.Arm.NextTarget = () => TargetOf(rig);
+                rig.Arm.Grabbed += p => OnGrab(rig, p);
+                rig.Arm.Dropped += p => OnDrop(rig, p);
+            }
+            _rigs.Add(rig);
+            _byRec[rec] = rig;
+            return rig;
+        }
+
+        void Place(Transform t, float x, float z, float yaw, bool snap)
+        {
+            float y = _s.Field.SampleHeight(x, z);
+            var p = new Vector3(x, snap ? y : Mathf.Lerp(t.position.y, y, 0.1f), z);
+            t.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0));
+        }
+
+        public void Move(Rig rig, float x, float z, float yaw)
+        {
+            _s.Machines.Move(rig.Rec, x, z, yaw);
+            Place(rig.Root, x, z, yaw, true);
+        }
+
+        Vector3? TargetOf(Rig rig)
+        {
+            int q = _s.Machines.Target(rig.Rec);
+            if (q < 0) return null;
+            var f = _s.Field;
+            return new Vector3(f.CellX(q) + UnityEngine.Random.Range(-0.3f, 0.3f), f.CellHeight(q), f.CellZ(q) + UnityEngine.Random.Range(-0.3f, 0.3f));
+        }
+
+        void OnDug(MachineRecord m, int got, float tx, float tz)
+        {
+            if (!_byRec.TryGetValue(m, out var rig)) return;
+            rig.PendingPebbles += got;
+            rig.PendingMoney += got * _s.Machines.TruckPrice;
+            _terrain.MarkDug(_s.Field.CellAt(tx, tz));
+            if (_player != null && (new Vector2(tx - _player.position.x, tz - _player.position.z)).sqrMagnitude < 22 * 22) _scatter?.MarkDirty();
+        }
+
+        float Near(Vector3 p) => _player == null ? 1f : Mathf.Clamp01(1.2f - Vector3.Distance(p, _player.position) / 22f);
+
+        void OnGrab(Rig rig, Vector3 p)
+        {
+            float n = Near(p);
+            if (n <= 0) return;
+            if (rig.Arm.Vacuum)
+            {
+                // sucked pebbles rattle up the pipe into the cyclone
+                var bin = rig.Arm.BinWorld;
+                for (int i = 0; i < 2; i++)
+                    _fx.Fly(p + UnityEngine.Random.insideUnitSphere * 0.15f, bin, 0.35f, 0.6f, i * 0.08f, 0.4f);
+                _fx.Dust(p + Vector3.up * 0.05f, 0.35f, new Color(0.88f, 0.8f, 0.66f, 0.45f), 1);
+                _snd.PlayAny(_snd.Pebble, 0.18f * n);
+                return;
+            }
+            _fx.Dust(p + Vector3.up * 0.1f, rig.Arm.Curl ? 0.9f : 0.5f, new Color(0.88f, 0.8f, 0.66f, 0.5f), rig.Arm.Curl ? 4 : 2);
+            _fx.PebbleBurst(p, rig.Arm.Curl ? 6 : 3, rig.Arm.Curl ? 0.5f : 0.25f, new Color(0.78f, 0.72f, 0.64f));
+            _snd.PlayAny(_snd.Crunch, (rig.Arm.Curl ? 0.4f : 0.25f) * n);
+        }
+
+        void OnDrop(Rig rig, Vector3 p)
+        {
+            float n = Near(p);
+            if (n > 0 && !rig.Arm.Vacuum)
+            {
+                var tip = rig.Arm.TipWorld;
+                for (int i = 0; i < 3; i++)
+                    _fx.Fly(tip + UnityEngine.Random.insideUnitSphere * 0.06f, p + UnityEngine.Random.insideUnitSphere * 0.15f, 0.28f, 0.05f, i * 0.04f, 0.45f);
+                _snd.PlayAny(_snd.Pebble, 0.3f * n);
+            }
+            double v = rig.PendingMoney;
+            rig.PendingMoney = 0;
+            rig.PendingPebbles = 0;
+            Delivered?.Invoke(rig, v);
+        }
+
+        public void Tick(float dt)
+        {
+            foreach (var r in _rigs)
+            {
+                Place(r.Root, r.Rec.x, r.Rec.z, r.Rec.yaw, false);
+                if (r.Arm != null)
+                {
+                    // more tech = a busier arm (the real digging rate lives in the core)
+                    var def = _s.Config.Machine(r.Rec.type);
+                    r.Arm.Speed = Mathf.Clamp((float)(_s.Machines.Rate(r.Rec.type) / def.rate), 1f, 2.5f);
+                    r.Arm.Tick(dt);
+                }
+            }
+        }
+
+        public Rig Nearest(Vector3 p, float maxDist)
+        {
+            Rig best = null;
+            float bd = maxDist * maxDist;
+            foreach (var r in _rigs)
+            {
+                var d = r.Root.position - p; d.y = 0;
+                if (d.sqrMagnitude < bd) { bd = d.sqrMagnitude; best = r; }
+            }
+            return best;
+        }
+
+        /// <summary>Radius a machine needs on the ground.</summary>
+        public static float Footprint(string type) => type == "arm" ? 1.0f : type == "vac" ? 1.25f : 1.75f;
+
+        public bool TooClose(Vector3 p, string type, Rig except)
+        {
+            foreach (var r in _rigs)
+            {
+                if (r == except) continue;
+                var d = r.Root.position - p; d.y = 0;
+                float min = Footprint(type) + Footprint(r.Rec.type) - 0.1f;
+                if (d.sqrMagnitude < min * min) return true;
+            }
+            return false;
+        }
+
+        // ------------------------------------------------------------------ placement ghost
+        public void ShowGhost(string type, Vector3 at, float yaw, bool valid, float reach)
+        {
+            if (_ghost == null || _ghostType != type)
+            {
+                HideGhost();
+                _ghost = Build(type, true).transform;
+                _ghostType = type;
+                foreach (var c in _ghost.GetComponentsInChildren<Collider>()) Destroy(c);
+                _ghostRenderers = _ghost.GetComponentsInChildren<Renderer>();
+                _ghostValid = true;
+                var ringGo = new GameObject("ReachRing");
+                ringGo.transform.SetParent(_ghost, false);
+                _ring = ringGo.AddComponent<LineRenderer>();
+                _ring.useWorldSpace = true;
+                _ring.loop = true;
+                _ring.positionCount = 48;
+                _ring.widthMultiplier = 0.06f;
+                _ring.sharedMaterial = GhostOk;
+                _ring.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            _ghost.gameObject.SetActive(true);
+            _ghost.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0));
+            if (valid != _ghostValid)
+            {
+                _ghostValid = valid;
+                foreach (var r in _ghostRenderers)
+                {
+                    var arr = r.sharedMaterials;
+                    for (int i = 0; i < arr.Length; i++) arr[i] = valid ? GhostOk : GhostBad;
+                    r.sharedMaterials = arr;
+                }
+            }
+            for (int i = 0; i < _ring.positionCount; i++)
+            {
+                float a = i / (float)_ring.positionCount * Mathf.PI * 2;
+                float x = at.x + Mathf.Cos(a) * reach, z = at.z + Mathf.Sin(a) * reach;
+                _ring.SetPosition(i, new Vector3(x, _s.Field.SampleHeight(x, z) + 0.08f, z));
+            }
+        }
+
+        public void HideGhost()
+        {
+            if (_ghost != null) Destroy(_ghost.gameObject);
+            _ghost = null;
+            _ghostType = null;
+        }
+
+        /// <summary>Number of cells with gravel within `reach` of (x, z).</summary>
+        public int GravelCellsInReach(float x, float z, float reach)
+        {
+            int r = Mathf.CeilToInt(reach), n = 0;
+            var f = _s.Field;
+            for (int dz = -r; dz <= r; dz++)
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    if (dx * dx + dz * dz > reach * reach) continue;
+                    int q = f.CellAt(x + dx, z + dz);
+                    if (q >= 0 && f.Count(q) > 0) n++;
+                }
+            return n;
+        }
+    }
+}

@@ -44,9 +44,17 @@ namespace KW.Core.Economy
             return d == null ? double.PositiveInfinity : d.cost * Math.Pow(_cfg.machineCostFactor, Count(type));
         }
 
+        /// <summary>A machine is unlocked once the technology of the machine before it has level 1 (the first is always open).</summary>
+        public bool IsUnlocked(string type)
+        {
+            var d = _cfg.Machine(type);
+            return d != null && (string.IsNullOrEmpty(d.techRequires) || S.Level("tech_" + d.techRequires) > 0);
+        }
+
         public BuyResult CanBuy(string type)
         {
             if (_cfg.Machine(type) == null) return BuyResult.Unknown;
+            if (!IsUnlocked(type)) return BuyResult.Locked;
             return S.money + 1e-9 < NextCost(type) ? BuyResult.TooExpensive : BuyResult.Ok;
         }
 

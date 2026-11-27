@@ -42,6 +42,10 @@ namespace KW.Presentation
         public static string Name(ShovelDef s) => English ? s.nameEn : s.nameDe;
         public static string Name(ContainerDef s) => English ? s.nameEn : s.nameDe;
         public static string Name(BranchDef s) => English ? s.nameEn : s.nameDe;
+        public static string Name(MachineDef s) => English ? s.nameEn : s.nameDe;
+
+        public static string Rate(double perSecond) => perSecond < 10 ? perSecond.ToString("0.0#", C) : Count(perSecond);
+        public static string Meters(float m) => m.ToString("0.#", C) + " m";
 
         public static string L(string de, string en) => English ? en : de;
 
@@ -67,9 +71,17 @@ namespace KW.Presentation
                 case "shoes": return L($"Laufen {15 * n} % schneller", $"Walk {15 * n}% faster");
                 case "jump": return L($"Springen {15 * n} % höher", $"Jump {15 * n}% higher");
                 case "sprint": return L($"Rennen {10 * n} % schneller", $"Run {10 * n}% faster");
-                case "magnet": return L("Zieht Kiesel in den Behälter (bald)", "Pulls pebbles into your container (soon)");
-                case "pockets": return L("Kram braucht keinen Platz (bald)", "Junk takes no space (soon)");
-                case "radio": return L("Taste Q verkauft von überall (bald)", "Press Q to sell anywhere (soon)");
+                case "magnet": return L($"Zieht alle {(cfg.magnetBaseInterval / (1 + 0.3 * n)).ToString("0.#", C)} s Kiesel in den Behälter", $"Pulls pebbles into your container every {(cfg.magnetBaseInterval / (1 + 0.3 * n)).ToString("0.#", C)} s");
+                case "pockets": return L("Kram braucht keinen Platz im Behälter", "Junk takes no space in the container");
+                case "radio": return L("Taste Q verkauft von überall", "Press Q to sell from anywhere");
+                case "truck": return L($"Lkw zahlt {Math.Min(cfg.truckMax, cfg.truckBase + cfg.truckPerLevel * n) * 100:0} % vom Grundpreis", $"Truck pays {Math.Min(cfg.truckMax, cfg.truckBase + cfg.truckPerLevel * n) * 100:0}% of the base price");
+                case "crew": return L($"Alle Maschinen +{cfg.crewBonusPerLevel * 100 * n:0} % schneller", $"All machines +{cfg.crewBonusPerLevel * 100 * n:0}% faster");
+                case "mR": return L($"Maschinen-Reichweite +{cfg.boomReachPerLevel * 100 * n:0} %", $"Machine reach +{cfg.boomReachPerLevel * 100 * n:0}%");
+                case "det": return L($"Piept bei Funden im Umkreis von {cfg.detectorRangeBase + cfg.detectorRangePerLevel * n:0} m", $"Beeps near finds within {cfg.detectorRangeBase + cfg.detectorRangePerLevel * n:0} m");
+                case "treasure": return L($"Funde +{cfg.treasureBonusPerLevel * 100 * n:0} % wert", $"Finds worth +{cfg.treasureBonusPerLevel * 100 * n:0}%");
+                case "glitter": return L($"Glitzerkiesel erscheinen öfter (Stufe {n})", $"Glitter pebbles appear more often (level {n})");
+                case "junkV": return L($"Kram +{cfg.junkDealerPerLevel * 100 * n:0} % wert", $"Junk worth +{cfg.junkDealerPerLevel * 100 * n:0}%");
+                case "sorter": return L("Sortiert Kram automatisch beim Verkaufen", "Sorts junk automatically when selling");
                 case "trade": return L($"Grundpreis +{25 * n} %", $"Base price +{25 * n}%");
                 case "sieb": return L("Jeder Kiesel doppelt so viel wert", "Every pebble worth double");
                 case "silo": return L($"Kiesel +{10 * n} % wert", $"Pebbles +{10 * n}% value");
@@ -79,13 +91,17 @@ namespace KW.Presentation
                 case "polish": return L($"Edelkies: +{20 * n} % Wert", $"Polished gravel: +{20 * n}% value");
                 case "market": return L($"Alle Preise +{10 * n} %", $"All prices +{10 * n}%");
                 case "bulk": return L($"Voller Behälter: +{5 * n} % Bonus", $"Full container: +{5 * n}% bonus");
-                default: return L("Kommt mit den Maschinen (M3/M4)", "Arrives with the machines (M3/M4)");
+                default:
+                    if (id.StartsWith("tech_")) return L($"Maschine +{cfg.techBonusPerLevel * 100 * n:0} % schneller", $"Machine +{cfg.techBonusPerLevel * 100 * n:0}% faster");
+                    return L("Kommt in einem späteren Ausbau", "Arrives in a later update");
             }
         }
 
         /// <summary>Skills whose effect is already wired into the vertical slice.</summary>
         public static bool IsActiveInSlice(string id) =>
             id is "shov" or "bin" or "pow" or "reach" or "wide" or "hand" or "shoes" or "jump" or "sprint"
-                or "trade" or "sieb" or "silo" or "shake" or "wash" or "press" or "polish" or "market" or "bulk";
+                or "trade" or "sieb" or "silo" or "shake" or "wash" or "press" or "polish" or "market" or "bulk"
+                or "crit" or "magnet" or "pockets" or "radio" or "det" or "treasure" or "glitter" or "junkV" or "sorter"
+                or "truck" or "crew" or "mR" || id.StartsWith("tech_");
     }
 }

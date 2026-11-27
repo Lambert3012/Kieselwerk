@@ -273,6 +273,13 @@ namespace KW.EditorTools
                 Glow("M_T_Diamond", new Color(0.85f, 0.95f, 1f), 0.98f, 0.2f, 2.5f),
             };
 
+            // machines (tools/blender/build_machines.py): rigs of separate parts, coloured by the same palette
+            root.MachinePrefabs = AssetDatabase.FindAssets("Machine_ t:Model", new[] { ModelDir + "/Machines" })
+                .Select(g => AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(g))).Where(g => g != null).ToArray();
+            root.MachineMaterials = mats.Values.ToArray();
+            root.GhostOk = GhostMat("M_Ghost_Ok", new Color(0.45f, 0.95f, 0.55f, 0.38f));
+            root.GhostBad = GhostMat("M_Ghost_Bad", new Color(1f, 0.32f, 0.22f, 0.38f));
+
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
@@ -431,6 +438,29 @@ namespace KW.EditorTools
             m.SetColor("_BaseColor", new Color(0.92f, 0.86f, 0.74f, 1f));
             m.SetFloat("_Surface", 1);   // transparent
             m.SetFloat("_Blend", 0);     // alpha
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+            m.SetInt("_ZWrite", 0);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)RenderQueue.Transparent;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>Transparent unlit material for the placement ghost and its reach ring (an asset, so the shader variant is in the build).</summary>
+        static Material GhostMat(string name, Color c)
+        {
+            var path = $"{MatDir}/{name}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.SetColor("_BaseColor", c);
+            m.SetFloat("_Surface", 1);
+            m.SetFloat("_Blend", 0);
             m.SetOverrideTag("RenderType", "Transparent");
             m.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
             m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);

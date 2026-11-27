@@ -131,6 +131,7 @@ namespace KW.Core.Config
         public float jumpPerLevel;
         public MachineDef[] machines;
         public double machineCostFactor;
+        public double offlineHoursPerLevel;
         public int techMaxLevel;
         public double techCostMultiplier;
         public double techCostFactor;

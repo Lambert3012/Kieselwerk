@@ -130,6 +130,34 @@ namespace KW.Presentation.Tests
         }
     }
 
+    public class MachinePlayTests
+    {
+        [UnityTest]
+        public IEnumerator PlacedGrabberArm_DigsAnimatesAndPays()
+        {
+            yield return SliceScene.Load();
+            var g = GameRoot.Instance;
+            g.Session.State.money = 10;
+            g.Session.State.milestone = 99;
+            var rig = g.TestPlaceMachine("arm", 0.5f, 19.2f, 0);
+            Assert.That(rig, Is.Not.Null, "arm model missing (Models/Machines/Machine_arm.fbx)");
+            Assert.That(rig.Arm, Is.Not.Null, "arm rig parts not found");
+            Assert.That(g.Session.State.money, Is.EqualTo(6).Within(1e-9));
+            var tip0 = rig.Arm.TipWorld;
+            float t = Time.realtimeSinceStartup;
+            bool moved = false;
+            while (Time.realtimeSinceStartup - t < 6f)
+            {
+                if ((rig.Arm.TipWorld - tip0).magnitude > 0.3f) moved = true;
+                yield return null;
+            }
+            Assert.That(moved, Is.True, "the claw must move towards the gravel");
+            Assert.That(g.Session.State.stats.dugByMachines, Is.GreaterThanOrEqualTo(2));
+            Assert.That(g.Session.State.money, Is.GreaterThan(6));
+            Assert.That(rig.Root.GetComponentInChildren<BoxCollider>(), Is.Not.Null, "machines must block the player");
+        }
+    }
+
     /// <summary>Renders evidence screenshots into docs/screenshots/unity-*.png (category Evidence, run with a GPU).</summary>
     public class EvidenceCapture
     {
@@ -223,6 +251,47 @@ namespace KW.Presentation.Tests
             yield return ShotFp(g, Path.Combine(OutDir(), "unity-12-shop-en.jpg"));
             g.Shop.Close();
             g.SetLanguage(false);
+        }
+
+        [UnityTest, Category("Evidence")]
+        public IEnumerator CaptureMachines()
+        {
+            yield return SliceScene.Load();
+            var g = GameRoot.Instance;
+            g.Session.State.money = 1000;
+            g.Session.State.SetLevel("tech_arm", 3);
+            foreach (var (type, x, z, yaw) in new[] { ("arm", -3.5f, 19.0f, 10f), ("arm", 0.5f, 19.2f, -5f), ("arm", 4.5f, 18.9f, 20f),
+                                                     ("vac", -8.5f, 18.6f, 0f), ("mini", 10.5f, 18.6f, -10f) })
+            {
+                Debug.Log($"[KW Evidence] {type} slope at {x},{z}: {g.SlopeAt(x, z):0.00}, gravel cells {g.Machines.GravelCellsInReach(x, z, g.Session.Machines.Reach(type))}");
+                Assert.That(g.TestPlaceMachine(type, x, z, yaw), Is.Not.Null, type);
+            }
+            yield return Wait(3.0f);
+            // 14: grabber arms at work at the mountain foot (free camera, low and close)
+            Shot(Path.Combine(OutDir(), "unity-14-greifarme.jpg"), new Vector3(-6.5f, 2.6f, 12.5f), new Vector3(0.5f, 1.0f, 19.5f));
+            yield return Wait(0.7f);
+            Shot(Path.Combine(OutDir(), "unity-15-greifarm-nah.jpg"), new Vector3(2.8f, 1.6f, 16.4f), new Vector3(0.5f, 0.9f, 19.6f));
+            // 16: first person with prompt next to a machine
+            Face(g, new Vector3(-1.4f, 0, 16.9f), new Vector3(0.5f, 0.7f, 19.5f));
+            yield return Wait(0.8f);
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-16-maschine-ego.jpg"));
+            // 17: placement ghost with reach ring
+            Face(g, new Vector3(9f, 0, 14.5f), new Vector3(9f, 0.2f, 19f));
+            g.TestShowGhost("arm", 9f, 19f, 0);
+            yield return Wait(0.3f);
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-17-platzieren.jpg"));
+            g.Machines.HideGhost();
+            // 18: shop with the machine cards
+            g.Shop.Open();
+            yield return Wait(0.3f);
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-18-shop-maschinen.jpg"));
+            g.Shop.Close();
+            // 19/20: suction pipe and mini digger
+            Shot(Path.Combine(OutDir(), "unity-19-saugrohr.jpg"), new Vector3(-13.5f, 2.6f, 13.8f), new Vector3(-8.5f, 1.2f, 19.5f));
+            yield return Wait(0.9f);
+            Shot(Path.Combine(OutDir(), "unity-20-minibagger.jpg"), new Vector3(15.5f, 3.0f, 12.5f), new Vector3(10.5f, 1.2f, 19f));
+            yield return Wait(0.6f);
+            Shot(Path.Combine(OutDir(), "unity-21-minibagger-2.jpg"), new Vector3(15.5f, 3.0f, 12.5f), new Vector3(10.5f, 1.2f, 19f));
         }
 
         static IEnumerator Wait(float seconds)

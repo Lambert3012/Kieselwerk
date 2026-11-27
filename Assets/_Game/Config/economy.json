@@ -830,6 +830,7 @@
     }
   ],
   "machineCostFactor": 1.25,
+  "offlineHoursPerLevel": 2,
   "techMaxLevel": 15,
   "techCostMultiplier": 6,
   "techCostFactor": 4.5,

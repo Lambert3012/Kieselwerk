@@ -58,6 +58,27 @@ namespace KW.Core
             return dug;
         }
 
+        /// <summary>
+        /// Night shift (skill "offl"): the machines keep digging while the game is closed, up to
+        /// offlineHoursPerLevel hours per level. Simulated in 2 s steps with a little sliding in between.
+        /// Returns the money earned (truck pickups and milestones).
+        /// </summary>
+        public double RunOffline(double seconds)
+        {
+            int lv = State.Level("offl");
+            if (lv <= 0 || State.machines.Count == 0 || seconds < 10) return 0;
+            double t = Math.Min(seconds, Config.offlineHoursPerLevel * 3600.0 * lv);
+            double before = State.money;
+            const float step = 2f;
+            for (int i = 0, n = (int)(t / step); i < n; i++)
+            {
+                Tick(step);
+                Slide.Step(300);
+            }
+            Slide.SettleAll(200);
+            return State.money - before;
+        }
+
         // ------------------------------------------------------------------ digging
         /// <summary>One scoop at (x, z) with the current shovel. Returns pebbles put into the bag.</summary>
         public int Scoop(float x, float z)

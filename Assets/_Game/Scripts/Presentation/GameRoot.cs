@@ -41,6 +41,10 @@ namespace KW.Presentation
         public Transform SortingTable;
         [Header("Treasures")] public Material[] TreasureMats;   // Gold, Bronze, Silver, Crystal, Dark, Bone, Agate, Diamond
         public TreasureView Treasures { get; private set; }
+        [Header("Machines")] public GameObject[] MachinePrefabs;   // Models/Machines/Machine_<id>.fbx
+        public Material[] MachineMaterials;                          // M_<palette name>
+        public Material GhostOk, GhostBad;
+        public MachineViews Machines { get; private set; }
 
         public static bool SavesDisabled;
         public static GameRoot Instance { get; private set; }
@@ -95,6 +99,7 @@ namespace KW.Presentation
             }
             _snd = SoundKit.Create(transform);
             _fx = Fx.Create(transform, PebbleMeshes, PebbleMat, CoinMat, DustMat);
+            BuildMachines();
             BuildUi();
             Session.Slide.Slid += OnSlid;
             Session.MilestoneReached += OnMilestone;
@@ -113,8 +118,9 @@ namespace KW.Presentation
         {
             Ui.rootVisualElement.Clear();
             Hud = new Hud(Ui, HudSheet);
-            Shop = new ShopPanel(Ui.rootVisualElement, Session.Economy);
+            Shop = new ShopPanel(Ui.rootVisualElement, Session.Economy, Session.Machines, t => Machines != null && Machines.HasModel(t));
             Shop.Clicked += OnShopClicked;
+            Shop.MachineClicked += OnMachineClicked;
             Menu = new MenuPanel(Ui.rootVisualElement, Settings);
             Menu.Resume += CloseMenu;
             Menu.NewGame += NewGame;
@@ -139,6 +145,13 @@ namespace KW.Presentation
             Time.timeScale = 1f;
             Hud.Visible = true;
             Settings.Save();
+            if (_offlineMoney > 0)
+            {
+                Hud.Toast(Texts.L("Nachtschicht: Die Maschinen haben +", "Night shift: your machines earned +") + Texts.Money(_offlineMoney)
+                          + Texts.L(" verdient", " while you were away"), true, 4f);
+                Hud.PulseMoney();
+                _offlineMoney = 0;
+            }
             if (!Application.isBatchMode) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
         }
 
@@ -225,11 +238,23 @@ namespace KW.Presentation
             if (toggleShop && !Menu.IsOpen) ToggleShop();
             if (esc)
             {
-                if (Shop.IsOpen) ToggleShop();
+                if (Placing) EndPlacement(true);
+                else if (Shop.IsOpen) ToggleShop();
                 else if (Menu.IsOpen) { if (Menu.Current != MenuPanel.Page.Main) Menu.Back(); }
                 else OpenMenu(MenuPanel.Page.Pause);
             }
             if (Menu.IsOpen) { Hud.Tick(Time.unscaledDeltaTime); return; }
+            // machines work on their own (also while the shop is open)
+            Session.Tick(dt);
+            Machines.Tick(dt);
+            _machineLogTimer += dt;
+            if (_machineLogTimer >= 1f)
+            {
+                double earned = State.stats.machineEarned - _machineEarnedSeen;
+                _machineEarnedSeen = State.stats.machineEarned;
+                if (earned > 0) _earnLog.Enqueue((Time.time, earned));
+                _machineLogTimer = 0;
+            }
             if (!Shop.IsOpen && Cursor.lockState != CursorLockMode.Locked && mouse != null && mouse.leftButton.wasPressedThisFrame && !Application.isBatchMode)
             {
                 Cursor.lockState = CursorLockMode.Locked;
@@ -247,7 +272,8 @@ namespace KW.Presentation
 
             // dig
             _digCd -= dt;
-            bool digHeld = playing && ((mouse != null && mouse.leftButton.isPressed && Cursor.lockState == CursorLockMode.Locked)
+            if (Placing && playing) UpdatePlacement(kb, mouse, pad);
+            bool digHeld = playing && !Placing && ((mouse != null && mouse.leftButton.isPressed && Cursor.lockState == CursorLockMode.Locked)
                                        || (pad != null && pad.rightTrigger.isPressed));
             if (digHeld && _digCd <= 0)
             {
@@ -258,7 +284,8 @@ namespace KW.Presentation
             // interact
             string near = NearInteractable();
             bool use = playing && ((kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.buttonWest.wasPressedThisFrame));
-            if (near == "silo")
+            if (Placing) Hud.SetPrompt(_placePrompt.text, _placePrompt.info);
+            else if (near == "silo")
             {
                 Hud.SetPrompt(State.bag > 0 ? Texts.L("Am Silo verkaufen", "Sell at the silo") : Texts.L("Eimer ist leer", "Bucket is empty"), State.bag > 0 ? Texts.Money(Session.Economy.BagValue) : "");
                 if (use) Sell();
@@ -267,6 +294,13 @@ namespace KW.Presentation
             {
                 Hud.SetPrompt(Texts.L("Baucontainer öffnen", "Open site office"), "");
                 if (use) ToggleShop();
+            }
+            else if (near == "machine")
+            {
+                var r = Machines.Nearest(Player.transform.position, 2.6f);
+                var d = _cfg.Machine(r.Rec.type);
+                Hud.SetPrompt(Texts.Name(d) + Texts.L(" umsetzen", " · move"), Texts.Count(r.Rec.dug) + Texts.L(" Kiesel gegraben", " pebbles dug"));
+                if (use) BeginPlacement(r.Rec.type, r);
             }
             else if (near == "sort")
             {
@@ -392,6 +426,7 @@ namespace KW.Presentation
             if (Silo != null && Flat(p, Silo.position) < 6f) return "silo";
             if (SiteContainer != null && Flat(p, SiteContainer.position) < 5.6f) return "container";
             if (SortingTable != null && Flat(p, SortingTable.position) < 3.2f) return "sort";
+            if (!Placing && Machines.Nearest(p, 2.6f) != null) return "machine";
             return null;
         }
 
@@ -611,6 +646,166 @@ namespace KW.Presentation
         /// <summary>Test hook: sort junk as if standing at the table.</summary>
         public void TestSortJunk() => SortJunk();
 
+        // ------------------------------------------------------------------ machines
+        double _offlineSeconds, _offlineMoney, _machineEarnedSeen;
+        float _machineLogTimer, _popupCd;
+        string _placeType;
+        MachineViews.Rig _moving;
+        bool Placing => _placeType != null;
+
+        void BuildMachines()
+        {
+            Machines = new GameObject("Machines").AddComponent<MachineViews>();
+            Machines.transform.SetParent(transform, false);
+            Machines.Prefabs = MachinePrefabs;
+            Machines.Materials = MachineMaterials;
+            Machines.GhostOk = GhostOk;
+            Machines.GhostBad = GhostBad;
+            Machines.PebbleMeshes = PebbleMeshes;
+            Machines.PebbleMat = PebbleMat;
+            // night shift first, so the machines stand on the terrain they left behind
+            _offlineMoney = Session.RunOffline(_offlineSeconds);
+            _machineEarnedSeen = State.stats.machineEarned;
+            Machines.Init(Session, _fx, _snd, Terrain, Scatter, Player.transform);
+            Machines.Delivered += OnMachineDelivered;
+        }
+
+        void OnMachineDelivered(MachineViews.Rig rig, double v)
+        {
+            if (v <= 0 || _popupCd > Time.time) return;
+            var at = rig.Root.position + Vector3.up * 2f;
+            if (Vector3.Distance(at, _cam.transform.position) > 24f) return;
+            var vp = _cam.WorldToViewportPoint(at);
+            if (vp.z <= 0 || vp.x < 0.05f || vp.x > 0.95f || vp.y < 0.1f || vp.y > 0.9f) return;
+            Hud.Popup("+" + Texts.Money(v), new Vector2(vp.x, vp.y));
+            _popupCd = Time.time + 0.25f;
+        }
+
+        void OnMachineClicked(string type, BuyResult r)
+        {
+            var d = _cfg.Machine(type);
+            if (r == BuyResult.Ok)
+            {
+                ToggleShop();
+                BeginPlacement(type, null);
+                return;
+            }
+            _snd.Play(_snd.Denied, 0.4f);
+            Hud.Toast(r == BuyResult.TooExpensive ? Texts.L("Noch zu teuer", "Not enough cash yet")
+                : r == BuyResult.Locked ? Texts.L("Erst ", "First buy ") + Texts.Name(_cfg.Skill("tech_" + d.techRequires)) + Texts.L(" kaufen", "")
+                : Texts.L("Diese Maschine kommt bald", "This machine is coming soon"));
+        }
+
+        void BeginPlacement(string type, MachineViews.Rig moving)
+        {
+            _placeType = type;
+            _moving = moving;
+            if (moving != null) moving.Root.gameObject.SetActive(false);
+            _snd.Play(_snd.Click, 0.4f, 1.2f);
+        }
+
+        void EndPlacement(bool cancelled)
+        {
+            if (_moving != null) _moving.Root.gameObject.SetActive(true);
+            _placeType = null;
+            _moving = null;
+            Machines.HideGhost();
+            Hud.SetPrompt(null, null);
+            if (cancelled) _snd.Play(_snd.Click, 0.3f, 0.8f);
+        }
+
+        /// <summary>Ghost follows the aim point; LMB places (Shift keeps placing), RMB / Esc cancels.</summary>
+        void UpdatePlacement(Keyboard kb, Mouse mouse, Gamepad pad)
+        {
+            var type = _placeType;
+            var d = _cfg.Machine(type);
+            var ray = new Ray(_cam.transform.position, _cam.transform.forward);
+            bool hit = Terrain.Raycast(ray, 16f, out var p);
+            float reach = Session.Machines.Reach(type);
+            bool valid = hit && PlacementOk(type, p, _moving);
+            if (hit) Machines.ShowGhost(type, p, Player.Yaw, valid, reach);
+            else Machines.HideGhost();
+            int cells = hit ? Machines.GravelCellsInReach(p.x, p.z, reach) : 0;
+            string info = !hit ? Texts.L("Auf den Boden zielen", "Aim at the ground")
+                : !valid ? Texts.L("Hier ist kein Platz", "No room here")
+                : cells > 0 ? Texts.L("Kies in Reichweite", "Gravel in reach") : Texts.L("Kein Kies in Reichweite!", "No gravel in reach!");
+            string cost = _moving != null ? "" : " · " + Texts.Money(Session.Machines.NextCost(type));
+            _placePrompt = (Texts.Name(d) + cost + Texts.L(" · Linksklick setzen · Rechtsklick abbrechen", " · Left click place · Right click cancel"), info);
+
+            bool place = (mouse != null && mouse.leftButton.wasPressedThisFrame && Cursor.lockState == CursorLockMode.Locked)
+                         || (pad != null && pad.rightTrigger.wasPressedThisFrame);
+            bool cancel = (mouse != null && mouse.rightButton.wasPressedThisFrame) || (pad != null && pad.buttonEast.wasPressedThisFrame);
+            if (cancel) { EndPlacement(true); return; }
+            if (!place) return;
+            if (!valid) { _snd.Play(_snd.Denied, 0.35f); return; }
+            ConfirmPlacement(p, kb != null && kb.shiftKey.isPressed);
+        }
+
+        (string text, string info) _placePrompt;
+
+        public bool PlacementOk(string type, Vector3 p, MachineViews.Rig moving) =>
+            Mathf.Abs(p.x) < 150 && Mathf.Abs(p.z) < 150
+            && (Silo == null || Flat(p, Silo.position) > 4.5f)
+            && (SiteContainer == null || Flat(p, SiteContainer.position) > 4.5f)
+            && (SortingTable == null || Flat(p, SortingTable.position) > 2.5f)
+            && !Machines.TooClose(p, type, moving)
+            && Flat(p, Player.transform.position) > MachineViews.Footprint(type) + 0.3f
+            && SlopeAt(p.x, p.z, MachineViews.Footprint(type)) < 0.55f;
+
+        /// <summary>Height difference across a machine footprint (machines need level ground).</summary>
+        public float SlopeAt(float x, float z, float radius = 0.9f)
+        {
+            var f = Session.Field;
+            float lo = float.MaxValue, hi = float.MinValue;
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI / 4, h = f.SampleHeight(x + Mathf.Cos(a) * radius, z + Mathf.Sin(a) * radius);
+                lo = Mathf.Min(lo, h); hi = Mathf.Max(hi, h);
+            }
+            return hi - lo;
+        }
+
+        void ConfirmPlacement(Vector3 p, bool keepPlacing)
+        {
+            var type = _placeType;
+            float yaw = Player.Yaw;
+            if (_moving != null)
+            {
+                Machines.Move(_moving, p.x, p.z, yaw);
+                Hud.Toast(Texts.Name(_cfg.Machine(type)) + Texts.L(" umgesetzt", " moved"));
+                EndPlacement(false);
+            }
+            else
+            {
+                var rec = Session.Machines.Buy(type, p.x, p.z, yaw);
+                if (rec == null) { _snd.Play(_snd.Denied, 0.4f); EndPlacement(false); return; }
+                Machines.Spawn(rec);
+                Hud.SetMoney(State.money, 0);
+                Hud.SnapMoney();
+                Hud.Toast(Texts.Name(_cfg.Machine(type)) + Texts.L(" aufgestellt · gräbt jetzt von allein", " placed · now digs on its own"), true);
+                if (!keepPlacing || Session.Machines.CanBuy(type) != BuyResult.Ok) EndPlacement(false);
+            }
+            _snd.Play(_snd.Buy, 0.55f);
+            _snd.Play(_snd.Thud, 0.5f, 1.1f);
+            _fx.Dust(p + Vector3.up * 0.2f, 1.4f, new Color(0.88f, 0.8f, 0.66f, 0.55f), 6);
+            Player.Shake = Mathf.Max(Player.Shake, 0.02f);
+            Save();
+        }
+
+        /// <summary>Test hook: buy and place a machine at (x, z) without the ghost.</summary>
+        public MachineViews.Rig TestPlaceMachine(string type, float x, float z, float yaw)
+        {
+            var rec = Session.Machines.Buy(type, x, z, yaw);
+            return rec == null ? null : Machines.Spawn(rec);
+        }
+
+        /// <summary>Test hook: show the placement ghost for `type` at (x, z).</summary>
+        public void TestShowGhost(string type, float x, float z, float yaw)
+        {
+            var p = new Vector3(x, Session.Field.SampleHeight(x, z), z);
+            Machines.ShowGhost(type, p, yaw, PlacementOk(type, p, null), Session.Machines.Reach(type));
+        }
+
         // ------------------------------------------------------------------ saving
         void Load()
         {
@@ -621,6 +816,8 @@ namespace KW.Presentation
                 var state = SaveSystem.Restore(file, Session.Field);
                 CopyState(state, Session.State);
                 Session.Slide.SettleAll(50);
+                if (DateTime.TryParse(file.savedAtUtc, null, System.Globalization.DateTimeStyles.RoundtripKind, out var at))
+                    _offlineSeconds = Math.Max(0, (DateTime.UtcNow - at.ToUniversalTime()).TotalSeconds);
                 Debug.Log("[KW] save loaded " + file.savedAtUtc);
             }
             catch (Exception e)
