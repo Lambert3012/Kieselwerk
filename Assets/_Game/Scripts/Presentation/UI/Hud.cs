@@ -29,7 +29,7 @@ namespace KW.Presentation.UI
             money.Add(new Icon(Icon.Kind.Coin, 42));
             var mt = new VisualElement();
             mt.AddToClassList("money-text");
-            mt.Add(L("money-label", "KASSE"));
+            mt.Add(L("money-label", T("KASSE", "CASH")));
             mt.Add(_money = L("money-value", "0 ct"));
             mt.Add(_rate = L("money-rate", ""));
             money.Add(mt);
@@ -55,7 +55,7 @@ namespace KW.Presentation.UI
             var bag = Panel("bag");
             var r1 = Row();
             r1.Add(new Icon(Icon.Kind.Bucket, 26));
-            r1.Add(_bagName = L("bag-name", "Eimer"));
+            r1.Add(_bagName = L("bag-name", T("Eimer", "Bucket")));
             r1.Add(_bagCount = L("bag-count", "0 / 10"));
             bag.Add(r1);
             var bar = new VisualElement();
@@ -66,26 +66,26 @@ namespace KW.Presentation.UI
             var r2 = Row();
             r2.AddToClassList("tool-row");
             r2.Add(new Icon(Icon.Kind.Shovel, 24));
-            r2.Add(_toolName = L("tool-name", "Hände"));
+            r2.Add(_toolName = L("tool-name", T("Hände", "Bare hands")));
             bag.Add(r2);
             var keys = new VisualElement();
             keys.AddToClassList("keys");
-            keys.Add(Key("Maus", "graben"));
-            keys.Add(Key("E", "benutzen"));
-            keys.Add(Key("T", "Skilltree"));
-            keys.Add(Key("Esc", "Menü"));
+            keys.Add(Key(T("Maus", "Mouse"), T("graben", "dig")));
+            keys.Add(Key("E", T("benutzen", "use")));
+            keys.Add(Key("T", T("Skilltree", "Skill tree")));
+            keys.Add(Key("Esc", T("Menü", "Menu")));
             bag.Add(keys);
 
             // mountain
             var mountain = Panel("mountain");
             var r3 = Row();
             r3.Add(new Icon(Icon.Kind.Mountain, 30));
-            r3.Add(L("m-label", "Kies im Berg"));
-            r3.Add(_mCount = L("m-value", "25 Mio."));
+            r3.Add(L("m-label", T("Kies im Berg", "Gravel left")));
+            r3.Add(_mCount = L("m-value", ""));
             mountain.Add(r3);
             var r4 = Row();
             r4.style.marginTop = 6;
-            r4.Add(L("m-label", "abgetragen"));
+            r4.Add(L("m-label", T("abgetragen", "removed")));
             r4.Add(_mPct = L("m-pct", "0,0000 %"));
             mountain.Add(r4);
 
@@ -131,6 +131,8 @@ namespace KW.Presentation.UI
             return v;
         }
 
+        static string T(string de, string en) => Texts.L(de, en);
+
         static Label L(string cls, string text)
         {
             var l = new Label(text);
@@ -153,7 +155,7 @@ namespace KW.Presentation.UI
         public void SetMoney(double money, double ratePerSec)
         {
             _targetMoney = money;
-            _rate.text = ratePerSec > 0.0001 ? "+" + Texts.Money(ratePerSec) + " pro Sek." : "";
+            _rate.text = ratePerSec > 0.0001 ? "+" + Texts.Money(ratePerSec) + T(" pro Sek.", " per sec") : "";
         }
 
         public void PulseMoney() => _pulseTimer = 0.35f;

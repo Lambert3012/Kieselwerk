@@ -36,47 +36,50 @@ namespace KW.Presentation
         }
 
         public static string Percent(double frac, int decimals) =>
-            (frac * 100).ToString("0." + new string('0', decimals), C) + " %";
+            (frac * 100).ToString("0." + new string('0', decimals), C) + (English ? "%" : " %");
 
         public static string Name(SkillDef s) => English ? s.nameEn : s.nameDe;
         public static string Name(ShovelDef s) => English ? s.nameEn : s.nameDe;
         public static string Name(ContainerDef s) => English ? s.nameEn : s.nameDe;
         public static string Name(BranchDef s) => English ? s.nameEn : s.nameDe;
 
+        public static string L(string de, string en) => English ? en : de;
+
         /// <summary>What the next level of a skill does.</summary>
         public static string Effect(EconomyConfig cfg, string id, int nextLevel)
         {
+            int n = nextLevel;
             switch (id)
             {
                 case "shov":
-                    if (nextLevel >= cfg.shovels.Length) return "Beste Schaufel";
-                    var s = cfg.shovels[nextLevel];
-                    return $"{Name(s)}: {s.perScoop} Kiesel pro Stich";
+                    if (n >= cfg.shovels.Length) return L("Beste Schaufel", "Best shovel");
+                    var s = cfg.shovels[n];
+                    return L($"{Name(s)}: {s.perScoop} Kiesel pro Stich", $"{Name(s)}: {s.perScoop} pebbles per scoop");
                 case "bin":
-                    if (nextLevel >= cfg.containers.Length) return "Größter Behälter";
-                    int cap = (int)Math.Round(cfg.containerBaseCapacity * Math.Pow(cfg.containerCapacityFactor, nextLevel));
-                    return $"{Name(cfg.containers[nextLevel])}: fasst {Count(cap)}";
-                case "pow": return $"Graben {Math.Round(100 / Math.Pow(0.85, nextLevel) - 100)} % schneller";
-                case "reach": return $"Reichweite {cfg.baseReach + nextLevel:0.#} m";
-                case "wide": return $"Schaufel {15 * nextLevel} % breiter";
-                case "hand": return $"Selbst gegrabener Kies +{20 * nextLevel} % wert";
-                case "crit": return $"{5 * nextLevel} % Chance auf doppelte Ladung";
-                case "shoes": return $"Laufen {15 * nextLevel} % schneller";
-                case "jump": return $"Springen {15 * nextLevel} % höher";
-                case "sprint": return $"Rennen {10 * nextLevel} % schneller";
-                case "magnet": return "Zieht Kiesel in den Behälter (bald)";
-                case "pockets": return "Kram braucht keinen Platz (bald)";
-                case "radio": return "Taste Q verkauft von überall (bald)";
-                case "trade": return $"Grundpreis +{25 * nextLevel} %";
-                case "sieb": return "Jeder Kiesel doppelt so viel wert";
-                case "silo": return $"Kiesel +{10 * nextLevel} % wert";
-                case "shake": return $"Kiesel +{50 * nextLevel} % wert";
-                case "wash": return $"Kiesel +{25 * nextLevel} % wert";
-                case "press": return $"Steinblöcke: +{30 * nextLevel} % Wert";
-                case "polish": return $"Edelkies: +{20 * nextLevel} % Wert";
-                case "market": return $"Alle Preise +{10 * nextLevel} %";
-                case "bulk": return $"Voller Behälter: +{5 * nextLevel} % Bonus";
-                default: return "Kommt mit den Maschinen (M3/M4)";
+                    if (n >= cfg.containers.Length) return L("Größter Behälter", "Biggest container");
+                    int cap = (int)Math.Round(cfg.containerBaseCapacity * Math.Pow(cfg.containerCapacityFactor, n));
+                    return L($"{Name(cfg.containers[n])}: fasst {Count(cap)}", $"{Name(cfg.containers[n])}: holds {Count(cap)}");
+                case "pow": { var v = Math.Round(100 / Math.Pow(0.85, n) - 100); return L($"Graben {v} % schneller", $"Dig {v}% faster"); }
+                case "reach": { var v = (cfg.baseReach + n).ToString("0.#", C); return L($"Reichweite {v} m", $"Reach {v} m"); }
+                case "wide": return L($"Schaufel {15 * n} % breiter", $"Shovel {15 * n}% wider");
+                case "hand": return L($"Selbst gegrabener Kies +{20 * n} % wert", $"Hand-dug gravel +{20 * n}% value");
+                case "crit": return L($"{5 * n} % Chance auf doppelte Ladung", $"{5 * n}% chance of a double load");
+                case "shoes": return L($"Laufen {15 * n} % schneller", $"Walk {15 * n}% faster");
+                case "jump": return L($"Springen {15 * n} % höher", $"Jump {15 * n}% higher");
+                case "sprint": return L($"Rennen {10 * n} % schneller", $"Run {10 * n}% faster");
+                case "magnet": return L("Zieht Kiesel in den Behälter (bald)", "Pulls pebbles into your container (soon)");
+                case "pockets": return L("Kram braucht keinen Platz (bald)", "Junk takes no space (soon)");
+                case "radio": return L("Taste Q verkauft von überall (bald)", "Press Q to sell anywhere (soon)");
+                case "trade": return L($"Grundpreis +{25 * n} %", $"Base price +{25 * n}%");
+                case "sieb": return L("Jeder Kiesel doppelt so viel wert", "Every pebble worth double");
+                case "silo": return L($"Kiesel +{10 * n} % wert", $"Pebbles +{10 * n}% value");
+                case "shake": return L($"Kiesel +{50 * n} % wert", $"Pebbles +{50 * n}% value");
+                case "wash": return L($"Kiesel +{25 * n} % wert", $"Pebbles +{25 * n}% value");
+                case "press": return L($"Steinblöcke: +{30 * n} % Wert", $"Stone blocks: +{30 * n}% value");
+                case "polish": return L($"Edelkies: +{20 * n} % Wert", $"Polished gravel: +{20 * n}% value");
+                case "market": return L($"Alle Preise +{10 * n} %", $"All prices +{10 * n}%");
+                case "bulk": return L($"Voller Behälter: +{5 * n} % Bonus", $"Full container: +{5 * n}% bonus");
+                default: return L("Kommt mit den Maschinen (M3/M4)", "Arrives with the machines (M3/M4)");
             }
         }
 

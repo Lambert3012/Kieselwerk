@@ -141,6 +141,23 @@ namespace KW.Presentation.Tests
             yield return Wait(0.3f);
             yield return ShotFp(g, Path.Combine(OutDir(), "unity-07-shop.png"));
             g.Shop.Close();
+            // 8: menus (main over the live world, settings in English, pause)
+            Face(g, new Vector3(-4, 0, -12), new Vector3(6, 14, 40));
+            g.OpenMenu(UI.MenuPanel.Page.Main);
+            yield return Wait(0.3f);
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-10-hauptmenue.png"));
+            g.SetLanguage(true);
+            g.OpenMenu(UI.MenuPanel.Page.Settings);
+            yield return Wait(0.3f);
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-11-einstellungen-en.png"));
+            g.Menu.Show(UI.MenuPanel.Page.None);
+            Time.timeScale = 1f;
+            g.Hud.Visible = true;
+            g.Shop.Open();
+            yield return Wait(0.3f);
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-12-shop-en.png"));
+            g.Shop.Close();
+            g.SetLanguage(false);
         }
 
         static IEnumerator Wait(float seconds)

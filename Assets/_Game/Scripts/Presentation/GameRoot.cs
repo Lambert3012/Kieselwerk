@@ -47,6 +47,8 @@ namespace KW.Presentation
         public TerrainView Terrain { get; private set; }
         public Hud Hud { get; private set; }
         public ShopPanel Shop { get; private set; }
+        public MenuPanel Menu { get; private set; }
+        public GameSettings Settings { get; private set; }
         public float WorldGenSeconds { get; private set; }
         public PebbleScatter Scatter { get; private set; }
 
@@ -63,6 +65,8 @@ namespace KW.Presentation
         {
             Instance = this;
             if (Application.isBatchMode) { SavesDisabled = true; AudioListener.volume = 0f; }   // batch/test runs must never make noise
+            Settings = GameSettings.Load();
+            Texts.English = Settings.english;
             _cfg = JsonUtility.FromJson<EconomyConfig>(EconomyJson.text);
             var problems = _cfg.Validate();
             if (problems.Count > 0) Debug.LogError("[KW] economy.json: " + string.Join("; ", problems));
@@ -87,16 +91,80 @@ namespace KW.Presentation
             }
             _snd = SoundKit.Create(transform);
             _fx = Fx.Create(transform, PebbleMeshes, PebbleMat, CoinMat, DustMat);
-            Hud = new Hud(Ui, HudSheet);
-            Shop = new ShopPanel(Ui.rootVisualElement, Session.Economy);
-            Shop.Clicked += OnShopClicked;
+            BuildUi();
             Session.Slide.Slid += OnSlid;
+            ApplySettings();
+            // the main menu greets the player over the live world (never in automated runs)
+            if (!Application.isBatchMode) OpenMenu(MenuPanel.Page.Main);
             Session.Economy.SkillBought += (id, lv) => { _tool.SetTools(State.Level("shov"), State.Level("bin")); Save(); };
             Hud.SnapMoney();
             Debug.Log($"[KW] world generated in {WorldGenSeconds:0.00}s, {Session.Field.Total} pebbles, save={(SavesDisabled ? "off" : SavePath)}");
         }
 
         GameState State => Session.State;
+
+        void BuildUi()
+        {
+            Ui.rootVisualElement.Clear();
+            Hud = new Hud(Ui, HudSheet);
+            Shop = new ShopPanel(Ui.rootVisualElement, Session.Economy);
+            Shop.Clicked += OnShopClicked;
+            Menu = new MenuPanel(Ui.rootVisualElement, Settings);
+            Menu.Resume += CloseMenu;
+            Menu.NewGame += NewGame;
+            Menu.Quit += () => { Save(); Application.Quit(); };
+            Menu.SettingsChanged += ApplySettings;
+            Menu.LanguageChanged += () => { BuildUi(); Hud.SnapMoney(); OpenMenu(MenuPanel.Page.Settings); };
+            Hud.SnapMoney();
+        }
+
+        public void OpenMenu(MenuPanel.Page page)
+        {
+            if (Shop.IsOpen) Shop.Close();
+            Menu.Show(page);
+            Hud.Visible = page != MenuPanel.Page.Main;
+            Time.timeScale = 0f;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+
+        void CloseMenu()
+        {
+            Time.timeScale = 1f;
+            Hud.Visible = true;
+            Settings.Save();
+            if (!Application.isBatchMode) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
+        }
+
+        void NewGame()
+        {
+            Time.timeScale = 1f;
+            if (!SavesDisabled && File.Exists(SavePath)) File.Delete(SavePath);
+            _skipSaveOnQuit = true;
+            UnityEngine.SceneManagement.SceneManager.LoadScene(gameObject.scene.buildIndex);
+        }
+
+        bool _skipSaveOnQuit;
+
+        public void ApplySettings()
+        {
+            var s = Settings;
+            Player.MouseSensitivity = s.mouseSensitivity;
+            Player.InvertY = s.invertY;
+            Player.ShakeEnabled = s.shake;
+            _cam.fieldOfView = s.fov;
+            if (!BatchMute.Active) AudioListener.volume = s.master;
+            _snd.Effects = s.effects;
+            _snd.Ambience = s.ambience;
+            int q = Mathf.Clamp(s.quality, 0, 2);
+            if (Scatter != null) { Scatter.Radius = new[] { 11f, 16f, 20f }[q]; Scatter.PerCell = new[] { 4, 6, 9 }[q]; Scatter.MarkDirty(); }
+            // the URP asset is a project file: only change it in a player build, never in the editor
+            if (!Application.isEditor && UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset urp)
+            {
+                urp.shadowDistance = new[] { 90f, 150f, 220f }[q];
+                urp.renderScale = new[] { 0.8f, 1f, 1f }[q];
+            }
+        }
 
         void BuildPlayer()
         {
@@ -148,12 +216,14 @@ namespace KW.Presentation
             // menus / cursor
             bool toggleShop = (kb != null && kb.tKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame);
             bool esc = (kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame);
-            if (toggleShop) ToggleShop();
+            if (toggleShop && !Menu.IsOpen) ToggleShop();
             if (esc)
             {
                 if (Shop.IsOpen) ToggleShop();
-                else { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
+                else if (Menu.IsOpen) { if (Menu.Current != MenuPanel.Page.Main) Menu.Back(); }
+                else OpenMenu(MenuPanel.Page.Pause);
             }
+            if (Menu.IsOpen) { Hud.Tick(Time.unscaledDeltaTime); return; }
             if (!Shop.IsOpen && Cursor.lockState != CursorLockMode.Locked && mouse != null && mouse.leftButton.wasPressedThisFrame && !Application.isBatchMode)
             {
                 Cursor.lockState = CursorLockMode.Locked;
@@ -184,12 +254,12 @@ namespace KW.Presentation
             bool use = playing && ((kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.buttonWest.wasPressedThisFrame));
             if (near == "silo")
             {
-                Hud.SetPrompt(State.bag > 0 ? "Am Silo verkaufen" : "Eimer ist leer", State.bag > 0 ? Texts.Money(Session.Economy.BagValue) : "");
+                Hud.SetPrompt(State.bag > 0 ? Texts.L("Am Silo verkaufen", "Sell at the silo") : Texts.L("Eimer ist leer", "Bucket is empty"), State.bag > 0 ? Texts.Money(Session.Economy.BagValue) : "");
                 if (use) Sell();
             }
             else if (near == "container")
             {
-                Hud.SetPrompt("Baucontainer öffnen", "");
+                Hud.SetPrompt(Texts.L("Baucontainer öffnen", "Open site office"), "");
                 if (use) ToggleShop();
             }
             else Hud.SetPrompt(null, null);
@@ -242,7 +312,7 @@ namespace KW.Presentation
             var eco = Session.Economy;
             if (eco.BagFull)
             {
-                Hud.Toast($"{Texts.Name(eco.Container)} ist voll · ab zum Silo (E)");
+                Hud.Toast(Texts.Name(eco.Container) + Texts.L(" ist voll · ab zum Silo (E)", " is full · off to the silo (E)"));
                 _snd.Play(_snd.Denied, 0.35f);
                 return;
             }
@@ -267,7 +337,7 @@ namespace KW.Presentation
                 _fx.Fly(hit + UnityEngine.Random.insideUnitSphere * 0.2f, bucket, 0.32f + i * 0.03f, 0.5f, i * 0.03f, 0.55f);
             Player.Shake = Mathf.Max(Player.Shake, 0.015f + big * 0.012f);
             Hud.Popup("+" + Texts.Count(got), new Vector2(0.53f, 0.52f));
-            if (eco.BagFull) Hud.Toast($"{Texts.Name(eco.Container)} voll! Am Silo mit E verkaufen", true, 2.4f);
+            if (eco.BagFull) Hud.Toast(Texts.Name(eco.Container) + Texts.L(" voll! Am Silo mit E verkaufen", " full! Sell at the silo with E"), true, 2.4f);
         }
 
         string NearInteractable()
@@ -285,7 +355,7 @@ namespace KW.Presentation
             var eco = Session.Economy;
             if (State.bag <= 0)
             {
-                Hud.Toast("Der Eimer ist leer · erst Kies graben");
+                Hud.Toast(Texts.L("Der Eimer ist leer · erst Kies graben", "The bucket is empty · dig some gravel first"));
                 _snd.Play(_snd.Denied, 0.35f);
                 return;
             }
@@ -347,12 +417,12 @@ namespace KW.Presentation
                 _snd.Play(_snd.Buy, 0.6f);
                 Hud.SetMoney(State.money, 0);
                 Hud.SnapMoney();
-                Hud.Toast($"{Texts.Name(_cfg.Skill(id))} · Stufe {State.Level(id)}", true);
+                Hud.Toast($"{Texts.Name(_cfg.Skill(id))} · {Texts.L("Stufe", "Level")} {State.Level(id)}", true);
             }
             else
             {
                 _snd.Play(_snd.Denied, 0.4f);
-                Hud.Toast(r == BuyResult.TooExpensive ? "Noch zu teuer" : r == BuyResult.Locked ? "Erst die Fähigkeit darüber kaufen" : "Schon ausgebaut");
+                Hud.Toast(r == BuyResult.TooExpensive ? Texts.L("Noch zu teuer", "Not enough cash yet") : r == BuyResult.Locked ? Texts.L("Erst die Fähigkeit darüber kaufen", "Buy the skill above first") : Texts.L("Schon ausgebaut", "Already maxed"));
             }
         }
 
@@ -377,13 +447,13 @@ namespace KW.Presentation
             if (State.goal >= Goals.All.Length) { Hud.SetGoal(null, null, null, 0, false); return; }
             var g = Goals.All[State.goal];
             float p = Mathf.Clamp01(g.Progress(State));
-            Hud.SetGoal($"Auftrag {State.goal + 1} von {Goals.All.Length} · Belohnung {Texts.Money(g.Reward)}", g.Title, g.Hint, p, p >= 1);
+            Hud.SetGoal(Texts.L($"Auftrag {State.goal + 1} von {Goals.All.Length} · Belohnung {Texts.Money(g.Reward)}", $"Job {State.goal + 1} of {Goals.All.Length} · Reward {Texts.Money(g.Reward)}"), Texts.L(g.Title, g.TitleEn), Texts.L(g.Hint, g.HintEn), p, p >= 1);
             if (p >= 1)
             {
                 State.money += g.Reward;
                 State.stats.earned += g.Reward;
                 State.goal++;
-                Hud.Toast($"Auftrag erledigt · +{Texts.Money(g.Reward)}", true, 2.4f);
+                Hud.Toast(Texts.L("Auftrag erledigt · +", "Job done · +") + Texts.Money(g.Reward), true, 2.4f);
                 _snd.Play(_snd.Buy, 0.5f, 1.12f);
                 Hud.PulseMoney();
             }
@@ -393,7 +463,7 @@ namespace KW.Presentation
         {
             string id = Session.Economy.CheapestAvailable();
             if (id != null && Session.Economy.CanBuy(id) == BuyResult.Ok && !Shop.IsOpen)
-                Hud.SetHint($"Genug Geld für: {Texts.Name(_cfg.Skill(id))} ({Texts.Money(Session.Economy.NextCost(id))}) · T");
+                Hud.SetHint($"{Texts.L("Genug Geld für", "You can afford")}: {Texts.Name(_cfg.Skill(id))} ({Texts.Money(Session.Economy.NextCost(id))}) · T");
             else Hud.SetHint(null);
         }
 
@@ -437,10 +507,11 @@ namespace KW.Presentation
             else File.Move(tmp, SavePath);
         }
 
-        void OnApplicationQuit() => Save();
+        void OnApplicationQuit() { if (!_skipSaveOnQuit) Save(); }
 
         // ------------------------------------------------------------------ test hooks
         public void TestScoopAt(Vector3 p) => Dig(true, p, Session.Field.CellAt(p.x, p.z));
         public void TestSell() => Sell();
+        public void SetLanguage(bool english) { Settings.english = english; Texts.English = english; BuildUi(); Hud.SnapMoney(); }
     }
 }

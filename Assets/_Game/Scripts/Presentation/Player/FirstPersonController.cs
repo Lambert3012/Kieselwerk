@@ -18,6 +18,8 @@ namespace KW.Presentation.Player
         public float MouseSensitivity = 0.11f;
         public float PadSensitivity = 160f;
         public bool InputEnabled = true;
+        public bool InvertY;
+        public bool ShakeEnabled = true;
         public float Yaw, Pitch;
         public float Shake;              // camera shake amount, decays
 
@@ -61,7 +63,7 @@ namespace KW.Presentation.Player
             }
             move = Vector2.ClampMagnitude(move, 1);
             Yaw += look.x;
-            Pitch = Mathf.Clamp(Pitch - look.y, -85f, 85f);
+            Pitch = Mathf.Clamp(Pitch - (InvertY ? -look.y : look.y), -85f, 85f);
             transform.rotation = Quaternion.Euler(0, Yaw, 0);
 
             float speed = sprint ? SprintSpeed() : WalkSpeed();
@@ -88,6 +90,7 @@ namespace KW.Presentation.Player
             float bobAmp = IsMoving ? Mathf.Clamp01(horiz / 6f) * 0.045f : 0;
             _landDip = Mathf.MoveTowards(_landDip, 0, dt * 0.5f);
             Shake = Mathf.MoveTowards(Shake, 0, dt * 0.6f);
+            if (!ShakeEnabled) Shake = 0;
             var shakeOff = Shake > 0 ? new Vector3(Mathf.PerlinNoise(Time.time * 25, 0) - 0.5f, Mathf.PerlinNoise(0, Time.time * 25) - 0.5f, 0) * Shake : Vector3.zero;
             Head.localPosition = new Vector3(Mathf.Cos(_bobT * 0.5f) * bobAmp * 0.6f, 1.62f + Mathf.Sin(_bobT) * bobAmp - _landDip, 0) + shakeOff;
             Head.localRotation = Quaternion.Euler(Pitch + shakeOff.y * 20f, 0, Mathf.Cos(_bobT * 0.5f) * bobAmp * 12f);

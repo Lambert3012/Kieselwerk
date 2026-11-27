@@ -15,6 +15,7 @@ namespace KW.Presentation.Audio
         public AudioClip[] Crunch, Pebble, Coin;
         public AudioClip Pour, SiloRumble, Click, Buy, Denied, Wind, SlideLoop, Thud;
         float _slideTarget;
+        public float Effects = 1f, Ambience = 0.7f;
 
         public static SoundKit Create(Transform parent)
         {
@@ -66,7 +67,7 @@ namespace KW.Presentation.Audio
             if (clip == null || BatchMute.Active) return;   // automated runs stay silent
             var s = _pool[_next++ % _pool.Length];
             s.clip = clip;
-            s.volume = volume;
+            s.volume = volume * Effects;
             s.pitch = pitch;
             s.spatialBlend = 0;
             if (delay > 0) s.PlayDelayed(delay); else s.Play();
@@ -84,7 +85,8 @@ namespace KW.Presentation.Audio
         {
             BatchMute.Enforce();
             if (_slide == null) return;
-            _slide.volume = Mathf.MoveTowards(_slide.volume, _slideTarget * 0.6f, Time.deltaTime * 1.5f);
+            _slide.volume = Mathf.MoveTowards(_slide.volume, _slideTarget * 0.6f * Effects, Time.unscaledDeltaTime * 1.5f);
+            if (_ambience != null) _ambience.volume = 0.22f * Ambience;
             _slide.pitch = 0.8f + _slideTarget * 0.4f;
         }
 

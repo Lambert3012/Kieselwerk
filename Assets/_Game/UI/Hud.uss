@@ -98,3 +98,28 @@
 .card-effect { font-size: 13px; color: rgba(246, 243, 236, 0.75); white-space: normal; margin-top: 2px; }
 .card-cost { font-size: 15px; color: rgb(255, 214, 77); -unity-font-style: bold; margin-top: 4px; }
 .card.affordable .card-cost { color: rgb(160, 214, 120); }
+
+/* ---------------- menus */
+.menu-layer { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(12, 10, 8, 0.55); align-items: center; justify-content: center; }
+.menu-layer.main { background-color: rgba(12, 10, 8, 0.2); align-items: flex-start; padding-left: 7%; }
+.menu-card { width: 520px; background-color: rgba(32, 29, 25, 0.94); border-radius: 18px; padding: 28px 30px; border-width: 1px; border-color: rgba(255, 240, 210, 0.08); }
+.menu-card.wide { width: 640px; }
+.menu-logo { font-size: 52px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); color: rgb(242, 183, 5); letter-spacing: 2px; }
+.menu-title { font-size: 34px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); margin-bottom: 8px; }
+.menu-sub { font-size: 17px; color: rgba(246, 243, 236, 0.72); margin-bottom: 18px; white-space: normal; }
+.menu-btn {
+    font-size: 19px; -unity-font-style: bold; color: rgb(246, 243, 236); height: 50px; margin: 6px 0;
+    background-color: rgb(58, 53, 47); border-width: 0; border-radius: 10px; -unity-text-align: middle-left; padding-left: 18px;
+}
+.menu-btn:hover { background-color: rgb(78, 71, 62); }
+.menu-btn.primary { background-color: rgb(242, 183, 5); color: rgb(30, 26, 20); }
+.menu-btn.primary:hover { background-color: rgb(255, 200, 40); }
+.menu-foot { font-size: 13px; color: rgba(246, 243, 236, 0.45); margin-top: 14px; white-space: normal; }
+.menu-field { margin: 6px 0; font-size: 16px; }
+.menu-field Label { color: rgb(246, 243, 236); min-width: 220px; font-size: 16px; }
+.menu-field .unity-base-field__input { background-color: rgb(62, 57, 50); border-color: rgb(90, 82, 72); border-radius: 6px; }
+.menu-field .unity-base-popup-field__text, .menu-field .unity-text-element { color: rgb(246, 243, 236); font-size: 15px; }
+.menu-field .unity-base-popup-field__arrow { -unity-background-image-tint-color: rgb(246, 243, 236); }
+.menu-field .unity-toggle__checkmark { background-color: rgb(62, 57, 50); border-color: rgb(140, 128, 108); }
+.menu-field .unity-base-slider__dragger { background-color: rgb(242, 183, 5); border-color: rgb(242, 183, 5); }
+.menu-field .unity-base-slider__tracker { background-color: rgb(70, 64, 56); border-color: rgb(70, 64, 56); }

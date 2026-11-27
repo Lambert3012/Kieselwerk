@@ -30,13 +30,13 @@ namespace KW.Presentation.UI
             _backdrop.Add(shop);
             var head = new VisualElement();
             head.AddToClassList("shop-head");
-            var t = new Label("Baucontainer · Skilltree");
+            var t = new Label(Texts.L("Baucontainer · Skilltree", "Site office · Skill tree"));
             t.AddToClassList("shop-title");
             head.Add(t);
             _money = new Label();
             _money.AddToClassList("shop-money");
             head.Add(_money);
-            var c = new Label("Esc / T schließen · Shift+Klick kauft bis zu 10 Stufen");
+            var c = new Label(Texts.L("Esc / T schließen · Shift+Klick kauft bis zu 10 Stufen", "Esc / T close · Shift+click buys up to 10 levels"));
             c.AddToClassList("shop-close");
             head.Add(c);
             shop.Add(head);
@@ -54,7 +54,7 @@ namespace KW.Presentation.UI
                 foreach (var s in skills) col.Add(Card(s.id));
                 if (b.id == "auto")
                 {
-                    var soon = new Label("Technik-Stufen für jede Maschine kommen mit den Maschinen (Meilenstein M3).");
+                    var soon = new Label(Texts.L("Technik-Stufen für jede Maschine kommen mit den Maschinen (Meilenstein M3).", "Tech levels for every machine arrive with the machines (milestone M3)."));
                     soon.AddToClassList("card-effect");
                     col.Add(soon);
                 }
@@ -130,9 +130,9 @@ namespace KW.Presentation.UI
                 if (locked)
                 {
                     var req = string.Join(", ", d.requires.Select(r => Texts.Name(_eco.Cfg.Skill(r))));
-                    cost.text = "braucht " + req;
+                    cost.text = Texts.L("braucht ", "needs ") + req;
                 }
-                else cost.text = max ? "ausgebaut" : Texts.Money(_eco.NextCost(kv.Key));
+                else cost.text = max ? Texts.L("ausgebaut", "maxed") : Texts.Money(_eco.NextCost(kv.Key));
                 card.EnableInClassList("max", max);
                 card.EnableInClassList("locked", locked);
                 card.EnableInClassList("affordable", !max && _eco.CanBuy(kv.Key) == BuyResult.Ok);
