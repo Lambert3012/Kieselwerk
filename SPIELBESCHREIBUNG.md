@@ -327,6 +327,8 @@ nächstes Ziel gibt. Es gibt keine Freischaltungen, nur Preise.
 ## Technik
 
 - Eine einzige HTML-Datei (`index.html`) mit three.js r128, ohne Build-Schritt.
+- Leistung: Gelände-Teilaktualisierung mit eigenen Normalen, Schatten nur bei Bedarf,
+  ferne Maschinen gebündelt, laufender Kieselzähler, Staubwolken-Vorrat.
 - Balance-Simulation: `node tools/balance-sim.js` (mit `v` für jeden einzelnen Kauf).
 - Gelände als Höhenfeld (201 × 201 Felder à 1 m), die Kieselzahl pro Feld bestimmt die Höhe.
 - Spielstand im localStorage des Browsers, Schlüssel `kieselwerk-25m`.

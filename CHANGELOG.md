@@ -1,5 +1,16 @@
 # Änderungen
 
+## 1.4 – Leistung
+- Gelände: Beim Graben und Rutschen werden nur die geänderten Felder und ihre Nachbarn neu
+  berechnet und nur dieser Bereich an die Grafikkarte geschickt. Gemessen: 0,04 ms statt
+  8,2 ms pro Änderung
+- Schatten werden nicht mehr jedes Bild neu gezeichnet, sondern nur, wenn sich etwas bewegt,
+  das Gelände geändert hat oder du ein paar Meter weitergelaufen bist (sonst ca. einmal pro Sekunde)
+- Maschinen weiter als 45 m entfernt arbeiten in größeren Schritten (seltener, dafür mehr
+  pro Schritt, gleiches Ergebnis). Ab 90 m werden sie nicht mehr animiert
+- „Kies im Berg“ wird mitgezählt statt 4-mal pro Sekunde 40.000 Felder zu addieren
+- Staubwolken kommen aus einem festen Vorrat statt jedes Mal neu angelegt zu werden
+
 ## 1.3 – der Kiesberg
 - Statt der Grube steht ein Kiesberg aus 25 Millionen Kieseln im Werk: rund 80 m breit,
   27 m hoch, an den Flanken knapp unter dem natürlichen Schüttwinkel

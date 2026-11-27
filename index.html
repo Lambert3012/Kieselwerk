@@ -214,7 +214,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#141311;color:var(--in
         <button id="mNew">Neues Spiel</button>
       </div>
       <p class="sub" id="mTip" style="margin-top:14px"></p>
-      <p class="sub" style="font-size:12px">Version 1.3 · Spielstand wird automatisch gespeichert</p>
+      <p class="sub" style="font-size:12px">Version 1.4 · Spielstand wird automatisch gespeichert</p>
     </div>
     <div id="pSet" hidden>
       <h2>Einstellungen</h2>
@@ -255,7 +255,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#141311;color:var(--in
     <div id="pNews" hidden>
       <h2>Was ist neu</h2>
       <div class="sub" style="font-size:14px;line-height:1.5">
-        <b>Version 1.3</b><br>Der Kiesberg: 25 Millionen Kiesel als 27 m hoher Berg. Wird abgetragen, rutscht der Hang nach, und nur die losgelösten Steine rollen mit echter Physik hinunter. Rieseln und Grollen bei Hangrutschen.<br><br><b>Version 1.2</b><br>Neue Oberfläche: Kasse mit Einnahmen pro Sekunde, Kompassleiste mit Silo, Shop, Glitzerkiesel und Diamant, Behälter unten links, Fortschritt unten rechts, Fadenkreuz zeigt grabbaren Kies, Tastenhinweise, Baucontainer mit Maschinen-Karten.<br><br><b>Version 1.1</b><br>Tag-und-Nacht-Wechsel mit Sternenhimmel, Flutlicht und Stirnlampe, Regenschauer (+20 % Preis), Gamepad-Steuerung, Startbonus nach dem Prestige.<br><br><b>Version 1.0</b><br>Musik, Spielstand exportieren und importieren, Kaufhinweis für den Skilltree, Mehrfachkauf mit Shift, Maschinen-Infos beim Hinschauen, Tipps im Pausenmenü.<br><br>
+        <b>Version 1.4</b><br>Mehr Leistung: Gelände wird nur noch dort neu berechnet, wo es sich ändert, Schatten nur bei Bedarf, ferne Maschinen arbeiten gebündelt, Kieselzahl wird mitgezählt, Staubwolken werden wiederverwendet.<br><br><b>Version 1.3</b><br>Der Kiesberg: 25 Millionen Kiesel als 27 m hoher Berg. Wird abgetragen, rutscht der Hang nach, und nur die losgelösten Steine rollen mit echter Physik hinunter. Rieseln und Grollen bei Hangrutschen.<br><br><b>Version 1.2</b><br>Neue Oberfläche: Kasse mit Einnahmen pro Sekunde, Kompassleiste mit Silo, Shop, Glitzerkiesel und Diamant, Behälter unten links, Fortschritt unten rechts, Fadenkreuz zeigt grabbaren Kies, Tastenhinweise, Baucontainer mit Maschinen-Karten.<br><br><b>Version 1.1</b><br>Tag-und-Nacht-Wechsel mit Sternenhimmel, Flutlicht und Stirnlampe, Regenschauer (+20 % Preis), Gamepad-Steuerung, Startbonus nach dem Prestige.<br><br><b>Version 1.0</b><br>Musik, Spielstand exportieren und importieren, Kaufhinweis für den Skilltree, Mehrfachkauf mit Shift, Maschinen-Infos beim Hinschauen, Tipps im Pausenmenü.<br><br>
         <b>Version 0.9</b><br>10 Maschinen (neu: Minibagger, Seilbagger, Sprengstelle), 46 Fähigkeiten, Preise per Simulation abgestimmt.<br><br>
         <b>Version 0.8</b><br>Hauptmenü, Pause, Einstellungen, 29 Erfolge, Aufträge, Glitzerkiesel, neues Werk gründen (Prestige).<br><br>
         <b>Version 0.7</b><br>Skilltree mit 7 Zweigen, eine Riesengrube mit 25 Millionen Kieseln, 5 Cent pro Kiesel.
@@ -349,7 +349,7 @@ function slideStep(budget,visual){let n=0;
     for(const o of NB){const nb=q+o;if(nb<0||nb>=N*N)continue;const nx=nb%N,nz=(nb/N)|0;if(Math.abs(nx-x)+Math.abs(nz-z)!==1)continue;const d=h-hq(nb);if(d>bd){bd=d;best=nb}}
     if(best<0)continue;
     const mv=Math.min(C[q],Math.max(1,Math.ceil((bd-REPOSE)*PER/2)));
-    if(visual){take(q,mv)}else{C[q]-=mv}C[best]+=mv;dirty.add(best);wake(q);wake(best);
+    if(visual){take(q,mv);Ctot+=mv}else{C[q]-=mv}C[best]+=mv;dirty.add(best);wake(q);wake(best);
     if(visual)rollStones(q,best,mv)}}
 function settleAll(){for(let q=0;q<N*N;q++)if(C[q]>0)act.add(q);let g=0;while(act.size&&g++<400)slideStep(2e5,false);act.clear()}
 function gen(){
@@ -361,7 +361,7 @@ function gen(){
       else{const d=Math.hypot(x-MOUNT.x,(z-MOUNT.z)*1.08)/MOUNT.r;if(d>=1||Math.max(Math.abs(x),Math.abs(z))>HALF-2)continue;w=(1-d)**1.1*(.85+.3*fbm(x,z,27))}if(w>0){cells.push([q,w]);sw+=w}}
     let left=zn.n;for(const [q,w] of cells){const a=Math.floor(zn.n*w/sw);C[q]=a;left-=a}
     while(left>0){C[cells[Math.floor(rnd()*cells.length)][0]]++;left--}});
-  settleAll();
+  settleAll();recount();
 }
 function newStats(){return{hand:0,mach:0,earned:0,runEarned:0,time:0,junk:0,glitter:0,maxRate:0,belt:0,prestige:0}}
 function fresh(){
@@ -394,7 +394,7 @@ const countM=t=>S.M.filter(m=>m.t===t).length;
 // ---------- three setup
 const cv=$('c');
 const R3=new THREE.WebGLRenderer({canvas:cv,antialias:true});
-R3.setPixelRatio(Math.min(2,devicePixelRatio||1));R3.shadowMap.enabled=true;R3.shadowMap.type=THREE.PCFSoftShadowMap;
+R3.setPixelRatio(Math.min(2,devicePixelRatio||1));R3.shadowMap.enabled=true;R3.shadowMap.type=THREE.PCFSoftShadowMap;R3.shadowMap.autoUpdate=false;R3.shadowMap.needsUpdate=true;
 const scene=new THREE.Scene();
 const SKY=new THREE.Color('#cfe0e8');scene.background=SKY;scene.fog=new THREE.Fog(SKY,60,260);
 {const sky=new THREE.Mesh(new THREE.SphereGeometry(450,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
@@ -430,10 +430,18 @@ function paint(q){
   if(C[q]>0){const t=Math.min(1,C[q]/5),sh=(1-Math.min(.12,Math.log10(1+C[q])*.03))*(.92+.16*hash(q,7,3));r=(r+(.56-r)*t)*sh;g=(g+(.54-g)*t)*sh;b=(b+(.5-b)*t)*sh}
   tcol[q*3]=r;tcol[q*3+1]=g;tcol[q*3+2]=b}
 let nT=0;
-function applyTerrain(force){
-  if(allDirty){for(let q=0;q<N*N;q++)paint(q);allDirty=false;dirty.clear()}
-  else if(dirty.size){for(const q of dirty)paint(q);dirty.clear()}else if(!force)return;
-  tpos.needsUpdate=true;tg.attributes.color.needsUpdate=true;tg.computeVertexNormals();pebDirty=true}
+const tnorm=tg.attributes.normal;tnorm.setUsage(THREE.DynamicDrawUsage);tpos.setUsage(THREE.DynamicDrawUsage);tg.attributes.color.setUsage(THREE.DynamicDrawUsage);
+function normalAt(q){const i=q%N,j=(q/N)|0,hl=Y[q-(i>0?1:0)],hr=Y[q+(i<N-1?1:0)],hd=Y[q-(j>0?N:0)],hu=Y[q+(j<N-1?N:0)];
+  let nx=(hl-hr)/((i>0&&i<N-1)?2:1),nz=(hd-hu)/((j>0&&j<N-1)?2:1);const l=Math.hypot(nx,1,nz);tnorm.array[q*3]=nx/l;tnorm.array[q*3+1]=1/l;tnorm.array[q*3+2]=nz/l}
+let pendLo=1e9,pendHi=-1;
+function setRange(attr,lo,hi,isz){if(lo>hi)return;pendLo=Math.min(pendLo,lo);pendHi=Math.max(pendHi,hi);attr.updateRange.offset=pendLo*isz;attr.updateRange.count=(pendHi-pendLo+1)*isz;attr.needsUpdate=true}
+let terrainChanged=false;
+function applyTerrain(force){let lo=0,hi=N*N-1;
+  if(allDirty){for(let q=0;q<N*N;q++)paint(q);for(let q=0;q<N*N;q++)normalAt(q);allDirty=false;dirty.clear()}
+  else if(dirty.size){lo=1e9;hi=-1;for(const q of dirty)paint(q);
+    for(const q of dirty)for(const o of [0,1,-1,N,-N]){const a=q+o;if(a<0||a>=N*N)continue;normalAt(a);if(a<lo)lo=a;if(a>hi)hi=a}dirty.clear()}
+  else if(!force)return;
+  for(const a of [tpos,tnorm,tg.attributes.color])setRange(a,lo,hi,3);terrainChanged=true;pebDirty=true}
 function heightAt(x,z){
   const gx=Math.min(N-1.001,Math.max(0,x+HALF)),gz=Math.min(N-1.001,Math.max(0,z+HALF)),i=Math.floor(gx),j=Math.floor(gz),fx=gx-i,fz=gz-j;
   const a=Y[j*N+i],b=Y[j*N+i+1],c=Y[(j+1)*N+i],d=Y[(j+1)*N+i+1];return a+(b-a)*fx+(c-a)*fz+(a-b-c+d)*fx*fz}
@@ -653,8 +661,11 @@ function burst(p,n,power=1){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2
 function flyTo(a,b,dur,h,done,delay=0,s=.07){addStone({p:a.clone(),a:a.clone(),b:b.clone(),dur,h,done,delay,s,life:dur+delay+.1})}
 function coinBurst(p,n,up=1){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,u=1+Math.random()*3;if(coins.length<400)coins.push({p:p.clone(),v:new V3(Math.cos(a)*u,(4+Math.random()*5)*up,Math.sin(a)*u),t:0,life:1.6+Math.random()*.8,spin:new V3(Math.random()*12,Math.random()*12,0),r:new V3()})}}
 const dustTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,2,32,32,30);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
-function puff(p,size=1,col=0xd9c7a0,add=false,life=1.2){if(puffs.length>120)return;const m=new THREE.SpriteMaterial({map:dustTex,color:col,transparent:true,opacity:add?.9:.55,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending});
-  const sp=new THREE.Sprite(m);sp.position.copy(p);sp.scale.setScalar(.3*size);scene.add(sp);puffs.push({sp,t:0,life,size,v:new V3((Math.random()-.5)*.6,.5+Math.random()*.6,(Math.random()-.5)*.6),o:m.opacity})}
+const puffPool={n:[],a:[]};
+for(const add of [false,true])for(let i=0;i<(add?40:80);i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:dustTex,transparent:true,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending}));sp.visible=false;scene.add(sp);puffPool[add?'a':'n'].push(sp)}
+function puff(p,size=1,col=0xd9c7a0,add=false,life=1.2){const pool=puffPool[add?'a':'n'];const sp=pool.pop();if(!sp)return;
+  sp.material.color.set(col);sp.material.opacity=add?.9:.55;sp.position.copy(p);sp.scale.setScalar(.3*size);sp.visible=true;
+  puffs.push({sp,pool,t:0,life,size,v:new V3((Math.random()-.5)*.6,.5+Math.random()*.6,(Math.random()-.5)*.6),o:add?.9:.55})}
 const _m=new THREE.Object3D(),_q=new V3();
 function updateFX(dt){
   let n=0;
@@ -676,7 +687,7 @@ function updateFX(dt){
     o.v.y-=11*dt;o.p.addScaledVector(o.v,dt);const gh=heightAt(o.p.x,o.p.z);if(o.p.y<gh+.03){o.p.y=gh+.03;o.v.y*=-.45;o.v.x*=.7;o.v.z*=.7;if(Math.abs(o.v.y)>1.5&&Math.random()<.3)coinSnd(Math.random()*12)}
     o.r.addScaledVector(o.spin,dt);const k=Math.min(1,(o.life-o.t)*3);_m.position.copy(o.p);_m.rotation.set(o.r.x,o.r.y,0);_m.scale.setScalar(k);_m.updateMatrix();fxC.setMatrixAt(n++,_m.matrix)}
   fxC.count=n;fxC.instanceMatrix.needsUpdate=true;
-  for(let i=puffs.length-1;i>=0;i--){const o=puffs[i];o.t+=dt;const t=o.t/o.life;if(t>=1){scene.remove(o.sp);o.sp.material.dispose();puffs.splice(i,1);continue}
+  for(let i=puffs.length-1;i>=0;i--){const o=puffs[i];o.t+=dt;const t=o.t/o.life;if(t>=1){o.sp.visible=false;o.pool.push(o.sp);puffs.splice(i,1);continue}
     o.sp.position.addScaledVector(o.v,dt);o.sp.scale.setScalar(o.size*(.3+t*1.4));o.sp.material.opacity=o.o*(1-t)*(t<.1?t*10:1)}
 }
 
@@ -685,7 +696,8 @@ function ray(max){
   const o=new THREE.Vector3(),d=new THREE.Vector3();cam.getWorldPosition(o);cam.getWorldDirection(d);
   let t=0;while(t<max){t+=t<6?.08:.3;const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t;
     if(Math.abs(x)>HALF||Math.abs(z)>HALF)return null;if(y<=heightAt(x,z))return{x,y,z}}return null}
-function take(q,a){C[q]-=a;dirty.add(q);wake(q);if(C[q]<=0){C[q]=0;if(q===S.D&&!S.dShown){S.dShown=1;spawnDiamond();toast('Da funkelt etwas Riesiges im Kies!',true);beep(1200,.3,.07)}if(S.T[q]){const [f,v]=S.T[q];delete S.T[q];const r=[q,f,v];S.R.push(r);spawnFind(r);toast('Da glänzt etwas im Kies!',true);beep(880,.15,.06)}}}
+let Ctot=0;const recount=()=>{let t=0;for(let q=0;q<N*N;q++)t+=C[q];Ctot=t};
+function take(q,a){C[q]-=a;Ctot-=a;dirty.add(q);wake(q);if(C[q]<=0){C[q]=0;if(q===S.D&&!S.dShown){S.dShown=1;spawnDiamond();toast('Da funkelt etwas Riesiges im Kies!',true);beep(1200,.3,.07)}if(S.T[q]){const [f,v]=S.T[q];delete S.T[q];const r=[q,f,v];S.R.push(r);spawnFind(r);toast('Da glänzt etwas im Kies!',true);beep(880,.15,.06)}}}
 function dig(px,pz,r,n){
   const R=Math.ceil(r),cells=[];let A=0;
   for(let z=Math.round(pz)-R;z<=Math.round(pz)+R;z++)for(let x=Math.round(px)-R;x<=Math.round(px)+R;x++){
@@ -723,7 +735,7 @@ const jv=()=>S.junk.reduce((a,c,i)=>a+c*JUNK[i][1],0)*(1+.25*S.up.trade)*(1+.5*S
 function sortJunk(){if(!jt()){toast('Kein Kram im '+BIN[S.up.bin]);return}const v=jv();
   const t=S.junk.map((c,i)=>c?c+'× '+JUNK[i][0]:'').filter(Boolean).join(', ');S.money+=v;S.st.junk+=jt();S.junk=[0,0,0,0];toast('Sortiert: '+t+' · +'+eur(v),true);plus('+'+eur(v));beep(700,.06);beep(900,.08)}
 function earn(n,pr){const v=n*(pr??price());S.money+=v;S.sold+=n;S.st.earned+=v;S.st.runEarned+=v;soldLog.push([performance.now(),n,v]);return v}
-let selling=0,magT=1,intT=0,rumbleT=0;
+let selling=0,magT=1,intT=0,rumbleT=0,shadowT=0,shadowKey='',nearMachines=0;
 function sell(radio){if(S.up.sorter&&jt())sortJunk();else if(jt()&&!radio)toast('Dein Kram bleibt im '+BIN[S.up.bin]+' – sortier ihn am Sortiertisch');if(!S.bag){if(!jt())toast(BIN[S.up.bin]+' ist leer');return}
   const n=S.bag,v=earn(n,price()*(1+.2*S.up.hand)*(n>=.9*cap()?1+.05*S.up.bulk:1));S.bag=0;moneyHold+=v;
   if(radio){tone(700,.2,.04,'square',0,.5);setTimeout(()=>{moneyHold=Math.max(0,moneyHold-v);bigPop('+'+eur(v));chord()},500);toast('Per Funk verkauft',true);return}
@@ -769,7 +781,7 @@ function updateLoads(dt){
   for(let i=loads.length-1;i>=0;i--){const o=loads[i];
     if(Math.hypot(o.x-sx,o.z-sz)<4.1){S.st.belt+=o.n;earn(o.n,price()*(1+.1*S.up.beltB));if(Math.hypot(P.x-sx,P.z-sz)<45&&Math.random()<.5){coinBurst(new V3(o.x,heightAt(o.x,o.z)+.6,o.z),2,.6);coinSnd(Math.random()*12)}siloPulse=Math.min(1,siloPulse+.1);if(S.up.sorter)S.money+=o.n*.06*.12*(1+.25*S.up.trade);loads.splice(i,1);continue}
     const cx=Math.round(o.x),cz=Math.round(o.z),inside=Math.abs(cx)<=HALF&&Math.abs(cz)<=HALF,b=inside?belts.get(idx(cx,cz)):null;
-    if(!b){if(inside){const q=idx(cx,cz);C[q]+=o.n;dirty.add(q)}loads.splice(i,1);continue}
+    if(!b){if(inside){const q=idx(cx,cz);C[q]+=o.n;Ctot+=o.n;dirty.add(q);wake(q)}loads.splice(i,1);continue}
     const [dx,dz]=DIRS[b.d];o.x+=dx*bs*dt;o.z+=dz*bs*dt;const pull=Math.min(1,dt*6);
     if(dx)o.z+=(cz+o.j-o.z)*pull;else o.x+=(cx+o.j-o.x)*pull}
   for(const o of loads){if(n>=MAXL)break;const s=.1+Math.min(.28,Math.log10(1+o.n)*.08);
@@ -960,7 +972,7 @@ function dayNight(dt){
   scene.background.copy(u.hor.value);scene.fog.color.copy(u.hor.value);scene.fog.near=60-25*wet;scene.fog.far=260-120*wet;
   sun.intensity=1.05*k2*dim;sun.color.copy(SK.sun[0]).lerp(SK.sun[1],Math.min(1,Math.max(0,el/.35)));
   hemi.intensity=.18+.44*k2*dim;hemi.color.copy(SK.hs[0]).lerp(SK.hs[1],k2);hemi.groundColor.copy(SK.hg[0]).lerp(SK.hg[1],k2);
-  const lift=el>0?el:.05;sun.position.set(P.x+sunV.x*90,Math.max(8,lift*90),P.z+sunV.z*90);sun.target.position.set(P.x,0,P.z);
+  const lift=el>0?el:.05,sx0=Math.round(P.x/6)*6,sz0=Math.round(P.z/6)*6;sun.position.set(sx0+sunV.x*90,Math.max(8,lift*90),sz0+sunV.z*90);sun.target.position.set(sx0,0,sz0);
   stars.material.opacity=Math.max(0,1-k2*1.6)*(1-wet);stars.position.set(P.x,0,P.z);
   const night=1-k2;yardLight.intensity=1.6*night;headLamp.intensity=.9*night;for(const l of lampHeads)l.material.color.setRGB(.33+.67*night,.29+.66*night,.19+.5*night);
   const h=Math.floor(t*24),mi=Math.floor((t*24-h)*60);$('hClock').textContent=(k2>.5?'☀ ':'☾ ')+String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0');$('hDay').textContent='Tag '+(1+Math.floor(S.st.time/DAYLEN));
@@ -1128,6 +1140,9 @@ function update(dt){
   cam.position.set(P.x+bobX*c+sx,eyeY+bob-land+sy,P.z-bobX*s);cam.rotation.set(P.pitch+sy*.3,P.yaw+sx*.2,0);
   const fov=SET.fov+(keys.ShiftLeft||keys.ShiftRight?Math.min(1,spd/6)*8:0);if(Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix()}
   dayNight(dt);weather(dt);compass();crosshair(dt);
+  {shadowT-=dt;const moving=stones.length>0||coins.length>0||swing>0;const snapKey=Math.round(P.x/6)+','+Math.round(P.z/6);
+    if(snapKey!==shadowKey||terrainChanged||(moving&&shadowT<=0)||shadowT<=-1){R3.shadowMap.needsUpdate=true;shadowKey=snapKey;terrainChanged=false;shadowT=.1}
+    else if(nearMachines&&shadowT<=0){R3.shadowMap.needsUpdate=true;shadowT=.2}}
   if(act.size)slideStep(SET.q==='low'?250:600,true);
   rumbleT-=dt;if(rumbleT<=0){rumbleT=.22;if(slideVol>60&&slideNear>0){const v=Math.min(.45,slideVol/2500)*slideNear;crunch(v,160+Math.random()*120,.45);if(slideVol>3000)shake=Math.max(shake,.04*slideNear)}slideVol=0;slideNear=0}
   updateFX(dt);siloPulse*=Math.exp(-dt*5);silo.scale.set(1+siloPulse*.03,1-siloPulse*.02,1+siloPulse*.03);
@@ -1140,10 +1155,11 @@ function update(dt){
   intT+=dt;if(intT>=60){intT=0;if(S.up.interest){const z=Math.min(S.money*.0005*S.up.interest,10000);if(z>=.01){S.money+=z;S.st.earned+=z;plus('Zinsen +'+eur(z));coinSnd(3)}}}
   if(S.up.magnet){magT-=dt;if(magT<=0){magT=1.2/(1+.3*S.up.magnet);const room=cap()-S.bag-jt();if(room>0){const got=dig(P.x,P.z,1+.35*S.up.magnet,Math.min(room,2**(S.up.magnet-1)));
     if(got){S.bag+=got;const tg=new V3();cam.getWorldPosition(tg);tg.y-=.6;flyTo(new V3(P.x+(Math.random()-.5)*2,heightAt(P.x,P.z)+.1,P.z+(Math.random()-.5)*2),tg,.35,.4,null,0,.05);tone(1500,.05,.012,'sine')}}}}
-  for(const m of S.M){const M=MT[m.t];m.tt-=dt;const g=m.g;
-    if(g){if(g.userData.wh)g.userData.wh.rotation.z-=dt*3*Math.min(2,1.05**(S.lv[m.t]||0));else g.userData.arm.rotation.z=Math.sin(time*3*Math.min(2,1.05**(S.lv[m.t]||0))+m.x)*.35;if(m.t==='arm')g.userData.body.rotation.y=Math.sin(time*2+m.z)*.7;g.position.y=heightAt(m.x,m.z);animMach(m,M,g,dt)}
-        {const ot=outTile(m.x,m.z,m.a||0,m.t);m.o.position.set(ot.x,heightAt(ot.x,ot.z)+.3,ot.z);m.o.rotation.y=m.a||0;m.o.material.color.set(belts.has(idx(Math.max(-HALF,Math.min(HALF,ot.x)),Math.max(-HALF,Math.min(HALF,ot.z))))?0x7cc36b:0xf2b705)}
-    if(m.tt>0)continue;const lv=S.lv[m.t]||0;m.tt=M.iv;const sc=machAmt(m),rr0=M.R*(1+.1*S.up.mR);let got;
+  nearMachines=0;
+  for(const m of S.M){const M=MT[m.t];m.tt-=dt;const g=m.g,md=Math.hypot(P.x-m.x,P.z-m.z),far=md>45;if(md<35)nearMachines++;
+    if(g&&md<90){if(g.userData.wh)g.userData.wh.rotation.z-=dt*3*Math.min(2,1.05**(S.lv[m.t]||0));else g.userData.arm.rotation.z=Math.sin(time*3*Math.min(2,1.05**(S.lv[m.t]||0))+m.x)*.35;if(m.t==='arm')g.userData.body.rotation.y=Math.sin(time*2+m.z)*.7;g.position.y=heightAt(m.x,m.z);animMach(m,M,g,dt)}
+        if(md<70){const ot=outTile(m.x,m.z,m.a||0,m.t);m.o.position.set(ot.x,heightAt(ot.x,ot.z)+.3,ot.z);m.o.rotation.y=m.a||0;m.o.material.color.set(belts.has(idx(Math.max(-HALF,Math.min(HALF,ot.x)),Math.max(-HALF,Math.min(HALF,ot.z))))?0x7cc36b:0xf2b705)}
+    if(m.tt>0)continue;const lv=S.lv[m.t]||0;m.tt=M.iv*(far?4:1);const sc=machAmt(m)*(far?4:1),rr0=M.R*(1+.1*S.up.mR);let got;
     if(m.t==='loader'){const rr=rr0*.55;got=dig(m.x+Math.cos(m.ph||0)*rr,m.z+Math.sin(m.ph||0)*rr,2.6,sc)}
     else if(m.t==='laser'){const tp=laserTarget(m,M);got=dig(tp.x,tp.z,3,sc);if(got&&Math.hypot(P.x-tp.x,P.z-tp.z)<60)puff(new V3(tp.x,heightAt(tp.x,tp.z)+.3,tp.z),2,0x9ff0ff,true,.6)}
     else if(m.t==='blast'){got=dig(m.x,m.z,rr0,sc);if(got)boom(m)}
@@ -1197,7 +1213,7 @@ function hud(){
   hudExtra();
   if(S&&!$('treeBox').hidden)renderTree(false);
   const now=performance.now();while(soldLog.length&&now-soldLog[0][0]>5000)soldLog.shift();
-  let r=S.bag;for(let q=0;q<C.length;q++)r+=C[q];for(const o of loads)r+=o.n;rest=r;
+  if(!(Ctot>0)||Math.random()<.02)recount();let r=S.bag+Math.max(0,Math.round(Ctot));for(const o of loads)r+=o.n;rest=r;
 
   $('hBag').textContent=short(S.bag+jt())+' / '+short(cap());$('hBin').textContent=BIN[S.up.bin]+(jt()?' · '+jt()+'× Kram':'');
   $('bBag').firstElementChild.style.width=(100*(S.bag+jt())/cap())+'%';{let t=S.dFound?'gefunden!':S.dShown?'liegt frei!':'verschollen';
@@ -1218,7 +1234,7 @@ function adapt(raw){if(!started||perfLvl>=2||SET.q!=='auto')return;perfT+=raw;pe
   if(fps<40){perfLvl++;if(perfLvl===1){R3.setPixelRatio(1);resize()}else{R3.shadowMap.enabled=false;sun.castShadow=false;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}}
 function loop(n){const raw=(n-last)/1000,dt=Math.min(.05,raw);last=n;adapt(Math.min(raw,.5));
   if(S){const tgtM=S.money-moneyHold;if(dispMoney===null)dispMoney=tgtM;dispMoney+=(tgtM-dispMoney)*Math.min(1,dt*5);if(Math.abs(tgtM-dispMoney)<.5)dispMoney=tgtM;const t=eur(dispMoney);if($('hMoney').textContent!==t)$('hMoney').textContent=t}
-  if(started)gamepad(dt);if(started&&!paused)update(dt);fpsN++;fpsT+=raw;if(fpsT>=.5){if(SET.fps){$('fps').hidden=false;$('fps').textContent=Math.round(fpsN/fpsT)+' FPS'}else $('fps').hidden=true;fpsN=0;fpsT=0}R3.render(scene,cam);acc+=dt;saveT+=dt;
+  if(started)gamepad(dt);if(started&&!paused)update(dt);fpsN++;fpsT+=raw;if(fpsT>=.5){if(SET.fps){$('fps').hidden=false;$('fps').textContent=Math.round(fpsN/fpsT)+' FPS'}else $('fps').hidden=true;fpsN=0;fpsT=0}R3.render(scene,cam);pendLo=1e9;pendHi=-1;acc+=dt;saveT+=dt;
   if(acc>.25){acc=0;hud()}if(saveT>5&&started){saveT=0;save()}
   requestAnimationFrame(loop)}
 $('play').onclick=()=>resume();
