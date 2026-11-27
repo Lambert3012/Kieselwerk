@@ -1,7 +1,7 @@
 # Kieselwerk
 
-Ein Incremental-Spiel in Ego-Sicht: Rund um den Hof eines Kieswerks liegt eine riesige Grube mit
-25 Millionen Kieseln, jeder bringt 5 Cent. Alles ist von Anfang an kaufbar, nur eben teuer. Am Anfang sammelst du jeden einzeln mit der Hand, später graben
+Ein Incremental-Spiel in Ego-Sicht: Neben dem Hof eines Kieswerks ragt ein Berg aus
+25 Millionen Kieseln auf, jeder bringt 5 Cent. Alles ist von Anfang an kaufbar, nur eben teuer. Am Anfang sammelst du jeden einzeln mit der Hand, später graben
 Greifarme, Bagger und Förderbänder für dich und werden mit jeder Technik-Stufe stärker.
 Irgendwo im Kies liegt ein einziger Diamant.
 
@@ -41,7 +41,8 @@ Auf dem Handy: linke Bildschirmhälfte laufen, rechte umsehen, tippen zum Graben
 
 **Inhalt**
 
-- Hof mit 5.000 Kieseln und eine riesige Grube (200 × 200 m) mit 25 Mio. Kieseln, von Anfang an offen
+- Hof mit 5.000 Kieseln und ein 27 m hoher Kiesberg aus 25 Mio. Kieseln mit Hang-Physik:
+  Kies rutscht nach, nur die losgelösten Steine rollen mit echter Physik
 - Jeder Kiesel bringt 5 Cent, Anlagen und Händler erhöhen den Preis
 - Keine Freischaltungen: alles ist sofort kaufbar, die Preise steigen mit jeder Stufe
 - Skilltree mit 46 Fähigkeiten in 7 Zweigen (Werkzeug, Körper, Automatik, Betrieb, Veredelung, Handel, Entdecker)

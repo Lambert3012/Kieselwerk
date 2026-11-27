@@ -1,5 +1,19 @@
 # Änderungen
 
+## 1.3 – der Kiesberg
+- Statt der Grube steht ein Kiesberg aus 25 Millionen Kieseln im Werk: rund 80 m breit,
+  27 m hoch, an den Flanken knapp unter dem natürlichen Schüttwinkel
+- Hang-Physik: Wird eine Stelle steiler als etwa 36°, rutscht Kies nach unten nach.
+  Gräbst du unten, sackt der Berg darüber nach
+- Rechenleistung gespart: Das Innere des Berges ist feste Masse. Physik bekommen nur die
+  Steine, die beim Abtragen oder Rutschen gerade frei werden. Sie rollen und prallen den
+  Hang hinunter und werden wieder Teil des Berges, sobald sie liegen bleiben
+- Höchstzahl gleichzeitig rollender Steine je nach Grafikstufe: 250 / 550 / 900
+- Rieseln und Grollen bei Hangrutschen, bei großen Lawinen wackelt die Kamera
+- Alte Spielstände werden übernommen: Kasse, Skilltree, Erfolge und Aktien bleiben,
+  Maschinen und Bänder werden abgebaut und erstattet
+- Fehler behoben: Der Füllbalken des Behälters war immer gelb gefüllt
+
 ## 1.2 – neue Oberfläche
 - Kasse groß oben links mit Einnahmen pro Sekunde, darunter Hinweise (kaufbare Fähigkeiten,
   Regen, Kiesrausch, Werks-Aktien) als kleine Plaketten

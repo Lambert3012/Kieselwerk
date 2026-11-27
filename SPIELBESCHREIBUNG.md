@@ -32,10 +32,25 @@ Greifarm oder lange auf einen Bagger.
 
 ## Das Gelände
 
-- **Hof** in der Mitte: Silo, Baucontainer (Shop), Sortiertisch und ein paar kleine Haufen
-  mit zusammen 5.000 Kieseln zum Einstieg.
-- **Die Grube** rundherum: eine 200 × 200 m große, bis zu 5 m tiefe Senke voller Kieshügel,
-  zusammen 25 Millionen Kiesel. Sie ist von Anfang an offen.
+- **Hof** in der Mitte: Silo, Baucontainer (Shop), Sortiertisch, Flutlichtmasten und ein paar
+  kleine Haufen mit zusammen 5.000 Kieseln zum Einstieg.
+- **Der Kiesberg** gleich daneben: rund 80 m breit und 27 m hoch, zusammen 25 Millionen
+  Kiesel. Er ist von Anfang an offen.
+
+### Wie der Berg sich verhält
+
+- Jedes Feld (1 × 1 m) speichert, wie viele Kiesel darin liegen. 600 Kiesel sind 1 m Höhe.
+- **Schüttwinkel:** Ist ein Feld mehr als 0,72 m höher als sein Nachbar (etwa 36°), rutscht
+  der Überschuss nach unten. So sackt der Berg nach, wenn man unten gräbt, und kleine
+  Lawinen gehen ab.
+- **Physik nur für lose Steine:** Das Innere ist feste Masse ohne Rechenaufwand. Nur die Steine,
+  die gerade frei werden oder abrutschen, bekommen Physik: Sie fallen, prallen ab und rollen
+  den Hang hinunter. Bleiben sie liegen, werden sie wieder Teil der Masse. Die Kieselzahl
+  bleibt dabei immer exakt.
+- Gleichzeitig rollen höchstens 250 (Grafik Niedrig), 550 (Mittel) oder 900 (Hoch) Steine.
+- Rieseln und Grollen begleiten jeden Hangrutsch, bei großen Lawinen wackelt die Kamera.
+- Funde und der Diamant stecken im Berg und kommen zum Vorschein, wenn ihr Feld leer wird,
+  egal ob durch Graben oder Abrutschen.
 
 ## Der Skilltree
 
