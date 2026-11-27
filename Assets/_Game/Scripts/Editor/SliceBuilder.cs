@@ -1,0 +1,435 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using KW.Presentation;
+using KW.Presentation.World;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.UIElements;
+
+namespace KW.EditorTools
+{
+    /// <summary>
+    /// Builds Assets/_Game/Scenes/Kieselwerk.unity from code: import settings, materials, light, sky, post-processing,
+    /// yard set dressing and the GameRoot. Never edit the scene by hand - change this file and rebuild.
+    /// Batch: Unity -batchmode -executeMethod KW.EditorTools.SliceBuilder.BuildBatch
+    /// </summary>
+    public static class SliceBuilder
+    {
+        const string ScenePath = "Assets/_Game/Scenes/Kieselwerk.unity";
+        const string MatDir = "Assets/_Game/Materials";
+        const string TexDir = "Assets/_Game/Textures/Generated";
+        const string ModelDir = "Assets/_Game/Models";
+
+        // Material contract with tools/blender/build_yard.py: name -> (colour, smoothness, metallic)
+        static readonly Dictionary<string, (Color c, float s, float m)> Palette = new Dictionary<string, (Color, float, float)>
+        {
+            ["Paint_Yellow"] = (new Color(0.96f, 0.68f, 0.04f), 0.45f, 0f),
+            ["Paint_Orange"] = (new Color(0.92f, 0.38f, 0.1f), 0.4f, 0f),
+            ["Metal_Grey"] = (new Color(0.62f, 0.62f, 0.6f), 0.5f, 0.6f),
+            ["Metal_Dark"] = (new Color(0.2f, 0.2f, 0.21f), 0.35f, 0.4f),
+            ["Concrete"] = (new Color(0.72f, 0.69f, 0.64f), 0.1f, 0f),
+            ["Wood"] = (new Color(0.56f, 0.38f, 0.22f), 0.2f, 0f),
+            ["Glass"] = (new Color(0.42f, 0.56f, 0.62f), 0.92f, 0.1f),
+            ["Rust"] = (new Color(0.58f, 0.3f, 0.15f), 0.2f, 0.2f),
+            ["Rubber"] = (new Color(0.07f, 0.07f, 0.07f), 0.15f, 0f),
+            ["Light_Emissive"] = (new Color(1f, 0.95f, 0.82f), 0.8f, 0f),
+            ["Container_Wall"] = (new Color(0.95f, 0.74f, 0.16f), 0.4f, 0f),
+            ["Sign_Yellow"] = (new Color(1f, 0.78f, 0.06f), 0.4f, 0f),
+            ["Sign_Black"] = (new Color(0.06f, 0.06f, 0.06f), 0.3f, 0f),
+            ["Stone"] = (new Color(0.66f, 0.62f, 0.56f), 0.18f, 0f),
+            ["Silo_White"] = (new Color(0.9f, 0.89f, 0.86f), 0.55f, 0.2f),
+            ["Barrel_Blue"] = (new Color(0.12f, 0.33f, 0.6f), 0.45f, 0.1f),
+            ["Barrel_Green"] = (new Color(0.2f, 0.42f, 0.25f), 0.45f, 0.1f),
+            ["Toilet_Blue"] = (new Color(0.16f, 0.4f, 0.7f), 0.4f, 0f),
+            ["Toilet_White"] = (new Color(0.88f, 0.88f, 0.86f), 0.4f, 0f),
+            ["Burlap"] = (new Color(0.66f, 0.56f, 0.4f), 0.05f, 0f),
+        };
+
+        [MenuItem("Kieselwerk/Build Slice Scene")]
+        public static void Build()
+        {
+            ConfigureImports();
+            Directory.CreateDirectory(MatDir);
+            var mats = Palette.ToDictionary(kv => kv.Key, kv => LitMat("M_" + kv.Key, kv.Value.c, kv.Value.s, kv.Value.m));
+            var emissive = mats["Light_Emissive"];
+            emissive.EnableKeyword("_EMISSION");
+            emissive.SetColor("_EmissionColor", new Color(1f, 0.92f, 0.75f) * 2.5f);
+
+            var gravel = ShaderMat("M_Gravel", "KW/Gravel");
+            gravel.SetTexture("_GravelMap", Tex("T_Gravel_Albedo"));
+            gravel.SetTexture("_GravelNormal", Tex("T_Gravel_Normal"));
+            gravel.SetTexture("_SandMap", Tex("T_Yard_Albedo"));
+            gravel.SetTexture("_SandNormal", Tex("T_Yard_Normal"));
+            gravel.SetColor("_Tint", new Color(0.9f, 0.9f, 0.92f));
+            var ground = LitMat("M_FarGround", new Color(0.86f, 0.84f, 0.8f), 0.08f, 0);
+            ground.SetTexture("_BaseMap", Tex("T_Yard_Albedo"));
+            ground.SetTextureScale("_BaseMap", new Vector2(600, 600));
+            ground.SetTexture("_BumpMap", Tex("T_Yard_Normal"));
+            ground.SetTextureScale("_BumpMap", new Vector2(600, 600));
+            ground.EnableKeyword("_NORMALMAP");
+            var hills = LitMat("M_Hills", new Color(0.62f, 0.6f, 0.52f), 0.05f, 0);
+            hills.SetFloat("_Cull", 0);
+            var pebble = LitMat("M_Pebble", new Color(0.7f, 0.66f, 0.6f), 0.22f, 0);
+            pebble.enableInstancing = true;
+            var coin = LitMat("M_Coin", new Color(1f, 0.78f, 0.25f), 0.82f, 1f);
+            coin.enableInstancing = true;
+            var dust = DustMat();
+            var glove = LitMat("M_Glove", new Color(0.78f, 0.52f, 0.22f), 0.2f, 0);
+            var steel = LitMat("M_Steel", new Color(0.7f, 0.72f, 0.74f), 0.65f, 0.8f);
+            var wood = LitMat("M_ToolWood", new Color(0.62f, 0.43f, 0.26f), 0.3f, 0);
+            var plastic = LitMat("M_Plastic", new Color(0.9f, 0.22f, 0.15f), 0.5f, 0);
+            var gold = LitMat("M_Gold", new Color(1f, 0.78f, 0.3f), 0.85f, 1f);
+            var bucket = LitMat("M_Bucket", new Color(0.18f, 0.42f, 0.72f), 0.45f, 0);
+
+            ConfigureUrp();
+
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // ---- light, sky, fog: warm late afternoon (target image 1)
+            var sunGo = new GameObject("Sun");
+            var sun = sunGo.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.color = new Color(1f, 0.9f, 0.78f);
+            sun.intensity = 2.4f;
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 0.85f;
+            sunGo.transform.rotation = Quaternion.Euler(24f, 68f, 0);
+            sunGo.AddComponent<UniversalAdditionalLightData>();
+            RenderSettings.sun = sun;
+            var sky = new Material(Shader.Find("Skybox/Procedural")) { name = "M_Sky" };
+            sky.SetFloat("_SunSize", 0.035f);
+            sky.SetFloat("_SunSizeConvergence", 4f);
+            sky.SetFloat("_AtmosphereThickness", 1.25f);
+            sky.SetColor("_SkyTint", new Color(0.5f, 0.52f, 0.56f));
+            sky.SetColor("_GroundColor", new Color(0.78f, 0.7f, 0.58f));
+            sky.SetFloat("_Exposure", 1.05f);
+            AssetDatabase.CreateAsset(sky, MatDir + "/M_Sky.mat");
+            RenderSettings.skybox = sky;
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.5f, 0.56f, 0.68f);
+            RenderSettings.ambientEquatorColor = new Color(0.62f, 0.58f, 0.54f);
+            RenderSettings.ambientGroundColor = new Color(0.34f, 0.3f, 0.26f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = new Color(0.74f, 0.78f, 0.84f);
+            RenderSettings.fogStartDistance = 60f;
+            RenderSettings.fogEndDistance = 1300f;
+
+            // ---- camera + post
+            var camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            var cam = camGo.AddComponent<Camera>();
+            cam.fieldOfView = 70;
+            cam.clearFlags = CameraClearFlags.Skybox;
+            var camData = camGo.AddComponent<UniversalAdditionalCameraData>();
+            camData.renderPostProcessing = true;
+            camData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            camData.antialiasingQuality = AntialiasingQuality.High;
+            camGo.AddComponent<AudioListener>();
+            var volGo = new GameObject("PostVolume");
+            var vol = volGo.AddComponent<Volume>();
+            vol.isGlobal = true;
+            vol.sharedProfile = PostProfile();
+
+            // ---- far ground + horizon
+            var far = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            far.name = "FarGround";
+            Object.DestroyImmediate(far.GetComponent<Collider>());
+            far.transform.position = new Vector3(0, -0.04f, 0);
+            far.transform.localScale = new Vector3(600, 1, 600);
+            far.GetComponent<MeshRenderer>().sharedMaterial = ground;
+            var walls = new GameObject("WorldBounds");   // invisible walls at the field edge
+            foreach (var (p, s) in new[] { (new Vector3(0, 5, 161), new Vector3(330, 20, 1)), (new Vector3(0, 5, -161), new Vector3(330, 20, 1)),
+                                           (new Vector3(161, 5, 0), new Vector3(1, 20, 330)), (new Vector3(-161, 5, 0), new Vector3(1, 20, 330)) })
+            {
+                var w = new GameObject("Wall");
+                w.transform.SetParent(walls.transform);
+                w.transform.position = p;
+                w.AddComponent<BoxCollider>().size = s;
+            }
+            var hor = new GameObject("Horizon").AddComponent<Horizon>();
+            hor.HillMat = hills;
+
+            // ---- yard set dressing
+            var yard = new GameObject("Yard").transform;
+            var silo = Place("Silo", yard, new Vector3(14, 0, -15), 90, mats);
+            var chute = new GameObject("SiloChute").transform;
+            chute.SetParent(silo, false);
+            chute.localPosition = new Vector3(2.1f, 1.5f, 0f);   // Blender -X side -> Unity +X (see FBX axis note)
+            var container = Place("SiteContainer", yard, new Vector3(-14, 0, -15), 0, mats);
+            Place("SortingTable", yard, new Vector3(-7, 0, -11.5f), 0, mats);
+            foreach (var (x, z) in new[] { (-19f, -19f), (19f, -19f), (-19f, 19f), (19f, 19f) })
+                Place("FloodMast", yard, new Vector3(x, 0, z), x < 0 ? 45 : -45, mats);
+            // fence on three sides, open towards the mountain (+z)
+            for (float x = -19.5f; x <= 19.6f; x += 3f)
+            {
+                if (Mathf.Abs(x) > 1.5f) Place("Fence", yard, new Vector3(x, 0, -21f), 0, mats);
+            }
+            for (float z = -19.5f; z <= 13f; z += 3f)
+            {
+                Place("Fence", yard, new Vector3(-21f, 0, z), 90, mats);
+                Place("Fence", yard, new Vector3(21f, 0, z), 90, mats);
+            }
+            // scale references at the mountain foot (target: half-buried vehicles, signs)
+            var foot = new GameObject("MountainFoot").transform;
+            Place("RustyTruck", foot, new Vector3(-27, -0.6f, 33), 160, mats).localRotation *= Quaternion.Euler(4, 0, -7);
+            Place("RustyTruck", foot, new Vector3(36, -0.8f, 42), 215, mats).localRotation *= Quaternion.Euler(-5, 0, 9);
+            Place("SiteContainer", foot, new Vector3(-58, -0.5f, 48), 30, mats).localRotation *= Quaternion.Euler(0, 0, 6);
+            Place("WarnSign", foot, new Vector3(-6, 0, 24), 180, mats).localRotation *= Quaternion.Euler(8, 0, -12);
+            Place("WarnSign", foot, new Vector3(9, 0, 25.5f), 175, mats).localRotation *= Quaternion.Euler(-6, 0, 10);
+            Place("WarnSign", foot, new Vector3(24, 0, 27), 200, mats).localRotation *= Quaternion.Euler(14, 0, 4);
+
+            // ---- props: dense, lived-in yard
+            var props = new GameObject("Props").transform;
+            Place("WheelLoader", props, new Vector3(-6, 0, -17.5f), 200, mats);
+            Place("GateSign", props, new Vector3(0, 0, -21.6f), 180, mats);
+            Place("Toilet", props, new Vector3(-19.2f, 0, -9f), 90, mats);
+            Place("Toilet", props, new Vector3(-19.2f, 0, -7.6f), 95, mats);
+            Place("Wheelbarrow", props, new Vector3(3.5f, 0, -4.5f), 140, mats);
+            Place("SandBags", props, new Vector3(9.5f, 0, -19.5f), 10, mats);
+            Place("SandBags", props, new Vector3(10.6f, 0.25f, -19.6f), -5, mats);
+            Place("TyreStack", props, new Vector3(-17.8f, 0, -19f), 0, mats);
+            Place("TyreStack", props, new Vector3(-16.7f, 0, -19.3f), 30, mats);
+            Place("TyreStack", props, new Vector3(18.5f, 0, 8f), 10, mats);
+            foreach (var (x, z, a) in new[] { (17.5f, -9f, 0f), (18.3f, -8.2f, 40f), (17.4f, -7.5f, 75f), (-10.5f, -19.2f, 12f) })
+                Place("Barrel", props, new Vector3(x, 0, z), a, mats);
+            foreach (var (x, z, a, y) in new[] { (-9f, -19.4f, 5f, 0f), (-9f, -19.4f, 8f, 0.14f), (-9.1f, -19.3f, -4f, 0.28f), (6.5f, -19.5f, 80f, 0f) })
+                Place("Pallet", props, new Vector3(x, y, z), a, mats);
+            foreach (var (x, z) in new[] { (-2.2f, -20f), (2.2f, -20f), (-12f, 18f), (12f, 19f), (0f, 20.5f), (6f, 20f), (-6f, 20f) })
+                Place("Cone", props, new Vector3(x, 0, z), x * 13, mats);
+
+            // ---- UI document
+            var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>("Assets/_Game/UI/KWPanelSettings.asset");
+            var uiGo = new GameObject("UI");
+            var doc = uiGo.AddComponent<UIDocument>();
+            doc.panelSettings = panel;
+
+            // ---- game root
+            var rootGo = new GameObject("GameRoot");
+            var root = rootGo.AddComponent<GameRoot>();
+            root.EconomyJson = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Game/Config/economy.json");
+            root.GravelMat = gravel;
+            root.PebbleMat = pebble;
+            root.CoinMat = coin;
+            root.DustMat = dust;
+            root.GloveMat = glove;
+            root.SteelMat = steel;
+            root.WoodMat = wood;
+            root.PlasticMat = plastic;
+            root.YellowMat = mats["Paint_Yellow"];
+            root.GoldMat = gold;
+            root.BucketMat = bucket;
+            root.PebbleMeshes = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/Pebbles.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();
+            root.Ui = doc;
+            root.HudSheet = AssetDatabase.LoadAssetAtPath<StyleSheet>("Assets/_Game/UI/Hud.uss");
+            root.Silo = silo;
+            root.SiteContainer = container;
+            root.SiloChute = chute;
+
+            Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            PlayerSettings.productName = "Kieselwerk";
+            PlayerSettings.companyName = "Kieselwerk";
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[KW Build] scene saved: {ScenePath}, pebble meshes {root.PebbleMeshes.Length}");
+        }
+
+        public static void BuildBatch()
+        {
+            try { Build(); EditorApplication.Exit(0); }
+            catch (System.Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
+        }
+
+        // ------------------------------------------------------------------ helpers
+        static Transform Place(string model, Transform parent, Vector3 pos, float yaw, Dictionary<string, Material> mats)
+        {
+            var path = File.Exists($"{ModelDir}/Yard/{model}.fbx") ? $"{ModelDir}/Yard/{model}.fbx" : $"{ModelDir}/Yard/Props/{model}.fbx";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (prefab == null) throw new FileNotFoundException(path);
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            go.transform.position = pos;
+            go.transform.rotation = Quaternion.Euler(0, yaw, 0);
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
+            {
+                r.sharedMaterials = r.sharedMaterials.Select(m =>
+                {
+                    if (m == null) return mats["Concrete"];
+                    var key = m.name.Replace(" (Instance)", "");
+                    return mats.TryGetValue(key, out var mm) ? mm : mats["Concrete"];
+                }).ToArray();
+                var mf = r.GetComponent<MeshFilter>();
+                if (mf != null && mf.sharedMesh != null && model != "Fence")
+                    r.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
+            }
+            if (model == "Fence")
+            {
+                var bc = go.AddComponent<BoxCollider>();
+                bc.center = new Vector3(0, 1.1f, 0);
+                bc.size = new Vector3(3f, 2.2f, 0.15f);
+            }
+            return go.transform;
+        }
+
+        static void ConfigureImports()
+        {
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { TexDir }))
+            {
+                var p = AssetDatabase.GUIDToAssetPath(guid);
+                var ti = (TextureImporter)AssetImporter.GetAtPath(p);
+                bool normal = p.Contains("_Normal");
+                ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                ti.sRGBTexture = !normal;
+                ti.wrapMode = TextureWrapMode.Repeat;
+                ti.anisoLevel = 8;
+                ti.mipmapEnabled = true;
+                ti.maxTextureSize = 2048;
+                ti.SaveAndReimport();
+            }
+            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { ModelDir }))
+            {
+                var p = AssetDatabase.GUIDToAssetPath(guid);
+                var mi = (ModelImporter)AssetImporter.GetAtPath(p);
+                mi.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
+                mi.importAnimation = false;
+                mi.isReadable = true;
+                mi.SaveAndReimport();
+            }
+        }
+
+        static void ConfigureUrp()
+        {
+            foreach (var asset in new[] { GraphicsSettings.defaultRenderPipeline, QualitySettings.renderPipeline })
+            {
+                if (asset is UniversalRenderPipelineAsset urp)
+                {
+                    urp.shadowDistance = 220f;
+                    urp.shadowCascadeCount = 4;
+                    urp.cascade4Split = new Vector3(0.04f, 0.13f, 0.38f);
+                    urp.supportsHDR = true;
+                    EditorUtility.SetDirty(urp);
+                }
+            }
+        }
+
+        static Material LitMat(string name, Color c, float smooth, float metal)
+        {
+            var path = $"{MatDir}/{name}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.SetColor("_BaseColor", c);
+            m.SetFloat("_Smoothness", smooth);
+            m.SetFloat("_Metallic", metal);
+            m.enableInstancing = true;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static Material ShaderMat(string name, string shader)
+        {
+            var path = $"{MatDir}/{name}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            var sh = Shader.Find(shader);
+            if (sh == null) throw new System.Exception("shader not found: " + shader);
+            if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, path); }
+            m.shader = sh;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static Texture2D Tex(string name)
+        {
+            var t = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/{name}.png");
+            if (t == null) throw new FileNotFoundException(name);
+            return t;
+        }
+
+        static Material DustMat()
+        {
+            // soft round puff texture, generated once
+            var texPath = $"{TexDir}/T_SoftPuff.png";
+            if (!File.Exists(texPath))
+            {
+                const int s = 128;
+                var t = new Texture2D(s, s, TextureFormat.RGBA32, false);
+                for (int y = 0; y < s; y++)
+                    for (int x = 0; x < s; x++)
+                    {
+                        float dx = (x + 0.5f) / s * 2 - 1, dy = (y + 0.5f) / s * 2 - 1;
+                        float d = Mathf.Sqrt(dx * dx + dy * dy);
+                        float n = Mathf.PerlinNoise(x * 0.08f, y * 0.08f) * 0.35f;
+                        float a = Mathf.Clamp01(1 - d) ;
+                        a = a * a * (3 - 2 * a) * (0.75f + n);
+                        t.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(a)));
+                    }
+                File.WriteAllBytes(texPath, t.EncodeToPNG());
+                AssetDatabase.ImportAsset(texPath);
+                var ti = (TextureImporter)AssetImporter.GetAtPath(texPath);
+                ti.alphaIsTransparency = true;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.SaveAndReimport();
+            }
+            var path = $"{MatDir}/M_Dust.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(texPath));
+            m.SetColor("_BaseColor", new Color(0.92f, 0.86f, 0.74f, 1f));
+            m.SetFloat("_Surface", 1);   // transparent
+            m.SetFloat("_Blend", 0);     // alpha
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+            m.SetInt("_ZWrite", 0);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)RenderQueue.Transparent;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static VolumeProfile PostProfile()
+        {
+            var path = "Assets/_Game/Settings/KW_PostProfile.asset";
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var old = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
+            if (old != null) AssetDatabase.DeleteAsset(path);
+            var p = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(p, path);
+            var tone = p.Add<Tonemapping>(true);
+            tone.mode.Override(TonemappingMode.Neutral);
+            var bloom = p.Add<Bloom>(true);
+            bloom.intensity.Override(0.35f);
+            bloom.threshold.Override(1.05f);
+            bloom.scatter.Override(0.65f);
+            bloom.tint.Override(new Color(1f, 0.9f, 0.78f));
+            var ca = p.Add<ColorAdjustments>(true);
+            ca.postExposure.Override(0.25f);
+            ca.contrast.Override(12f);
+            ca.saturation.Override(-6f);
+            var wb = p.Add<WhiteBalance>(true);
+            wb.temperature.Override(3f);
+            wb.tint.Override(2f);
+            var smh = p.Add<ShadowsMidtonesHighlights>(true);
+            smh.shadows.Override(new Vector4(0.95f, 0.97f, 1.08f, 0f));      // slightly blue shadows
+            smh.highlights.Override(new Vector4(1.05f, 1.0f, 0.94f, 0f));    // warm highlights
+            var vig = p.Add<Vignette>(true);
+            vig.intensity.Override(0.18f);
+            vig.smoothness.Override(0.5f);
+            foreach (var c in p.components) AssetDatabase.AddObjectToAsset(c, p);
+            EditorUtility.SetDirty(p);
+            AssetDatabase.SaveAssets();
+            return p;
+        }
+    }
+}

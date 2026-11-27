@@ -1,0 +1,66 @@
+# ---- Unity generated ----
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/Assets/Plugins/Editor/JetBrains*
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+crashlytics-buildid.txt
+*.apk
+*.aab
+*.unitypackage
+*.app
+# Unity-generated IDE files
+.vs/
+.idea/
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+ExportedObj/
+.consulo/
+# Local dotnet test harness output (the hand-written projects in /dotnet are tracked explicitly below)
+/dotnet/**/bin/
+/dotnet/**/obj/
+/dotnet/TestResults/
+!/dotnet/*.csproj
+!/dotnet/**/*.csproj
+# ---- Tooling output ----
+/TestResults/
+/tools/out/
+__pycache__/
+*.pyc
+# ---- Secrets: never commit ----
+.env
+*.env
+steam_appid.txt
+**/secrets*.json
+# ---- OS ----
+.DS_Store
+Thumbs.db
+desktop.ini
+# Blender autosaves
+*.blend1
+*.blend2
+
+# Raw third-party source downloads (re-fetch: Tools/assets/fetch_*.py, see Planning/ASSET_REGISTER.csv)
+/ArtSource/ThirdParty/
+/ArtSource/ThirdParty/
+node_modules/

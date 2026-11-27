@@ -1,0 +1,222 @@
+using System.Collections;
+using System.IO;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace KW.Presentation.Tests
+{
+    public static class SliceScene
+    {
+        public static IEnumerator Load()
+        {
+            GameRoot.SavesDisabled = true;
+            SceneManager.LoadScene("Assets/_Game/Scenes/Kieselwerk.unity");
+            yield return null;
+            yield return null;
+            Assert.That(GameRoot.Instance, Is.Not.Null, "GameRoot missing in scene");
+        }
+    }
+
+    public class SliceTests
+    {
+        [UnityTest]
+        public IEnumerator Scene_StartsWithFullMountainAndEmptyBag()
+        {
+            yield return SliceScene.Load();
+            var g = GameRoot.Instance;
+            Assert.That(g.Session.Field.Total, Is.EqualTo(25_000_000L));
+            Assert.That(g.Session.State.bag, Is.EqualTo(0));
+            Assert.That(g.WorldGenSeconds, Is.LessThan(10f));
+        }
+
+        [UnityTest]
+        public IEnumerator Digging_FillsTheBag_AndSellingPays()
+        {
+            yield return SliceScene.Load();
+            var g = GameRoot.Instance;
+            var foot = new Vector3(0, g.Session.Field.SampleHeight(0, 30), 30);
+            for (int i = 0; i < 12; i++) { g.TestScoopAt(foot); yield return null; }
+            Assert.That(g.Session.State.bag, Is.EqualTo(10), "bucket holds 10 with bare hands");
+            Assert.That(g.Session.Field.Total, Is.EqualTo(25_000_000L - 10));
+            g.Player.Teleport(g.Silo.position + new Vector3(-3, 0.3f, 0), 90, 0);
+            yield return null;
+            double before = g.Session.State.money;   // may already contain a goal reward
+            g.TestSell();
+            Assert.That(g.Session.State.money - before, Is.EqualTo(0.5).Within(1e-9));
+            Assert.That(g.Session.State.bag, Is.EqualTo(0));
+            yield return new WaitForSeconds(1.5f);  // flyers land, coins burst - must not throw
+        }
+
+        [UnityTest]
+        public IEnumerator BuyingTheSandShovel_ChangesTheTool()
+        {
+            yield return SliceScene.Load();
+            var g = GameRoot.Instance;
+            g.Session.State.money = 3;
+            Assert.That(g.Session.Economy.Buy("shov"), Is.EqualTo(KW.Core.Economy.BuyResult.Ok));
+            yield return null;
+            Assert.That(g.Session.Economy.Shovel.perScoop, Is.EqualTo(3));
+        }
+
+        [UnityTest]
+        public IEnumerator UndercuttingTheMountain_StartsASlide()
+        {
+            yield return SliceScene.Load();
+            var g = GameRoot.Instance;
+            g.Session.State.SetLevel("bin", 11);
+            g.Session.State.SetLevel("shov", 7);
+            long moved = 0;
+            g.Session.Slide.Slid += (a, b, n) => moved += n;
+            for (int i = 0; i < 40; i++)
+            {
+                float z = 26 + i * 0.25f;
+                g.TestScoopAt(new Vector3(0, g.Session.Field.SampleHeight(0, z), z));
+                yield return null;
+            }
+            for (int i = 0; i < 30; i++) yield return null;
+            Assert.That(moved, Is.GreaterThan(0), "digging into the foot must make gravel slide down");
+        }
+    }
+
+    /// <summary>Renders evidence screenshots into docs/screenshots/unity-*.png (category Evidence, run with a GPU).</summary>
+    public class EvidenceCapture
+    {
+        const int W = 1920, H = 1080;
+
+        static string OutDir()
+        {
+            var d = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "docs", "screenshots"));
+            Directory.CreateDirectory(d);
+            return d;
+        }
+
+        [UnityTest, Category("Evidence")]
+        public IEnumerator CaptureSlice()
+        {
+            yield return SliceScene.Load();
+            var g = GameRoot.Instance;
+            yield return Wait(1.0f);
+            // 1: spawn view towards the mountain with HUD
+            Face(g, new Vector3(0, 0, -8), new Vector3(0, 22, 60));
+            yield return Wait(0.6f);
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-01-hof-berg.png"));
+            // 2: close to the mountain foot, looking down at the gravel (texture + tool)
+            Face(g, new Vector3(2, 0, 22), new Vector3(2, 0, 27));
+            yield return Wait(0.6f);
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-02-graben.png"));
+            // 3: dig a few times, capture mid-action
+            g.Session.State.SetLevel("shov", 3);
+            g.Session.State.SetLevel("bin", 4);
+            yield return null;
+            for (int i = 0; i < 6; i++)
+            {
+                g.TestScoopAt(new Vector3(2, g.Session.Field.SampleHeight(2, 26.5f), 26.5f));
+                yield return Wait(0.12f);
+            }
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-03-graben-aktion.png"));
+            // 4: silo with prompt
+            Face(g, new Vector3(6.5f, 0, -11), new Vector3(14, 4, -15));
+            yield return Wait(0.6f);
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-04-silo.png"));
+            // 5: yard overview (no HUD)
+            Shot(Path.Combine(OutDir(), "unity-05-uebersicht.png"), new Vector3(-30, 18, -42), new Vector3(10, 8, 30));
+            // 6: mountain from the side, scale check
+            Shot(Path.Combine(OutDir(), "unity-06-berg-seite.png"), new Vector3(120, 12, -30), new Vector3(0, 25, 90));
+            // 7: shop open
+            g.Session.State.money = 42.5;
+            g.Shop.Open();
+            yield return Wait(0.3f);
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-07-shop.png"));
+            g.Shop.Close();
+        }
+
+        static IEnumerator Wait(float seconds)
+        {
+            float t = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - t < seconds) yield return null;
+        }
+
+        static void Face(GameRoot g, Vector3 feetXZ, Vector3 lookAt)
+        {
+            var f = g.Session.Field;
+            var feet = new Vector3(feetXZ.x, f.SampleHeight(feetXZ.x, feetXZ.z) + 0.05f, feetXZ.z);
+            Vector3 eye = feet + Vector3.up * 1.62f;
+            Vector3 d = lookAt - eye;
+            float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+            float pitch = -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg;
+            g.Player.Teleport(feet, yaw, pitch);
+        }
+
+        static IEnumerator ShotFp(GameRoot g, string path)
+        {
+            var ps = g.Ui.panelSettings;
+            var hudRt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32);
+            ps.targetTexture = hudRt;
+            ps.clearColor = true;
+            ps.colorClearValue = new Color(0, 0, 0, 0);
+            yield return null;
+            yield return null;
+            var head = Camera.main.transform;
+            var world = Render(head.position, head.position + head.forward, head.up);
+            var ui = Read(hudRt);
+            Color[] a = world.GetPixels(), b = ui.GetPixels();
+            for (int i = 0; i < a.Length; i++) a[i] = a[i] * (1f - b[i].a) + b[i];
+            world.SetPixels(a);
+            world.Apply();
+            File.WriteAllBytes(path, world.EncodeToPNG());
+            Object.Destroy(world);
+            Object.Destroy(ui);
+            ps.targetTexture = null;
+            ps.clearColor = false;
+            hudRt.Release();
+            Object.Destroy(hudRt);
+            Debug.Log("[KW Evidence] " + path);
+        }
+
+        static void Shot(string path, Vector3 from, Vector3 lookAt)
+        {
+            var t = Render(from, lookAt, Vector3.up);
+            File.WriteAllBytes(path, t.EncodeToPNG());
+            Object.Destroy(t);
+            Debug.Log("[KW Evidence] " + path);
+        }
+
+        static Texture2D Render(Vector3 from, Vector3 lookAt, Vector3 up)
+        {
+            var main = Camera.main;
+            var go = new GameObject("EvidenceCamera");
+            var cam = go.AddComponent<Camera>();
+            cam.CopyFrom(main);
+            cam.enabled = false;
+            go.transform.SetPositionAndRotation(from, Quaternion.LookRotation(lookAt - from, up));
+            var data = go.AddComponent<UniversalAdditionalCameraData>();
+            data.renderPostProcessing = true;
+            data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            var rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32) { antiAliasing = 1 };
+            var req = new RenderPipeline.StandardRequest { destination = rt };
+            if (RenderPipeline.SupportsRenderRequest(cam, req)) RenderPipeline.SubmitRenderRequest(cam, req);
+            else { cam.targetTexture = rt; cam.Render(); cam.targetTexture = null; }
+            var tex = Read(rt);
+            rt.Release();
+            Object.Destroy(rt);
+            Object.Destroy(go);
+            return tex;
+        }
+
+        static Texture2D Read(RenderTexture rt)
+        {
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false);
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            tex.Apply();
+            RenderTexture.active = prev;
+            return tex;
+        }
+    }
+}

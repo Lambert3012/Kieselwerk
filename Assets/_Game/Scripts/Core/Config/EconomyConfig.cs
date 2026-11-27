@@ -1,0 +1,156 @@
+using System;
+using System.Collections.Generic;
+
+namespace KW.Core.Config
+{
+    // Plain data loaded from Assets/_Game/Config/economy.json.
+    // Unity loads it with JsonUtility, the dotnet tests with System.Text.Json (IncludeFields).
+    // Public fields only, arrays only (JsonUtility has no dictionaries).
+
+    [Serializable]
+    public class ShovelDef
+    {
+        public string id;
+        public string nameDe;
+        public string nameEn;
+        public int perScoop;
+        public float radius;
+        public double cost;
+    }
+
+    [Serializable]
+    public class ContainerDef
+    {
+        public string nameDe;
+        public string nameEn;
+    }
+
+    [Serializable]
+    public class BranchDef
+    {
+        public string id;
+        public string nameDe;
+        public string nameEn;
+    }
+
+    [Serializable]
+    public class SkillDef
+    {
+        public string id;
+        public string branch;
+        public int row;
+        public int col;
+        public string nameDe;
+        public string nameEn;
+        public int max;
+        public double baseCost;
+        public double factor;
+        public double[] costs;      // explicit cost per level; overrides baseCost*factor^level when present
+        public string[] requires;
+
+        public double CostForLevel(int currentLevel)
+        {
+            if (costs != null && costs.Length > 0)
+                return currentLevel < costs.Length ? costs[currentLevel] : double.PositiveInfinity;
+            return baseCost * Math.Pow(factor, currentLevel);
+        }
+    }
+
+    [Serializable]
+    public class PriceMultiplierDef
+    {
+        public string skill;
+        public double perLevel;
+    }
+
+    [Serializable]
+    public class MachineDef
+    {
+        public string id;
+        public string nameDe;
+        public string nameEn;
+        public double rate;
+        public float reach;
+        public double cost;
+    }
+
+    [Serializable]
+    public class EconomyConfig
+    {
+        public int version;
+        public double basePrice;
+        public int pebblesPerMeter;
+        public float reposeHeight;
+        public float digCooldown;
+        public float digCooldownFactorPerPow;
+        public float baseReach;
+        public ShovelDef[] shovels;
+        public int containerBaseCapacity;
+        public double containerCapacityFactor;
+        public ContainerDef[] containers;
+        public BranchDef[] branches;
+        public SkillDef[] skills;
+        public PriceMultiplierDef[] priceMultipliers;
+        public double siebMultiplier;
+        public double handBonusPerLevel;
+        public double bulkBonusPerLevel;
+        public double bulkThreshold;
+        public float walkSpeed;
+        public float walkPerShoes;
+        public float sprintMultiplier;
+        public float sprintPerLevel;
+        public float jumpVelocity;
+        public float jumpPerLevel;
+        public MachineDef[] machines;
+        public double machineCostFactor;
+        public int techMaxLevel;
+        public double techCostMultiplier;
+        public double techCostFactor;
+        public double techBonusPerLevel;
+
+        [NonSerialized] Dictionary<string, SkillDef> _skillIndex;
+
+        public SkillDef Skill(string id)
+        {
+            if (_skillIndex == null)
+            {
+                _skillIndex = new Dictionary<string, SkillDef>();
+                foreach (var s in skills) _skillIndex[s.id] = s;
+            }
+            return _skillIndex.TryGetValue(id, out var d) ? d : null;
+        }
+
+        /// <summary>Checks the data for contradictions. Returns a list of problems (empty = ok).</summary>
+        public List<string> Validate()
+        {
+            var problems = new List<string>();
+            if (basePrice <= 0) problems.Add("basePrice must be > 0");
+            if (pebblesPerMeter <= 0) problems.Add("pebblesPerMeter must be > 0");
+            if (shovels == null || shovels.Length < 2) problems.Add("need at least 2 shovels");
+            if (containers == null || containers.Length < 1) problems.Add("need containers");
+            var ids = new HashSet<string>();
+            var branchIds = new HashSet<string>();
+            foreach (var b in branches ?? new BranchDef[0]) branchIds.Add(b.id);
+            foreach (var s in skills ?? new SkillDef[0])
+            {
+                if (!ids.Add(s.id)) problems.Add("duplicate skill " + s.id);
+                if (!branchIds.Contains(s.branch)) problems.Add($"skill {s.id}: unknown branch {s.branch}");
+                if (s.max < 1) problems.Add($"skill {s.id}: max < 1");
+                if (s.costs != null && s.costs.Length > 0 && s.costs.Length != s.max)
+                    problems.Add($"skill {s.id}: costs has {s.costs.Length} entries, max is {s.max}");
+            }
+            foreach (var s in skills ?? new SkillDef[0])
+                foreach (var r in s.requires ?? new string[0])
+                    if (!ids.Contains(r)) problems.Add($"skill {s.id}: requires unknown {r}");
+            var shov = Skill("shov");
+            if (shov != null && shov.max != shovels.Length - 1) problems.Add("skill shov max must equal shovels-1");
+            if (shov != null && shov.costs != null)
+                for (int i = 0; i < shov.costs.Length && i + 1 < shovels.Length; i++)
+                    if (Math.Abs(shov.costs[i] - shovels[i + 1].cost) > 1e-9)
+                        problems.Add($"skill shov cost {i} differs from shovel {shovels[i + 1].id}");
+            var bin = Skill("bin");
+            if (bin != null && bin.max != containers.Length - 1) problems.Add("skill bin max must equal containers-1");
+            return problems;
+        }
+    }
+}

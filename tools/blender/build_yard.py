@@ -1,0 +1,578 @@
+"""Builds the yard assets of the vertical slice (stylized "cozy construction site").
+
+blender -b --factory-startup -P tools/blender/build_yard.py -- <repo_root> [--preview <dir>] [--only textures|models]
+
+Output (all pivots at the bottom centre, metres, Blender Z up -> Unity Y up via FBX):
+  Assets/_Game/Textures/Generated/T_Gravel_Albedo.png, T_Gravel_Normal.png   (tileable, 2 m per tile)
+  Assets/_Game/Textures/Generated/T_Yard_Albedo.png,   T_Yard_Normal.png     (packed sand with grit)
+  Assets/_Game/Models/Yard/*.fbx    Silo, SiteContainer, SortingTable, FloodMast, Fence, RustyTruck, WarnSign
+  Assets/_Game/Models/Pebbles.fbx   16 pebble shapes (objects Pebble_00..15, ~0.25 m)
+Material names are the contract with Unity (KW.EditorTools.Palette maps them to URP materials):
+  Paint_Yellow, Paint_Orange, Metal_Grey, Metal_Dark, Concrete, Wood, Glass, Rust, Rubber, Light_Emissive,
+  Container_Wall, Sign_Yellow, Sign_Black, Stone
+"""
+import math
+import os
+import random
+import sys
+
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Euler, Matrix, Vector
+
+ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+ROOT = os.path.abspath(ARGS[0] if ARGS else ".")
+PREVIEW = ARGS[ARGS.index("--preview") + 1] if "--preview" in ARGS else None
+ONLY = ARGS[ARGS.index("--only") + 1] if "--only" in ARGS else None
+TEX = os.path.join(ROOT, "Assets", "_Game", "Textures", "Generated")
+MOD = os.path.join(ROOT, "Assets", "_Game", "Models")
+os.makedirs(TEX, exist_ok=True)
+os.makedirs(os.path.join(MOD, "Yard"), exist_ok=True)
+
+
+# ----------------------------------------------------------------------------------------------- textures
+def save_png(path, rgb, linear=False):
+    h, w = rgb.shape[:2]
+    rgba = np.ones((h, w, 4), dtype=np.float32)
+    rgba[..., :3] = np.clip(rgb, 0, 1)
+    img = bpy.data.images.new(os.path.basename(path), w, h, alpha=False)
+    img.colorspace_settings.name = "Non-Color" if linear else "sRGB"
+    img.pixels = rgba[::-1].reshape(-1)          # Blender images start bottom-left
+    img.filepath_raw = path
+    img.file_format = "PNG"
+    img.save()
+    bpy.data.images.remove(img)
+    print("wrote", path)
+
+
+def pebble_layer(size, cells, seed, palette, rmin=0.42, rmax=0.62, squash=0.35):
+    """Tileable layer of round/elliptical pebbles (domes). Returns height (0..1, 0 = no pebble) and albedo.
+    Each pebble is only evaluated in a small window around it (fast, wraps around the tile edges)."""
+    rng = np.random.default_rng(seed)
+    height = np.zeros((size, size), np.float32)
+    second = np.zeros((size, size), np.float32)
+    albedo = np.zeros((size, size, 3), np.float32)
+    cols = np.array(palette, dtype=np.float32)
+    cell_px = size / cells
+    for gy in range(cells):
+        for gx in range(cells):
+            cx = (gx + 0.5 + rng.uniform(-0.45, 0.45)) * cell_px
+            cy = (gy + 0.5 + rng.uniform(-0.45, 0.45)) * cell_px
+            r = rng.uniform(rmin, rmax) * cell_px
+            ang = rng.uniform(0, math.pi)
+            sq = 1 + rng.uniform(0, squash)
+            col = cols[rng.integers(0, len(cols))] * rng.uniform(0.86, 1.12)
+            lift = rng.uniform(0.55, 1.0) * (0.75 + 0.25 * r / (rmax * cell_px))
+            ext = int(r * sq) + 2
+            xs = np.arange(int(cx) - ext, int(cx) + ext + 1)
+            ys = np.arange(int(cy) - ext, int(cy) + ext + 1)
+            X, Y = np.meshgrid(xs + 0.5 - cx, ys + 0.5 - cy)
+            ca, sa = math.cos(ang), math.sin(ang)
+            rx = (X * ca + Y * sa) / r
+            ry = (-X * sa + Y * ca) * sq / r
+            d2 = rx * rx + ry * ry
+            dome = np.sqrt(np.clip(1 - d2, 0, 1)) * lift
+            iy, ix = np.ix_(ys % size, xs % size)
+            cur = height[iy, ix]
+            sec = second[iy, ix]
+            win = dome > cur
+            height[iy, ix] = np.where(win, dome, cur)
+            second[iy, ix] = np.where(win, cur, np.maximum(sec, dome))
+            # subtle top highlight / rim darkening baked into the colour
+            shade = (0.78 + 0.22 * np.clip(dome * 1.3, 0, 1))[..., None]
+            albedo[iy, ix] = np.where(win[..., None], col * shade, albedo[iy, ix])
+    # contact shadow where two pebbles meet (top and second dome nearly equal)
+    contact = np.exp(-np.clip(height - second, 0, 1) * 9.0) * (second > 0)
+    albedo *= (1 - 0.45 * contact)[..., None]
+    return height, albedo
+
+
+def voronoi_pebbles(size, cells, seed, palette, jitter=0.42, squash=0.18):
+    """Compatibility wrapper used by the yard texture: pebble layer + crevice mask."""
+    h, a = pebble_layer(size, cells, seed, palette, rmin=0.35, rmax=0.5)
+    return h, a, (h <= 0).astype(np.float32)
+
+
+def value_noise(size, freq, seed):
+    rng = np.random.default_rng(seed)
+    g = rng.random((freq, freq)).astype(np.float32)
+    u = np.arange(size) / size * freq
+    i0 = np.floor(u).astype(int)
+    f = u - i0
+    f = f * f * (3 - 2 * f)
+    i1 = (i0 + 1) % freq
+    a = g[np.ix_(i0, i0)]
+    b = g[np.ix_(i0, i1)]
+    c = g[np.ix_(i1, i0)]
+    d = g[np.ix_(i1, i1)]
+    fx = f[None, :]
+    fy = f[:, None]
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy
+
+
+def normal_from_height(h, strength):
+    dx = (np.roll(h, -1, axis=1) - np.roll(h, 1, axis=1)) * 0.5
+    dy = (np.roll(h, -1, axis=0) - np.roll(h, 1, axis=0)) * 0.5
+    n = np.dstack([-dx * strength, dy * strength, np.ones_like(h)])
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+    return n * 0.5 + 0.5
+
+
+def build_textures():
+    size = 1024
+    # warm grey / beige / ochre gravel (Art Direction palette, linear-ish sRGB values)
+    palette = [(0.62, 0.58, 0.52), (0.70, 0.66, 0.58), (0.55, 0.50, 0.45), (0.76, 0.70, 0.60),
+               (0.66, 0.56, 0.44), (0.48, 0.45, 0.42), (0.80, 0.76, 0.68), (0.60, 0.52, 0.40)]
+    # three stacked layers: grit at the bottom, small stones, big pebbles on top
+    grit = np.array([0.42, 0.38, 0.33], np.float32)
+    h3, a3 = pebble_layer(size, 46, 13, palette, rmin=0.45, rmax=0.7)
+    h2, a2 = pebble_layer(size, 21, 12, palette, rmin=0.45, rmax=0.68)
+    h1, a1 = pebble_layer(size, 9, 11, palette, rmin=0.5, rmax=0.72)
+    height = np.zeros((size, size), np.float32)
+    albedo = np.broadcast_to(grit, (size, size, 3)).copy()
+    for h, a, base, amp, dark in ((h3, a3, 0.0, 0.25, 0.62), (h2, a2, 0.15, 0.4, 0.8), (h1, a1, 0.35, 0.65, 1.0)):
+        lay = base + amp * h
+        win = (h > 0) & (lay > height)
+        height = np.where(win, lay, height)
+        albedo = np.where(win[..., None], a * dark, albedo)
+    grain = value_noise(size, 128, 3) * 0.5 + value_noise(size, 256, 4) * 0.5
+    # ambient occlusion from height: low spots between pebbles get darker
+    ao = 0.55 + 0.45 * np.clip(height / 0.85, 0, 1)
+    albedo = albedo * (ao * (0.93 + 0.14 * grain))[..., None]
+    save_png(os.path.join(TEX, "T_Gravel_Albedo.png"), albedo)
+    save_png(os.path.join(TEX, "T_Gravel_Normal.png"), normal_from_height(height, 45.0), linear=True)
+
+    # yard ground: packed sand with sparse grit
+    sand = np.array([0.78, 0.69, 0.53], np.float32)
+    n1 = value_noise(size, 8, 21) * 0.5 + value_noise(size, 32, 22) * 0.3 + value_noise(size, 128, 23) * 0.2
+    hg, ag, cg = voronoi_pebbles(size, 40, 31, palette, jitter=0.45)
+    grit_mask = (value_noise(size, 64, 33) > 0.62).astype(np.float32) * (cg < 0.5)
+    yard_h = n1 * 0.4 + grit_mask * hg * 0.6
+    yard_a = sand[None, None, :] * (0.86 + 0.22 * n1)[..., None]
+    yard_a = yard_a * (1 - grit_mask[..., None]) + ag * 0.9 * grit_mask[..., None]
+    save_png(os.path.join(TEX, "T_Yard_Albedo.png"), yard_a)
+    save_png(os.path.join(TEX, "T_Yard_Normal.png"), normal_from_height(yard_h, 18.0), linear=True)
+
+
+# ----------------------------------------------------------------------------------------------- modelling helpers
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def mat(name):
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    return m
+
+
+def finish(obj, bevel=0.02, segs=2):
+    if bevel > 0:
+        b = obj.modifiers.new("Bevel", "BEVEL")
+        b.width = bevel
+        b.segments = segs
+        b.limit_method = "ANGLE"
+        b.angle_limit = math.radians(35)
+        b.harden_normals = False
+    w = obj.modifiers.new("WN", "WEIGHTED_NORMAL")
+    w.keep_sharp = True
+    return obj
+
+
+def box(name, size, loc, material, bevel=0.02):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    o = bpy.context.active_object
+    o.name = name
+    o.data.transform(Matrix.Diagonal((size[0], size[1], size[2], 1.0)))
+    o.data.materials.append(mat(material))
+    return finish(o, bevel)
+
+
+def cyl(name, r, depth, loc, material, verts=32, rot=None, bevel=0.015, r2=None):
+    if r2 is None:
+        bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=depth, location=loc)
+    else:
+        bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r, radius2=r2, depth=depth, location=loc)
+    o = bpy.context.active_object
+    o.name = name
+    if rot:
+        o.data.transform(Euler(rot).to_matrix().to_4x4())
+    o.data.materials.append(mat(material))
+    for p in o.data.polygons:
+        p.use_smooth = True
+    return finish(o, bevel)
+
+
+def beam(name, a, b, thick, material):
+    a, b = Vector(a), Vector(b)
+    d = b - a
+    o = box(name, (thick, thick, d.length), (0, 0, 0), material, bevel=0.006)
+    # rotate the mesh data itself, then place it (transform_apply moved the location in Blender 5.2)
+    q = Vector((0, 0, 1)).rotation_difference(d.normalized())
+    o.data.transform(q.to_matrix().to_4x4())
+    o.location = (a + b) / 2
+    return o
+
+
+def join_all(name):
+    objs = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.convert(target="MESH")   # applies modifiers
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.join()
+    o = bpy.context.active_object
+    o.name = name
+    # pivot = world origin (bottom centre): the joined object inherits the first part's origin otherwise
+    o.data.transform(Matrix.Translation(o.location))
+    o.location = (0, 0, 0)
+    return o
+
+
+def export(name, sub="Yard"):
+    path = os.path.join(MOD, sub, name + ".fbx") if sub else os.path.join(MOD, name + ".fbx")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.export_scene.fbx(filepath=path, use_selection=True, apply_scale_options="FBX_SCALE_ALL",
+                             axis_forward="-Z", axis_up="Y", bake_space_transform=True,
+                             mesh_smooth_type="FACE", add_leaf_bones=False, bake_anim=False)
+    print("wrote", path)
+    if PREVIEW:
+        render_preview(name)
+
+
+def render_preview(name):
+    scn = bpy.context.scene
+    objs = [o for o in scn.objects if o.type == "MESH"]
+    mn = Vector((1e9,) * 3)
+    mx = Vector((-1e9,) * 3)
+    for o in objs:
+        for c in o.bound_box:
+            w = o.matrix_world @ Vector(c)
+            mn = Vector(map(min, mn, w))
+            mx = Vector(map(max, mx, w))
+    ctr = (mn + mx) / 2
+    rad = (mx - mn).length / 2
+    cam = bpy.data.objects.new("PCam", bpy.data.cameras.new("PCam"))
+    scn.collection.objects.link(cam)
+    cam.location = ctr + Vector((1.0, -1.35, 0.75)).normalized() * rad * 2.4
+    cam.rotation_euler = (ctr - cam.location).to_track_quat("-Z", "Y").to_euler()
+    scn.camera = cam
+    sun = bpy.data.objects.new("PSun", bpy.data.lights.new("PSun", "SUN"))
+    sun.data.energy = 3.5
+    sun.rotation_euler = (math.radians(50), 0, math.radians(30))
+    scn.collection.objects.link(sun)
+    palette = {"Paint_Yellow": (0.95, 0.70, 0.05), "Paint_Orange": (0.85, 0.35, 0.08), "Metal_Grey": (0.6, 0.6, 0.6),
+               "Metal_Dark": (0.18, 0.18, 0.2), "Concrete": (0.7, 0.68, 0.64), "Wood": (0.55, 0.38, 0.22),
+               "Glass": (0.4, 0.55, 0.6), "Rust": (0.55, 0.28, 0.14), "Rubber": (0.08, 0.08, 0.08),
+               "Light_Emissive": (1, 0.95, 0.8), "Container_Wall": (0.93, 0.74, 0.18), "Sign_Yellow": (1, 0.8, 0.1),
+               "Sign_Black": (0.05, 0.05, 0.05), "Stone": (0.6, 0.56, 0.5), "Silo_White": (0.88, 0.87, 0.84)}
+    for m in bpy.data.materials:
+        m.use_nodes = True
+        bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        c = palette.get(m.name, (0.8, 0.2, 0.8))
+        bsdf.inputs["Base Color"].default_value = (*c, 1)
+    world = bpy.data.worlds.new("W")
+    world.color = (0.5, 0.55, 0.6)
+    scn.world = world
+    try:
+        scn.render.engine = "BLENDER_EEVEE_NEXT"
+    except TypeError:
+        try:
+            scn.render.engine = "BLENDER_EEVEE"
+        except TypeError:
+            pass
+    scn.render.resolution_x = 640
+    scn.render.resolution_y = 480
+    scn.render.filepath = os.path.join(PREVIEW, name + ".png")
+    os.makedirs(PREVIEW, exist_ok=True)
+    bpy.ops.render.render(write_still=True)
+    bpy.data.objects.remove(cam)
+    bpy.data.objects.remove(sun)
+
+
+# ----------------------------------------------------------------------------------------------- models
+def build_silo():
+    reset()
+    # tank: 3 m diameter, cone bottom, on four yellow legs; total height ~12 m
+    cyl("Tank", 1.6, 6.0, (0, 0, 7.6), "Silo_White", verts=48, bevel=0.04)
+    cyl("Cone", 1.6, 2.2, (0, 0, 3.5), "Silo_White", verts=48, r2=0.3, rot=(math.pi, 0, 0))
+    cyl("Roof", 1.68, 0.5, (0, 0, 10.85), "Silo_White", verts=48, r2=0.35)
+    cyl("Outlet", 0.3, 0.7, (0, 0, 2.1), "Metal_Dark", verts=20)
+    for k, z in enumerate((5.2, 7.6, 10.1)):
+        cyl(f"Band{k}", 1.63, 0.14, (0, 0, z), "Metal_Grey", verts=48)
+    for i, (x, y) in enumerate(((1.25, 1.25), (-1.25, 1.25), (1.25, -1.25), (-1.25, -1.25))):
+        box(f"Leg{i}", (0.22, 0.22, 4.6), (x, y, 2.3), "Paint_Yellow", bevel=0.02)
+        box(f"Foot{i}", (0.5, 0.5, 0.25), (x, y, 0.12), "Concrete", bevel=0.03)
+    for z in (1.4, 3.2):
+        for a, b in (((1.25, 1.25), (-1.25, 1.25)), ((1.25, -1.25), (-1.25, -1.25)),
+                     ((1.25, 1.25), (1.25, -1.25)), ((-1.25, 1.25), (-1.25, -1.25))):
+            beam("Brace", (a[0], a[1], z), (b[0], b[1], z), 0.12, "Paint_Yellow")
+    # cross braces
+    beam("X1", (1.25, 1.25, 0.3), (-1.25, 1.25, 3.2), 0.08, "Paint_Yellow")
+    beam("X2", (-1.25, -1.25, 0.3), (1.25, -1.25, 3.2), 0.08, "Paint_Yellow")
+    # ladder with cage on the +x side
+    for s in (-0.25, 0.25):
+        box("Rail", (0.06, 0.06, 10.4), (1.85, s, 5.6), "Paint_Yellow", bevel=0.01)
+    for z in np.arange(0.8, 10.8, 0.35):
+        box("Rung", (0.04, 0.5, 0.04), (1.85, 0, z), "Metal_Grey", bevel=0.0)
+    for z in np.arange(3.0, 10.6, 1.2):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.42, minor_radius=0.025, location=(2.05, 0, z))
+        o = bpy.context.active_object
+        o.data.materials.append(mat("Paint_Yellow"))
+    # roof railing
+    bpy.ops.mesh.primitive_torus_add(major_radius=1.55, minor_radius=0.035, location=(0, 0, 12.0))
+    bpy.context.active_object.data.materials.append(mat("Paint_Yellow"))
+    for k in range(10):
+        a = k / 10 * math.tau
+        box("Post", (0.05, 0.05, 1.0), (1.55 * math.cos(a), 1.55 * math.sin(a), 11.5), "Paint_Yellow", bevel=0.0)
+    # intake funnel on the -x side (where the player dumps the bucket) - a chute down to 1.3 m
+    box("Chute", (1.2, 1.0, 0.12), (-2.1, 0, 1.3), "Metal_Grey", bevel=0.02)
+    for s in (-0.5, 0.5):
+        box("ChuteSide", (1.2, 0.08, 0.35), (-2.1, s, 1.45), "Metal_Grey", bevel=0.01)
+    box("ChutePost", (0.12, 0.12, 1.25), (-2.6, 0, 0.62), "Paint_Yellow", bevel=0.01)
+    # warning stripe plate
+    box("Plate", (0.04, 1.2, 0.5), (-1.62, 0, 7.6), "Paint_Orange", bevel=0.01)
+    join_all("Silo")
+    export("Silo")
+
+
+def build_container():
+    reset()
+    L, W, H = 6.0, 2.45, 2.6
+    box("Body", (L, W, H), (0, 0, H / 2 + 0.15), "Container_Wall", bevel=0.05)
+    # corrugation ribs on both long sides
+    for x in np.arange(-L / 2 + 0.35, L / 2 - 0.2, 0.32):
+        for s in (-1, 1):
+            box("Rib", (0.12, 0.05, H - 0.4), (x, s * (W / 2 + 0.02), H / 2 + 0.15), "Container_Wall", bevel=0.015)
+    box("Frame_Top", (L + 0.1, W + 0.1, 0.16), (0, 0, H + 0.12), "Metal_Dark", bevel=0.02)
+    box("Frame_Bot", (L + 0.1, W + 0.1, 0.2), (0, 0, 0.1), "Metal_Dark", bevel=0.02)
+    for x in (-L / 2, L / 2):
+        for y in (-W / 2, W / 2):
+            box("Corner", (0.18, 0.18, H + 0.2), (x, y, H / 2 + 0.1), "Metal_Dark", bevel=0.02)
+    # front (-y): two windows and a door
+    for x in (-1.7, 1.2):
+        box("WinFrame", (1.25, 0.12, 0.95), (x, -W / 2 - 0.04, 1.75), "Metal_Grey", bevel=0.02)
+        box("Win", (1.05, 0.13, 0.75), (x, -W / 2 - 0.05, 1.75), "Glass", bevel=0.0)
+    box("Door", (0.95, 0.1, 2.05), (-0.2 + 2.25, -W / 2 - 0.03, 1.2), "Paint_Orange", bevel=0.02)
+    box("Handle", (0.18, 0.06, 0.05), (1.75, -W / 2 - 0.1, 1.2), "Metal_Dark", bevel=0.0)
+    box("Step", (1.3, 0.7, 0.18), (2.05, -W / 2 - 0.4, 0.09), "Metal_Grey", bevel=0.02)
+    # roof light + vent
+    cyl("Vent", 0.18, 0.3, (-2, 0.4, H + 0.35), "Metal_Grey", verts=16)
+    box("Sign", (1.8, 0.05, 0.45), (-0.25, -W / 2 - 0.06, 2.55), "Sign_Black", bevel=0.01)
+    join_all("SiteContainer")
+    export("SiteContainer")
+
+
+def build_sorting_table():
+    reset()
+    box("Top", (2.2, 1.1, 0.08), (0, 0, 0.92), "Metal_Grey", bevel=0.015)
+    for s in (-1, 1):
+        box("Lip", (2.2, 0.05, 0.12), (0, s * 0.55, 1.0), "Paint_Yellow", bevel=0.01)
+    for x in (-1.0, 1.0):
+        for y in (-0.48, 0.48):
+            box("Leg", (0.07, 0.07, 0.9), (x, y, 0.45), "Paint_Yellow", bevel=0.01)
+    # three sorting crates under/next to the table
+    for k, x in enumerate((-0.7, 0.0, 0.7)):
+        box(f"Crate{k}", (0.55, 0.45, 0.32), (x, 0.0, 0.18), ("Paint_Orange", "Wood", "Metal_Dark")[k], bevel=0.03)
+    # a sieve frame leaning on the table
+    box("Sieve", (0.9, 0.05, 0.6), (1.35, -0.3, 0.45), "Wood", bevel=0.01)
+    join_all("SortingTable")
+    export("SortingTable")
+
+
+def build_flood_mast():
+    reset()
+    cyl("Pole", 0.12, 9.0, (0, 0, 4.5), "Metal_Grey", verts=16, r2=0.08)
+    box("Base", (0.7, 0.7, 0.4), (0, 0, 0.2), "Concrete", bevel=0.04)
+    box("Arm", (1.6, 0.12, 0.12), (0, 0, 9.0), "Metal_Dark", bevel=0.01)
+    for x in (-0.6, 0.6):
+        box("Lamp", (0.55, 0.35, 0.25), (x, -0.12, 8.85), "Metal_Dark", bevel=0.03)
+        box("LampGlass", (0.45, 0.05, 0.17), (x, -0.31, 8.85), "Light_Emissive", bevel=0.0)
+    box("Cabinet", (0.3, 0.2, 0.5), (0, 0.18, 1.3), "Metal_Grey", bevel=0.02)
+    join_all("FloodMast")
+    export("FloodMast")
+
+
+def build_fence():
+    reset()
+    # 3 m mesh fence panel on two concrete feet
+    for x in (-1.5, 1.5):
+        box("Foot", (0.25, 0.6, 0.15), (x, 0, 0.075), "Concrete", bevel=0.02)
+        cyl("Post", 0.03, 2.0, (x, 0, 1.1), "Metal_Grey", verts=10)
+    for z in (0.2, 2.05):
+        cyl("Bar", 0.02, 3.0, (0, 0, z), "Metal_Grey", verts=8, rot=(0, math.pi / 2, 0))
+    for x in np.arange(-1.45, 1.5, 0.15):
+        box("Wire", (0.008, 0.008, 1.85), (x, 0, 1.125), "Metal_Grey", bevel=0.0)
+    for z in np.arange(0.3, 2.0, 0.2):
+        box("WireH", (3.0, 0.008, 0.008), (0, 0, z), "Metal_Grey", bevel=0.0)
+    join_all("Fence")
+    export("Fence")
+
+
+def build_truck():
+    reset()
+    # old rusty tipper truck, half-buried at the mountain foot (front towards -y)
+    box("Chassis", (1.6, 6.0, 0.35), (0, 0, 0.75), "Metal_Dark", bevel=0.03)
+    box("Cab", (2.2, 1.9, 1.7), (0, -2.0, 1.85), "Rust", bevel=0.12)
+    box("CabRoof", (2.1, 1.7, 0.25), (0, -1.95, 2.8), "Rust", bevel=0.1)
+    box("Hood", (2.0, 1.2, 0.9), (0, -3.4, 1.35), "Rust", bevel=0.15)
+    box("Grill", (1.5, 0.06, 0.6), (0, -4.02, 1.3), "Metal_Dark", bevel=0.01)
+    box("Windshield", (1.8, 0.06, 0.7), (0, -2.96, 2.25), "Glass", bevel=0.01)
+    for x in (-0.7, 0.7):
+        cyl("Headlight", 0.14, 0.08, (x, -4.05, 1.3), "Metal_Grey", verts=16, rot=(math.pi / 2, 0, 0))
+    box("Bed", (2.4, 3.8, 1.2), (0, 1.0, 1.55), "Paint_Orange", bevel=0.06)
+    box("BedInner", (2.1, 3.5, 1.0), (0, 1.0, 1.75), "Rust", bevel=0.02)
+    for y in (-2.9, 1.0, 2.3):
+        for x in (-1.0, 1.0):
+            cyl("Wheel", 0.55, 0.4, (x, y, 0.55), "Rubber", verts=24, rot=(0, math.pi / 2, 0))
+            cyl("Hub", 0.25, 0.42, (x, y, 0.55), "Metal_Grey", verts=12, rot=(0, math.pi / 2, 0))
+    box("Bumper", (2.3, 0.2, 0.25), (0, -4.1, 0.85), "Metal_Grey", bevel=0.03)
+    join_all("RustyTruck")
+    export("RustyTruck")
+
+
+def build_sign():
+    reset()
+    box("Post", (0.08, 0.08, 1.6), (0, 0, 0.8), "Metal_Grey", bevel=0.01)
+    box("Board", (1.2, 0.05, 0.8), (0, -0.05, 1.6), "Sign_Yellow", bevel=0.02)
+    box("Border", (1.25, 0.04, 0.85), (0, -0.02, 1.6), "Sign_Black", bevel=0.01)
+    join_all("WarnSign")
+    export("WarnSign")
+
+
+def build_pebbles():
+    reset()
+    rng = random.Random(5)
+    for k in range(16):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=0.12, location=(k * 0.4, 0, 0))
+        o = bpy.context.active_object
+        o.name = f"Pebble_{k:02d}"
+        sx, sy, sz = rng.uniform(0.9, 1.35), rng.uniform(0.75, 1.1), rng.uniform(0.45, 0.8)
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        seed = Vector((rng.random() * 10, rng.random() * 10, rng.random() * 10))
+        for v in bm.verts:
+            p = v.co.copy()
+            n = math.sin(p.x * 23 + seed.x) * math.sin(p.y * 19 + seed.y) * math.sin(p.z * 17 + seed.z)
+            v.co = Vector((p.x * sx, p.y * sy, p.z * sz)) * (1 + 0.1 * n)
+            v.co.z += 0.12 * sz          # pivot near the bottom
+        bm.to_mesh(o.data)
+        bm.free()
+        for p in o.data.polygons:
+            p.use_smooth = True
+        o.data.materials.append(mat("Stone"))
+        o.location = (0, 0, 0)
+    export("Pebbles", sub=None)
+
+
+def build_props():
+    """Small set dressing for a dense yard. Each prop its own FBX in Models/Yard/Props."""
+
+    def done(name):
+        join_all(name)
+        export(name, sub=os.path.join("Yard", "Props"))
+
+    reset()  # barrel
+    cyl("Body", 0.3, 0.88, (0, 0, 0.44), "Barrel_Blue", verts=24, bevel=0.02)
+    for z in (0.22, 0.66):
+        cyl("Hoop", 0.31, 0.04, (0, 0, z), "Metal_Dark", verts=24)
+    cyl("Lid", 0.29, 0.02, (0, 0, 0.885), "Metal_Dark", verts=24)
+    done("Barrel")
+
+    reset()  # euro pallet
+    for x in (-0.55, 0.0, 0.55):
+        box("Foot", (0.1, 1.0, 0.1), (x, 0, 0.05), "Wood", bevel=0.004)
+    for x in np.linspace(-0.54, 0.54, 5):
+        box("Board", (0.12, 1.0, 0.025), (x, 0, 0.115), "Wood", bevel=0.003)
+    done("Pallet")
+
+    reset()  # stack of old tyres
+    for k in range(4):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.42, minor_radius=0.16, location=(0.03 * (k % 2), 0, 0.16 + k * 0.3))
+        o = bpy.context.active_object
+        o.data.materials.append(mat("Rubber"))
+        for p in o.data.polygons:
+            p.use_smooth = True
+    done("TyreStack")
+
+    reset()  # portable toilet
+    box("Cabin", (1.1, 1.1, 2.2), (0, 0, 1.12), "Toilet_Blue", bevel=0.05)
+    box("Roof", (1.2, 1.2, 0.1), (0, 0, 2.27), "Toilet_White", bevel=0.04)
+    box("Door", (0.8, 0.04, 1.8), (0, -0.56, 1.05), "Toilet_White", bevel=0.02)
+    box("Vent", (0.3, 0.04, 0.12), (0, -0.58, 1.9), "Metal_Dark", bevel=0.0)
+    box("Base", (1.2, 1.2, 0.08), (0, 0, 0.04), "Toilet_White", bevel=0.02)
+    done("Toilet")
+
+    reset()  # traffic cone
+    cyl("Cone", 0.16, 0.7, (0, 0, 0.38), "Paint_Orange", verts=20, r2=0.03, bevel=0.0)
+    cyl("Band", 0.115, 0.1, (0, 0, 0.42), "Toilet_White", verts=20, r2=0.095, bevel=0.0)
+    box("Base", (0.42, 0.42, 0.04), (0, 0, 0.02), "Rubber", bevel=0.01)
+    done("Cone")
+
+    reset()  # wheelbarrow
+    box("Tray", (0.62, 0.9, 0.3), (0, 0.05, 0.55), "Barrel_Green", bevel=0.08)
+    cyl("Wheel", 0.2, 0.09, (0, -0.55, 0.2), "Rubber", verts=20, rot=(0, math.pi / 2, 0))
+    for s in (-0.25, 0.25):
+        beam("Arm", (s * 0.6, -0.5, 0.25), (s, 0.95, 0.55), 0.04, "Metal_Grey")
+        beam("Leg", (s * 0.8, 0.35, 0.42), (s * 0.8, 0.45, 0.0), 0.035, "Metal_Grey")
+    done("Wheelbarrow")
+
+    reset()  # sand bags pile
+    for k, (x, z) in enumerate([(-0.4, 0.1), (0.15, 0.1), (0.7, 0.1), (-0.12, 0.3), (0.42, 0.3)]):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.3, location=(0, 0, 0))
+        o = bpy.context.active_object
+        o.data.transform(Matrix.Diagonal((1, 0.65, 0.33, 1)))
+        o.location = (x, 0.03 * (k % 2), z)
+        o.data.materials.append(mat("Burlap"))
+        for p in o.data.polygons:
+            p.use_smooth = True
+    done("SandBags")
+
+    reset()  # works sign at the gate
+    for x in (-1.6, 1.6):
+        box("Post", (0.14, 0.14, 3.0), (x, 0, 1.5), "Metal_Dark", bevel=0.01)
+    box("Board", (3.6, 0.08, 1.0), (0, 0, 2.6), "Paint_Yellow", bevel=0.03)
+    box("Stripe", (3.6, 0.09, 0.12), (0, 0, 2.08), "Sign_Black", bevel=0.0)
+    done("GateSign")
+
+    reset()  # parked wheel loader (static teaser of the machines)
+    box("Rear", (2.0, 2.4, 1.3), (0, 1.3, 1.45), "Paint_Yellow", bevel=0.12)
+    box("Engine", (1.8, 1.4, 0.6), (0, 2.0, 2.3), "Paint_Yellow", bevel=0.1)
+    box("Cab", (1.5, 1.4, 1.5), (0, 0.4, 2.65), "Paint_Yellow", bevel=0.08)
+    box("CabGlass", (1.56, 1.2, 1.0), (0, 0.4, 2.8), "Glass", bevel=0.03)
+    box("CabRoof", (1.7, 1.6, 0.12), (0, 0.4, 3.45), "Paint_Yellow", bevel=0.04)
+    box("Front", (1.8, 1.6, 0.9), (0, -0.9, 1.25), "Paint_Yellow", bevel=0.1)
+    box("Exhaust", (0.12, 0.12, 0.9), (0.6, 2.4, 2.9), "Metal_Dark", bevel=0.01)
+    for y in (-1.0, 1.6):
+        for x in (-1.15, 1.15):
+            cyl("Tyre", 0.75, 0.55, (x, y, 0.75), "Rubber", verts=28, rot=(0, math.pi / 2, 0), bevel=0.06)
+            cyl("Rim", 0.4, 0.57, (x, y, 0.75), "Paint_Yellow", verts=16, rot=(0, math.pi / 2, 0))
+    for s in (-0.6, 0.6):
+        beam("Boom", (s, -0.6, 1.6), (s, -2.6, 0.9), 0.22, "Paint_Yellow")
+    box("Bucket", (2.6, 0.9, 0.8), (0, -3.0, 0.5), "Metal_Dark", bevel=0.06)
+    box("BucketEdge", (2.6, 0.2, 0.08), (0, -3.42, 0.12), "Metal_Grey", bevel=0.0)
+    cyl("Beacon", 0.1, 0.15, (0.5, 0.6, 3.6), "Paint_Orange", verts=12)
+    done("WheelLoader")
+
+
+if ONLY == "props":
+    build_props()
+    print("DONE build_yard")
+    sys.exit(0)
+if ONLY != "models":
+    build_textures()
+if ONLY != "textures":
+    build_silo()
+    build_container()
+    build_sorting_table()
+    build_flood_mast()
+    build_fence()
+    build_truck()
+    build_sign()
+    build_pebbles()
+    build_props()
+print("DONE build_yard")

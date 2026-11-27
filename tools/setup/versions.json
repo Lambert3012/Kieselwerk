@@ -1,0 +1,21 @@
+{
+  "checkedOn": "2026-11-24",
+  "unity": {
+    "editorVersion": "6000.3.29f1",
+    "changeset": "96d2fe17529c",
+    "stream": "LTS",
+    "installRoot": "C:\\Program Files\\Unity\\Hub\\Editor",
+    "modules": ["windows-il2cpp"]
+  },
+  "tools": {
+    "git": "2.55.0",
+    "gitLfs": "3.7.1",
+    "python": "3.13",
+    "dotnetSdk": "10.0",
+    "vscode": "1.141",
+    "blender": "5.2.2",
+    "audacity": "4.0.1",
+    "unityHub": "4.0.1",
+    "codexCli": "0.167.1"
+  }
+}

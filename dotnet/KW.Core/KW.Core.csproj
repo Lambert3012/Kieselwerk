@@ -1,0 +1,20 @@
+<!--
+  Builds the SAME source files Unity compiles for KW.Core, outside of Unity.
+  Purpose: fast CI/agent feedback (`dotnet test`) without a Unity licence or editor.
+  LangVersion 9 = the C# version Unity 6 supports; using newer syntax here would break the Unity build.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>KW.Core</AssemblyName>
+    <RootNamespace>KW.Core</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/_Game/Scripts/Core/**/*.cs" />
+  </ItemGroup>
+</Project>

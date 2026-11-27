@@ -1,0 +1,16 @@
+{
+  "_comment": "Packages added ON TOP of the Unity 6.3 'Universal 3D' template. Versions as used in RoadToVacation (checked 2026-11-24 for 6000.3). Phase = milestone in which the package is first needed.",
+  "packages": [
+    { "name": "com.unity.inputsystem",       "version": "1.20.1", "phase": "M0", "why": "Ego-Steuerung, Gamepad, Tastenbelegung", "license": "Unity Companion License" },
+    { "name": "com.unity.ide.visualstudio",  "version": "2.0.29", "phase": "M0", "why": "VS-Code-/Visual-Studio-Anbindung", "license": "MIT" },
+    { "name": "com.unity.pipeline",          "version": "1.0.1",  "phase": "M0", "why": "Unity CLI/MCP: Agent steuert den offenen Editor", "license": "Unity Companion License" },
+    { "name": "com.unity.burst",             "version": "1.8.25", "phase": "M2", "why": "Rutsch-Simulation des Bergs als Burst-Job (#17)", "license": "Unity Companion License" },
+    { "name": "com.unity.collections",       "version": "2.6.2",  "phase": "M2", "why": "NativeArrays fuer Hoehenfeld und lose Steine", "license": "Unity Companion License" },
+    { "name": "com.unity.splines",           "version": "2.9.2",  "phase": "M3", "why": "Foerderbaender mit Kurven (#24)", "license": "Unity Companion License" },
+    { "name": "com.unity.memoryprofiler",    "version": "1.2.1",  "phase": "M8", "why": "Speicher-Messungen", "license": "Unity Companion License" }
+  ],
+  "rejected": [
+    { "name": "FMOD for Unity", "reason": "Download nur mit fmod.com-Konto (nicht automatisierbar). Bis dahin Unity AudioMixer + prozedurale/CC0-Sounds hinter einer eigenen Audio-Schnittstelle (KW.Presentation.Audio); Umstieg auf FMOD bleibt moeglich (#63)." },
+    { "name": "Cinemachine", "reason": "Ego-Kamera ist eine einfache Kamera am Spieler; Kamerafahrten fuer den Trailer erst in M9." }
+  ]
+}

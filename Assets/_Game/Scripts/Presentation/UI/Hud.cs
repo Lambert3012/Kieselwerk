@@ -1,0 +1,251 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace KW.Presentation.UI
+{
+    /// <summary>In-game HUD built in code (UI Toolkit). Everything the player needs at a glance, nothing more.</summary>
+    public sealed class Hud
+    {
+        public readonly VisualElement Root;
+        readonly Label _money, _rate, _goalHead, _goalTitle, _goalHint, _bagName, _bagCount, _toolName, _mCount, _mPct, _toast, _promptText, _promptValue, _hintText;
+        readonly VisualElement _goal, _goalFill, _bagFill, _cross, _prompt, _toastBox, _hint;
+        readonly List<(Label l, float age, Vector2 pos, float rise)> _popups = new List<(Label, float, Vector2, float)>();
+        float _toastTimer, _pulseTimer;
+        double _shownMoney, _targetMoney;
+
+        public Hud(UIDocument doc, StyleSheet sheet)
+        {
+            var root = doc.rootVisualElement;
+            root.styleSheets.Add(sheet);
+            Root = new VisualElement();
+            Root.AddToClassList("hud-root");
+            Root.pickingMode = PickingMode.Ignore;
+            root.Add(Root);
+
+            // money
+            var money = Panel("money");
+            money.Add(new Icon(Icon.Kind.Coin, 42));
+            var mt = new VisualElement();
+            mt.AddToClassList("money-text");
+            mt.Add(L("money-label", "KASSE"));
+            mt.Add(_money = L("money-value", "0 ct"));
+            mt.Add(_rate = L("money-rate", ""));
+            money.Add(mt);
+
+            // purchase hint
+            _hint = Panel("hint");
+            _hint.Add(new Icon(Icon.Kind.Container, 20));
+            _hint.Add(_hintText = L("hint-text", ""));
+            _hint.style.display = DisplayStyle.None;
+
+            // goal
+            _goal = Panel("goal");
+            _goal.Add(_goalHead = L("goal-head", ""));
+            _goal.Add(_goalTitle = L("goal-title", ""));
+            _goal.Add(_goalHint = L("goal-hint", ""));
+            var gb = new VisualElement();
+            gb.AddToClassList("goal-bar");
+            gb.Add(_goalFill = new VisualElement());
+            _goalFill.AddToClassList("goal-fill");
+            _goal.Add(gb);
+
+            // container + tool
+            var bag = Panel("bag");
+            var r1 = Row();
+            r1.Add(new Icon(Icon.Kind.Bucket, 26));
+            r1.Add(_bagName = L("bag-name", "Eimer"));
+            r1.Add(_bagCount = L("bag-count", "0 / 10"));
+            bag.Add(r1);
+            var bar = new VisualElement();
+            bar.AddToClassList("bar");
+            bar.Add(_bagFill = new VisualElement());
+            _bagFill.AddToClassList("bar-fill");
+            bag.Add(bar);
+            var r2 = Row();
+            r2.AddToClassList("tool-row");
+            r2.Add(new Icon(Icon.Kind.Shovel, 24));
+            r2.Add(_toolName = L("tool-name", "Hände"));
+            bag.Add(r2);
+            var keys = new VisualElement();
+            keys.AddToClassList("keys");
+            keys.Add(Key("Maus", "graben"));
+            keys.Add(Key("E", "benutzen"));
+            keys.Add(Key("T", "Skilltree"));
+            keys.Add(Key("Esc", "Menü"));
+            bag.Add(keys);
+
+            // mountain
+            var mountain = Panel("mountain");
+            var r3 = Row();
+            r3.Add(new Icon(Icon.Kind.Mountain, 30));
+            r3.Add(L("m-label", "Kies im Berg"));
+            r3.Add(_mCount = L("m-value", "25 Mio."));
+            mountain.Add(r3);
+            var r4 = Row();
+            r4.style.marginTop = 6;
+            r4.Add(L("m-label", "abgetragen"));
+            r4.Add(_mPct = L("m-pct", "0,0000 %"));
+            mountain.Add(r4);
+
+            // centre
+            _cross = new VisualElement();
+            _cross.AddToClassList("crosshair");
+            Root.Add(_cross);
+            _prompt = new VisualElement();
+            _prompt.AddToClassList("prompt");
+            var pb = new VisualElement();
+            pb.AddToClassList("panel");
+            pb.AddToClassList("prompt-box");
+            var cap = L("key-cap", "E");
+            pb.Add(cap);
+            pb.Add(_promptText = L("prompt-text", ""));
+            pb.Add(_promptValue = L("prompt-value", ""));
+            _prompt.Add(pb);
+            _prompt.style.display = DisplayStyle.None;
+            Root.Add(_prompt);
+
+            _toastBox = new VisualElement();
+            _toastBox.AddToClassList("toast");
+            _toast = L("toast-text", "");
+            _toast.AddToClassList("panel");
+            _toastBox.Add(_toast);
+            Root.Add(_toastBox);
+        }
+
+        VisualElement Panel(string cls)
+        {
+            var v = new VisualElement();
+            v.AddToClassList("panel");
+            v.AddToClassList(cls);
+            v.pickingMode = PickingMode.Ignore;
+            Root.Add(v);
+            return v;
+        }
+
+        static VisualElement Row()
+        {
+            var v = new VisualElement();
+            v.AddToClassList("row");
+            return v;
+        }
+
+        static Label L(string cls, string text)
+        {
+            var l = new Label(text);
+            l.AddToClassList(cls);
+            l.pickingMode = PickingMode.Ignore;
+            return l;
+        }
+
+        static VisualElement Key(string cap, string text)
+        {
+            var k = new VisualElement();
+            k.AddToClassList("key");
+            k.Add(L("key-cap", cap));
+            k.Add(L("key-text", text));
+            return k;
+        }
+
+        public bool Visible { set => Root.style.display = value ? DisplayStyle.Flex : DisplayStyle.None; }
+
+        public void SetMoney(double money, double ratePerSec)
+        {
+            _targetMoney = money;
+            _rate.text = ratePerSec > 0.0001 ? "+" + Texts.Money(ratePerSec) + " pro Sek." : "";
+        }
+
+        public void PulseMoney() => _pulseTimer = 0.35f;
+        public void SnapMoney() => _shownMoney = _targetMoney;
+
+        public void SetBag(string containerName, int bag, int cap, string tool)
+        {
+            _bagName.text = containerName;
+            _bagCount.text = $"{Texts.Count(bag)} / {Texts.Count(cap)}";
+            float f = cap > 0 ? Mathf.Clamp01(bag / (float)cap) : 0;
+            _bagFill.style.width = Length.Percent(f * 100);
+            _bagFill.EnableInClassList("full", bag >= cap);
+            _toolName.text = tool;
+        }
+
+        public void SetMountain(long left, double removed)
+        {
+            _mCount.text = Texts.Count(left);
+            _mPct.text = Texts.Percent(removed, removed < 0.001 ? 4 : removed < 0.1 ? 3 : 2);
+        }
+
+        public void SetGoal(string head, string title, string hint, float progress, bool done)
+        {
+            _goal.style.display = string.IsNullOrEmpty(title) ? DisplayStyle.None : DisplayStyle.Flex;
+            _goalHead.text = head;
+            _goalTitle.text = title;
+            _goalHint.text = hint;
+            _goalFill.style.width = Length.Percent(Mathf.Clamp01(progress) * 100);
+            _goal.EnableInClassList("done", done);
+        }
+
+        public void SetPrompt(string text, string value)
+        {
+            _prompt.style.display = string.IsNullOrEmpty(text) ? DisplayStyle.None : DisplayStyle.Flex;
+            _promptText.text = text ?? "";
+            _promptValue.text = value ?? "";
+        }
+
+        public void SetHint(string text)
+        {
+            _hint.style.display = string.IsNullOrEmpty(text) ? DisplayStyle.None : DisplayStyle.Flex;
+            _hintText.text = text ?? "";
+        }
+
+        public void SetTargeting(bool onGravel) => _cross.EnableInClassList("target", onGravel);
+
+        public void Toast(string text, bool gold = false, float seconds = 1.8f)
+        {
+            _toast.text = text;
+            _toastBox.EnableInClassList("gold", gold);
+            _toastBox.AddToClassList("show");
+            _toastTimer = seconds;
+        }
+
+        /// <summary>Floating "+3" near the crosshair (or a money popup at the screen position of the silo).</summary>
+        public void Popup(string text, Vector2 screenPos01, bool money = false)
+        {
+            var l = L("popup", text);
+            if (money) l.AddToClassList("money");
+            Root.Add(l);
+            _popups.Add((l, 0, screenPos01, money ? 90 : 60));
+        }
+
+        public void Tick(float dt)
+        {
+            if (_toastTimer > 0)
+            {
+                _toastTimer -= dt;
+                if (_toastTimer <= 0) _toastBox.RemoveFromClassList("show");
+            }
+            // rolling cash counter
+            if (_shownMoney != _targetMoney)
+            {
+                double diff = _targetMoney - _shownMoney;
+                double step = System.Math.Max(System.Math.Abs(diff) * dt * 6, 0.01);
+                _shownMoney = System.Math.Abs(diff) <= step ? _targetMoney : _shownMoney + System.Math.Sign(diff) * step;
+            }
+            _money.text = Texts.Money(_shownMoney);
+            _pulseTimer -= dt;
+            _money.EnableInClassList("pulse", _pulseTimer > 0);
+
+            var size = Root.layout.size;
+            for (int i = _popups.Count - 1; i >= 0; i--)
+            {
+                var (l, age, pos, rise) = _popups[i];
+                age += dt;
+                float u = age / 1.1f;
+                l.style.left = pos.x * size.x - 30;
+                l.style.top = (1 - pos.y) * size.y - 20 - rise * Mathf.Sqrt(u);
+                l.style.opacity = 1 - Mathf.Clamp01((u - 0.6f) / 0.4f);
+                if (u >= 1) { l.RemoveFromHierarchy(); _popups.RemoveAt(i); }
+                else _popups[i] = (l, age, pos, rise);
+            }
+        }
+    }
+}
