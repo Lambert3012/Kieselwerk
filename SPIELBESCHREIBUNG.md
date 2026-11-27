@@ -39,112 +39,144 @@ Greifarm oder lange auf einen Bagger.
 
 ## Der Skilltree
 
-Alle Upgrades liegen im Skilltree (Taste T oder im Baucontainer). Er hat 7 Zweige mit
-38 Fähigkeiten. Jeder Zweig ist von Anfang an offen. Innerhalb eines Zweigs wird eine
-Fähigkeit kaufbar, sobald die Fähigkeit darüber mindestens Stufe 1 hat. Jede Stufe kostet
-mehr als die vorige. Maschinen selbst und Förderbänder kauft man weiter im Baucontainer.
+Alle Upgrades liegen im Skilltree (Taste T oder im Baucontainer): 7 Zweige, 46 Fähigkeiten.
+Jeder Zweig ist von Anfang an offen. Eine Fähigkeit wird kaufbar, sobald die darüber
+mindestens Stufe 1 hat. „Faktor“ heißt: jede weitere Stufe kostet so viel mal mehr.
 
 ### Werkzeug – schneller und mehr graben
-| Fähigkeit | Braucht | Stufen | Wirkung | Erste Stufe |
-|---|---|---|---|---|
-| Schaufel | – | 7 | Sandschaufel bis Goldschaufel (3 bis 3.000 Kiesel pro Stich) | 2,50 € |
-| Armkraft | Schaufel | 10 | Graben je Stufe ca. 18 % schneller | 5 € |
-| Lange Arme | Armkraft | 5 | +1 m Reichweite pro Stufe | 12,50 € |
-| Breite Schaufel | Armkraft | 5 | Schaufel +15 % breiter pro Stufe | 40 € |
-| Glücksgriff | Breite Schaufel | 5 | +5 % Chance pro Stufe auf doppelte Ladung | 150 € |
+| Fähigkeit | Braucht | Stufen | Wirkung pro Stufe | Stufe 1 | Faktor |
+|---|---|---|---|---|---|
+| Schaufel | – | 7 | Sandschaufel 3, Spaten 6, Schaufel 12, Großschaufel 25, Baggerschaufel 50, Motorschaufel 100, Goldschaufel 200 Kiesel pro Stich | 2,50 € | 15 € / 90 € / 700 € / 6.000 € / 50.000 € / 500.000 € |
+| Armkraft | Schaufel | 10 | Graben ca. 18 % schneller | 8 € | ×2,8 |
+| Handarbeit | Schaufel | 5 | Selbst gegrabener Kies +20 % wert | 150 € | ×5 |
+| Lange Arme | Armkraft | 5 | +1 m Reichweite | 15 € | ×3 |
+| Breite Schaufel | Armkraft | 5 | Schaufel +15 % breiter | 200 € | ×4 |
+| Glücksgriff | Breite Schaufel | 5 | +5 % Chance auf doppelte Ladung | 1.000 € | ×4,5 |
 
 ### Körper – laufen, tragen, sammeln
-| Fähigkeit | Braucht | Stufen | Wirkung | Erste Stufe |
-|---|---|---|---|---|
-| Behälter | – | 11 | Eimer bis Goldbunker, Fassung fast doppelt pro Stufe | 75 ct |
-| Sicherheitsstiefel | – | 6 | Laufen +15 % pro Stufe | 3,75 € |
-| Kieselmagnet | Behälter | 8 | Zieht Kiesel um dich herum von selbst in den Behälter | 50 € |
-| Sprungfedern | Stiefel | 5 | Springen +15 % pro Stufe | 7,50 € |
-| Funkgerät | Kieselmagnet | 1 | Taste Q verkauft von überall | 375 € |
-| Ausdauer | Sprungfedern | 5 | Rennen +10 % pro Stufe | 25 € |
+| Fähigkeit | Braucht | Stufen | Wirkung pro Stufe | Stufe 1 | Faktor |
+|---|---|---|---|---|---|
+| Behälter | – | 11 | Eimer → Goldbunker, Fassung ×1,9 | 75 ct | ×2,6 |
+| Sicherheitsstiefel | – | 6 | Laufen +15 % | 6 € | ×3,2 |
+| Kieselmagnet | Behälter | 8 | Zieht Kiesel um dich herum in den Behälter | 300 € | ×4,5 |
+| Sprungfedern | Stiefel | 5 | Springen +15 % | 10 € | ×3 |
+| Kramtasche | Kieselmagnet | 1 | Kram braucht keinen Platz im Behälter | 150 € | – |
+| Ausdauer | Sprungfedern | 5 | Rennen +10 % | 40 € | ×3 |
+| Funkgerät | Kramtasche | 1 | Taste Q verkauft von überall | 2.000 € | – |
 
-### Automatik – Maschinen werden stärker
-| Fähigkeit | Braucht | Stufen | Wirkung | Erste Stufe |
-|---|---|---|---|---|
-| Greifarm-Technik | – | 15 | Greifarme +20 % Tempo, +50 % Griff pro Stufe | 20 € |
-| Saugrohr-Technik | Greifarm-Technik | 15 | dasselbe für Saugrohre | 90 € |
-| Radlader-Technik | Saugrohr-Technik | 15 | dasselbe für Radlader | 9.000 € |
-| Bagger-Technik | Greifarm-Technik | 15 | dasselbe für Bagger | 600 € |
-| Lange Ausleger | Radlader-Technik | 5 | Alle Maschinen +10 % Reichweite pro Stufe | 300 € |
-| Großbagger-Technik | Bagger-Technik | 15 | dasselbe für Großbagger | 100.000 € |
-| Nachtschicht | Lange Ausleger | 5 | Offline-Arbeit +2 Std. pro Stufe (bis 14 Std.) | 500 € |
-| Schaufelrad-Technik | Großbagger-Technik | 15 | dasselbe für Schaufelradbagger | 4 Mio. € |
-| Laser-Technik | Schaufelrad-Technik | 15 | dasselbe für Abbau-Laser | 80 Mio. € |
+### Automatik – Technik für jede Maschine
+Jede Maschinenart hat eine eigene Technik mit 15 Stufen: +15 % Leistung pro Stufe für alle
+Maschinen dieser Art. Stufe 1 kostet das 6-fache des Maschinenpreises, jede weitere ×4,5.
 
-### Logistik – Bänder und Abholung
-| Fähigkeit | Braucht | Stufen | Wirkung | Erste Stufe |
-|---|---|---|---|---|
-| Bandmotoren | – | 10 | Bänder +30 % schneller pro Stufe | 12,50 € |
-| Lkw-Abholung | – | 4 | Maschinen ohne Band: 60 bis 90 % statt 50 % | 75 € |
-| Bandsieb | Bandmotoren | 5 | Kies vom Band +10 % wert pro Stufe | 200 € |
+| Technik | Braucht | Stufe 1 |
+|---|---|---|
+| Greifarm-Technik | – | 24 € |
+| Minibagger-Technik | Greifarm-Technik | 1.320 € |
+| Saugrohr-Technik | Greifarm-Technik | 180 € |
+| Radlader-Technik | Minibagger-Technik | 72.000 € |
+| Bagger-Technik | Saugrohr-Technik | 9.600 € |
+| Seilbagger-Technik | Radlader-Technik | 4,2 Mio. € |
+| Großbagger-Technik | Bagger-Technik | 540.000 € |
+| Sprengstellen-Technik | Seilbagger-Technik | 252 Mio. € |
+| Schaufelradbagger-Technik | Großbagger-Technik | 33 Mio. € |
+| Abbau-Laser-Technik | Schaufelradbagger-Technik | 1,9 Mrd. € |
+
+### Betrieb – Bänder, Abholung, Wartung
+| Fähigkeit | Braucht | Stufen | Wirkung pro Stufe | Stufe 1 | Faktor |
+|---|---|---|---|---|---|
+| Bandmotoren | – | 10 | Bänder +30 % schneller | 12 € | ×2,4 |
+| Lkw-Abholung | – | 4 | Maschinen ohne Band: 60 / 70 / 80 / 90 % statt 50 % | 200 € | ×3 |
+| Bandsieb | Bandmotoren | 5 | Kies vom Band +10 % wert | 800 € | ×3,5 |
+| Wartungstrupp | Lkw-Abholung | 10 | Alle Maschinen +10 % Leistung | 10.000 € | ×4 |
+| Lange Ausleger | Wartungstrupp | 5 | Alle Maschinen +10 % Reichweite | 2.500 € | ×4 |
+| Nachtschicht | Lange Ausleger | 5 | Offline-Arbeit +2 Std. (bis 14 Std.) | 5.000 € | ×4 |
 
 ### Veredelung – jeder Kiesel mehr wert
-| Fähigkeit | Braucht | Stufen | Wirkung | Erste Stufe |
-|---|---|---|---|---|
-| Sieb | – | 1 | Jeder Kiesel ×2 | 37,50 € |
-| Silo-Ausbau | – | 10 | +10 % pro Stufe | 125 € |
-| Rüttelanlage | Sieb | 10 | +50 % pro Stufe | 300 € |
-| Sortieranlage | Sieb | 1 | Sortiert Kram automatisch | 250 € |
-| Presse | Rüttelanlage | 10 | Steinblöcke, +30 % pro Stufe | 2.000 € |
-| Polieren | Presse | 5 | +20 % pro Stufe | 20.000 € |
+| Fähigkeit | Braucht | Stufen | Wirkung pro Stufe | Stufe 1 | Faktor |
+|---|---|---|---|---|---|
+| Sieb | – | 1 | Jeder Kiesel ×2 | 800 € | – |
+| Silo-Ausbau | – | 10 | +10 % | 2.000 € | ×3,3 |
+| Rüttelanlage | Sieb | 10 | +50 % | 15.000 € | ×3,6 |
+| Sortieranlage | Sieb | 1 | Sortiert Kram automatisch | 600 € | – |
+| Kieswäsche | Rüttelanlage | 10 | +25 % | 200.000 € | ×3,6 |
+| Presse | Kieswäsche | 10 | Steinblöcke, +30 % | 3 Mio. € | ×3,8 |
+| Polieren | Presse | 5 | Edelkies, +20 % | 100 Mio. € | ×4,5 |
 
 ### Handel – mehr aus jedem Verkauf
-| Fähigkeit | Braucht | Stufen | Wirkung | Erste Stufe |
-|---|---|---|---|---|
-| Besserer Händler | – | 10 | Grundpreis +25 % pro Stufe | 20 € |
-| Kram-Händler | Händler | 5 | Kram +50 % wert pro Stufe | 30 € |
-| Großkunden | Händler | 5 | Fast voller Behälter (ab 90 %): +5 % Bonus pro Stufe | 60 € |
-| Festgeld | Großkunden | 5 | Jede Minute 0,05 % Zinsen pro Stufe auf die Kasse (max. 10.000 €/min) | 5.000 € |
+| Fähigkeit | Braucht | Stufen | Wirkung pro Stufe | Stufe 1 | Faktor |
+|---|---|---|---|---|---|
+| Besserer Händler | – | 10 | Grundpreis +25 % | 25 € | ×3,2 |
+| Kram-Händler | Händler | 5 | Kram +50 % wert | 60 € | ×3,5 |
+| Großkunden | Händler | 5 | Fast voller Behälter (ab 90 %): +5 % | 150 € | ×3,5 |
+| Marketing | Kram-Händler | 10 | Alle Preise +10 % | 600.000 € | ×4,5 |
+| Festgeld | Großkunden | 5 | 0,05 % Zinsen pro Minute auf die Kasse (max. 10.000 €/min) | 50.000 € | ×5 |
 
 ### Entdecker – Funde und der Diamant
-| Fähigkeit | Braucht | Stufen | Wirkung | Erste Stufe |
-|---|---|---|---|---|
-| Metalldetektor | – | 6 | Spürt Funde, Reichweite +4 m pro Stufe | 25 € |
-| Schatzsucher | Metalldetektor | 5 | Funde +50 % wert pro Stufe | 100 € |
-| Glitzerjäger | Metalldetektor | 5 | Glitzerkiesel 20 % öfter, Belohnung +25 % pro Stufe | 200 € |
-| Fund-Drohne | Glitzerjäger | 1 | Sammelt freigelegte Funde von selbst ein | 2.500 € |
-| Wünschelrute | Schatzsucher | 3 | Richtung zum Diamanten, dann Entfernung auf 25 m, dann auf 5 m | 5.000 € |
+| Fähigkeit | Braucht | Stufen | Wirkung | Stufe 1 | Faktor |
+|---|---|---|---|---|---|
+| Metalldetektor | – | 6 | Spürt Funde, +4 m Reichweite pro Stufe | 30 € | ×3 |
+| Schatzsucher | Metalldetektor | 5 | Funde +50 % wert pro Stufe | 300 € | ×3,5 |
+| Glitzerjäger | Metalldetektor | 5 | Glitzerkiesel 20 % öfter, Belohnung +25 % | 500 € | ×4 |
+| Fund-Drohne | Glitzerjäger | 1 | Sammelt freigelegte Funde von selbst ein | 8.000 € | – |
+| Wünschelrute | Schatzsucher | 3 | Richtung zum Diamanten, dann Entfernung auf 25 m, dann auf 5 m | 20.000 € | 200.000 € / 2 Mio. € |
 
-## Typischer Spielverlauf
+## Typischer Spielverlauf und Tempo
 
-Weil alles offen ist, gibt es keine festen Phasen. Ein typischer Verlauf sieht so aus:
+Die Preise sind mit einer Simulation abgestimmt (`tools/balance-sim.js`). Sie spielt einen
+Spieler nach, der immer das kauft, was sich am schnellsten lohnt, und misst die Wartezeiten.
+Echte Spieler sind langsamer (Laufwege, Bänder bauen), die Zahlen sind also eine Untergrenze.
 
-1. **Von Hand:** Hände und ein Eimer für 10 Kiesel. Ein voller Eimer bringt 50 Cent.
-   Erstes Ziel: die Sandschaufel für 2,50 € und ein größerer Behälter für 75 Cent.
-2. **Bessere Werkzeuge:** Schaufeln greifen mehr pro Stich (Sandschaufel 3, Spaten 8,
-   Schaufel 20, Großschaufel 60, Baggerschaufel 200, Motorschaufel 800, Goldschaufel 3.000).
-   Dazu Armkraft, Lange Arme, Sicherheitsstiefel, Sprungfedern.
-3. **Erste Automatik:** Greifarm für 5 €, Förderband für 20 Cent pro Meter.
-   Ohne Band holt ein Lkw den Kies ab (halber Preis), mit Band zum Silo gibt es den vollen Preis.
-4. **Ausbau:** Kieselmagnet, Bagger (150 €), Sieb, Rüttelanlage, Presse, Silo-Ausbau, Händler.
-5. **Großindustrie:** Radlader (3.000 €), Großbagger (25.000 €), Schaufelradbagger (1 Mio. €),
-   Abbau-Laser (25 Mio. €) und immer höhere
-   Technik-Stufen. Jede Stufe macht alle Maschinen einer Art 20 % schneller und lässt sie
-   50 % mehr greifen. Maschinen arbeiten bis zu 4 Stunden weiter, während das Spiel zu ist.
-6. **Neues Werk:** Ab 250.000 € ein neues Werk gründen, Werks-Aktien sammeln und schneller wieder aufbauen.
-7. **Endziel:** alle 25 Millionen Kiesel aus der Grube holen, den Diamanten finden
-   (50.000 € Finderlohn) und alle 74 seltenen Funde einsammeln.
+| Zeit (Simulation) | Was passiert | Einnahmen |
+|---|---|---|
+| 0–5 Min. | Von Hand, Sandschaufel, Eimer, erster Greifarm | 0,05 → 0,3 €/s |
+| ca. 15 Min. | Saugrohre, Händler, Sieb | ca. 1 €/s |
+| ca. 30–40 Min. | Minibagger, Rüttelanlage | ca. 6 €/s |
+| ca. 1 Std. | erster Bagger, 250.000 € verdient (Prestige möglich) | ca. 800 €/s |
+| ca. 1 Std. 10 | Radlader | |
+| ca. 1,5 Std. | Großbagger | |
+| ca. 2 Std. | Seilbagger | ca. 11.000 €/s |
+| ca. 3 Std. | Schaufelradbagger | |
+| ca. 3,5 Std. | Grube leer (bei optimalem Spiel) | |
+| Folgerunden | Sprengstelle und Abbau-Laser mit Werks-Aktien | |
 
-## Im Baucontainer
+**Wartezeit bis zum nächsten sinnvollen Kauf** (Simulation):
+
+| Abschnitt | typisch | längste |
+|---|---|---|
+| erste 10 Min. | 45 s | 1,5 Min. |
+| 10–60 Min. | 15 s | 4,5 Min. |
+| 1–3 Std. | 10 s | 9 Min. |
+| ab 3 Std. | 40 s | 11 Min. |
+
+## Im Baucontainer: die Maschinen
 
 Der Baucontainer verkauft Maschinen und Förderband, öffnet den Skilltree und bietet den
-Neustart mit Werks-Aktien (Prestige) an.
+Neustart mit Werks-Aktien an. Jede weitere Maschine derselben Art kostet 25 % mehr.
 
-| Maschine | Arbeitsweise | Preis (jede weitere teurer) |
-|---|---|---|
-| Greifarm | greift 1 Kiesel aus 1,6 m Umkreis | 5 € (+15 %) |
-| Saugrohr | saugt schnell kleine Mengen aus 2,2 m | 30 € (+16 %) |
-| Bagger | schaufelt 4 Kiesel aus 4 m | 150 € (+18 %) |
-| Radlader | fährt im Kreis (9 m) und schaufelt je 40 | 3.000 € (+18 %) |
-| Großbagger | 150 Kiesel aus 6 m | 25.000 € (+20 %) |
-| Schaufelradbagger | 1.200 Kiesel aus 9 m, sehr schnell | 1 Mio. € (+25 %) |
-| Abbau-Laser | schwenkt einen Laserstrahl über 14 m, 8.000 pro Schuss | 25 Mio. € (+30 %) |
-| Förderband | bringt Kies der Maschinen zum Silo | 20 ct pro Meter |
+| # | Maschine | Arbeitsweise | Kiesel/s* | Reichweite | Preis | Grundeinnahme* |
+|---|---|---|---|---|---|---|
+| 1 | Greifarm | greift einzelne Kiesel | 0,5 | 1,6 m | 4 € | 2,5 ct/s |
+| 2 | Saugrohr | saugt laufend kleine Mengen | 1,2 | 2,2 m | 30 € | 6 ct/s |
+| 3 | Minibagger | kleiner Bagger, flink | 3 | 3 m | 220 € | 15 ct/s |
+| 4 | Bagger | schaufelt 9 Kiesel pro Hub | 6 | 4 m | 1.600 € | 30 ct/s |
+| 5 | Radlader | fährt im Kreis und schaufelt | 12 | 9 m | 12.000 € | 60 ct/s |
+| 6 | Großbagger | 30 Kiesel pro Hub | 24 | 6 m | 90.000 € | 1,20 €/s |
+| 7 | Seilbagger | schwingt Eimer am Seil, großer Radius | 45 | 12 m | 700.000 € | 2,25 €/s |
+| 8 | Schaufelradbagger | Dauerbetrieb mit Schaufelrad | 85 | 9 m | 5,5 Mio. € | 4,25 €/s |
+| 9 | Sprengstelle | alle 10 s eine Sprengung, 1.600 Kiesel | 160 | 5 m | 42 Mio. € | 8 €/s |
+| 10 | Abbau-Laser | schwenkender Laserstrahl | 300 | 14 m | 320 Mio. € | 15 €/s |
+
+\* ohne Technik und ohne Preis-Upgrades, bei 5 ct pro Kiesel über Förderband. Ohne Band
+holt ein Lkw den Kies ab, dann gibt es nur 50 % (mit Lkw-Abholung bis 90 %).
+
+**Warum diese Preise:** Jede Stufe der Maschinenliste kostet etwa 7-mal so viel wie die
+vorige und schafft etwa doppelt so viel. Neue Maschinen lohnen sich also nicht durch
+Menge allein, sondern erst zusammen mit den Preis-Upgrades aus der Veredelung, die den Wert
+jedes Kiesels von 5 ct auf mehrere Euro heben. So bleibt die Grube lange voll, und das Geld
+wächst trotzdem stetig.
+
+| Förderband | 20 ct pro Meter |
+|---|---|
 
 ## Prestige: neues Werk gründen
 
@@ -168,14 +200,14 @@ Die Fähigkeit Glitzerjäger macht sie häufiger und wertvoller.
 Ein Auftragskasten oben rechts führt durch das Spiel, jeder Auftrag gibt eine Belohnung:
 10 Kiesel aufheben, am Silo verkaufen, Sandschaufel, größerer Behälter, erster Greifarm,
 erstes Förderband zum Silo, 50 € verdienen, Kram sortieren, Sieb, erster Bagger,
-erster Fund, 5 €/s, erster Radlader, 1 Mio. Kiesel, erster Großbagger, neues Werk,
-der Diamant (17 Aufträge).
+erster Minibagger, erster Bagger, erster Fund, 5 €/s, erster Radlader, 1 Mio. Kiesel,
+erster Großbagger, erster Seilbagger, neues Werk, der Diamant (19 Aufträge).
 
 ## Erfolge
 
-27 Erfolge mit Steam-artiger Einblendung, zum Beispiel: Der erste Kiesel, Kiesmillionär,
+29 Erfolge mit Steam-artiger Einblendung, zum Beispiel: Der erste Kiesel, Kiesmillionär,
 Grube leer, Kiesbaron (1 Mio. €), Kies-Imperium (1 Mrd. €), Goldschaufel, Maschinenpark
-(10 Maschinen), Industriegebiet (50), Science-Fiction (Abbau-Laser), Fließband (50 m),
+(10 Maschinen), Industriegebiet (50), Science-Fiction (Abbau-Laser), Fire in the Hole (Sprengstelle), Komplette Flotte (jede Maschinenart), Fließband (50 m),
 Sammler (alle 74 Funde), Die Nadel im Kies (Diamant), Glückspilz (5 Glitzerkiesel),
 Allrounder (jeder Skilltree-Zweig), Geldmaschine (100 €/s), Neuanfang (Prestige),
 Feierabend? Nie! (1 Stunde gespielt).
@@ -205,6 +237,10 @@ Feierabend? Nie! (1 Stunde gespielt).
 | Größe | Wert |
 |---|---|
 | Grundpreis pro Kiesel | 5 Cent |
+| Kieswäsche | +25 % pro Stufe |
+| Marketing | +10 % pro Stufe |
+| Handarbeit (nur selbst gegraben) | +20 % pro Stufe |
+| Werks-Aktien | +10 % pro Aktie |
 | Händler | +25 % pro Stufe |
 | Sieb | ×2 |
 | Rüttelanlage | +50 % pro Stufe |
@@ -234,5 +270,6 @@ nächstes Ziel gibt. Es gibt keine Freischaltungen, nur Preise.
 ## Technik
 
 - Eine einzige HTML-Datei (`index.html`) mit three.js r128, ohne Build-Schritt.
+- Balance-Simulation: `node tools/balance-sim.js` (mit `v` für jeden einzelnen Kauf).
 - Gelände als Höhenfeld (201 × 201 Felder à 1 m), die Kieselzahl pro Feld bestimmt die Höhe.
 - Spielstand im localStorage des Browsers, Schlüssel `kieselwerk-25m`.

@@ -216,16 +216,22 @@ const ZONES=[
  {name:'Hof',r:[[-20,-20,20,20]],n:5000,c:0},
  {name:'Die Grube',r:[[-98,22,98,98],[-98,-98,98,-22],[-98,-20,-22,20],[22,-20,98,20]],n:24995000,c:0}];
 const SIGNS=[null,[]];
-const SHOV=[['Hände',1,.35,0],['Sandschaufel',3,.6,1],['Spaten',8,.9,6],['Schaufel',20,1.2,30],['Großschaufel',60,1.6,200],['Baggerschaufel',200,2.2,1500],['Motorschaufel',800,3,12000],['Goldschaufel',3000,4,120000]];
+const SHOV=[['Hände',1,.35,0],['Sandschaufel',3,.6,2.5],['Spaten',6,.9,15],['Schaufel',12,1.2,90],['Großschaufel',25,1.5,700],['Baggerschaufel',50,1.9,6000],['Motorschaufel',100,2.4,50000],['Goldschaufel',200,3,500000]];
 const BIN=['Eimer','Großer Eimer','Wanne','Schubkarre','Doppelkarre','Kipplore','Dumper','Container','Großcontainer','Muldenkipper','Kiesbunker','Goldbunker'];
 const capL=l=>Math.round(10*1.9**l);
-const MT={arm:{n:'Greifarm',pl:'Greifarme',iv:1.1,sc:1,R:1.6,base:2,f:1.15,unlock:100,col:0x4aa3df,s:.8},
- vac:{n:'Saugrohr',pl:'Saugrohre',iv:.45,sc:2,R:2.2,base:12,f:1.16,col:0xd9dde2,s:.9},
- bag:{n:'Bagger',pl:'Bagger',iv:1.5,sc:4,R:4,base:60,f:1.18,unlock:1000,col:0xf2b705,s:1},
- loader:{n:'Radlader',pl:'Radlader',iv:1.4,sc:40,R:9,base:1200,f:1.18,col:0xe8c547,s:1.1},
- big:{n:'Großbagger',pl:'Großbagger',iv:1.2,sc:150,R:6,base:10000,f:1.2,unlock:100000,col:0xf28c05,s:1.6},
- wheel:{n:'Schaufelradbagger',pl:'Schaufelradbagger',iv:.4,sc:1200,R:9,base:400000,f:1.25,unlock:2000000,col:0xe5482e,s:2.3},
- laser:{n:'Abbau-Laser',pl:'Abbau-Laser',iv:.25,sc:8000,R:14,base:1e7,f:1.3,col:0x7fe3ff,s:1.6}};
+const MT={
+ arm:{n:'Greifarm',pl:'Greifarme',iv:2,sc:1,R:1.6,base:4,f:1.25,col:0x4aa3df,s:.8},
+ vac:{n:'Saugrohr',pl:'Saugrohre',iv:.85,sc:1,R:2.2,base:30,f:1.25,col:0xd9dde2,s:.9},
+ mini:{n:'Minibagger',pl:'Minibagger',iv:1,sc:3,R:3,base:220,f:1.25,col:0xf6c945,s:.7},
+ bag:{n:'Bagger',pl:'Bagger',iv:1.5,sc:9,R:4,base:1600,f:1.25,col:0xf2b705,s:1},
+ loader:{n:'Radlader',pl:'Radlader',iv:1.5,sc:18,R:9,base:12000,f:1.25,col:0xe8c547,s:1.1},
+ big:{n:'Großbagger',pl:'Großbagger',iv:1.25,sc:30,R:6,base:90000,f:1.25,col:0xf28c05,s:1.6},
+ drag:{n:'Seilbagger',pl:'Seilbagger',iv:2.5,sc:112,R:12,base:7e5,f:1.25,col:0xc0392b,s:1.4},
+ wheel:{n:'Schaufelradbagger',pl:'Schaufelradbagger',iv:.5,sc:42,R:9,base:5.5e6,f:1.25,col:0xe5482e,s:2.3},
+ blast:{n:'Sprengstelle',pl:'Sprengstellen',iv:10,sc:1600,R:5,base:4.2e7,f:1.25,col:0xd35400,s:1},
+ laser:{n:'Abbau-Laser',pl:'Abbau-Laser',iv:.25,sc:75,R:14,base:3.2e8,f:1.25,col:0x7fe3ff,s:1.6}};
+const LVK=Object.keys(MT);
+const machAmt=m=>Math.max(1,Math.round(MT[m.t].sc*1.15**(S.lv[m.t]||0)*1.1**S.up.crew));
 const FINDS=[['Goldnugget',1],['Ammonit',.6],['Bergkristall',.8],['alter Ehering',.5],['Römermünze',.7],['Haifischzahn',.4],['Achat',.6],['Meteorit',1.5]];
 const FIND_VAL=[8,2500],FIND_N=[6,68],NFIND=74;
 const BUILD={sort:[-7,-11],silo:[14,-15],cont:[-14,-15],sieb:[-4,-16.5],shake:[2,-16.5],press:[8,-16.5]};
@@ -262,22 +268,22 @@ function gen(){
 }
 function newStats(){return{hand:0,mach:0,earned:0,runEarned:0,time:0,junk:0,glitter:0,maxRate:0,belt:0,prestige:0}}
 function fresh(){
-  S={money:0,sold:0,bag:0,zone:1,won:0,found:0,up:{shov:0,bin:0,shoes:0,det:0,radio:0,sieb:0,shake:0,press:0,trade:0,sorter:0,bspd:0,pow:0,reach:0,jump:0,magnet:0,silo:0,truck:0,crit:0,wide:0,sprint:0,mR:0,offl:0,beltB:0,polish:0,bulk:0,interest:0,junkV:0,treasure:0,dowse:0,glitter:0,drone:0},lv:{arm:0,vac:0,bag:0,loader:0,big:0,wheel:0,laser:0},st:newStats(),ach:{},q:0,shares:0,M:[],T:{},R:[],junk:[0,0,0,0],belts:[],D:-1,dShown:0,dFound:0,p:{x:0,z:-3,yaw:Math.PI,pitch:-.15}};
+  S={money:0,sold:0,bag:0,zone:1,won:0,found:0,up:{shov:0,bin:0,shoes:0,det:0,radio:0,sieb:0,shake:0,press:0,trade:0,sorter:0,bspd:0,pow:0,reach:0,jump:0,magnet:0,silo:0,truck:0,crit:0,wide:0,sprint:0,mR:0,offl:0,beltB:0,polish:0,bulk:0,interest:0,junkV:0,treasure:0,dowse:0,glitter:0,drone:0,hand:0,pockets:0,crew:0,wash:0,market:0},lv:{arm:0,vac:0,mini:0,bag:0,loader:0,big:0,drag:0,wheel:0,blast:0,laser:0},st:newStats(),ach:{},q:0,shares:0,M:[],T:{},R:[],junk:[0,0,0,0],belts:[],D:-1,dShown:0,dFound:0,p:{x:0,z:-3,yaw:Math.PI,pitch:-.15}};
   gen();seed=99;
   pickDiamond();
   ZONES.forEach((zn,k)=>{let n=0,g=0;while(n<FIND_N[k]&&g++<20000){const q=Math.floor(rnd()*N*N);if(ZN[q]!==k||C[q]<1||S.T[q])continue;
     const f=Math.floor(rnd()*FINDS.length);S.T[q]=[f,Math.round(FIND_VAL[k]*FINDS[f][1])];n++}});
 }
 let saved=null;try{saved=JSON.parse(localStorage.getItem('kieselwerk-25m'))}catch(e){}
-function load(d){if(d&&d.S&&d.C&&d.C.length===N*N){S=d.S;C=Float32Array.from(d.C);S.up=Object.assign({shov:0,bin:0,shoes:0,det:0,radio:0,sieb:0,shake:0,press:0,trade:0,sorter:0,bspd:0,pow:0,reach:0,jump:0,magnet:0,silo:0,truck:0,crit:0,wide:0,sprint:0,mR:0,offl:0,beltB:0,polish:0,bulk:0,interest:0,junkV:0,treasure:0,dowse:0,glitter:0,drone:0},S.up);S.lv=Object.assign({arm:0,vac:0,bag:0,loader:0,big:0,wheel:0,laser:0},S.lv||{});S.st=Object.assign(newStats(),S.st||{});S.ach=S.ach||{};S.q=S.q||0;S.shares=S.shares||0;S.junk=S.junk||[0,0,0,0];S.up.sorter=S.up.sorter||0;S.up.bspd=S.up.bspd||0;S.belts=S.belts||[];if(S.D==null||S.D<0){seed=4242;pickDiamond();S.dShown=0;S.dFound=0}}else fresh()}
+function load(d){if(d&&d.S&&d.C&&d.C.length===N*N){S=d.S;C=Float32Array.from(d.C);S.up=Object.assign({shov:0,bin:0,shoes:0,det:0,radio:0,sieb:0,shake:0,press:0,trade:0,sorter:0,bspd:0,pow:0,reach:0,jump:0,magnet:0,silo:0,truck:0,crit:0,wide:0,sprint:0,mR:0,offl:0,beltB:0,polish:0,bulk:0,interest:0,junkV:0,treasure:0,dowse:0,glitter:0,drone:0,hand:0,pockets:0,crew:0,wash:0,market:0},S.up);S.lv=Object.assign({arm:0,vac:0,mini:0,bag:0,loader:0,big:0,drag:0,wheel:0,blast:0,laser:0},S.lv||{});S.st=Object.assign(newStats(),S.st||{});S.ach=S.ach||{};S.q=S.q||0;S.shares=S.shares||0;S.junk=S.junk||[0,0,0,0];S.up.sorter=S.up.sorter||0;S.up.bspd=S.up.bspd||0;S.belts=S.belts||[];if(S.D==null||S.D<0){seed=4242;pickDiamond();S.dShown=0;S.dFound=0}}else fresh()}
 function pickDiamond(){let t=0;for(let q=0;q<N*N;q++)t+=C[q];let r=Math.random()*t;for(let q=0;q<N*N;q++){r-=C[q];if(r<=0&&C[q]>0){S.D=q;return}}}
 function snap(){S.t=Date.now();S.p={x:P.x,z:P.z,yaw:P.yaw,pitch:P.pitch};S.belts=[...belts].map(([q,b])=>[q,b.d]);return{S,C:Array.from(C)}}
 function save(){try{localStorage.setItem('kieselwerk-25m',JSON.stringify(snap()))}catch(e){}}
 const cap=()=>capL(S.up.bin);
-const BASE=.05,K=2.5;let rushT=0;
+const BASE=.05,K=1;let rushT=0;
 const boost=()=>(1+.1*(S.shares||0))*(rushT>0?3:1);
-const price=()=>BASE*(1+.25*S.up.trade)*(S.up.sieb?2:1)*(1+.5*S.up.shake)*(1+.3*S.up.press)*(1+.1*S.up.silo)*(1+.2*S.up.polish)*boost();
-const truckPrice=()=>BASE*(1+.25*S.up.trade)*Math.min(.9,.5+.1*S.up.truck)*boost();
+const price=()=>BASE*(1+.25*S.up.trade)*(S.up.sieb?2:1)*(1+.5*S.up.shake)*(1+.3*S.up.press)*(1+.1*S.up.silo)*(1+.2*S.up.polish)*(1+.25*S.up.wash)*(1+.1*S.up.market)*boost();
+const truckPrice=()=>BASE*(1+.25*S.up.trade)*(1+.1*S.up.market)*Math.min(.9,.5+.1*S.up.truck)*boost();
 const countM=t=>S.M.filter(m=>m.t===t).length;
 
 // ---------- three setup
@@ -387,6 +393,14 @@ function showPlant(){for(const k in plant){const on=S.up[k]>0;plant[k].visible=o
 // excavators
 function makeMach(t,ghost){
   const M=MT[t],g=new THREE.Group(),c=ghost?0x7cc36b:M.col,dk=ghost?0x4b8a3c:0x3a3733;
+  if(t==='drag'){box(3,.7,2.4,dk,0,.35,0,g);const body=new THREE.Group();body.position.y=.7;g.add(body);box(2.4,1.4,2,c,-.4,.7,0,body);box(.9,1,1,ghost?c:0x2b3a44,-.9,1.9,.5,body);
+    const arm=new THREE.Group();arm.position.set(.6,1,0);body.add(arm);const boom=box(6,.25,.25,0x55524c,3,0,0,arm);boom.rotation.z=.6;
+    const tip=new THREE.Group();tip.position.set(5.5,3.4,0);arm.add(tip);const rope=box(.04,2.8,.04,0x222222,0,-1.4,0,tip);const bk=box(.8,.5,.7,0x55524c,0,-2.9,0,tip);
+    g.userData.arm=arm;g.userData.body=body;g.userData.tip=tip;g.scale.setScalar(M.s);if(ghost)g.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.55}});return g}
+  if(t==='blast'){box(2.2,.3,2.2,dk,0,.15,0,g);const body=new THREE.Group();body.position.y=.3;g.add(body);
+    for(const [x,z] of [[-.8,-.8],[.8,-.8],[-.8,.8]])cyl(.25,.25,.7,0xc0392b,x,.35,z,body,10);box(.5,.5,.5,0xf2b705,.8,.25,.8,body);
+    const arm=new THREE.Group();arm.position.set(0,.3,0);body.add(arm);box(.2,2.6,.2,0x8f959c,0,1.3,0,arm);box(.5,.3,.5,c,0,2.4,0,arm);cyl(.05,.05,1.2,0x55524c,0,-.3,0,arm,6);
+    g.userData.arm=arm;g.userData.body=body;g.scale.setScalar(M.s);if(ghost)g.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.55}});return g}
   if(t==='vac'){box(1.4,.5,1.2,dk,0,.25,0,g);const body=new THREE.Group();body.position.y=.5;g.add(body);cyl(.45,.45,1,c,-.2,.5,0,body,16);cyl(.47,.47,.12,0xf2b705,-.2,.85,0,body,16);
     const arm=new THREE.Group();arm.position.set(.2,.9,0);body.add(arm);const p1=cyl(.1,.1,1.4,0x8f959c,.6,.1,0,arm,10);p1.rotation.z=-1.1;const p2=cyl(.1,.14,.6,0x8f959c,1.25,-.35,0,arm,10);
     g.userData.arm=arm;g.userData.body=body;g.scale.setScalar(M.s);if(ghost)g.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.55}});return g}
@@ -558,7 +572,7 @@ function dig(px,pz,r,n){
   for(const [,q] of cells){if(got>=need)break;const a=Math.min(need-got,C[q]);if(a){take(q,a);got+=a}}
   return got}
 function action(){
-  const room=cap()-S.bag-jt();
+  const room=cap()-S.bag-(S.up.pockets?0:jt());
   if(room<=0){toast(BIN[S.up.bin]+' ist voll – ab zum Silo'+(jt()?' und Sortiertisch':''));return}
   const h=ray(4.5+S.up.reach);if(!h)return;
   if(glit&&Math.hypot(h.x-glit.x,h.z-glit.z)<1.3){catchGlitter();swing=1;return}
@@ -573,7 +587,7 @@ function action(){
     pebT=0}
   else{crunch(.12,1600,.06);puff(hp,.6,0xe8dcc0)}
   if(got){S.bag+=got;S.st.hand+=got;let k=got<20?[...Array(got)].filter(()=>Math.random()<.06).length:Math.round(got*.06*(.5+Math.random()));
-    k=Math.min(k,cap()-S.bag-jt());let msg='+'+fmt(got);
+    k=S.up.pockets?k:Math.min(k,cap()-S.bag-jt());let msg='+'+fmt(got);
     for(let i=0;i<k;i++){const r=Math.random(),t=r<.4?0:r<.7?1:r<.97?2:3;S.junk[t]++;if(k<4)msg+=' · '+JUNK[t][0]}
     if(k>=4)msg+=' · '+k+'× Kram';plus(msg);if(k)tone(900,.12,.03,'triangle',.1)}
   if(S.bag+jt()>=cap())toast(BIN[S.up.bin]+' voll! Am Silo mit E verkaufen')}
@@ -585,7 +599,7 @@ function sortJunk(){if(!jt()){toast('Kein Kram im '+BIN[S.up.bin]);return}const 
 function earn(n,pr){const v=n*(pr??price());S.money+=v;S.sold+=n;S.st.earned+=v;S.st.runEarned+=v;soldLog.push([performance.now(),n,v]);return v}
 let selling=0,magT=1,intT=0;
 function sell(radio){if(S.up.sorter&&jt())sortJunk();else if(jt()&&!radio)toast('Dein Kram bleibt im '+BIN[S.up.bin]+' – sortier ihn am Sortiertisch');if(!S.bag){if(!jt())toast(BIN[S.up.bin]+' ist leer');return}
-  const n=S.bag,v=earn(n,price()*(n>=.9*cap()?1+.05*S.up.bulk:1));S.bag=0;moneyHold+=v;
+  const n=S.bag,v=earn(n,price()*(1+.2*S.up.hand)*(n>=.9*cap()?1+.05*S.up.bulk:1));S.bag=0;moneyHold+=v;
   if(radio){tone(700,.2,.04,'square',0,.5);setTimeout(()=>{moneyHold=Math.max(0,moneyHold-v);bigPop('+'+eur(v));chord()},500);toast('Per Funk verkauft',true);return}
   const [sx,sz]=BUILD.silo,top=new V3(sx,heightAt(sx,sz)+11.4,sz),from=new V3();cam.getWorldPosition(from);from.y-=.5;
   const k=Math.min(34,5+Math.ceil(Math.log2(1+n)*2.6));selling++;tone(220,.4,.05,'sawtooth',0,2.2);
@@ -652,7 +666,11 @@ function pickUp(m){S.M=S.M.filter(o=>o!==m);scene.remove(m.g);if(m.g.userData.be
   const i=solids.findIndex(o=>o.m===m);if(i>=0)solids.splice(i,1);startPlace(m.t,true)}
 const laserTarget=(m,M)=>{const rr=M.R*(1+.1*S.up.mR)*(.3+.6*Math.abs(Math.sin((m.ph||0)*.37)));return{x:m.x+Math.cos(m.ph||0)*rr,z:m.z+Math.sin(m.ph||0)*rr}};
 const _up=new V3(0,1,0),_a=new V3(),_b=new V3();
-function animMach(m,M,g,dt){const lvS=Math.min(3,1.2**(S.lv[m.t]||0));
+function boom(m){const p=new V3(m.x,heightAt(m.x,m.z)+.5,m.z),d=Math.hypot(P.x-m.x,P.z-m.z);if(d>90)return;
+  for(let i=0;i<4;i++)puff(p.clone().add(new V3((Math.random()-.5)*4,Math.random()*1.5,(Math.random()-.5)*4)),5+Math.random()*3,i%2?0xcdbb98:0x8a8273,false,2.2);
+  puff(p,4,0xffa040,true,.5);burst(p,30,2.2);if(d<40){shake=Math.max(shake,.25*(1-d/40));crunch(.8*(1-d/90),110,.9);tone(55,.8,.12*(1-d/90),'sawtooth',0,.5)}}
+function animMach(m,M,g,dt){const lvS=Math.min(2,1.05**(S.lv[m.t]||0));
+  if(m.t==='drag'&&g.userData.tip){g.userData.body.rotation.y=Math.sin(time*.4+m.x)*.9;g.userData.tip.rotation.z=Math.sin(time*1.3+m.z)*.25}
   if(m.t==='loader'){m.ph=(m.ph||0)+dt*.35*lvS;const rr=M.R*(1+.1*S.up.mR)*.55,lx=m.x+Math.cos(m.ph)*rr,lz=m.z+Math.sin(m.ph)*rr;g.position.set(lx,heightAt(lx,lz),lz);g.rotation.y=-m.ph-Math.PI/2}
   if(m.t==='laser'){m.ph=(m.ph||0)+dt*.8*lvS;const tp=laserTarget(m,M),ty=heightAt(tp.x,tp.z);g.userData.body.rotation.y=-m.ph-g.rotation.y;
     const ey=g.position.y+2*M.s,dist=Math.hypot(tp.x-m.x,tp.z-m.z);g.userData.arm.rotation.z=-Math.atan2(ey-ty,dist);
@@ -702,6 +720,8 @@ const ACH=[
  ['m10','Maschinenpark','10 Maschinen gleichzeitig',()=>S.M.length>=10,'🏗️'],
  ['m50','Industriegebiet','50 Maschinen gleichzeitig',()=>S.M.length>=50,'🏭'],
  ['laser','Science-Fiction','Einen Abbau-Laser aufgestellt',()=>countM('laser')>=1,'🔦'],
+ ['boom','Fire in the Hole','Eine Sprengstelle aufgestellt',()=>countM('blast')>=1,'💥'],
+ ['all','Komplette Flotte','Jede Maschinenart mindestens einmal',()=>LVK.every(t=>countM(t)>0),'🚜'],
  ['belt50','Fließband','50 m Förderband gebaut',()=>belts.size>=50,'➡️'],
  ['belt1k','Logistiker','1.000 Kiesel über Bänder verkauft',()=>S.st.belt>=1000,'🚚'],
  ['find1','Da glänzt was','Den ersten Fund aufgehoben',()=>S.found>=1,'🔎'],
@@ -733,12 +753,14 @@ const QUESTS=[
  ['Verdiene 50 €','Mehr Maschinen, mehr Upgrades',()=>S.st.earned,50,5],
  ['Sortier Kram am Sortiertisch','Der Tisch steht links vom Silo',()=>S.st.junk,1,3],
  ['Kauf das Sieb','Skilltree, Zweig Veredelung',()=>S.up.sieb,1,10],
- ['Stell einen Bagger auf','Baucontainer',()=>countM('bag'),1,25],
+ ['Stell einen Minibagger auf','Baucontainer',()=>countM('mini'),1,40],
+ ['Stell einen Bagger auf','Baucontainer',()=>countM('bag'),1,250],
  ['Finde einen seltenen Fund','Grab Felder ganz leer, der Detektor hilft',()=>S.found,1,50],
  ['Erreiche 5 € pro Sekunde','Maschinen und Bänder ausbauen',()=>S.st.maxRate,5,100],
- ['Stell einen Radlader auf','Baucontainer',()=>countM('loader'),1,500],
+ ['Stell einen Radlader auf','Baucontainer',()=>countM('loader'),1,2000],
  ['Verkauf 1 Million Kiesel','Durchhalten',()=>S.sold,1e6,5000],
- ['Stell einen Großbagger auf','Baucontainer',()=>countM('big'),1,10000],
+ ['Stell einen Großbagger auf','Baucontainer',()=>countM('big'),1,15000],
+ ['Stell einen Seilbagger auf','Baucontainer',()=>countM('drag'),1,1e5],
  ['Gründe ein neues Werk','Baucontainer, ab 250.000 € in diesem Werk',()=>S.st.prestige,1,0],
  ['Finde den Diamanten','Die Wünschelrute im Skilltree hilft',()=>S.dFound?1:0,1,0]];
 function hudExtra(){
@@ -778,48 +800,49 @@ function doPrestige(){const g=sharesGain();if(g<1)return;closeShop();
   resetWorld({st:Object.assign({},S.st,{runEarned:0,prestige:S.st.prestige+1}),ach:S.ach,q:S.q,shares:S.shares+g});
   bigPop('+'+g+' Werks-Aktien');toast('Neues Werk gegründet. Alle Preise jetzt +'+(10*S.shares)+' %',true);coinBurst(new V3(P.x,P.y+2,P.z),80,1.2)}
 // ---------- skill tree
-const BR=[['Werkzeug','Schneller und mehr graben','#f2b705'],['Körper','Laufen, tragen, sammeln','#e5832e'],['Automatik','Maschinen werden stärker','#4aa3df'],
-  ['Logistik','Bänder und Abholung','#c9bea7'],['Veredelung','Jeder Kiesel mehr wert','#b57edc'],['Handel','Mehr aus jedem Verkauf','#7cc36b'],['Entdecker','Funde und der Diamant','#7fe3ff']];
+const BR=[['Werkzeug','Schneller und mehr graben','#f2b705'],['Körper','Laufen, tragen, sammeln','#e5832e'],['Automatik','Technik für jede Maschine','#4aa3df'],
+  ['Betrieb','Bänder, Abholung, Wartung','#c9bea7'],['Veredelung','Jeder Kiesel mehr wert','#b57edc'],['Handel','Mehr aus jedem Verkauf','#7cc36b'],['Entdecker','Funde und der Diamant','#7fe3ff']];
 const pct=(a)=>Math.round(a)+' %';
+const TECHN=(t,b,r,c,req)=>({id:'lv_'+t,b,r,c,n:MT[t].n+'-Technik',max:15,cost:l=>MT[t].base*6*4.5**l,req:req?[req]:undefined,d:l=>'Alle '+MT[t].pl+' +15 % Leistung (Stufe '+(l+1)+')'});
 const TREE=[
- {id:'shov',b:0,r:0,c:0,n:'Schaufel',max:7,cost:l=>SHOV[l+1][3]*K,d:l=>l>=7?'Goldschaufel: 3.000 pro Stich':'Nächste: '+SHOV[l+1][0]+', '+fmt(SHOV[l+1][1])+' pro Stich'},
- {id:'pow',b:0,r:1,c:0,n:'Armkraft',max:10,cost:l=>5*2.3**l,req:['shov'],d:l=>'Graben '+pct(100/.85**(l+1)-100)+' schneller'},
- {id:'reach',b:0,r:2,c:0,n:'Lange Arme',max:5,cost:l=>12.5*2.5**l,req:['pow'],d:l=>'Reichweite '+fmtD(4.5+l+1)+' m'},
- {id:'wide',b:0,r:2,c:1,n:'Breite Schaufel',max:5,cost:l=>40*2.6**l,req:['pow'],d:l=>'Schaufel '+pct(15*(l+1))+' breiter'},
- {id:'crit',b:0,r:3,c:1,n:'Glücksgriff',max:5,cost:l=>150*2.8**l,req:['wide'],d:l=>pct(5*(l+1))+' Chance auf doppelte Ladung'},
- {id:'bin',b:1,r:0,c:0,n:'Behälter',max:11,cost:l=>.75*1.9**l,d:l=>l>=11?'Goldbunker':'Nächster: '+BIN[l+1]+', fasst '+fmt(capL(l+1))},
- {id:'shoes',b:1,r:0,c:1,n:'Sicherheitsstiefel',max:6,cost:l=>3.75*2.2**l,d:l=>'Laufen '+pct(15*(l+1))+' schneller'},
- {id:'magnet',b:1,r:1,c:0,n:'Kieselmagnet',max:8,cost:l=>50*3**l,req:['bin'],d:l=>'Zieht Kiesel im Umkreis von '+fmtD(1+.35*(l+1))+' m an'},
- {id:'jump',b:1,r:1,c:1,n:'Sprungfedern',max:5,cost:l=>7.5*2.2**l,req:['shoes'],d:l=>'Springen '+pct(15*(l+1))+' höher'},
- {id:'radio',b:1,r:2,c:0,n:'Funkgerät',max:1,cost:()=>375,req:['magnet'],d:()=>'Taste Q verkauft von überall'},
- {id:'sprint',b:1,r:2,c:1,n:'Ausdauer',max:5,cost:l=>25*2.5**l,req:['jump'],d:l=>'Rennen '+pct(10*(l+1))+' schneller'},
- {id:'lv_arm',b:2,r:0,c:0,n:'Greifarm-Technik',max:15,cost:l=>20*2.3**l,d:l=>'Greifarme 20 % schneller, 50 % mehr Griff'},
- {id:'lv_vac',b:2,r:1,c:1,n:'Saugrohr-Technik',max:15,cost:l=>90*2.3**l,req:['lv_arm'],d:l=>'Saugrohre 20 % schneller, 50 % mehr Sog'},
- {id:'lv_bag',b:2,r:1,c:0,n:'Bagger-Technik',max:15,cost:l=>600*2.3**l,req:['lv_arm'],d:l=>'Bagger 20 % schneller, 50 % mehr Schaufel'},
- {id:'lv_loader',b:2,r:2,c:1,n:'Radlader-Technik',max:15,cost:l=>9000*2.3**l,req:['lv_vac'],d:l=>'Radlader schneller unterwegs, 50 % mehr Schaufel'},
- {id:'lv_big',b:2,r:2,c:0,n:'Großbagger-Technik',max:15,cost:l=>1e5*2.3**l,req:['lv_bag'],d:l=>'Großbagger 20 % schneller, 50 % mehr'},
- {id:'mR',b:2,r:3,c:1,n:'Lange Ausleger',max:5,cost:l=>100*3**l,req:['lv_loader'],d:l=>'Alle Maschinen '+pct(10*(l+1))+' mehr Reichweite'},
- {id:'lv_wheel',b:2,r:3,c:0,n:'Schaufelrad-Technik',max:15,cost:l=>4e6*2.3**l,req:['lv_big'],d:l=>'Schaufelräder 20 % schneller, 50 % mehr'},
- {id:'offl',b:2,r:4,c:1,n:'Nachtschicht',max:5,cost:l=>500*3**l,req:['mR'],d:l=>'Maschinen arbeiten offline '+(4+2*(l+1))+' Std.'},
- {id:'lv_laser',b:2,r:4,c:0,n:'Laser-Technik',max:15,cost:l=>8e7*2.3**l,req:['lv_wheel'],d:l=>'Abbau-Laser 20 % schneller, 50 % mehr'},
- {id:'bspd',b:3,r:0,c:0,n:'Bandmotoren',max:10,cost:l=>12.5*1.7**l,d:l=>'Bänder '+pct(30*(l+1))+' schneller'},
- {id:'truck',b:3,r:0,c:1,n:'Lkw-Abholung',max:4,cost:l=>75*2.5**l,d:l=>'Ohne Band '+pct(60+10*l)+' statt '+pct(50+10*l)},
- {id:'beltB',b:3,r:1,c:0,n:'Bandsieb',max:5,cost:l=>200*2.8**l,req:['bspd'],d:l=>'Kies vom Band '+pct(10*(l+1))+' mehr wert'},
- {id:'sieb',b:4,r:0,c:0,n:'Sieb',max:1,cost:()=>37.5,d:()=>'Jeder Kiesel doppelt so viel wert'},
- {id:'silo',b:4,r:0,c:1,n:'Silo-Ausbau',max:10,cost:l=>125*2.4**l,d:l=>'Kiesel +10 % wert, Stufe '+(l+1)},
- {id:'shake',b:4,r:1,c:0,n:'Rüttelanlage',max:10,cost:l=>300*2**l,req:['sieb'],d:l=>'Kiesel +50 % wert, Stufe '+(l+1)},
- {id:'sorter',b:4,r:1,c:1,n:'Sortieranlage',max:1,cost:()=>250,req:['sieb'],d:()=>'Sortiert Kram automatisch'},
- {id:'press',b:4,r:2,c:0,n:'Presse',max:10,cost:l=>2000*2**l,req:['shake'],d:l=>'Steinblöcke: +30 % Wert, Stufe '+(l+1)},
- {id:'polish',b:4,r:3,c:0,n:'Polieren',max:5,cost:l=>2e4*3**l,req:['press'],d:l=>'Kiesel +20 % wert, Stufe '+(l+1)},
- {id:'trade',b:5,r:0,c:0,n:'Besserer Händler',max:10,cost:l=>20*2.1**l,d:l=>'Grundpreis +25 %, Stufe '+(l+1)},
- {id:'junkV',b:5,r:1,c:0,n:'Kram-Händler',max:5,cost:l=>30*2.5**l,req:['trade'],d:l=>'Kram '+pct(50*(l+1))+' mehr wert'},
- {id:'bulk',b:5,r:1,c:1,n:'Großkunden',max:5,cost:l=>60*2.5**l,req:['trade'],d:l=>'Voller Behälter: +'+pct(5*(l+1))+' Bonus'},
- {id:'interest',b:5,r:2,c:1,n:'Festgeld',max:5,cost:l=>5000*4**l,req:['bulk'],d:l=>'Jede Minute '+fmtD(.05*(l+1))+' % Zinsen auf die Kasse'},
- {id:'det',b:6,r:0,c:0,n:'Metalldetektor',max:6,cost:l=>25*2.6**l,d:l=>'Spürt Funde in '+(4+4*(l+1))+' m'},
- {id:'treasure',b:6,r:1,c:0,n:'Schatzsucher',max:5,cost:l=>100*3**l,req:['det'],d:l=>'Funde '+pct(50*(l+1))+' mehr wert'},
- {id:'glitter',b:6,r:1,c:1,n:'Glitzerjäger',max:5,cost:l=>200*3**l,req:['det'],d:l=>'Glitzerkiesel '+pct(20*(l+1))+' öfter, Belohnung +'+pct(25*(l+1))},
- {id:'drone',b:6,r:2,c:1,n:'Fund-Drohne',max:1,cost:()=>2500,req:['glitter'],d:()=>'Sammelt freigelegte Funde von selbst ein'},
- {id:'dowse',b:6,r:2,c:0,n:'Wünschelrute',max:3,cost:l=>[5000,50000,500000][l],req:['treasure'],d:l=>['Zeigt die Richtung zum Diamanten','Dazu die Entfernung (25 m genau)','Entfernung auf 5 m genau'][Math.min(l,2)]}];
+ {id:'shov',b:0,r:0,c:0,n:'Schaufel',max:7,cost:l=>SHOV[l+1][3],d:l=>l>=7?'Goldschaufel: 200 pro Stich':'Nächste: '+SHOV[l+1][0]+', '+fmt(SHOV[l+1][1])+' pro Stich'},
+ {id:'pow',b:0,r:1,c:0,n:'Armkraft',max:10,cost:l=>8*2.8**l,req:['shov'],d:l=>'Graben '+pct(100/.85**(l+1)-100)+' schneller'},
+ {id:'hand',b:0,r:1,c:1,n:'Handarbeit',max:5,cost:l=>150*5**l,req:['shov'],d:l=>'Selbst gegrabener Kies +'+pct(20*(l+1))+' wert'},
+ {id:'reach',b:0,r:2,c:0,n:'Lange Arme',max:5,cost:l=>15*3**l,req:['pow'],d:l=>'Reichweite '+fmtD(4.5+l+1)+' m'},
+ {id:'wide',b:0,r:2,c:1,n:'Breite Schaufel',max:5,cost:l=>200*4**l,req:['pow'],d:l=>'Schaufel '+pct(15*(l+1))+' breiter'},
+ {id:'crit',b:0,r:3,c:1,n:'Glücksgriff',max:5,cost:l=>1000*4.5**l,req:['wide'],d:l=>pct(5*(l+1))+' Chance auf doppelte Ladung'},
+ {id:'bin',b:1,r:0,c:0,n:'Behälter',max:11,cost:l=>.75*2.6**l,d:l=>l>=11?'Goldbunker':'Nächster: '+BIN[l+1]+', fasst '+fmt(capL(l+1))},
+ {id:'shoes',b:1,r:0,c:1,n:'Sicherheitsstiefel',max:6,cost:l=>6*3.2**l,d:l=>'Laufen '+pct(15*(l+1))+' schneller'},
+ {id:'magnet',b:1,r:1,c:0,n:'Kieselmagnet',max:8,cost:l=>300*4.5**l,req:['bin'],d:l=>'Zieht Kiesel im Umkreis von '+fmtD(1+.35*(l+1))+' m an'},
+ {id:'jump',b:1,r:1,c:1,n:'Sprungfedern',max:5,cost:l=>10*3**l,req:['shoes'],d:l=>'Springen '+pct(15*(l+1))+' höher'},
+ {id:'pockets',b:1,r:2,c:0,n:'Kramtasche',max:1,cost:()=>150,req:['magnet'],d:()=>'Kram braucht keinen Platz mehr im Behälter'},
+ {id:'sprint',b:1,r:2,c:1,n:'Ausdauer',max:5,cost:l=>40*3**l,req:['jump'],d:l=>'Rennen '+pct(10*(l+1))+' schneller'},
+ {id:'radio',b:1,r:3,c:0,n:'Funkgerät',max:1,cost:()=>2000,req:['pockets'],d:()=>'Taste Q verkauft von überall'},
+ TECHN('arm',2,0,0),TECHN('vac',2,1,1,'lv_arm'),TECHN('mini',2,1,0,'lv_arm'),TECHN('bag',2,2,1,'lv_vac'),TECHN('loader',2,2,0,'lv_mini'),
+ TECHN('big',2,3,1,'lv_bag'),TECHN('drag',2,3,0,'lv_loader'),TECHN('wheel',2,4,1,'lv_big'),TECHN('blast',2,4,0,'lv_drag'),TECHN('laser',2,5,1,'lv_wheel'),
+ {id:'bspd',b:3,r:0,c:0,n:'Bandmotoren',max:10,cost:l=>12*2.4**l,d:l=>'Bänder '+pct(30*(l+1))+' schneller'},
+ {id:'truck',b:3,r:0,c:1,n:'Lkw-Abholung',max:4,cost:l=>200*3**l,d:l=>'Ohne Band '+pct(60+10*l)+' statt '+pct(50+10*l)},
+ {id:'beltB',b:3,r:1,c:0,n:'Bandsieb',max:5,cost:l=>800*3.5**l,req:['bspd'],d:l=>'Kies vom Band '+pct(10*(l+1))+' mehr wert'},
+ {id:'crew',b:3,r:1,c:1,n:'Wartungstrupp',max:10,cost:l=>1e4*4**l,req:['truck'],d:l=>'Alle Maschinen +10 % Leistung (Stufe '+(l+1)+')'},
+ {id:'mR',b:3,r:2,c:1,n:'Lange Ausleger',max:5,cost:l=>2500*4**l,req:['crew'],d:l=>'Alle Maschinen '+pct(10*(l+1))+' mehr Reichweite'},
+ {id:'offl',b:3,r:3,c:1,n:'Nachtschicht',max:5,cost:l=>5000*4**l,req:['mR'],d:l=>'Maschinen arbeiten offline '+(4+2*(l+1))+' Std.'},
+ {id:'sieb',b:4,r:0,c:0,n:'Sieb',max:1,cost:()=>800,d:()=>'Jeder Kiesel doppelt so viel wert'},
+ {id:'silo',b:4,r:0,c:1,n:'Silo-Ausbau',max:10,cost:l=>2000*3.3**l,d:l=>'Kiesel +10 % wert, Stufe '+(l+1)},
+ {id:'shake',b:4,r:1,c:0,n:'Rüttelanlage',max:10,cost:l=>1.5e4*3.6**l,req:['sieb'],d:l=>'Kiesel +50 % wert, Stufe '+(l+1)},
+ {id:'sorter',b:4,r:1,c:1,n:'Sortieranlage',max:1,cost:()=>600,req:['sieb'],d:()=>'Sortiert Kram automatisch'},
+ {id:'wash',b:4,r:2,c:0,n:'Kieswäsche',max:10,cost:l=>2e5*3.6**l,req:['shake'],d:l=>'Gewaschener Kies +25 % wert, Stufe '+(l+1)},
+ {id:'press',b:4,r:3,c:0,n:'Presse',max:10,cost:l=>3e6*3.8**l,req:['wash'],d:l=>'Steinblöcke: +30 % Wert, Stufe '+(l+1)},
+ {id:'polish',b:4,r:4,c:0,n:'Polieren',max:5,cost:l=>1e8*4.5**l,req:['press'],d:l=>'Edelkies: +20 % Wert, Stufe '+(l+1)},
+ {id:'trade',b:5,r:0,c:0,n:'Besserer Händler',max:10,cost:l=>25*3.2**l,d:l=>'Grundpreis +25 %, Stufe '+(l+1)},
+ {id:'junkV',b:5,r:1,c:0,n:'Kram-Händler',max:5,cost:l=>60*3.5**l,req:['trade'],d:l=>'Kram '+pct(50*(l+1))+' mehr wert'},
+ {id:'bulk',b:5,r:1,c:1,n:'Großkunden',max:5,cost:l=>150*3.5**l,req:['trade'],d:l=>'Voller Behälter: +'+pct(5*(l+1))+' Bonus'},
+ {id:'market',b:5,r:2,c:0,n:'Marketing',max:10,cost:l=>6e5*4.5**l,req:['junkV'],d:l=>'Alle Preise +10 %, Stufe '+(l+1)},
+ {id:'interest',b:5,r:2,c:1,n:'Festgeld',max:5,cost:l=>5e4*5**l,req:['bulk'],d:l=>'Jede Minute '+fmtD(.05*(l+1))+' % Zinsen auf die Kasse'},
+ {id:'det',b:6,r:0,c:0,n:'Metalldetektor',max:6,cost:l=>30*3**l,d:l=>'Spürt Funde in '+(4+4*(l+1))+' m'},
+ {id:'treasure',b:6,r:1,c:0,n:'Schatzsucher',max:5,cost:l=>300*3.5**l,req:['det'],d:l=>'Funde '+pct(50*(l+1))+' mehr wert'},
+ {id:'glitter',b:6,r:1,c:1,n:'Glitzerjäger',max:5,cost:l=>500*4**l,req:['det'],d:l=>'Glitzerkiesel '+pct(20*(l+1))+' öfter, Belohnung +'+pct(25*(l+1))},
+ {id:'drone',b:6,r:2,c:1,n:'Fund-Drohne',max:1,cost:()=>8000,req:['glitter'],d:()=>'Sammelt freigelegte Funde von selbst ein'},
+ {id:'dowse',b:6,r:2,c:0,n:'Wünschelrute',max:3,cost:l=>[2e4,2e5,2e6][l],req:['treasure'],d:l=>['Zeigt die Richtung zum Diamanten','Dazu die Entfernung (25 m genau)','Entfernung auf 5 m genau'][Math.min(l,2)]}];
 const nlv=n=>n.id.startsWith('lv_')?S.lv[n.id.slice(3)]||0:S.up[n.id]||0;
 const nOpen=n=>!(n.req||[]).some(id=>nlv(TREE.find(t=>t.id===id))<1);
 const nCost=n=>r2(n.cost(nlv(n)));
@@ -913,11 +936,12 @@ function update(dt){
   if(S.up.magnet){magT-=dt;if(magT<=0){magT=1.2/(1+.3*S.up.magnet);const room=cap()-S.bag-jt();if(room>0){const got=dig(P.x,P.z,1+.35*S.up.magnet,Math.min(room,2**(S.up.magnet-1)));
     if(got){S.bag+=got;const tg=new V3();cam.getWorldPosition(tg);tg.y-=.6;flyTo(new V3(P.x+(Math.random()-.5)*2,heightAt(P.x,P.z)+.1,P.z+(Math.random()-.5)*2),tg,.35,.4,null,0,.05);tone(1500,.05,.012,'sine')}}}}
   for(const m of S.M){const M=MT[m.t];m.tt-=dt;const g=m.g;
-    if(g){if(g.userData.wh)g.userData.wh.rotation.z-=dt*3*1.2**(S.lv[m.t]||0);else g.userData.arm.rotation.z=Math.sin(time*3*1.2**(S.lv[m.t]||0)+m.x)*.35;if(m.t==='arm')g.userData.body.rotation.y=Math.sin(time*2+m.z)*.7;g.position.y=heightAt(m.x,m.z);animMach(m,M,g,dt)}
+    if(g){if(g.userData.wh)g.userData.wh.rotation.z-=dt*3*Math.min(2,1.05**(S.lv[m.t]||0));else g.userData.arm.rotation.z=Math.sin(time*3*Math.min(2,1.05**(S.lv[m.t]||0))+m.x)*.35;if(m.t==='arm')g.userData.body.rotation.y=Math.sin(time*2+m.z)*.7;g.position.y=heightAt(m.x,m.z);animMach(m,M,g,dt)}
         {const ot=outTile(m.x,m.z,m.a||0,m.t);m.o.position.set(ot.x,heightAt(ot.x,ot.z)+.3,ot.z);m.o.rotation.y=m.a||0;m.o.material.color.set(belts.has(idx(Math.max(-HALF,Math.min(HALF,ot.x)),Math.max(-HALF,Math.min(HALF,ot.z))))?0x7cc36b:0xf2b705)}
-    if(m.tt>0)continue;const lv=S.lv[m.t]||0;m.tt=M.iv/1.2**lv;const sc=Math.max(1,Math.round(M.sc*1.5**lv)),rr0=M.R*(1+.1*S.up.mR);let got;
+    if(m.tt>0)continue;const lv=S.lv[m.t]||0;m.tt=M.iv;const sc=machAmt(m),rr0=M.R*(1+.1*S.up.mR);let got;
     if(m.t==='loader'){const rr=rr0*.55;got=dig(m.x+Math.cos(m.ph||0)*rr,m.z+Math.sin(m.ph||0)*rr,2.6,sc)}
     else if(m.t==='laser'){const tp=laserTarget(m,M);got=dig(tp.x,tp.z,3,sc);if(got&&Math.hypot(P.x-tp.x,P.z-tp.z)<60)puff(new V3(tp.x,heightAt(tp.x,tp.z)+.3,tp.z),2,0x9ff0ff,true,.6)}
+    else if(m.t==='blast'){got=dig(m.x,m.z,rr0,sc);if(got)boom(m)}
     else got=dig(m.x,m.z,rr0,sc);
     if(got)S.st.mach+=got;
     if(!got){m.idle++;if(m.idle===3){if(!m.lab){m.lab=label(M.n+': nichts mehr da\nhingehen, E: umsetzen',5,'#e5482e');scene.add(m.lab)}m.lab.visible=true}if(m.lab)m.lab.position.set(m.x,heightAt(m.x,m.z)+3.5*M.s,m.z);continue}
@@ -993,7 +1017,7 @@ function start(d){
   for(const m of S.M){spawnMach(m);solids.push({x:m.x,z:m.z,r:1.4*MT[m.t].s,m})}
   for(const r of S.R)spawnFind(r);
   if(S.t&&S.M.length){const el=Math.min((Date.now()-S.t)/1000,(4+2*S.up.offl)*3600);if(el>30){let n=0,v=0;
-    for(const m of S.M){const M=MT[m.t],lv=S.lv[m.t]||0,ticks=Math.min(20000,Math.floor(el/(M.iv/1.2**lv))),got=dig(m.x,m.z,M.R*(1+.1*S.up.mR),Math.round(M.sc*1.5**lv*ticks));
+    for(const m of S.M){const M=MT[m.t],lv=S.lv[m.t]||0,ticks=Math.min(20000,Math.floor(el/M.iv)),got=dig(m.x,m.z,M.R*(1+.1*S.up.mR),machAmt(m)*ticks);
       const ot=outTile(m.x,m.z,m.a||0,m.t),onB=Math.abs(ot.x)<=HALF&&Math.abs(ot.z)<=HALF&&S.belts.some(b=>b[0]===idx(ot.x,ot.z));const pv=got*(onB?price():truckPrice());n+=got;v+=pv}
     if(n){S.money+=v;S.sold+=n;applyTerrain();$('winH').textContent='Willkommen zurück!';$('winTxt').textContent='Während du weg warst ('+(el>=3600?fmtD(el/3600)+' Std.':Math.round(el/60)+' Min.')+'), haben deine Maschinen '+fmt(n)+' Kiesel abgebaut und '+eur(v)+' verdient.';$('win').hidden=false}}}
   for(const [q,d] of S.belts)addBelt(q,d);

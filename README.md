@@ -15,6 +15,7 @@ Die ausführliche Beschreibung mit allen Phasen, Preisen und Systemen steht in
 | `index.html` | 3D-Version in Ego-Sicht (three.js r128, ohne Build direkt im Browser) |
 | `kieswerk-2d.html` | früher 2D-Prototyp von oben (noch mit Euro-Preisen statt Cent) |
 | `SPIELBESCHREIBUNG.md` | ausführliche Beschreibung des Spiels |
+| `tools/balance-sim.js` | Wirtschafts-Simulation zum Abstimmen der Preise (`node tools/balance-sim.js`) |
 
 Beide Dateien laufen für sich allein. Die 3D-Version lädt three.js beim Start von cdnjs,
 braucht also eine Internetverbindung. Der Spielstand wird im Browser (localStorage) gespeichert.
@@ -42,10 +43,12 @@ Auf dem Handy: linke Bildschirmhälfte laufen, rechte umsehen, tippen zum Graben
 - Hof mit 5.000 Kieseln und eine riesige Grube (200 × 200 m) mit 25 Mio. Kieseln, von Anfang an offen
 - Jeder Kiesel bringt 5 Cent, Anlagen und Händler erhöhen den Preis
 - Keine Freischaltungen: alles ist sofort kaufbar, die Preise steigen mit jeder Stufe
-- Skilltree mit 38 Fähigkeiten in 7 Zweigen (Werkzeug, Körper, Automatik, Logistik, Veredelung, Handel, Entdecker)
-- 7 Maschinen: Greifarm, Saugrohr, Bagger, Radlader, Großbagger, Schaufelradbagger, Abbau-Laser
+- Skilltree mit 46 Fähigkeiten in 7 Zweigen (Werkzeug, Körper, Automatik, Betrieb, Veredelung, Handel, Entdecker)
+- 10 Maschinen: Greifarm, Saugrohr, Minibagger, Bagger, Radlader, Großbagger, Seilbagger,
+  Schaufelradbagger, Sprengstelle, Abbau-Laser
+- Preise mit einer Simulation abgestimmt (`tools/balance-sim.js`), Tempo siehe Spielbeschreibung
 - Hauptmenü, Pause (Esc), Einstellungen (Lautstärke, Maus, Sichtfeld, Grafik), Statistik
-- 27 Erfolge, 17 Aufträge zum Einstieg, Glitzerkiesel-Ereignisse mit Geldregen oder Kiesrausch
+- 29 Erfolge, 19 Aufträge zum Einstieg, Glitzerkiesel-Ereignisse mit Geldregen oder Kiesrausch
 - Prestige: neues Werk gründen, Werks-Aktien geben dauerhaft +10 % pro Aktie
 - 8 Schaufeln von den Händen bis zur Goldschaufel, 12 Behälter vom Eimer bis zum Goldbunker
 - Upgrades für dich: Armkraft, Lange Arme, Stiefel, Sprungfedern, Kieselmagnet, Detektor, Funkgerät
