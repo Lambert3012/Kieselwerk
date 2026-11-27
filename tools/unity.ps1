@@ -16,6 +16,7 @@ $versions = Get-Content (Join-Path $root "tools\setup\versions.json") -Raw | Con
 $exe = Join-Path $versions.unity.installRoot "$($versions.unity.editorVersion)\Editor\Unity.exe"
 New-Item -ItemType Directory -Force (Join-Path $root "Logs"), (Join-Path $root "TestResults") | Out-Null
 $failed = $false
+$env:KW_MUTE = "1"   # child Unity processes: never play sound (BatchMute.cs)
 
 function Invoke-Unity([string]$name, [string[]]$extra, [switch]$Gpu) {
     $log = Join-Path $root "Logs\$name.log"

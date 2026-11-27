@@ -53,17 +53,17 @@ namespace KW.Presentation.Audio
             _ambience.clip = Wind;
             _ambience.loop = true;
             _ambience.volume = 0.22f;
-            _ambience.Play();
+            if (!BatchMute.Active) _ambience.Play();
             _slide = gameObject.AddComponent<AudioSource>();
             _slide.clip = SlideLoop;
             _slide.loop = true;
             _slide.volume = 0;
-            _slide.Play();
+            if (!BatchMute.Active) _slide.Play();
         }
 
         public void Play(AudioClip clip, float volume = 1f, float pitch = 1f, float delay = 0f)
         {
-            if (clip == null) return;
+            if (clip == null || BatchMute.Active) return;   // automated runs stay silent
             var s = _pool[_next++ % _pool.Length];
             s.clip = clip;
             s.volume = volume;
@@ -82,6 +82,7 @@ namespace KW.Presentation.Audio
 
         void Update()
         {
+            BatchMute.Enforce();
             if (_slide == null) return;
             _slide.volume = Mathf.MoveTowards(_slide.volume, _slideTarget * 0.6f, Time.deltaTime * 1.5f);
             _slide.pitch = 0.8f + _slideTarget * 0.4f;

@@ -20,12 +20,12 @@
 ## TO-DO
 
 ### Sofort (Qualität Vertical Slice)
-- [ ] **WICHTIG – Ton in Testläufen:** Batch-/Beleg-Läufe haben Sounds über die Lautsprecher abgespielt (Nutzer gestört). Fix im Code: `GameRoot.Awake` setzt im Batchmode `AudioListener.volume = 0` – **noch nicht getestet/committet geprüft**; vor dem nächsten Lauf kurz verifizieren (z. B. Log-Zeile) und zusätzlich `-nosound`/Audio-Abschaltung in `tools/unity.ps1` prüfen.
+- [x] **Ton in Testläufen** behoben: `BatchMute.cs` (vor dem Szenenladen) + `KW_MUTE=1` in `tools/unity.ps1`, Log zeigt `[KW] audio muted`. Alte Notiz: Batch-/Beleg-Läufe haben Sounds über die Lautsprecher abgespielt (Nutzer gestört). Fix im Code: `GameRoot.Awake` setzt im Batchmode `AudioListener.volume = 0` – **noch nicht getestet/committet geprüft**; vor dem nächsten Lauf kurz verifizieren (z. B. Log-Zeile) und zusätzlich `-nosound`/Audio-Abschaltung in `tools/unity.ps1` prüfen.
 - [ ] Windows-Build (gebaut, liegt in Kieselwerk-SpielNITY-VERTICALSLICE) IM FENSTER selbst anspielen: Steuerung, Graben, Verkaufen, Shop, Speichern/Laden.
 - [x] Licht wärmer, tiefe Seitensonne, weniger Ambient (2026-11-27 abends). Rest: Hangschatten am Hauptgipfel noch schwach – weiter gegen Zielbild 1 abgleichen.
-- [ ] Ego-Ansicht: Eimer und Handschuhe sind klobige Primitive → Arme, Handschuhe, Schaufeln (8 Stufen) und Behälter (12 Stufen) in Blender (#64).
+- [x] Ego-Ansicht aus Blender (`tools/blender/build_viewmodel.py`): Arm mit Warnjacke + Lederhandschuh im Griff, 7 Schaufeln, Eimer/Großer Eimer/Wanne mit Kies-Füllung. Offen: Schaufelblätter größer, Zähne der Baggerschaufel schweben, Behälter ab Stufe 3 (Schubkarre …) nicht von Hand tragbar → eigenes Konzept.
 - [x] Wolken (Shader `KW/Clouds` auf Himmelskuppel), Hügel mit Sandtextur. Offen: Büsche/Bäume am Horizont.
-- [ ] 3D-Kiesel-Streuung `PebbleScatter` gebaut (771–2.831 Instanzen, 4 Farbvarianten) – **Belegbild noch nicht angesehen** (`docs/screenshots/unity-02-graben.png`); prüfen, ob sie sichtbar sind und gut aussehen. Kachelung in der Ferne weiter beobachten.
+- [x] 3D-Kiesel-Streuung `PebbleScatter` sichtbar und gut (9 je Feld). Alte Notiz: (771–2.831 Instanzen, 4 Farbvarianten) – **Belegbild noch nicht angesehen** (`docs/screenshots/unity-02-graben.png`); prüfen, ob sie sichtbar sind und gut aussehen. Kachelung in der Ferne weiter beobachten.
 - [x] Fernboden feiner gekachelt (1600×), Normal Map schwächer. Übergang Gelände ↔ FarGround noch prüfen.
 - [x] „+N“-Popups werden bei schnellem Graben zusammengefasst und leicht versetzt.
 - [ ] Pause-Menü (Esc) mit Einstellungen (Maus, Lautstärke, Grafik), Hauptmenü (#43).

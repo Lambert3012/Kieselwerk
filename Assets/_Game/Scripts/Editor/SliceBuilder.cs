@@ -89,12 +89,25 @@ namespace KW.EditorTools
             var coin = LitMat("M_Coin", new Color(1f, 0.78f, 0.25f), 0.82f, 1f);
             coin.enableInstancing = true;
             var dust = DustMat();
-            var glove = LitMat("M_Glove", new Color(0.78f, 0.52f, 0.22f), 0.2f, 0);
-            var steel = LitMat("M_Steel", new Color(0.7f, 0.72f, 0.74f), 0.65f, 0.8f);
-            var wood = LitMat("M_ToolWood", new Color(0.62f, 0.43f, 0.26f), 0.3f, 0);
-            var plastic = LitMat("M_Plastic", new Color(0.9f, 0.22f, 0.15f), 0.5f, 0);
-            var gold = LitMat("M_Gold", new Color(1f, 0.78f, 0.3f), 0.85f, 1f);
-            var bucket = LitMat("M_Bucket", new Color(0.18f, 0.42f, 0.72f), 0.45f, 0);
+            // view model materials (names = tools/blender/build_viewmodel.py)
+            var vm = new[]
+            {
+                LitMat("M_VM_Glove_Leather", new Color(0.6f, 0.4f, 0.2f), 0.18f, 0),
+                LitMat("M_VM_Glove_Cuff", new Color(0.32f, 0.24f, 0.16f), 0.15f, 0),
+                LitMat("M_VM_Sleeve_HiVis", new Color(0.98f, 0.46f, 0.06f), 0.22f, 0),
+                LitMat("M_VM_Sleeve_Stripe", new Color(0.86f, 0.86f, 0.82f), 0.6f, 0),
+                LitMat("M_VM_Steel", new Color(0.72f, 0.73f, 0.75f), 0.7f, 0.85f),
+                LitMat("M_VM_ToolWood", new Color(0.66f, 0.47f, 0.28f), 0.35f, 0),
+                LitMat("M_VM_Plastic_Red", new Color(0.88f, 0.18f, 0.12f), 0.55f, 0),
+                LitMat("M_VM_Plastic_Black", new Color(0.06f, 0.06f, 0.06f), 0.4f, 0),
+                LitMat("M_VM_Paint_Yellow", new Color(0.96f, 0.68f, 0.04f), 0.5f, 0),
+                LitMat("M_VM_Gold", new Color(1f, 0.78f, 0.32f), 0.88f, 1f),
+                LitMat("M_VM_Bucket_Blue", new Color(0.16f, 0.4f, 0.72f), 0.45f, 0),
+                LitMat("M_VM_Bucket_Grey", new Color(0.46f, 0.47f, 0.5f), 0.5f, 0.3f),
+                LitMat("M_VM_Metal_Dark", new Color(0.16f, 0.16f, 0.17f), 0.4f, 0.5f),
+                LitMat("M_VM_Rubber", new Color(0.07f, 0.07f, 0.07f), 0.2f, 0),
+                LitMat("M_VM_Stone", new Color(0.66f, 0.62f, 0.56f), 0.2f, 0),
+            };
 
             ConfigureUrp();
 
@@ -228,13 +241,12 @@ namespace KW.EditorTools
             root.PebbleMat = pebble;
             root.CoinMat = coin;
             root.DustMat = dust;
-            root.GloveMat = glove;
-            root.SteelMat = steel;
-            root.WoodMat = wood;
-            root.PlasticMat = plastic;
-            root.YellowMat = mats["Paint_Yellow"];
-            root.GoldMat = gold;
-            root.BucketMat = bucket;
+            const string vmDir = ModelDir + "/ViewModel";
+            root.ArmPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(vmDir + "/Arm.fbx");
+            root.FillPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(vmDir + "/BucketFill.fbx");
+            root.ShovelPrefabs = Enumerable.Range(1, 7).Select(i => AssetDatabase.LoadAssetAtPath<GameObject>($"{vmDir}/Shovel_{i}.fbx")).ToArray();
+            root.BucketPrefabs = Enumerable.Range(0, 3).Select(i => AssetDatabase.LoadAssetAtPath<GameObject>($"{vmDir}/Bucket_{i}.fbx")).ToArray();
+            root.ViewMaterials = vm;
             root.ScatterMats = scatter;
             root.PebbleMeshes = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/Pebbles.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();
             root.Ui = doc;

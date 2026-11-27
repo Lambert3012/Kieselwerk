@@ -119,6 +119,14 @@ namespace KW.Presentation.Tests
                 yield return Wait(0.12f);
             }
             yield return ShotFp(g, Path.Combine(OutDir(), "unity-03-graben-aktion.png"));
+            // 3b: tool at rest, looking at the mountain foot (view model check)
+            Face(g, new Vector3(4, 0, 14), new Vector3(4, 1.5f, 30));
+            yield return Wait(1.2f);
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-08-werkzeug.png"));
+            g.Session.State.SetLevel("shov", 7);
+            g.Session.State.SetLevel("bin", 2);
+            yield return Wait(0.6f);
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-09-goldschaufel.png"));
             // 4: silo with prompt
             Face(g, new Vector3(6.5f, 0, -11), new Vector3(14, 4, -15));
             yield return Wait(0.6f);

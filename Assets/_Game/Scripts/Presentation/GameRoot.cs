@@ -26,7 +26,11 @@ namespace KW.Presentation
     {
         [Header("Data")] public TextAsset EconomyJson;
         [Header("Materials")] public Material GravelMat;
-        public Material PebbleMat, CoinMat, DustMat, GloveMat, SteelMat, WoodMat, PlasticMat, YellowMat, GoldMat, BucketMat;
+        public Material PebbleMat, CoinMat, DustMat;
+        [Header("View model")] public GameObject ArmPrefab;
+        public GameObject FillPrefab;
+        public GameObject[] ShovelPrefabs, BucketPrefabs;
+        public Material[] ViewMaterials;     // matched by name to the Blender material names (prefix "M_VM_" stripped)
         [Header("Meshes")] public Mesh[] PebbleMeshes;
         public Material[] ScatterMats;
         [Header("UI")] public UIDocument Ui;
@@ -125,8 +129,9 @@ namespace KW.Presentation
             Player.Teleport(new Vector3(State.playerX, Mathf.Max(y, State.playerY), State.playerZ), State.playerYaw, State.playerPitch);
 
             _tool = new GameObject("ToolView").AddComponent<ToolView>();
-            _tool.Steel = SteelMat; _tool.Wood = WoodMat; _tool.Plastic = PlasticMat; _tool.Yellow = YellowMat;
-            _tool.Gold = GoldMat; _tool.Glove = GloveMat; _tool.BucketMat = BucketMat; _tool.PebbleMat = PebbleMat;
+            _tool.ArmPrefab = ArmPrefab; _tool.FillPrefab = FillPrefab;
+            _tool.ShovelPrefabs = ShovelPrefabs; _tool.BucketPrefabs = BucketPrefabs;
+            foreach (var m in ViewMaterials) if (m != null) _tool.Materials[m.name.Replace("M_VM_", "")] = m;
             _tool.Init(_cam.transform);
             _tool.SetTools(State.Level("shov"), State.Level("bin"));
         }

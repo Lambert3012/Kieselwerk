@@ -15,7 +15,7 @@ namespace KW.Presentation.World
         public Mesh[] Meshes;
         public Material[] Materials;      // colour variants
         public float Radius = 20f;
-        public int PerCell = 6;
+        public int PerCell = 9;
         PebbleField _field;
         Transform _viewer;
         Vector2Int _lastCell = new Vector2Int(int.MinValue, 0);
