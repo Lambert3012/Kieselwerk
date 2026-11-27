@@ -49,6 +49,7 @@ Auf dem Handy: linke Bildschirmhälfte laufen, rechte umsehen, tippen zum Graben
   Schaufelradbagger, Sprengstelle, Abbau-Laser
 - Preise mit einer Simulation abgestimmt (`tools/balance-sim.js`), Tempo siehe Spielbeschreibung
 - Hauptmenü, Pause (Esc), Einstellungen (Lautstärke, Maus, Sichtfeld, Grafik), Statistik
+- Tag-und-Nacht-Wechsel, Regenschauer (+20 % Preis), Gamepad-Steuerung
 - Musik, Spielstand-Export und -Import, Kaufhinweis, Shift-Mehrfachkauf im Skilltree, Maschinen-Infos
 - 29 Erfolge, 19 Aufträge zum Einstieg, Glitzerkiesel-Ereignisse mit Geldregen oder Kiesrausch
 - Prestige: neues Werk gründen, Werks-Aktien geben dauerhaft +10 % pro Aktie

@@ -1,5 +1,16 @@
 # Änderungen
 
+## 1.1
+- Tag-und-Nacht-Wechsel (12 Minuten pro Tag): Sonnenauf- und -untergang, Sternenhimmel,
+  Flutlicht im Hof, Stirnlampe in der Nacht, Uhr und Tageszähler im HUD
+- Wetter: Regenschauer alle paar Minuten mit Tropfen, Regengeräusch und dunklerem Himmel;
+  während des Regens ist jeder Kiesel 20 % mehr wert
+- Gamepad-Steuerung (Sticks, RT graben, A springen, X benutzen, Y Skilltree, LB Förderband,
+  RB Funk, B abbrechen, Start Pause)
+- Startbonus nach dem Prestige: Startgeld 25 € × Aktien², ab 5 Aktien Sandschaufel und
+  größerer Behälter, ab 10 Spaten und Schubkarre, ab 15 drei Greifarme, ab 25 das Sieb
+- Einstellungen: Tag-und-Nacht und Wetter einzeln abschaltbar
+
 ## 1.0
 - Musik: ruhige, sich langsam ändernde Akkordflächen, eigener Regler in den Einstellungen
 - Spielstand exportieren und importieren (Einstellungen → Spielstand sichern)

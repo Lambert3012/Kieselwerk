@@ -186,6 +186,26 @@ Wurzel aus (Verdienst in diesem Werk / 25.000), also 3 Aktien bei 250.000 €, 6
 20 bei 10 Mio. €. Jede Aktie gibt dauerhaft +10 % auf alle Preise. Erfolge, Statistik,
 Aufträge und Aktien bleiben erhalten.
 
+## Tag und Nacht, Wetter
+
+- **Tageszeit:** Ein Tag dauert 12 Minuten. Die Sonne wandert, abends färbt sich der Himmel
+  orange, nachts gibt es Sterne. Vier Flutlichtmasten erhellen den Hof, dazu trägst du nachts
+  eine Stirnlampe. Uhr und Tag stehen im HUD.
+- **Regen:** Alle 4 bis 11 Minuten zieht ein Schauer von knapp 2 bis 3 Minuten durch. Der Himmel
+  wird trüber, es tropft und rauscht. Regen wäscht den Kies: Solange es regnet, ist jeder
+  Kiesel 20 % mehr wert.
+- Beides lässt sich in den Einstellungen abschalten.
+
+## Startbonus nach dem Prestige
+
+| Werks-Aktien | Start in das neue Werk |
+|---|---|
+| jede | Startgeld 25 € × Aktien² (z. B. 10 Aktien: 2.500 €) |
+| ab 5 | Sandschaufel und Großer Eimer |
+| ab 10 | Spaten und Schubkarre |
+| ab 15 | drei Greifarme stehen schon |
+| ab 25 | das Sieb steht schon |
+
 ## Glitzerkiesel
 
 Alle paar Minuten taucht in deiner Nähe ein funkelnder Glitzerkiesel auf und bleibt
@@ -269,6 +289,7 @@ nächstes Ziel gibt. Es gibt keine Freischaltungen, nur Preise.
 |---|---|
 | T | Skilltree |
 | Esc | Pause-Menü |
+| Gamepad | Sticks laufen und umsehen, RT graben, A springen, X benutzen, Y Skilltree, LB Förderband, RB Funk, B abbrechen, Start Pause |
 | W A S D | laufen, Shift rennen |
 | Maus | umsehen |
 | Linksklick | graben (gedrückt halten) |
