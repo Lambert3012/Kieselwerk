@@ -1,7 +1,7 @@
 # Roadmap
 
-> **Privates Projekt:** M7 und M9 sind optional, Audio mit Unity-Bordmitteln statt FMOD, ohne
-> Termindruck. Siehe [09_ENTSCHEIDUNGEN.md](09_ENTSCHEIDUNGEN.md).
+> **Privates Projekt:** M7 und M9 sind optional. Qualität bleibt gleich, aber ohne Kosten:
+> Modelle, Musik und Effekte entstehen selbst oder aus CC0-Quellen, dadurch eher 24–28 Monate. Ohne Termindruck. Siehe [09_ENTSCHEIDUNGEN.md](09_ENTSCHEIDUNGEN.md).
 
 Der Plan folgt den Produktionsphasen aus [07_QUALITAET.md](07_QUALITAET.md).
 Aufwand in Personenmonaten (PM) für Variante B (1 Entwickler Vollzeit, einzelne Assets,
