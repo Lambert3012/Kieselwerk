@@ -15,6 +15,7 @@ Mechanik und Balance, bis die Unity-Fassung ihn eingeholt hat.
 | [07_QUALITAET.md](07_QUALITAET.md) | Art Direction, Qualitätsmaßstab, Technik, Team und Budget |
 | [08_BUDGET.md](08_BUDGET.md) | Kosten im Detail, Budget-Stufen, Förderung, Einnahmen-Rechnung |
 | [09_ENTSCHEIDUNGEN.md](09_ENTSCHEIDUNGEN.md) | Getroffene Entscheidungen: 0 €, gleiche Qualität, Release auf itch.io, Steam vorbereitet |
+| [10_VORBILDER.md](10_VORBILDER.md) | Vergleichsspiele, messbare Qualitätsziele, neue Spielideen |
 | [06_AUFGABEN.md](06_AUFGABEN.md) | Alle Issues mit Links, nach Meilenstein |
 
 > **Stand:** Kieselwerk wird wie für eine Veröffentlichung entwickelt, nur ohne Kosten (0 €): gleiche Qualität,
