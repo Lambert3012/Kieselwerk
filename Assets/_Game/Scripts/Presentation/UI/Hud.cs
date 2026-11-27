@@ -9,7 +9,8 @@ namespace KW.Presentation.UI
     {
         public readonly VisualElement Root;
         readonly Label _money, _rate, _goalHead, _goalTitle, _goalHint, _bagName, _bagCount, _toolName, _mCount, _mPct, _toast, _promptText, _promptValue, _hintText;
-        readonly VisualElement _goal, _goalFill, _bagFill, _cross, _prompt, _toastBox, _hint;
+        readonly VisualElement _goal, _goalFill, _bagFill, _cross, _prompt, _toastBox, _hint, _detRow, _detFill, _rush;
+        readonly Label _junk, _mNext, _rushText;
         readonly List<(Label l, float age, Vector2 pos, float rise)> _popups = new List<(Label, float, Vector2, float)>();
         float _toastTimer, _pulseTimer;
         int _lastPopupCount;
@@ -33,6 +34,9 @@ namespace KW.Presentation.UI
             mt.Add(_money = L("money-value", "0 ct"));
             mt.Add(_rate = L("money-rate", ""));
             money.Add(mt);
+            _rush = Panel("rush");
+            _rush.Add(_rushText = L("rush-text", ""));
+            _rush.style.display = DisplayStyle.None;
 
             // purchase hint
             _hint = Panel("hint");
@@ -74,6 +78,19 @@ namespace KW.Presentation.UI
             keys.Add(Key("E", T("benutzen", "use")));
             keys.Add(Key("T", T("Skilltree", "Skill tree")));
             keys.Add(Key("Esc", T("Menü", "Menu")));
+            _junk = L("junk", "");
+            _junk.style.display = DisplayStyle.None;
+            bag.Insert(2, _junk);
+            _detRow = Row();
+            _detRow.AddToClassList("det-row");
+            _detRow.Add(L("det-label", T("Detektor", "Detector")));
+            var db = new VisualElement();
+            db.AddToClassList("det-bar");
+            db.Add(_detFill = new VisualElement());
+            _detFill.AddToClassList("det-fill");
+            _detRow.Add(db);
+            _detRow.style.display = DisplayStyle.None;
+            bag.Add(_detRow);
             bag.Add(keys);
 
             // mountain
@@ -88,6 +105,7 @@ namespace KW.Presentation.UI
             r4.Add(L("m-label", T("abgetragen", "removed")));
             r4.Add(_mPct = L("m-pct", "0,0000 %"));
             mountain.Add(r4);
+            mountain.Add(_mNext = L("m-next", ""));
 
             // centre
             _cross = new VisualElement();
@@ -199,6 +217,27 @@ namespace KW.Presentation.UI
             _hint.style.display = string.IsNullOrEmpty(text) ? DisplayStyle.None : DisplayStyle.Flex;
             _hintText.text = text ?? "";
         }
+
+        public void SetJunk(int count, bool free)
+        {
+            _junk.style.display = count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            _junk.text = T($"Kram: {count} Stück", $"Junk: {count} pieces") + (free ? "" : T(" · belegt Platz · am Sortiertisch abgeben", " · takes space · drop it at the sorting table"));
+        }
+
+        public void SetDetector(bool has, float signal)
+        {
+            _detRow.style.display = has ? DisplayStyle.Flex : DisplayStyle.None;
+            _detFill.style.width = Length.Percent(Mathf.Clamp01(signal) * 100);
+            _detFill.EnableInClassList("hot", signal > 0.7f);
+        }
+
+        public void SetRush(float secondsLeft)
+        {
+            _rush.style.display = secondsLeft > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            if (secondsLeft > 0) _rushText.text = T($"KIESRAUSCH ×3 · {Mathf.CeilToInt(secondsLeft)} s", $"GRAVEL RUSH ×3 · {Mathf.CeilToInt(secondsLeft)} s");
+        }
+
+        public void SetNextMilestone(string text) => _mNext.text = text ?? "";
 
         public void SetTargeting(bool onGravel) => _cross.EnableInClassList("target", onGravel);
 

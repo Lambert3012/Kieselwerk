@@ -290,6 +290,7 @@ namespace KW.Core.Tests
                 if (s.Economy.BagFull)
                 {
                     t += walkToSiloAndBack;
+                    s.Economy.SortJunk();      // the sorting table is on the way to the silo
                     s.Economy.SellBag();
                     string c;
                     while ((c = s.Economy.CheapestAvailable()) != null && s.Economy.CanBuy(c) == BuyResult.Ok)
@@ -301,7 +302,8 @@ namespace KW.Core.Tests
                     }
                     continue;
                 }
-                int got = s.Scoop(0, 30);          // foot of the mountain, never runs dry
+                s.Slide.Step(5000);                // the game lets the mountain slide every frame
+                int got = s.Scoop(0, 30);          // foot of the mountain, refilled by slides
                 Assert.That(got, Is.GreaterThan(0));
                 t += s.Economy.DigCooldown;
             }

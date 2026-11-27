@@ -121,7 +121,7 @@ namespace KW.Presentation.Player
             float s = _swing > 0.6f ? (1 - _swing) / 0.4f : _swing / 0.6f;
             s = Mathf.Sin(s * Mathf.PI * 0.5f);
             _right.localPosition = _restR + new Vector3(bobX + _sway.x - 0.06f * s, bob + _sway.y - 0.08f * s, 0.22f * s);
-            _right.localRotation = Quaternion.Euler(9 + 26 * s, 7 - 4 * s, 6 - 4 * s);
+            _right.localRotation = Quaternion.Euler(17 + 22 * s, 7 - 4 * s, 6 - 4 * s);
 
             float p = Mathf.Sin(_sellPour * Mathf.PI);
             _left.localPosition = _restL + new Vector3(-bobX + _sway.x + 0.14f * p, bob * 1.2f + _sway.y + 0.08f * p, 0.06f * p);

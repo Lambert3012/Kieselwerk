@@ -38,6 +38,9 @@ namespace KW.Presentation
         [Header("Scene")] public Transform Silo;
         public Transform SiteContainer;
         public Transform SiloChute;
+        public Transform SortingTable;
+        [Header("Treasures")] public Material[] TreasureMats;   // Gold, Bronze, Silver, Crystal, Dark, Bone, Agate, Diamond
+        public TreasureView Treasures { get; private set; }
 
         public static bool SavesDisabled;
         public static GameRoot Instance { get; private set; }
@@ -75,6 +78,7 @@ namespace KW.Presentation
             Session = new GameSession(_cfg, new WorldSettings());
             WorldGenSeconds = (float)sw.Elapsed.TotalSeconds;
             Load();
+            Session.EnsureTreasures();
 
             Terrain = new GameObject("Terrain").AddComponent<TerrainView>();
             Terrain.transform.SetParent(transform, false);
@@ -93,6 +97,8 @@ namespace KW.Presentation
             _fx = Fx.Create(transform, PebbleMeshes, PebbleMat, CoinMat, DustMat);
             BuildUi();
             Session.Slide.Slid += OnSlid;
+            Session.MilestoneReached += OnMilestone;
+            BuildTreasures();
             ApplySettings();
             // the main menu greets the player over the live world (never in automated runs)
             if (!Application.isBatchMode) OpenMenu(MenuPanel.Page.Main);
@@ -262,7 +268,28 @@ namespace KW.Presentation
                 Hud.SetPrompt(Texts.L("Baucontainer öffnen", "Open site office"), "");
                 if (use) ToggleShop();
             }
+            else if (near == "sort")
+            {
+                int jn = Session.Economy.JunkCount;
+                Hud.SetPrompt(jn > 0 ? Texts.L($"{jn}× Kram sortieren", $"Sort {jn} junk") : Texts.L("Sortiertisch · kein Kram dabei", "Sorting table · no junk"),
+                    jn > 0 ? Texts.Money(Session.Economy.JunkValue) : "");
+                if (use) SortJunk();
+            }
             else Hud.SetPrompt(null, null);
+
+            // radio: sell from anywhere
+            if (playing && State.Level("radio") > 0 && kb != null && kb.qKey.wasPressedThisFrame) RadioSell();
+            // pebble magnet
+            var pp = Player.transform.position;
+            int mag = Session.MagnetTick(dt, pp.x, pp.z);
+            if (mag > 0)
+            {
+                var bucketPos = _cam.transform.TransformPoint(new Vector3(-0.36f, -0.5f, 0.62f));
+                for (int i = 0; i < Mathf.Min(3, mag); i++)
+                    _fx.Fly(pp + UnityEngine.Random.insideUnitSphere * 1.2f + Vector3.up * 0.1f, bucketPos, 0.4f, 0.3f, i * 0.05f, 0.5f);
+                _snd.PlayAny(_snd.Pebble, 0.2f);
+                Scatter?.MarkDirty();
+            }
 
             // slides: budget per frame keeps the frame time flat even during big avalanches
             _slideFxBudget = 30;
@@ -280,6 +307,14 @@ namespace KW.Presentation
             if (_moneyHold <= 0) Hud.SetMoney(State.money, perMin / 60.0);
             Hud.SetBag(Texts.Name(Session.Economy.Container), State.bag, Session.Economy.Capacity, Texts.Name(Session.Economy.Shovel));
             Hud.SetMountain(Session.Field.Total, Session.Removed);
+            Hud.SetJunk(Session.Economy.JunkCount, State.Level("pockets") > 0);
+            float sig = Session.DetectorSignal(pp.x, pp.z);
+            Hud.SetDetector(State.Level("det") > 0, sig);
+            DetectorBeep(dt, sig);
+            Treasures.Tick(dt, perMin / 60.0);
+            Hud.SetRush(Treasures.RushLeft);
+            var nm = Session.NextMilestone;
+            Hud.SetNextMilestone(nm == null ? null : Texts.L("Nächster Meilenstein: ", "Next milestone: ") + MilestoneText(nm.fraction) + " · " + Texts.Money(nm.reward));
             UpdateGoal();
             UpdateHint();
             Hud.Tick(dt);
@@ -317,6 +352,7 @@ namespace KW.Presentation
                 return;
             }
             _tool.Swing();
+            if (Treasures.TryCatchAt(hit, RatePerSec())) return;
             int got = Session.Scoop(hit.x, hit.z);
             if (got <= 0)
             {
@@ -337,6 +373,16 @@ namespace KW.Presentation
                 _fx.Fly(hit + UnityEngine.Random.insideUnitSphere * 0.2f, bucket, 0.32f + i * 0.03f, 0.5f, i * 0.03f, 0.55f);
             Player.Shake = Mathf.Max(Player.Shake, 0.015f + big * 0.012f);
             Hud.Popup("+" + Texts.Count(got), new Vector2(0.53f, 0.52f));
+            var ls = Session.LastScoop;
+            if (ls.Lucky) { Hud.Toast(Texts.L("Glücksgriff! Doppelte Ladung", "Lucky scoop! Double load"), true); _snd.Play(_snd.Coin[0], 0.4f, 1.4f); }
+            if (ls.JunkTotal > 0)
+            {
+                var parts = new List<string>();
+                for (int i = 0; i < ls.Junk.Length; i++)
+                    if (ls.Junk[i] > 0) parts.Add(ls.Junk[i] + "× " + (Texts.English ? _cfg.junk[i].nameEn : _cfg.junk[i].nameDe));
+                Hud.Popup(string.Join(" · ", parts), new Vector2(0.53f, 0.47f));
+                _snd.Play(_snd.Click, 0.3f, 1.6f);
+            }
             if (eco.BagFull) Hud.Toast(Texts.Name(eco.Container) + Texts.L(" voll! Am Silo mit E verkaufen", " full! Sell at the silo with E"), true, 2.4f);
         }
 
@@ -345,6 +391,7 @@ namespace KW.Presentation
             var p = Player.transform.position;
             if (Silo != null && Flat(p, Silo.position) < 6f) return "silo";
             if (SiteContainer != null && Flat(p, SiteContainer.position) < 5.6f) return "container";
+            if (SortingTable != null && Flat(p, SortingTable.position) < 3.2f) return "sort";
             return null;
         }
 
@@ -466,6 +513,103 @@ namespace KW.Presentation
                 Hud.SetHint($"{Texts.L("Genug Geld für", "You can afford")}: {Texts.Name(_cfg.Skill(id))} ({Texts.Money(Session.Economy.NextCost(id))}) · T");
             else Hud.SetHint(null);
         }
+
+        // ------------------------------------------------------------------ treasures, junk, milestones
+        double RatePerSec()
+        {
+            double perMin = 0;
+            foreach (var e in _earnLog) perMin += e.v;
+            return perMin / 60.0;
+        }
+
+        static string MilestoneText(double fraction) =>
+            Texts.Percent(fraction, fraction < 0.0001 ? 3 : fraction < 0.001 ? 2 : fraction < 0.01 ? 1 : 0);
+
+        void BuildTreasures()
+        {
+            Treasures = new GameObject("Treasures").AddComponent<TreasureView>();
+            Treasures.transform.SetParent(transform, false);
+            var m = TreasureMats ?? new Material[0];
+            Material M(int i) => i < m.Length && m[i] != null ? m[i] : PebbleMat;
+            Treasures.Gold = M(0); Treasures.Bronze = M(1); Treasures.Silver = M(2); Treasures.Crystal = M(3);
+            Treasures.Dark = M(4); Treasures.Bone = M(5); Treasures.Agate = M(6); Treasures.Diamond = M(7);
+            Treasures.Init(Session, Player.transform);
+            Session.Revealed += f =>
+            {
+                if (f.kind < 0) { Hud.Toast(Texts.L("Da funkelt etwas Riesiges im Kies!", "Something huge is sparkling in the gravel!"), true, 3f); _snd.Play(_snd.Buy, 0.7f, 1.3f); }
+                else { Hud.Toast(Texts.L("Da glänzt etwas im Kies!", "Something is glinting in the gravel!"), true); _snd.Play(_snd.Coin[1], 0.5f, 1.2f); }
+            };
+            Treasures.PickedUp += (f, v, where) =>
+            {
+                string name = f.kind < 0 ? Texts.L("DER DIAMANT", "THE DIAMOND") : (Texts.English ? _cfg.finds[f.kind].nameEn : _cfg.finds[f.kind].nameDe);
+                Hud.Toast(name + " · +" + Texts.Money(v), true, f.kind < 0 ? 5f : 2.6f);
+                _fx.CoinBurst(where, f.kind < 0 ? 60 : 20);
+                _snd.Play(_snd.Buy, 0.6f);
+                for (int i = 0; i < 4; i++) _snd.Play(_snd.Coin[i % _snd.Coin.Length], 0.4f, 1f + i * 0.05f, i * 0.06f);
+                Hud.SetMoney(State.money, 0);
+                Hud.PulseMoney();
+                Save();
+            };
+            Treasures.GlitterAppeared += where =>
+            {
+                Hud.Toast(Texts.L("Ein Glitzerkiesel ist aufgetaucht!", "A glitter pebble appeared!"), true);
+                _snd.Play(_snd.Coin[2], 0.5f, 1.5f);
+            };
+            Treasures.GlitterCaught += (rush, v, where) =>
+            {
+                _fx.CoinBurst(where, 40);
+                _snd.Play(_snd.Buy, 0.6f, 1.1f);
+                if (rush) Hud.Toast(Texts.L("Kiesrausch: 30 Sekunden dreifacher Preis!", "Gravel rush: triple price for 30 seconds!"), true, 3f);
+                else { Hud.Toast(Texts.L("Glitzerkiesel: Geldregen! +", "Glitter pebble: money shower! +") + Texts.Money(v), true, 3f); Hud.PulseMoney(); }
+            };
+        }
+
+        void OnMilestone(int index, double reward)
+        {
+            var m = _cfg.milestones[index];
+            Hud.Toast(Texts.L("Meilenstein: ", "Milestone: ") + MilestoneText(m.fraction)
+                      + Texts.L(" des Bergs abgetragen · +", " of the mountain removed · +") + Texts.Money(reward), true, 3.5f);
+            _snd.Play(_snd.Buy, 0.7f, 0.9f);
+            _fx.CoinBurst(Player.transform.position + Player.transform.forward * 2f + Vector3.up * 1.5f, 30);
+            Hud.PulseMoney();
+        }
+
+        void SortJunk()
+        {
+            double v = Session.Economy.SortJunk();
+            if (v <= 0) { Hud.Toast(Texts.L("Kein Kram im Behälter", "No junk in the container")); _snd.Play(_snd.Denied, 0.35f); return; }
+            Hud.Toast(Texts.L("Sortiert · +", "Sorted · +") + Texts.Money(v), true);
+            _snd.Play(_snd.Click, 0.5f);
+            _snd.Play(_snd.Coin[0], 0.4f, 1f, 0.08f);
+            _earnLog.Enqueue((Time.time, v));
+            Hud.SetMoney(State.money, 0);
+            Hud.PulseMoney();
+        }
+
+        void RadioSell()
+        {
+            if (State.bag <= 0) { Hud.Toast(Texts.L("Behälter ist leer", "Container is empty")); return; }
+            double v = Session.Economy.SellBag();
+            _earnLog.Enqueue((Time.time, v));
+            _snd.Play(_snd.Click, 0.5f, 0.7f);
+            _snd.Play(_snd.Buy, 0.5f, 1f, 0.4f);
+            Hud.Toast(Texts.L("Per Funk verkauft · +", "Sold by radio · +") + Texts.Money(v), true);
+            Hud.SetMoney(State.money, 0);
+            Hud.PulseMoney();
+        }
+
+        float _beepTimer;
+        void DetectorBeep(float dt, float signal)
+        {
+            if (signal <= 0) return;
+            _beepTimer -= dt;
+            if (_beepTimer > 0) return;
+            _beepTimer = Mathf.Lerp(1.2f, 0.12f, signal);
+            _snd.Play(_snd.Click, 0.15f + 0.2f * signal, 1.4f + signal);
+        }
+
+        /// <summary>Test hook: sort junk as if standing at the table.</summary>
+        public void TestSortJunk() => SortJunk();
 
         // ------------------------------------------------------------------ saving
         void Load()

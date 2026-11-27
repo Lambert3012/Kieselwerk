@@ -186,7 +186,7 @@ namespace KW.EditorTools
             chute.SetParent(silo, false);
             chute.localPosition = new Vector3(2.1f, 1.5f, 0f);   // Blender -X side -> Unity +X (see FBX axis note)
             var container = Place("SiteContainer", yard, new Vector3(-14, 0, -15), 0, mats);
-            Place("SortingTable", yard, new Vector3(-7, 0, -11.5f), 0, mats);
+            var sortingTable = Place("SortingTable", yard, new Vector3(-7, 0, -11.5f), 0, mats);
             foreach (var (x, z) in new[] { (-19f, -19f), (19f, -19f), (-19f, 19f), (19f, 19f) })
                 Place("FloodMast", yard, new Vector3(x, 0, z), x < 0 ? 45 : -45, mats);
             // fence on three sides, open towards the mountain (+z)
@@ -254,6 +254,24 @@ namespace KW.EditorTools
             root.Silo = silo;
             root.SiteContainer = container;
             root.SiloChute = chute;
+            root.SortingTable = sortingTable;
+            Material Glow(string name, Color c, float smooth, float metal, float emit)
+            {
+                var m = LitMat(name, c, smooth, metal);
+                if (emit > 0) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", c * emit); }
+                return m;
+            }
+            root.TreasureMats = new[]
+            {
+                Glow("M_T_Gold", new Color(1f, 0.76f, 0.22f), 0.85f, 1f, 0.6f),
+                Glow("M_T_Bronze", new Color(0.72f, 0.45f, 0.22f), 0.6f, 0.9f, 0.2f),
+                Glow("M_T_Silver", new Color(0.85f, 0.86f, 0.9f), 0.85f, 1f, 0.2f),
+                Glow("M_T_Crystal", new Color(0.75f, 0.9f, 1f), 0.95f, 0.1f, 0.8f),
+                Glow("M_T_Meteorite", new Color(0.2f, 0.19f, 0.2f), 0.55f, 0.8f, 0f),
+                Glow("M_T_Bone", new Color(0.92f, 0.88f, 0.78f), 0.3f, 0f, 0.1f),
+                Glow("M_T_Agate", new Color(0.55f, 0.3f, 0.6f), 0.8f, 0f, 0.35f),
+                Glow("M_T_Diamond", new Color(0.85f, 0.95f, 1f), 0.98f, 0.2f, 2.5f),
+            };
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);

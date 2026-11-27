@@ -28,8 +28,13 @@ namespace KW.Core.Economy
             (int)Math.Round(Cfg.containerBaseCapacity * Math.Pow(Cfg.containerCapacityFactor, binLevel));
 
         public int Capacity => CapacityAt(S.Level("bin"));
-        public int Room => Math.Max(0, Capacity - S.bag);
-        public bool BagFull => S.bag >= Capacity;
+        public int JunkCount { get { int n = 0; if (S.junk != null) foreach (var j in S.junk) n += j; return n; } }
+        /// <summary>Junk takes container space unless the junk pouch is bought.</summary>
+        public int Room => Math.Max(0, Capacity - S.bag - (S.Level("pockets") > 0 ? 0 : JunkCount));
+        public bool BagFull => Room <= 0;
+
+        /// <summary>Price multiplier from temporary effects (gravel rush). Not saved.</summary>
+        public double Boost = 1;
 
         public float DigCooldown => Cfg.digCooldown * (float)Math.Pow(Cfg.digCooldownFactorPerPow, S.Level("pow"));
         public float Reach => Cfg.baseReach + S.Level("reach");
@@ -46,7 +51,7 @@ namespace KW.Core.Economy
                 double p = Cfg.basePrice;
                 foreach (var m in Cfg.priceMultipliers) p *= 1 + m.perLevel * S.Level(m.skill);
                 if (S.Level("sieb") > 0) p *= Cfg.siebMultiplier;
-                return p;
+                return p * Boost;
             }
         }
 
@@ -115,6 +120,45 @@ namespace KW.Core.Economy
             return best;
         }
 
+        // ---------- junk, finds ----------
+        public double JunkValue
+        {
+            get
+            {
+                if (S.junk == null || Cfg.junk == null) return 0;
+                double v = 0;
+                for (int i = 0; i < S.junk.Length && i < Cfg.junk.Length; i++) v += S.junk[i] * Cfg.junk[i].value;
+                return v * (1 + 0.25 * S.Level("trade")) * (1 + Cfg.junkDealerPerLevel * S.Level("junkV"));
+            }
+        }
+
+        public event Action<int, double> JunkSorted;   // pieces, money
+
+        /// <summary>Sorts all junk at the sorting table: money for it, container space back.</summary>
+        public double SortJunk()
+        {
+            int n = JunkCount;
+            if (n == 0) return 0;
+            double v = JunkValue;
+            for (int i = 0; i < S.junk.Length; i++) S.junk[i] = 0;
+            S.money += v;
+            S.stats.earned += v;
+            S.stats.runEarned += v;
+            S.stats.junkSorted += n;
+            JunkSorted?.Invoke(n, v);
+            return v;
+        }
+
+        /// <summary>Value of a find when picked up (treasure hunter skill makes finds worth more).</summary>
+        public double FindValue(double baseValue) => baseValue * (1 + Cfg.treasureBonusPerLevel * S.Level("treasure"));
+
+        public void Earn(double v)
+        {
+            S.money += v;
+            S.stats.earned += v;
+            S.stats.runEarned += v;
+        }
+
         // ---------- pebbles ----------
         /// <summary>Puts dug pebbles into the bag (clamped to the room left). Returns how many fit.</summary>
         public int AddToBag(int n)
@@ -129,6 +173,7 @@ namespace KW.Core.Economy
         /// <summary>Sells the whole bag. Returns the money earned (0 if the bag was empty).</summary>
         public double SellBag()
         {
+            if (S.Level("sorter") > 0) SortJunk();
             if (S.bag <= 0) return 0;
             int n = S.bag;
             double v = BagValue;

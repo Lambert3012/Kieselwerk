@@ -83,6 +83,53 @@ namespace KW.Presentation.Tests
         }
     }
 
+    public class SystemsPlayTests
+    {
+        [UnityTest]
+        public IEnumerator RevealedFind_IsPickedUpWhenWalkingOverIt()
+        {
+            yield return SliceScene.Load();
+            var g = GameRoot.Instance;
+            var f = g.Session.State.hidden[0];
+            g.Session.Field.Take(f.cell, g.Session.Field.Count(f.cell));
+            Assert.That(g.Session.State.revealed.Contains(f), Is.True);
+            double before = g.Session.State.money;
+            var fld = g.Session.Field;
+            g.Player.Teleport(new Vector3(fld.CellX(f.cell), fld.CellHeight(f.cell) + 0.2f, fld.CellZ(f.cell)), 0, 0);
+            for (int i = 0; i < 5; i++) yield return null;
+            Assert.That(g.Session.State.revealed.Contains(f), Is.False);
+            Assert.That(g.Session.State.money, Is.GreaterThan(before));
+        }
+
+        [UnityTest]
+        public IEnumerator GlitterPebble_AppearsAndCanBeCaught()
+        {
+            yield return SliceScene.Load();
+            var g = GameRoot.Instance;
+            g.Player.Teleport(new Vector3(0, g.Session.Field.SampleHeight(0, 20) + 0.2f, 20), 0, 0);
+            g.Treasures.ForceGlitter();
+            yield return null;
+            yield return null;
+            Assert.That(g.Treasures.HasGlitter, Is.True);
+            var p = g.Treasures.GlitterPosition;
+            g.Player.Teleport(new Vector3(p.x, p.y, p.z), 0, 0);
+            for (int i = 0; i < 5; i++) yield return null;
+            Assert.That(g.Treasures.HasGlitter, Is.False);
+            Assert.That(g.Session.State.stats.glitterCaught, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator SortingJunk_PaysAndFreesTheBucket()
+        {
+            yield return SliceScene.Load();
+            var g = GameRoot.Instance;
+            g.Session.State.junk[3] = 3;
+            g.TestSortJunk();
+            Assert.That(g.Session.Economy.JunkCount, Is.EqualTo(0));
+            Assert.That(g.Session.State.money, Is.EqualTo(3.0).Within(1e-9));
+        }
+    }
+
     /// <summary>Renders evidence screenshots into docs/screenshots/unity-*.png (category Evidence, run with a GPU).</summary>
     public class EvidenceCapture
     {
@@ -104,11 +151,11 @@ namespace KW.Presentation.Tests
             // 1: spawn view towards the mountain with HUD
             Face(g, new Vector3(0, 0, -8), new Vector3(0, 22, 60));
             yield return Wait(0.6f);
-            yield return ShotFp(g, Path.Combine(OutDir(), "unity-01-hof-berg.png"));
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-01-hof-berg.jpg"));
             // 2: close to the mountain foot, looking down at the gravel (texture + tool)
             Face(g, new Vector3(2, 0, 22), new Vector3(2, 0, 27));
             yield return Wait(0.6f);
-            yield return ShotFp(g, Path.Combine(OutDir(), "unity-02-graben.png"));
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-02-graben.jpg"));
             // 3: dig a few times, capture mid-action
             g.Session.State.SetLevel("shov", 3);
             g.Session.State.SetLevel("bin", 4);
@@ -118,44 +165,62 @@ namespace KW.Presentation.Tests
                 g.TestScoopAt(new Vector3(2, g.Session.Field.SampleHeight(2, 26.5f), 26.5f));
                 yield return Wait(0.12f);
             }
-            yield return ShotFp(g, Path.Combine(OutDir(), "unity-03-graben-aktion.png"));
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-03-graben-aktion.jpg"));
             // 3b: tool at rest, looking at the mountain foot (view model check)
             Face(g, new Vector3(4, 0, 14), new Vector3(4, 1.5f, 30));
             yield return Wait(1.2f);
-            yield return ShotFp(g, Path.Combine(OutDir(), "unity-08-werkzeug.png"));
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-08-werkzeug.jpg"));
             g.Session.State.SetLevel("shov", 7);
             g.Session.State.SetLevel("bin", 2);
             yield return Wait(0.6f);
-            yield return ShotFp(g, Path.Combine(OutDir(), "unity-09-goldschaufel.png"));
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-09-goldschaufel.jpg"));
+            // 3c: a revealed find and a glitter pebble near the mountain foot
+            {
+                var fld = g.Session.Field;
+                int best = -1;
+                float bestD = 1e9f;
+                foreach (var h in g.Session.State.hidden)
+                {
+                    float d = Mathf.Abs(fld.CellX(h.cell)) + Mathf.Abs(fld.CellZ(h.cell) - 4);
+                    if (d < bestD) { bestD = d; best = h.cell; }
+                }
+                fld.Take(best, fld.Count(best));
+                float fx = fld.CellX(best), fz = fld.CellZ(best);
+                Face(g, new Vector3(fx - 1.5f, 0, fz - 3.5f), new Vector3(fx, fld.CellHeight(best) + 0.2f, fz));
+                g.Session.State.SetLevel("det", 3);
+                yield return Wait(0.8f);
+                yield return ShotFp(g, Path.Combine(OutDir(), "unity-13-fund.jpg"));
+                g.Session.State.SetLevel("det", 0);
+            }
             // 4: silo with prompt
             Face(g, new Vector3(6.5f, 0, -11), new Vector3(14, 4, -15));
             yield return Wait(0.6f);
-            yield return ShotFp(g, Path.Combine(OutDir(), "unity-04-silo.png"));
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-04-silo.jpg"));
             // 5: yard overview (no HUD)
-            Shot(Path.Combine(OutDir(), "unity-05-uebersicht.png"), new Vector3(-30, 18, -42), new Vector3(10, 8, 30));
+            Shot(Path.Combine(OutDir(), "unity-05-uebersicht.jpg"), new Vector3(-30, 18, -42), new Vector3(10, 8, 30));
             // 6: mountain from the side, scale check
-            Shot(Path.Combine(OutDir(), "unity-06-berg-seite.png"), new Vector3(120, 12, -30), new Vector3(0, 25, 90));
+            Shot(Path.Combine(OutDir(), "unity-06-berg-seite.jpg"), new Vector3(120, 12, -30), new Vector3(0, 25, 90));
             // 7: shop open
             g.Session.State.money = 42.5;
             g.Shop.Open();
             yield return Wait(0.3f);
-            yield return ShotFp(g, Path.Combine(OutDir(), "unity-07-shop.png"));
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-07-shop.jpg"));
             g.Shop.Close();
             // 8: menus (main over the live world, settings in English, pause)
             Face(g, new Vector3(-4, 0, -12), new Vector3(6, 14, 40));
             g.OpenMenu(UI.MenuPanel.Page.Main);
             yield return Wait(0.3f);
-            yield return ShotFp(g, Path.Combine(OutDir(), "unity-10-hauptmenue.png"));
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-10-hauptmenue.jpg"));
             g.SetLanguage(true);
             g.OpenMenu(UI.MenuPanel.Page.Settings);
             yield return Wait(0.3f);
-            yield return ShotFp(g, Path.Combine(OutDir(), "unity-11-einstellungen-en.png"));
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-11-einstellungen-en.jpg"));
             g.Menu.Show(UI.MenuPanel.Page.None);
             Time.timeScale = 1f;
             g.Hud.Visible = true;
             g.Shop.Open();
             yield return Wait(0.3f);
-            yield return ShotFp(g, Path.Combine(OutDir(), "unity-12-shop-en.png"));
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-12-shop-en.jpg"));
             g.Shop.Close();
             g.SetLanguage(false);
         }
@@ -194,7 +259,7 @@ namespace KW.Presentation.Tests
             for (int i = 0; i < a.Length; i++) a[i] = a[i] * (1f - b[i].a) + b[i];
             world.SetPixels(a);
             world.Apply();
-            File.WriteAllBytes(path, world.EncodeToPNG());
+            File.WriteAllBytes(path, world.EncodeToJPG(88));
             Object.Destroy(world);
             Object.Destroy(ui);
             ps.targetTexture = null;
@@ -207,7 +272,7 @@ namespace KW.Presentation.Tests
         static void Shot(string path, Vector3 from, Vector3 lookAt)
         {
             var t = Render(from, lookAt, Vector3.up);
-            File.WriteAllBytes(path, t.EncodeToPNG());
+            File.WriteAllBytes(path, t.EncodeToJPG(88));
             Object.Destroy(t);
             Debug.Log("[KW Evidence] " + path);
         }

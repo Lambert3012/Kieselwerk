@@ -28,14 +28,17 @@
 - [x] 3D-Kiesel-Streuung `PebbleScatter` sichtbar und gut (9 je Feld). Alte Notiz: (771–2.831 Instanzen, 4 Farbvarianten) – **Belegbild noch nicht angesehen** (`docs/screenshots/unity-02-graben.png`); prüfen, ob sie sichtbar sind und gut aussehen. Kachelung in der Ferne weiter beobachten.
 - [x] Fernboden feiner gekachelt (1600×), Normal Map schwächer. Übergang Gelände ↔ FarGround noch prüfen.
 - [x] „+N“-Popups werden bei schnellem Graben zusammengefasst und leicht versetzt.
-- [ ] Pause-Menü (Esc) mit Einstellungen (Maus, Lautstärke, Grafik), Hauptmenü (#43).
-- [ ] Englische Texte (alles liegt in `Texts.cs`/`Goals.cs`) (#45).
+- [x] Hauptmenü, Pause (Esc), Einstellungen: Maus, Sichtfeld, Lautstärke (gesamt/Effekte/Umgebung), Grafikstufe, Maus-Y, Kamerawackeln, Sprache (#43).
+- [x] Deutsch/Englisch umschaltbar, alle Spieltexte über `Texts.L(de, en)` (#45).
 - [ ] Unity CLI installieren lassen (`! irm https://unity.com/install.ps1 | iex`), damit der Agent den offenen Editor steuern kann.
 
+- [ ] Schaufelhaltung: Blatt wirkt von der Seite flach → Neigung 17° gesetzt, im Beleg `unity-08-werkzeug.jpg` prüfen.
+- [ ] Belege: Meilensteine nur nach Graben geprüft (Field.Take im Test löst keinen aus) – ok, aber Beleg für Meilenstein-Meldung fehlt.
+
 ### Spiel (laut Roadmap)
-- [ ] Sortiertisch + Kram (#30), Teelöffel als Startwerkzeug (#82), Glitzerkiesel (#32).
-- [ ] Wirkung der übrigen Skills (Magnet, Kramtasche, Funkgerät, Glücksgriff, Detektor …) (#28).
-- [ ] Funde + Diamant im Berg (#19), Berg-Prozent-Meilensteine (#80), Berg-Abschnitte (#81).
+- [x] Sortiertisch + Kram (#30), Glitzerkiesel + Kiesrausch (#32). Offen: Teelöffel als Startwerkzeug (#82, Balance prüfen).
+- [x] Wirkung: Magnet, Kramtasche, Funkgerät (Q), Glücksgriff, Detektor, Sortieranlage, Schatzsucher, Kram-Händler (#28). Offen: Glitzerjäger-Belohnung prüfen, Wünschelrute, Fund-Drohne, Festgeld, Maschinen-Skills.
+- [x] 74 Funde + Diamant (#19), Berg-Meilensteine 0,001 % … 100 % (#80). Offen: Berg-Abschnitte (#81), Fund-Modelle in Blender statt Primitiven.
 - [ ] M2: Burst-Job fürs Rutschen, LOD-Chunks, GPU-Steine (#13–#18), Lawinen-Audio (#20).
 - [ ] M3: Maschinen (Greifarm zuerst), Förderbänder, Silo-Ring, Lkw, Offline-Fortschritt (#21–#26); Automatik-Zweig aus der Maschinenliste erzeugen.
 - [ ] M4: Skilltree-Ansicht mit Zoom (#27), Prestige (#33), Erfolge (#34), Balance-Sim liest `economy.json` (#5/#35).

@@ -10,6 +10,15 @@ namespace KW.Core.Economy
         public int level;
     }
 
+    /// <summary>A treasure hidden in (or lying on) the gravel. kind -1 = the diamond.</summary>
+    [Serializable]
+    public class FindRecord
+    {
+        public int cell;
+        public int kind;
+        public double value;
+    }
+
     [Serializable]
     public class Stats
     {
@@ -19,6 +28,9 @@ namespace KW.Core.Economy
         public double runEarned;
         public double playSeconds;
         public int sales;
+        public int junkSorted;
+        public int findsFound;
+        public int glitterCaught;
     }
 
     /// <summary>Everything about the player's progress that is saved (the pebble field is saved separately).</summary>
@@ -32,6 +44,13 @@ namespace KW.Core.Economy
         public float playerX, playerY = 2f, playerZ = -6f, playerYaw, playerPitch;
         public int day = 1;
         public int goal;                  // index of the current onboarding goal
+        public int[] junk = new int[4];   // per junk type, carried in the container
+        public bool treasuresSeeded;
+        public List<FindRecord> hidden = new List<FindRecord>();     // still buried
+        public List<FindRecord> revealed = new List<FindRecord>();   // lying on the surface, not picked up
+        public int diamondCell = -1;
+        public int diamondState;          // 0 buried, 1 revealed, 2 found
+        public int milestone;             // index of the next mountain milestone
         public float timeOfDay = 0.35f;    // 0..1, 0.35 = morning
 
         public int Level(string id)

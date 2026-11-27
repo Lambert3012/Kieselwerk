@@ -1,9 +1,20 @@
+using System;
+using System.Collections.Generic;
 using KW.Core.Config;
 using KW.Core.Economy;
 using KW.Core.World;
 
 namespace KW.Core
 {
+    /// <summary>What a single scoop produced (for feedback in the presentation layer).</summary>
+    public struct ScoopResult
+    {
+        public int Pebbles;
+        public bool Lucky;          // lucky scoop doubled the load
+        public int[] Junk;          // pieces per junk type found in this scoop (null = none)
+        public int JunkTotal;
+    }
+
     /// <summary>One running works: the pebble field, its slide simulation and the economy. No Unity types.</summary>
     public sealed class GameSession
     {
@@ -13,8 +24,18 @@ namespace KW.Core
         public readonly EconomyRules Economy;
         public GameState State => Economy.S;
         public readonly long StartTotal;
+        public readonly Random Rng;
+        public ScoopResult LastScoop;
 
-        public GameSession(EconomyConfig config, WorldSettings world, GameState state = null)
+        /// <summary>A find (or the diamond, kind -1) came to the surface.</summary>
+        public event Action<FindRecord> Revealed;
+        /// <summary>A mountain milestone was reached: index, reward.</summary>
+        public event Action<int, double> MilestoneReached;
+
+        readonly Dictionary<int, FindRecord> _hiddenByCell = new Dictionary<int, FindRecord>();
+        float _magnetTimer;
+
+        public GameSession(EconomyConfig config, WorldSettings world, GameState state = null, int seed = 1234)
         {
             Config = config;
             world.PebblesPerMeter = config.pebblesPerMeter;
@@ -22,16 +43,184 @@ namespace KW.Core
             Field = WorldGenerator.Generate(world, out Slide);
             StartTotal = Field.Total;
             Economy = new EconomyRules(config, state ?? new GameState());
+            Rng = new Random(seed);
+            Field.CellEmptied += OnCellEmptied;
         }
 
+        // ------------------------------------------------------------------ digging
         /// <summary>One scoop at (x, z) with the current shovel. Returns pebbles put into the bag.</summary>
         public int Scoop(float x, float z)
         {
+            var r = new ScoopResult();
+            int room = Economy.Room;
+            if (room <= 0) { LastScoop = r; return 0; }
+            int want = Math.Min(room, Economy.Shovel.perScoop);
+            int got = Digging.Dig(Field, Slide, x, z, Economy.DigRadius, want);
+            int crit = State.Level("crit");
+            if (got > 0 && crit > 0 && Rng.NextDouble() < Config.critChancePerLevel * crit)
+            {
+                int extra = Digging.Dig(Field, Slide, x, z, Economy.DigRadius, Math.Min(Economy.Room - got, got));
+                if (extra > 0) { got += extra; r.Lucky = true; }
+            }
+            r.Pebbles = Economy.AddToBag(got);
+            if (r.Pebbles > 0) RollJunk(r.Pebbles, ref r);
+            LastScoop = r;
+            CheckMilestones();
+            return r.Pebbles;
+        }
+
+        void RollJunk(int pebbles, ref ScoopResult r)
+        {
+            if (Config.junk == null || Config.junk.Length == 0 || Config.junkChance <= 0) return;
+            int k;
+            if (pebbles < 20) { k = 0; for (int i = 0; i < pebbles; i++) if (Rng.NextDouble() < Config.junkChance) k++; }
+            else k = (int)Math.Round(pebbles * Config.junkChance * (0.5 + Rng.NextDouble()));
+            if (State.Level("pockets") == 0) k = Math.Min(k, Economy.Room);
+            if (k <= 0) return;
+            if (State.junk == null || State.junk.Length != Config.junk.Length) State.junk = new int[Config.junk.Length];
+            r.Junk = new int[Config.junk.Length];
+            double wsum = 0;
+            foreach (var j in Config.junk) wsum += j.weight;
+            for (int i = 0; i < k; i++)
+            {
+                double u = Rng.NextDouble() * wsum;
+                int t = 0;
+                while (t < Config.junk.Length - 1 && (u -= Config.junk[t].weight) > 0) t++;
+                State.junk[t]++;
+                r.Junk[t]++;
+            }
+            r.JunkTotal = k;
+        }
+
+        /// <summary>Pebble magnet: every interval pulls pebbles from around (x, z) into the bag. Returns pebbles taken.</summary>
+        public int MagnetTick(float dt, float x, float z)
+        {
+            int lv = State.Level("magnet");
+            if (lv <= 0) return 0;
+            _magnetTimer -= dt;
+            if (_magnetTimer > 0) return 0;
+            _magnetTimer = Config.magnetBaseInterval / (1f + 0.3f * lv);
             int room = Economy.Room;
             if (room <= 0) return 0;
-            int want = System.Math.Min(room, Economy.Shovel.perScoop);
-            int got = Digging.Dig(Field, Slide, x, z, Economy.DigRadius, want);
-            return Economy.AddToBag(got);
+            int want = Math.Min(room, 1 << (lv - 1));
+            int got = Digging.Dig(Field, Slide, x, z, Config.magnetRadiusBase + Config.magnetRadiusPerLevel * lv, want);
+            got = Economy.AddToBag(got);
+            if (got > 0) CheckMilestones();
+            return got;
+        }
+
+        // ------------------------------------------------------------------ finds + diamond
+        /// <summary>Hides the finds and the diamond once per works (also for saves from before finds existed).</summary>
+        public void EnsureTreasures()
+        {
+            var s = State;
+            if (!s.treasuresSeeded)
+            {
+                s.hidden.Clear();
+                s.revealed.Clear();
+                var rng = new Random(4242 + (int)(StartTotal % 1000));
+                PlaceFinds(rng, true, Config.yardFinds, Config.yardFindValue);
+                PlaceFinds(rng, false, Config.mountainFinds, Config.mountainFindValue);
+                // the diamond: any pebble is equally likely to be the one next to it
+                long pick = (long)(rng.NextDouble() * Field.Total);
+                for (int q = 0; q < Field.CellCount; q++)
+                {
+                    pick -= Field.Count(q);
+                    if (pick < 0 && Field.Count(q) > 0) { s.diamondCell = q; break; }
+                }
+                s.diamondState = 0;
+                s.treasuresSeeded = true;
+            }
+            _hiddenByCell.Clear();
+            foreach (var f in s.hidden) _hiddenByCell[f.cell] = f;
+        }
+
+        void PlaceFinds(Random rng, bool yard, int count, double baseValue)
+        {
+            if (Config.finds == null || Config.finds.Length == 0) return;
+            int placed = 0, guard = 0;
+            while (placed < count && guard++ < 200000)
+            {
+                int q = rng.Next(Field.CellCount);
+                int x = Field.CellX(q), z = Field.CellZ(q);
+                bool inYard = Math.Abs(x) <= 20 && Math.Abs(z) <= 20;
+                if (inYard != yard || Field.Count(q) < 1) continue;
+                bool taken = false;
+                foreach (var f in State.hidden) if (f.cell == q) { taken = true; break; }
+                if (taken) continue;
+                int kind = rng.Next(Config.finds.Length);
+                State.hidden.Add(new FindRecord { cell = q, kind = kind, value = Math.Round(baseValue * Config.finds[kind].mult, 2) });
+                placed++;
+            }
+        }
+
+        void OnCellEmptied(int q)
+        {
+            if (_hiddenByCell.TryGetValue(q, out var f))
+            {
+                _hiddenByCell.Remove(q);
+                State.hidden.Remove(f);
+                State.revealed.Add(f);
+                Revealed?.Invoke(f);
+            }
+            if (q == State.diamondCell && State.diamondState == 0)
+            {
+                State.diamondState = 1;
+                Revealed?.Invoke(new FindRecord { cell = q, kind = -1, value = Config.diamondValue });
+            }
+        }
+
+        /// <summary>Picks up a revealed find (or the diamond). Returns the money earned.</summary>
+        public double PickUp(FindRecord f)
+        {
+            double v;
+            if (f.kind < 0)
+            {
+                if (State.diamondState != 1) return 0;
+                State.diamondState = 2;
+                v = Config.diamondValue;
+            }
+            else
+            {
+                if (!State.revealed.Remove(f)) return 0;
+                v = Economy.FindValue(f.value);
+            }
+            Economy.Earn(v);
+            State.stats.findsFound++;
+            return v;
+        }
+
+        /// <summary>Detector signal 0..1 for the nearest buried find within range (0 = nothing / no detector).</summary>
+        public float DetectorSignal(float x, float z)
+        {
+            int lv = State.Level("det");
+            if (lv <= 0) return 0;
+            float range = Config.detectorRangeBase + Config.detectorRangePerLevel * lv;
+            float best = 0;
+            foreach (var f in State.hidden)
+            {
+                float dx = Field.CellX(f.cell) - x, dz = Field.CellZ(f.cell) - z;
+                float d = (float)Math.Sqrt(dx * dx + dz * dz);
+                if (d < range) best = Math.Max(best, 1 - d / range);
+            }
+            return best;
+        }
+
+        // ------------------------------------------------------------------ milestones
+        public MilestoneDef NextMilestone =>
+            Config.milestones != null && State.milestone < Config.milestones.Length ? Config.milestones[State.milestone] : null;
+
+        public void CheckMilestones()
+        {
+            var m = NextMilestone;
+            while (m != null && Removed >= m.fraction - 1e-12)
+            {
+                int idx = State.milestone;
+                State.milestone++;
+                Economy.Earn(m.reward);
+                MilestoneReached?.Invoke(idx, m.reward);
+                m = NextMilestone;
+            }
         }
 
         /// <summary>Share of the mountain that has been carried away, 0..1.</summary>

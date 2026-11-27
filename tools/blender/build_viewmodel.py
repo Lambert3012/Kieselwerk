@@ -206,13 +206,13 @@ def build_arm():
 # ----------------------------------------------------------------------------------------------- shovels
 SHOVELS = [
     # level, blade width, blade length, shaft length, blade material, shaft material, extras
-    (1, 0.13, 0.15, 0.42, "Plastic_Red", "Plastic_Red", "sand"),
-    (2, 0.16, 0.24, 0.75, "Steel", "ToolWood", "spade"),
-    (3, 0.24, 0.3, 0.85, "Steel", "ToolWood", "shovel"),
-    (4, 0.3, 0.36, 0.95, "Steel", "ToolWood", "shovel"),
-    (5, 0.36, 0.34, 0.95, "Paint_Yellow", "Metal_Dark", "bucket"),
-    (6, 0.38, 0.38, 1.0, "Paint_Yellow", "Metal_Dark", "motor"),
-    (7, 0.34, 0.4, 1.0, "Gold", "Gold", "gold"),
+    (1, 0.17, 0.2, 0.42, "Plastic_Red", "Plastic_Red", "sand"),
+    (2, 0.2, 0.3, 0.75, "Steel", "ToolWood", "spade"),
+    (3, 0.32, 0.4, 0.85, "Steel", "ToolWood", "shovel"),
+    (4, 0.4, 0.48, 0.95, "Steel", "ToolWood", "shovel"),
+    (5, 0.48, 0.44, 0.95, "Paint_Yellow", "Metal_Dark", "bucket"),
+    (6, 0.5, 0.5, 1.0, "Paint_Yellow", "Metal_Dark", "motor"),
+    (7, 0.46, 0.52, 1.0, "Gold", "Gold", "gold"),
 ]
 
 
@@ -233,7 +233,7 @@ def blade(width, length, material, scoop=0.25, y0=0.0, teeth=False):
     if teeth:
         for k in range(5):
             x = (k - 2) / 4 * width * 0.9
-            cube(f"Tooth{k}", (0.03, 0.05, 0.02), (x, y0 - length - 0.02, -length * 0.12), "Metal_Dark", bevel=0.005)
+            cube(f"Tooth{k}", (0.03, 0.05, 0.02), (x, y0 - length + 0.005, -length * 0.12), "Metal_Dark", bevel=0.005)
     return o
 
 

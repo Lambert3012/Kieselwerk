@@ -123,3 +123,14 @@
 .menu-field .unity-toggle__checkmark { background-color: rgb(62, 57, 50); border-color: rgb(140, 128, 108); }
 .menu-field .unity-base-slider__dragger { background-color: rgb(242, 183, 5); border-color: rgb(242, 183, 5); }
 .menu-field .unity-base-slider__tracker { background-color: rgb(70, 64, 56); border-color: rgb(70, 64, 56); }
+
+/* ---------------- systems */
+.junk { font-size: 14px; color: rgb(214, 196, 160); margin-top: 6px; white-space: normal; }
+.det-row { margin-top: 8px; }
+.det-label { font-size: 14px; color: rgba(246, 243, 236, 0.75); width: 80px; }
+.det-bar { flex-grow: 1; height: 8px; background-color: rgba(255, 255, 255, 0.1); border-radius: 4px; overflow: hidden; }
+.det-fill { height: 8px; width: 0%; background-color: rgb(120, 200, 255); border-radius: 4px; }
+.det-fill.hot { background-color: rgb(255, 214, 77); }
+.m-next { font-size: 13px; color: rgba(246, 243, 236, 0.55); margin-top: 6px; }
+.rush { position: absolute; left: 28px; top: 184px; border-left-width: 4px; border-left-color: rgb(255, 214, 77); padding: 8px 14px; }
+.rush-text { font-size: 18px; color: rgb(255, 214, 77); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); }

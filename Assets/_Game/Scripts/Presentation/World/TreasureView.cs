@@ -1,0 +1,216 @@
+using System;
+using System.Collections.Generic;
+using KW.Core;
+using KW.Core.Economy;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace KW.Presentation.World
+{
+    /// <summary>
+    /// Shows revealed finds, the diamond and glitter pebbles in the world and picks them up when the player comes close.
+    /// Rewards are booked in KW.Core (GameSession.PickUp / EconomyRules.Earn); this class only does visuals and timing.
+    /// </summary>
+    public sealed class TreasureView : MonoBehaviour
+    {
+        public Material Gold, Bronze, Silver, Crystal, Dark, Bone, Agate, Diamond, Sparkle;
+        GameSession _s;
+        Transform _player;
+        readonly List<(FindRecord rec, Transform t, float phase)> _items = new List<(FindRecord, Transform, float)>();
+        public event Action<FindRecord, double, Vector3> PickedUp;
+        public event Action<bool, double, Vector3> GlitterCaught;   // rush?, money, where
+        public event Action<Vector3> GlitterAppeared;
+
+        Transform _glitter;
+        float _glitterTimer = 45f, _glitterLife;
+        Vector3 _glitterPos;
+        public float RushLeft { get; private set; }
+        public bool HasGlitter => _glitter != null;
+        public Vector3 GlitterPosition => _glitterPos;
+        System.Random _rng = new System.Random(77);
+
+        public void Init(GameSession session, Transform player)
+        {
+            _s = session;
+            _player = player;
+            session.Revealed += Spawn;
+            foreach (var f in session.State.revealed) Spawn(f);
+            if (session.State.diamondState == 1) Spawn(new FindRecord { cell = session.State.diamondCell, kind = -1 });
+        }
+
+        Vector3 CellPos(int cell)
+        {
+            var f = _s.Field;
+            float x = f.CellX(cell), z = f.CellZ(cell);
+            return new Vector3(x, f.SampleHeight(x, z), z);
+        }
+
+        void Spawn(FindRecord f)
+        {
+            var root = new GameObject(f.kind < 0 ? "Diamond" : "Find_" + f.kind).transform;
+            root.SetParent(transform, false);
+            root.position = CellPos(f.cell) + Vector3.up * 0.25f;
+            BuildShape(f.kind, root);
+            var light = new GameObject("Glow").AddComponent<Light>();
+            light.transform.SetParent(root, false);
+            light.type = LightType.Point;
+            light.range = f.kind < 0 ? 6 : 3;
+            light.intensity = f.kind < 0 ? 3 : 1.2f;
+            light.color = f.kind < 0 ? new Color(0.75f, 0.9f, 1f) : new Color(1f, 0.85f, 0.5f);
+            light.shadows = LightShadows.None;
+            _items.Add((f, root, UnityEngine.Random.value * 6f));
+        }
+
+        void BuildShape(int kind, Transform root)
+        {
+            switch (kind)
+            {
+                case -1: Mesh(root, Octahedron(), Diamond, new Vector3(0.45f, 0.6f, 0.45f)); break;
+                case 0: Prim(root, PrimitiveType.Sphere, Gold, new Vector3(0.22f, 0.12f, 0.17f)); break;                 // nugget
+                case 1: Prim(root, PrimitiveType.Cylinder, Bronze, new Vector3(0.28f, 0.04f, 0.28f), new Vector3(90, 0, 0)); break; // ammonite
+                case 2: Mesh(root, Octahedron(), Crystal, new Vector3(0.12f, 0.32f, 0.12f)); break;                      // crystal
+                case 3: Prim(root, PrimitiveType.Cylinder, Gold, new Vector3(0.12f, 0.015f, 0.12f), new Vector3(70, 0, 0)); break; // ring
+                case 4: Prim(root, PrimitiveType.Cylinder, Bronze, new Vector3(0.14f, 0.012f, 0.14f), new Vector3(60, 0, 0)); break; // coin
+                case 5: Prim(root, PrimitiveType.Capsule, Bone, new Vector3(0.07f, 0.12f, 0.05f), new Vector3(0, 0, 25)); break;    // tooth
+                case 6: Prim(root, PrimitiveType.Sphere, Agate, new Vector3(0.18f, 0.14f, 0.16f)); break;                // agate
+                default: Prim(root, PrimitiveType.Sphere, Dark, new Vector3(0.3f, 0.24f, 0.27f)); break;                 // meteorite
+            }
+        }
+
+        static void Prim(Transform root, PrimitiveType t, Material m, Vector3 scale, Vector3? euler = null)
+        {
+            var g = GameObject.CreatePrimitive(t);
+            Destroy(g.GetComponent<Collider>());
+            g.transform.SetParent(root, false);
+            g.transform.localScale = scale;
+            if (euler.HasValue) g.transform.localEulerAngles = euler.Value;
+            g.GetComponent<MeshRenderer>().sharedMaterial = m;
+        }
+
+        static void Mesh(Transform root, Mesh mesh, Material m, Vector3 scale)
+        {
+            var g = new GameObject("Shape");
+            g.transform.SetParent(root, false);
+            g.transform.localScale = scale;
+            g.AddComponent<MeshFilter>().sharedMesh = mesh;
+            g.AddComponent<MeshRenderer>().sharedMaterial = m;
+        }
+
+        static Mesh _octa;
+        public static Mesh Octahedron()
+        {
+            if (_octa != null) return _octa;
+            var v = new[] { Vector3.up, Vector3.down, Vector3.left, Vector3.right, Vector3.forward, Vector3.back };
+            var tris = new[] { 0, 4, 3, 0, 3, 5, 0, 5, 2, 0, 2, 4, 1, 3, 4, 1, 5, 3, 1, 2, 5, 1, 4, 2 };
+            // flat shading: split vertices per face
+            var fv = new Vector3[tris.Length];
+            var ft = new int[tris.Length];
+            for (int i = 0; i < tris.Length; i++) { fv[i] = v[tris[i]] * 0.5f; ft[i] = i; }
+            _octa = new Mesh { name = "Octahedron", vertices = fv, triangles = ft };
+            _octa.RecalculateNormals();
+            _octa.RecalculateBounds();
+            return _octa;
+        }
+
+        // ------------------------------------------------------------------ frame
+        public void Tick(float dt, double ratePerSec)
+        {
+            var p = _player.position;
+            float t = Time.time;
+            for (int i = _items.Count - 1; i >= 0; i--)
+            {
+                var (rec, tr, phase) = _items[i];
+                var basePos = CellPos(rec.cell);
+                tr.position = basePos + Vector3.up * (0.3f + Mathf.Sin(t * 2.2f + phase) * 0.06f);
+                tr.Rotate(0, dt * 70f, 0, Space.World);
+                if (new Vector2(p.x - basePos.x, p.z - basePos.z).magnitude < 1.6f && Mathf.Abs(p.y - basePos.y) < 2.5f)
+                {
+                    double v = _s.PickUp(rec);
+                    var where = tr.position;
+                    Destroy(tr.gameObject);
+                    _items.RemoveAt(i);
+                    if (v > 0) PickedUp?.Invoke(rec, v, where);
+                }
+            }
+            TickGlitter(dt, ratePerSec);
+        }
+
+        void TickGlitter(float dt, double ratePerSec)
+        {
+            var st = _s.State;
+            if (RushLeft > 0)
+            {
+                RushLeft -= dt;
+                _s.Economy.Boost = RushLeft > 0 ? _s.Config.rushMultiplier : 1;
+            }
+            if (_glitter == null)
+            {
+                _glitterTimer -= dt;
+                if (_glitterTimer > 0) return;
+                int lv = st.Level("glitter");
+                _glitterTimer = Mathf.Lerp(_s.Config.glitterMinSeconds, _s.Config.glitterMaxSeconds, (float)_rng.NextDouble()) * Mathf.Pow(0.8f, lv);
+                var p = _player.position;
+                for (int k = 0; k < 30; k++)
+                {
+                    float a = (float)_rng.NextDouble() * Mathf.PI * 2, d = 8 + (float)_rng.NextDouble() * 22;
+                    float x = p.x + Mathf.Cos(a) * d, z = p.z + Mathf.Sin(a) * d;
+                    int q = _s.Field.CellAt(x, z);
+                    if (q < 0 || _s.Field.Count(q) <= 0 || Mathf.Abs(x) > 155 || Mathf.Abs(z) > 155) continue;
+                    _glitterPos = new Vector3(x, _s.Field.SampleHeight(x, z) + 0.35f, z);
+                    _glitter = new GameObject("GlitterPebble").transform;
+                    _glitter.SetParent(transform, false);
+                    _glitter.position = _glitterPos;
+                    Mesh(_glitter, Octahedron(), Gold, Vector3.one * 0.32f);
+                    var l = new GameObject("Glow").AddComponent<Light>();
+                    l.transform.SetParent(_glitter, false);
+                    l.type = LightType.Point; l.range = 4; l.intensity = 2.5f; l.color = new Color(1f, 0.82f, 0.3f);
+                    _glitterLife = _s.Config.glitterLifetime;
+                    GlitterAppeared?.Invoke(_glitterPos);
+                    break;
+                }
+                return;
+            }
+            _glitterLife -= dt;
+            _glitterPos.y = _s.Field.SampleHeight(_glitterPos.x, _glitterPos.z) + 0.35f;
+            _glitter.position = _glitterPos + Vector3.up * Mathf.Sin(Time.time * 4) * 0.08f;
+            _glitter.Rotate(0, dt * 200f, 0, Space.World);
+            var pp = _player.position;
+            if (new Vector2(pp.x - _glitterPos.x, pp.z - _glitterPos.z).magnitude < 1.4f) CatchGlitter(ratePerSec);
+            else if (_glitterLife <= 0) { Destroy(_glitter.gameObject); _glitter = null; }
+        }
+
+        /// <summary>Dig at the glitter pebble also catches it. Returns true if caught.</summary>
+        public bool TryCatchAt(Vector3 hit, double ratePerSec)
+        {
+            if (_glitter == null) return false;
+            if (new Vector2(hit.x - _glitterPos.x, hit.z - _glitterPos.z).magnitude > 1.3f) return false;
+            CatchGlitter(ratePerSec);
+            return true;
+        }
+
+        void CatchGlitter(double ratePerSec)
+        {
+            var where = _glitter.position;
+            Destroy(_glitter.gameObject);
+            _glitter = null;
+            var st = _s.State;
+            st.stats.glitterCaught++;
+            float bonus = 1f + 0.25f * st.Level("glitter");
+            if (_rng.NextDouble() < 0.5)
+            {
+                double v = Math.Max(1, ratePerSec * 90 + st.money * 0.02) * bonus;
+                _s.Economy.Earn(v);
+                GlitterCaught?.Invoke(false, v, where);
+            }
+            else
+            {
+                RushLeft = _s.Config.rushSeconds * bonus;
+                _s.Economy.Boost = _s.Config.rushMultiplier;
+                GlitterCaught?.Invoke(true, 0, where);
+            }
+        }
+
+        /// <summary>Test hook: make a glitter pebble appear right now.</summary>
+        public void ForceGlitter() => _glitterTimer = 0;
+    }
+}

@@ -75,6 +75,32 @@ namespace KW.Core.Config
     }
 
     [Serializable]
+    public class JunkDef
+    {
+        public string id;
+        public string nameDe;
+        public string nameEn;
+        public double value;
+        public double weight;
+    }
+
+    [Serializable]
+    public class FindDef
+    {
+        public string id;
+        public string nameDe;
+        public string nameEn;
+        public double mult;
+    }
+
+    [Serializable]
+    public class MilestoneDef
+    {
+        public double fraction;
+        public double reward;
+    }
+
+    [Serializable]
     public class EconomyConfig
     {
         public int version;
@@ -107,6 +133,28 @@ namespace KW.Core.Config
         public double techCostMultiplier;
         public double techCostFactor;
         public double techBonusPerLevel;
+        public double junkChance;
+        public JunkDef[] junk;
+        public FindDef[] finds;
+        public int yardFinds;
+        public double yardFindValue;
+        public int mountainFinds;
+        public double mountainFindValue;
+        public double diamondValue;
+        public MilestoneDef[] milestones;
+        public float glitterMinSeconds;
+        public float glitterMaxSeconds;
+        public float glitterLifetime;
+        public float rushSeconds;
+        public double rushMultiplier;
+        public double critChancePerLevel;
+        public float magnetBaseInterval;
+        public float magnetRadiusBase;
+        public float magnetRadiusPerLevel;
+        public float detectorRangeBase;
+        public float detectorRangePerLevel;
+        public double treasureBonusPerLevel;
+        public double junkDealerPerLevel;
 
         [NonSerialized] Dictionary<string, SkillDef> _skillIndex;
 
