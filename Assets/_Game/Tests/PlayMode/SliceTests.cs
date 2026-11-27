@@ -162,6 +162,7 @@ namespace KW.Presentation.Tests
             yield return null;
             yield return null;
             var head = Camera.main.transform;
+            if (g.Scatter != null) { g.Scatter.ForceRebuild(); g.Scatter.Draw(); Debug.Log("[KW Evidence] scatter instances " + g.Scatter.InstanceCount); }
             var world = Render(head.position, head.position + head.forward, head.up);
             var ui = Read(hudRt);
             Color[] a = world.GetPixels(), b = ui.GetPixels();

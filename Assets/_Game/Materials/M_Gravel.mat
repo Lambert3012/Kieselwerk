@@ -49,6 +49,6 @@ Material:
     - _SandTile: 3
     - _Smoothness: 0.12
     m_Colors:
-    - _Tint: {r: 0.9, g: 0.9, b: 0.92, a: 1}
+    - _Tint: {r: 1, g: 0.96, b: 0.9, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

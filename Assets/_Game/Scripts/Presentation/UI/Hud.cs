@@ -12,6 +12,7 @@ namespace KW.Presentation.UI
         readonly VisualElement _goal, _goalFill, _bagFill, _cross, _prompt, _toastBox, _hint;
         readonly List<(Label l, float age, Vector2 pos, float rise)> _popups = new List<(Label, float, Vector2, float)>();
         float _toastTimer, _pulseTimer;
+        int _lastPopupCount;
         double _shownMoney, _targetMoney;
 
         public Hud(UIDocument doc, StyleSheet sheet)
@@ -210,10 +211,24 @@ namespace KW.Presentation.UI
         /// <summary>Floating "+3" near the crosshair (or a money popup at the screen position of the silo).</summary>
         public void Popup(string text, Vector2 screenPos01, bool money = false)
         {
+            // fast digging: merge "+N" popups instead of stacking them on top of each other
+            if (!money && text.StartsWith("+") && int.TryParse(text.Substring(1).Replace(".", "").Replace(",", ""), out int n)
+                && _popups.Count > 0 && _popups[_popups.Count - 1].age < 0.35f && _lastPopupCount > 0
+                && !_popups[_popups.Count - 1].l.ClassListContains("money"))
+            {
+                var last = _popups[_popups.Count - 1];
+                _lastPopupCount += n;
+                last.l.text = "+" + Texts.Count(_lastPopupCount);
+                _popups[_popups.Count - 1] = (last.l, 0.05f, last.pos, last.rise);
+                return;
+            }
+            _lastPopupCount = 0;
+            if (!money && text.StartsWith("+")) int.TryParse(text.Substring(1).Replace(".", "").Replace(",", ""), out _lastPopupCount);
             var l = L("popup", text);
             if (money) l.AddToClassList("money");
             Root.Add(l);
-            _popups.Add((l, 0, screenPos01, money ? 90 : 60));
+            var jitter = money ? Vector2.zero : new Vector2(Random.Range(-0.02f, 0.02f), Random.Range(-0.01f, 0.01f));
+            _popups.Add((l, 0, screenPos01 + jitter, money ? 90 : 60));
         }
 
         public void Tick(float dt)

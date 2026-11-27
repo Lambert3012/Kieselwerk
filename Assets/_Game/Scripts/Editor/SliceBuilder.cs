@@ -64,15 +64,26 @@ namespace KW.EditorTools
             gravel.SetTexture("_GravelNormal", Tex("T_Gravel_Normal"));
             gravel.SetTexture("_SandMap", Tex("T_Yard_Albedo"));
             gravel.SetTexture("_SandNormal", Tex("T_Yard_Normal"));
-            gravel.SetColor("_Tint", new Color(0.9f, 0.9f, 0.92f));
+            gravel.SetColor("_Tint", new Color(1.0f, 0.96f, 0.9f));
             var ground = LitMat("M_FarGround", new Color(0.86f, 0.84f, 0.8f), 0.08f, 0);
             ground.SetTexture("_BaseMap", Tex("T_Yard_Albedo"));
-            ground.SetTextureScale("_BaseMap", new Vector2(600, 600));
+            ground.SetTextureScale("_BaseMap", new Vector2(1600, 1600));
             ground.SetTexture("_BumpMap", Tex("T_Yard_Normal"));
-            ground.SetTextureScale("_BumpMap", new Vector2(600, 600));
+            ground.SetTextureScale("_BumpMap", new Vector2(1600, 1600));
+            ground.SetFloat("_BumpScale", 0.5f);
             ground.EnableKeyword("_NORMALMAP");
-            var hills = LitMat("M_Hills", new Color(0.62f, 0.6f, 0.52f), 0.05f, 0);
+            var hills = LitMat("M_Hills", new Color(0.82f, 0.76f, 0.66f), 0.05f, 0);
             hills.SetFloat("_Cull", 0);
+            hills.SetTexture("_BaseMap", Tex("T_Yard_Albedo"));
+            hills.SetTextureScale("_BaseMap", new Vector2(400, 40));
+            var clouds = ShaderMat("M_Clouds", "KW/Clouds");
+            var scatter = new[]
+            {
+                LitMat("M_Pebble_Light", new Color(0.8f, 0.76f, 0.68f), 0.25f, 0),
+                LitMat("M_Pebble_Mid", new Color(0.62f, 0.59f, 0.55f), 0.22f, 0),
+                LitMat("M_Pebble_Warm", new Color(0.72f, 0.6f, 0.46f), 0.2f, 0),
+                LitMat("M_Pebble_Dark", new Color(0.46f, 0.44f, 0.42f), 0.2f, 0),
+            };
             var pebble = LitMat("M_Pebble", new Color(0.7f, 0.66f, 0.6f), 0.22f, 0);
             pebble.enableInstancing = true;
             var coin = LitMat("M_Coin", new Color(1f, 0.78f, 0.25f), 0.82f, 1f);
@@ -93,11 +104,11 @@ namespace KW.EditorTools
             var sunGo = new GameObject("Sun");
             var sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color(1f, 0.9f, 0.78f);
-            sun.intensity = 2.4f;
+            sun.color = new Color(1f, 0.83f, 0.64f);
+            sun.intensity = 2.7f;
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = 0.85f;
-            sunGo.transform.rotation = Quaternion.Euler(24f, 68f, 0);
+            sunGo.transform.rotation = Quaternion.Euler(17f, 78f, 0);
             sunGo.AddComponent<UniversalAdditionalLightData>();
             RenderSettings.sun = sun;
             var sky = new Material(Shader.Find("Skybox/Procedural")) { name = "M_Sky" };
@@ -110,12 +121,12 @@ namespace KW.EditorTools
             AssetDatabase.CreateAsset(sky, MatDir + "/M_Sky.mat");
             RenderSettings.skybox = sky;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.5f, 0.56f, 0.68f);
-            RenderSettings.ambientEquatorColor = new Color(0.62f, 0.58f, 0.54f);
-            RenderSettings.ambientGroundColor = new Color(0.34f, 0.3f, 0.26f);
+            RenderSettings.ambientSkyColor = new Color(0.42f, 0.48f, 0.62f);
+            RenderSettings.ambientEquatorColor = new Color(0.58f, 0.5f, 0.46f);
+            RenderSettings.ambientGroundColor = new Color(0.3f, 0.25f, 0.21f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(0.74f, 0.78f, 0.84f);
+            RenderSettings.fogColor = new Color(0.8f, 0.76f, 0.74f);
             RenderSettings.fogStartDistance = 60f;
             RenderSettings.fogEndDistance = 1300f;
 
@@ -153,6 +164,7 @@ namespace KW.EditorTools
             }
             var hor = new GameObject("Horizon").AddComponent<Horizon>();
             hor.HillMat = hills;
+            hor.CloudMat = clouds;
 
             // ---- yard set dressing
             var yard = new GameObject("Yard").transform;
@@ -223,6 +235,7 @@ namespace KW.EditorTools
             root.YellowMat = mats["Paint_Yellow"];
             root.GoldMat = gold;
             root.BucketMat = bucket;
+            root.ScatterMats = scatter;
             root.PebbleMeshes = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/Pebbles.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();
             root.Ui = doc;
             root.HudSheet = AssetDatabase.LoadAssetAtPath<StyleSheet>("Assets/_Game/UI/Hud.uss");

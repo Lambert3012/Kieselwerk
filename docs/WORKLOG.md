@@ -20,13 +20,14 @@
 ## TO-DO
 
 ### Sofort (Qualität Vertical Slice)
+- [ ] **WICHTIG – Ton in Testläufen:** Batch-/Beleg-Läufe haben Sounds über die Lautsprecher abgespielt (Nutzer gestört). Fix im Code: `GameRoot.Awake` setzt im Batchmode `AudioListener.volume = 0` – **noch nicht getestet/committet geprüft**; vor dem nächsten Lauf kurz verifizieren (z. B. Log-Zeile) und zusätzlich `-nosound`/Audio-Abschaltung in `tools/unity.ps1` prüfen.
 - [ ] Windows-Build (gebaut, liegt in Kieselwerk-SpielNITY-VERTICALSLICE) IM FENSTER selbst anspielen: Steuerung, Graben, Verkaufen, Shop, Speichern/Laden.
-- [ ] Licht: Berg wirkt noch flach und etwas zu grau → Sonne/Ambient/Grading gegen Zielbild 1 (`docs/art/ziel-1-hof-berg.jpg`) abgleichen, wärmer, mehr Hangschatten.
+- [x] Licht wärmer, tiefe Seitensonne, weniger Ambient (2026-11-27 abends). Rest: Hangschatten am Hauptgipfel noch schwach – weiter gegen Zielbild 1 abgleichen.
 - [ ] Ego-Ansicht: Eimer und Handschuhe sind klobige Primitive → Arme, Handschuhe, Schaufeln (8 Stufen) und Behälter (12 Stufen) in Blender (#64).
-- [ ] Hügelring am Horizont einfarbig grau → Farbe/Nebel anpassen, Büsche/Bäume, Wolken (#74).
-- [ ] Kiesel-Textur: Kachelung auf weite Entfernung noch sichtbar, Nahbereich zu groß/glatt → 3D-Kiesel-Streuung nahe am Spieler (instanziert, `Pebbles.fbx`) (#66/#67).
-- [ ] Ferner Sandboden: fleckige Grit-Flecken, Übergang Gelände ↔ FarGround prüfen.
-- [ ] Popup „+N“ stapelt sich bei schnellem Graben → versetzen oder zusammenfassen.
+- [x] Wolken (Shader `KW/Clouds` auf Himmelskuppel), Hügel mit Sandtextur. Offen: Büsche/Bäume am Horizont.
+- [ ] 3D-Kiesel-Streuung `PebbleScatter` gebaut (771–2.831 Instanzen, 4 Farbvarianten) – **Belegbild noch nicht angesehen** (`docs/screenshots/unity-02-graben.png`); prüfen, ob sie sichtbar sind und gut aussehen. Kachelung in der Ferne weiter beobachten.
+- [x] Fernboden feiner gekachelt (1600×), Normal Map schwächer. Übergang Gelände ↔ FarGround noch prüfen.
+- [x] „+N“-Popups werden bei schnellem Graben zusammengefasst und leicht versetzt.
 - [ ] Pause-Menü (Esc) mit Einstellungen (Maus, Lautstärke, Grafik), Hauptmenü (#43).
 - [ ] Englische Texte (alles liegt in `Texts.cs`/`Goals.cs`) (#45).
 - [ ] Unity CLI installieren lassen (`! irm https://unity.com/install.ps1 | iex`), damit der Agent den offenen Editor steuern kann.

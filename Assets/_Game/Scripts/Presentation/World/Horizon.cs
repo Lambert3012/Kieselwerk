@@ -6,6 +6,7 @@ namespace KW.Presentation.World
     public sealed class Horizon : MonoBehaviour
     {
         public Material HillMat;
+        public Material CloudMat;
         public int Seed = 11;
 
         void Start()
@@ -55,6 +56,18 @@ namespace KW.Presentation.World
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = HillMat;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (CloudMat != null)
+            {
+                var dome = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                dome.name = "CloudDome";
+                Destroy(dome.GetComponent<Collider>());
+                dome.transform.SetParent(transform, false);
+                dome.transform.localScale = Vector3.one * 3600f;
+                var dr = dome.GetComponent<MeshRenderer>();
+                dr.sharedMaterial = CloudMat;
+                dr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                dr.receiveShadows = false;
+            }
         }
     }
 }

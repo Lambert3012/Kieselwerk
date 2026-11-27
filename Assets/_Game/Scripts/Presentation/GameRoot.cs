@@ -28,6 +28,7 @@ namespace KW.Presentation
         [Header("Materials")] public Material GravelMat;
         public Material PebbleMat, CoinMat, DustMat, GloveMat, SteelMat, WoodMat, PlasticMat, YellowMat, GoldMat, BucketMat;
         [Header("Meshes")] public Mesh[] PebbleMeshes;
+        public Material[] ScatterMats;
         [Header("UI")] public UIDocument Ui;
         public StyleSheet HudSheet;
         [Header("Scene")] public Transform Silo;
@@ -43,6 +44,7 @@ namespace KW.Presentation
         public Hud Hud { get; private set; }
         public ShopPanel Shop { get; private set; }
         public float WorldGenSeconds { get; private set; }
+        public PebbleScatter Scatter { get; private set; }
 
         EconomyConfig _cfg;
         ToolView _tool;
@@ -56,7 +58,7 @@ namespace KW.Presentation
         void Awake()
         {
             Instance = this;
-            if (Application.isBatchMode) SavesDisabled = true;
+            if (Application.isBatchMode) { SavesDisabled = true; AudioListener.volume = 0f; }   // batch/test runs must never make noise
             _cfg = JsonUtility.FromJson<EconomyConfig>(EconomyJson.text);
             var problems = _cfg.Validate();
             if (problems.Count > 0) Debug.LogError("[KW] economy.json: " + string.Join("; ", problems));
@@ -71,6 +73,14 @@ namespace KW.Presentation
             Terrain.Init(Session.Field, GravelMat);
 
             BuildPlayer();
+            if (ScatterMats != null && ScatterMats.Length > 0)
+            {
+                Scatter = new GameObject("PebbleScatter").AddComponent<PebbleScatter>();
+                Scatter.transform.SetParent(transform, false);
+                Scatter.Meshes = PebbleMeshes.Length > 6 ? new[] { PebbleMeshes[0], PebbleMeshes[2], PebbleMeshes[5], PebbleMeshes[9], PebbleMeshes[12], PebbleMeshes[15] } : PebbleMeshes;
+                Scatter.Materials = ScatterMats;
+                Scatter.Init(Session.Field, Player.transform);
+            }
             _snd = SoundKit.Create(transform);
             _fx = Fx.Create(transform, PebbleMeshes, PebbleMat, CoinMat, DustMat);
             Hud = new Hud(Ui, HudSheet);
@@ -240,6 +250,7 @@ namespace KW.Presentation
                 return;
             }
             Terrain.MarkDug(cell);
+            Scatter?.MarkDirty();
             float big = Mathf.Log10(1 + got);
             _snd.PlayAny(_snd.Crunch, 0.55f + 0.15f * big);
             _snd.PlayAny(_snd.Pebble, 0.35f);
@@ -349,6 +360,7 @@ namespace KW.Presentation
             _slideNear += n * Mathf.Clamp01(1.3f - d / 40f);
             if (_slideFxBudget <= 0) return;
             _slideFxBudget -= 1;
+            if (d < 22) Scatter?.MarkDirty();
             var b = new Vector3(f.CellX(to), f.CellHeight(to), f.CellZ(to));
             // rolling pebbles: emitted with velocity down the slope
             _fx.PebbleBurst(a + Vector3.up * 0.1f, Mathf.Min(3, 1 + n / 8), 0.6f, new Color(0.78f, 0.72f, 0.64f));
