@@ -14,8 +14,9 @@ wenn man die richtige Stelle leer gräbt.
 
 ## Grundidee: alles ist freigeschaltet
 
-Es gibt keine Sperren und keine Freischaltungen. Im Baucontainer ist von der ersten Minute
-an alles zu haben, auch der Schaufelradbagger. Die einzige Hürde ist der Preis:
+Es gibt keine Sperren und keine Freischaltungen. Im Baucontainer und im Skilltree ist von der
+ersten Minute an alles zu haben, auch der Schaufelradbagger. Im Skilltree baut nur eine
+Fähigkeit auf der anderen auf, gesperrt ist kein Zweig. Die einzige Hürde ist der Preis:
 Die guten Sachen sind teuer, und jede weitere Stufe kostet mehr als die letzte.
 Du entscheidest selbst, worauf du sparst, ob zuerst auf eine bessere Schaufel, auf einen
 Greifarm oder lange auf einen Bagger.
@@ -36,6 +37,74 @@ Greifarm oder lange auf einen Bagger.
 - **Die Grube** rundherum: eine 200 × 200 m große, bis zu 5 m tiefe Senke voller Kieshügel,
   zusammen 25 Millionen Kiesel. Sie ist von Anfang an offen.
 
+## Der Skilltree
+
+Alle Upgrades liegen im Skilltree (Taste T oder im Baucontainer). Er hat 7 Zweige mit
+33 Fähigkeiten. Jeder Zweig ist von Anfang an offen. Innerhalb eines Zweigs wird eine
+Fähigkeit kaufbar, sobald die Fähigkeit darüber mindestens Stufe 1 hat. Jede Stufe kostet
+mehr als die vorige. Maschinen selbst und Förderbänder kauft man weiter im Baucontainer.
+
+### Werkzeug – schneller und mehr graben
+| Fähigkeit | Braucht | Stufen | Wirkung | Erste Stufe |
+|---|---|---|---|---|
+| Schaufel | – | 7 | Sandschaufel bis Goldschaufel (3 bis 3.000 Kiesel pro Stich) | 2,50 € |
+| Armkraft | Schaufel | 10 | Graben je Stufe ca. 18 % schneller | 5 € |
+| Lange Arme | Armkraft | 5 | +1 m Reichweite pro Stufe | 12,50 € |
+| Breite Schaufel | Armkraft | 5 | Schaufel +15 % breiter pro Stufe | 40 € |
+| Glücksgriff | Breite Schaufel | 5 | +5 % Chance pro Stufe auf doppelte Ladung | 150 € |
+
+### Körper – laufen, tragen, sammeln
+| Fähigkeit | Braucht | Stufen | Wirkung | Erste Stufe |
+|---|---|---|---|---|
+| Behälter | – | 11 | Eimer bis Goldbunker, Fassung fast doppelt pro Stufe | 75 ct |
+| Sicherheitsstiefel | – | 6 | Laufen +15 % pro Stufe | 3,75 € |
+| Kieselmagnet | Behälter | 8 | Zieht Kiesel um dich herum von selbst in den Behälter | 50 € |
+| Sprungfedern | Stiefel | 5 | Springen +15 % pro Stufe | 7,50 € |
+| Funkgerät | Kieselmagnet | 1 | Taste Q verkauft von überall | 375 € |
+| Ausdauer | Sprungfedern | 5 | Rennen +10 % pro Stufe | 25 € |
+
+### Automatik – Maschinen werden stärker
+| Fähigkeit | Braucht | Stufen | Wirkung | Erste Stufe |
+|---|---|---|---|---|
+| Greifarm-Technik | – | 15 | Greifarme +20 % Tempo, +50 % Griff pro Stufe | 20 € |
+| Bagger-Technik | Greifarm-Technik | 15 | dasselbe für Bagger | 600 € |
+| Lange Ausleger | Greifarm-Technik | 5 | Alle Maschinen +10 % Reichweite pro Stufe | 300 € |
+| Großbagger-Technik | Bagger-Technik | 15 | dasselbe für Großbagger | 100.000 € |
+| Nachtschicht | Lange Ausleger | 5 | Offline-Arbeit +2 Std. pro Stufe (bis 14 Std.) | 500 € |
+| Schaufelrad-Technik | Großbagger-Technik | 15 | dasselbe für Schaufelradbagger | 4 Mio. € |
+
+### Logistik – Bänder und Abholung
+| Fähigkeit | Braucht | Stufen | Wirkung | Erste Stufe |
+|---|---|---|---|---|
+| Bandmotoren | – | 10 | Bänder +30 % schneller pro Stufe | 12,50 € |
+| Lkw-Abholung | – | 4 | Maschinen ohne Band: 60 bis 90 % statt 50 % | 75 € |
+| Bandsieb | Bandmotoren | 5 | Kies vom Band +10 % wert pro Stufe | 200 € |
+
+### Veredelung – jeder Kiesel mehr wert
+| Fähigkeit | Braucht | Stufen | Wirkung | Erste Stufe |
+|---|---|---|---|---|
+| Sieb | – | 1 | Jeder Kiesel ×2 | 37,50 € |
+| Silo-Ausbau | – | 10 | +10 % pro Stufe | 125 € |
+| Rüttelanlage | Sieb | 10 | +50 % pro Stufe | 300 € |
+| Sortieranlage | Sieb | 1 | Sortiert Kram automatisch | 250 € |
+| Presse | Rüttelanlage | 10 | Steinblöcke, +30 % pro Stufe | 2.000 € |
+| Polieren | Presse | 5 | +20 % pro Stufe | 20.000 € |
+
+### Handel – mehr aus jedem Verkauf
+| Fähigkeit | Braucht | Stufen | Wirkung | Erste Stufe |
+|---|---|---|---|---|
+| Besserer Händler | – | 10 | Grundpreis +25 % pro Stufe | 20 € |
+| Kram-Händler | Händler | 5 | Kram +50 % wert pro Stufe | 30 € |
+| Großkunden | Händler | 5 | Fast voller Behälter (ab 90 %): +5 % Bonus pro Stufe | 60 € |
+| Festgeld | Großkunden | 5 | Jede Minute 0,05 % Zinsen pro Stufe auf die Kasse (max. 10.000 €/min) | 5.000 € |
+
+### Entdecker – Funde und der Diamant
+| Fähigkeit | Braucht | Stufen | Wirkung | Erste Stufe |
+|---|---|---|---|---|
+| Metalldetektor | – | 6 | Spürt Funde, Reichweite +4 m pro Stufe | 25 € |
+| Schatzsucher | Metalldetektor | 5 | Funde +50 % wert pro Stufe | 100 € |
+| Wünschelrute | Schatzsucher | 3 | Richtung zum Diamanten, dann Entfernung auf 25 m, dann auf 5 m | 5.000 € |
+
 ## Typischer Spielverlauf
 
 Weil alles offen ist, gibt es keine festen Phasen. Ein typischer Verlauf sieht so aus:
@@ -54,22 +123,17 @@ Weil alles offen ist, gibt es keine festen Phasen. Ein typischer Verlauf sieht s
 6. **Endziel:** alle 25 Millionen Kiesel aus der Grube holen, den Diamanten finden
    (50.000 € Finderlohn) und alle 74 seltenen Funde einsammeln.
 
-## Startpreise im Baucontainer
+## Im Baucontainer
 
-| Bereich | Angebot | Erste Stufe |
-|---|---|---|
-| Du | Sandschaufel → Goldschaufel | 2,50 € … 300.000 € |
-| Du | Größerer Behälter | 75 ct |
-| Du | Armkraft, Lange Arme, Stiefel, Sprungfedern | 3,75 € bis 12,50 € |
-| Du | Kieselmagnet, Metalldetektor, Funkgerät | 50 €, 25 €, 375 € |
-| Maschinen | Greifarm, Bagger, Großbagger, Schaufelradbagger | 5 €, 150 €, 25.000 €, 1 Mio. € |
-| Maschinen | Technik-Stufe pro Maschinenart | ab 4× Maschinenpreis |
-| Förderband | Band pro Meter, Bandmotoren | 20 ct, 12,50 € |
-| Werksgelände | Händler, Sieb, Sortieranlage, Silo-Ausbau | 20 €, 37,50 €, 250 €, 125 € |
-| Werksgelände | Lkw-Abholung, Rüttelanlage, Presse | 75 €, 300 €, 2.000 € |
+Der Baucontainer verkauft die Maschinen und das Förderband und öffnet den Skilltree.
 
-Jede weitere Stufe kostet das 1,7- bis 3-fache der vorigen, jede weitere Maschine der
-gleichen Art 15 bis 25 % mehr.
+| Angebot | Preis |
+|---|---|
+| Greifarm | 5 € (jeder weitere +15 %) |
+| Bagger | 150 € (+18 %) |
+| Großbagger | 25.000 € (+20 %) |
+| Schaufelradbagger | 1 Mio. € (+25 %) |
+| Förderband | 20 ct pro Meter |
 
 ## Nebensysteme
 
@@ -102,6 +166,7 @@ nächstes Ziel gibt. Es gibt keine Freischaltungen, nur Preise.
 
 | Taste | Aktion |
 |---|---|
+| T | Skilltree |
 | W A S D | laufen, Shift rennen |
 | Maus | umsehen |
 | Linksklick | graben (gedrückt halten) |

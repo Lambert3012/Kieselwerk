@@ -60,6 +60,28 @@ html,body{height:100%;margin:0;overflow:hidden;background:#141311;color:var(--in
 #touch{position:fixed;inset:auto 0 0 0;height:0}
 .tb{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:64px;height:64px;border-radius:50%;background:#1d1c1acc;border:2px solid var(--y);color:var(--y);font:800 18px Archivo;display:grid;place-items:center}
 #tE{right:calc(100px + env(safe-area-inset-right,0px))}
+#tT{right:calc(176px + env(safe-area-inset-right,0px));font-size:14px}
+.tcard{background:#1f1d1a;border:2px solid var(--y);border-radius:12px;padding:16px 18px;width:100%;max-width:1280px;max-height:calc(100svh - 32px);display:flex;flex-direction:column;gap:10px}
+.tcard .row{flex-wrap:wrap}
+.tcard p{margin:0;color:var(--mute);font-size:14px}
+.twrap{position:relative;overflow:auto;flex:1;min-height:200px;border-top:1px solid var(--line);padding-top:8px}
+.tgrid{position:relative;display:grid;grid-template-columns:repeat(14,136px);grid-auto-rows:minmax(92px,auto);gap:22px 10px;padding:4px 6px 14px}
+#tlines{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.bh{grid-row:1;grid-column:span 2;font:15px/1.2 "Archivo Black",sans-serif;padding:8px 10px;border-radius:8px;background:#2a2825;border-left:5px solid var(--bc);align-self:start}
+.bh small{display:block;font:400 12px Archivo,sans-serif;color:var(--mute);margin-top:2px}
+.node{position:relative;z-index:1;background:#2c2a26;border:2px solid #4a463f;border-radius:10px;padding:8px 9px;cursor:pointer;color:var(--ink);font:600 13px/1.25 Archivo,sans-serif;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:92px}
+.node b{font-size:13.5px}
+.node span{font-weight:400;color:var(--mute);font-size:12px}
+.node em{font-style:normal;font-weight:800;color:var(--y);margin-top:auto;white-space:nowrap}
+.node .pips{display:flex;gap:2px;flex-wrap:wrap}
+.node .pips i{width:7px;height:7px;border-radius:2px;background:#4a463f}
+.node .pips i.on{background:var(--bc)}
+.node.own{border-color:var(--bc)}
+.node.can{box-shadow:0 0 0 2px #7cc36b66;border-color:#7cc36b}
+.node.can:hover{transform:translateY(-1px)}
+.node.lock{opacity:.4;cursor:not-allowed}
+.node.max{border-color:var(--bc);background:color-mix(in srgb,var(--bc) 18%,#2c2a26)}
+.node.max em{color:var(--bc)}
 #tJ{right:calc(24px + env(safe-area-inset-right,0px))}
 #joy{position:fixed;left:calc(24px + env(safe-area-inset-left,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));width:110px;height:110px;border-radius:50%;border:2px solid #f3efe655;background:#1d1c1a55;pointer-events:none}
 #joy i{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:#f2b705aa}
@@ -80,7 +102,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#141311;color:var(--in
 <div id="plus"></div>
 <div id="prompt" hidden></div>
 <div id="toast"></div>
-<div id="touch" hidden><div id="joy"><i></i></div><div class="tb" id="tE">E</div><div class="tb" id="tJ">⤒</div></div>
+<div id="touch" hidden><div id="joy"><i></i></div><div class="tb" id="tT">Skill</div><div class="tb" id="tE">E</div><div class="tb" id="tJ">⤒</div></div>
 
 <div class="over" id="start">
   <div class="card">
@@ -92,10 +114,18 @@ html,body{height:100%;margin:0;overflow:hidden;background:#141311;color:var(--in
       <kbd>Linksklick</kbd><span>graben (gedrückt halten)</span>
       <kbd>E</kbd><span>am Silo verkaufen, Baucontainer öffnen</span>
       <kbd>Leertaste</kbd><span>springen</span>
+      <kbd>T</kbd><span>Skilltree mit allen Upgrades</span>
       <kbd>Q</kbd><span>per Funk verkaufen (wenn gekauft)</span>
       <kbd>B</kbd><span>Förderband bauen: Klick baut in Blickrichtung, Rechtsklick entfernt</span>
     </div>
     <button class="big" id="play">Spielen</button>
+  </div>
+</div>
+<div class="over" id="treeBox" hidden>
+  <div class="tcard">
+    <div class="row"><h2 style="font:22px/1.1 'Archivo Black',sans-serif;color:var(--y);margin:0">Skilltree</h2><b id="treeMoney"></b><button class="x" id="treeX" aria-label="Schließen">✕</button></div>
+    <p>Jeder Zweig ist von Anfang an offen. Eine Fähigkeit wird kaufbar, sobald die darüber mindestens Stufe 1 hat. Jede Stufe kostet mehr als die letzte. Taste T öffnet und schließt.</p>
+    <div class="twrap"><div class="tgrid" id="tree"><svg id="tlines"></svg></div></div>
   </div>
 </div>
 <div class="over" id="shopBox" hidden>
@@ -158,20 +188,20 @@ function gen(){
     while(left>0){C[cells[Math.floor(rnd()*cells.length)][0]]++;left--}});
 }
 function fresh(){
-  S={money:0,sold:0,bag:0,zone:1,won:0,found:0,up:{shov:0,bin:0,shoes:0,det:0,radio:0,sieb:0,shake:0,press:0,trade:0,sorter:0,bspd:0,pow:0,reach:0,jump:0,magnet:0,silo:0,truck:0},lv:{arm:0,bag:0,big:0,wheel:0},M:[],T:{},R:[],junk:[0,0,0,0],belts:[],D:-1,dShown:0,dFound:0,p:{x:0,z:-3,yaw:Math.PI,pitch:-.15}};
+  S={money:0,sold:0,bag:0,zone:1,won:0,found:0,up:{shov:0,bin:0,shoes:0,det:0,radio:0,sieb:0,shake:0,press:0,trade:0,sorter:0,bspd:0,pow:0,reach:0,jump:0,magnet:0,silo:0,truck:0,crit:0,wide:0,sprint:0,mR:0,offl:0,beltB:0,polish:0,bulk:0,interest:0,junkV:0,treasure:0,dowse:0},lv:{arm:0,bag:0,big:0,wheel:0},M:[],T:{},R:[],junk:[0,0,0,0],belts:[],D:-1,dShown:0,dFound:0,p:{x:0,z:-3,yaw:Math.PI,pitch:-.15}};
   gen();seed=99;
   pickDiamond();
   ZONES.forEach((zn,k)=>{let n=0,g=0;while(n<FIND_N[k]&&g++<20000){const q=Math.floor(rnd()*N*N);if(ZN[q]!==k||C[q]<1||S.T[q])continue;
     const f=Math.floor(rnd()*FINDS.length);S.T[q]=[f,Math.round(FIND_VAL[k]*FINDS[f][1])];n++}});
 }
 let saved=null;try{saved=JSON.parse(localStorage.getItem('kieselwerk-25m'))}catch(e){}
-function load(d){if(d&&d.S&&d.C&&d.C.length===N*N){S=d.S;C=Float32Array.from(d.C);S.up=Object.assign({shov:0,bin:0,shoes:0,det:0,radio:0,sieb:0,shake:0,press:0,trade:0,sorter:0,bspd:0,pow:0,reach:0,jump:0,magnet:0,silo:0,truck:0},S.up);S.lv=Object.assign({arm:0,bag:0,big:0,wheel:0},S.lv||{});S.junk=S.junk||[0,0,0,0];S.up.sorter=S.up.sorter||0;S.up.bspd=S.up.bspd||0;S.belts=S.belts||[];if(S.D==null||S.D<0){seed=4242;pickDiamond();S.dShown=0;S.dFound=0}}else fresh()}
+function load(d){if(d&&d.S&&d.C&&d.C.length===N*N){S=d.S;C=Float32Array.from(d.C);S.up=Object.assign({shov:0,bin:0,shoes:0,det:0,radio:0,sieb:0,shake:0,press:0,trade:0,sorter:0,bspd:0,pow:0,reach:0,jump:0,magnet:0,silo:0,truck:0,crit:0,wide:0,sprint:0,mR:0,offl:0,beltB:0,polish:0,bulk:0,interest:0,junkV:0,treasure:0,dowse:0},S.up);S.lv=Object.assign({arm:0,bag:0,big:0,wheel:0},S.lv||{});S.junk=S.junk||[0,0,0,0];S.up.sorter=S.up.sorter||0;S.up.bspd=S.up.bspd||0;S.belts=S.belts||[];if(S.D==null||S.D<0){seed=4242;pickDiamond();S.dShown=0;S.dFound=0}}else fresh()}
 function pickDiamond(){let t=0;for(let q=0;q<N*N;q++)t+=C[q];let r=Math.random()*t;for(let q=0;q<N*N;q++){r-=C[q];if(r<=0&&C[q]>0){S.D=q;return}}}
 function snap(){S.t=Date.now();S.p={x:P.x,z:P.z,yaw:P.yaw,pitch:P.pitch};S.belts=[...belts].map(([q,b])=>[q,b.d]);return{S,C:Array.from(C)}}
 function save(){try{localStorage.setItem('kieselwerk-25m',JSON.stringify(snap()))}catch(e){}}
 const cap=()=>capL(S.up.bin);
 const BASE=.05,K=2.5;
-const price=()=>BASE*(1+.25*S.up.trade)*(S.up.sieb?2:1)*(1+.5*S.up.shake)*(1+.3*S.up.press)*(1+.1*S.up.silo);
+const price=()=>BASE*(1+.25*S.up.trade)*(S.up.sieb?2:1)*(1+.5*S.up.shake)*(1+.3*S.up.press)*(1+.1*S.up.silo)*(1+.2*S.up.polish);
 const truckPrice=()=>BASE*(1+.25*S.up.trade)*Math.min(.9,.5+.1*S.up.truck);
 const countM=t=>S.M.filter(m=>m.t===t).length;
 
@@ -337,6 +367,7 @@ const touch='ontouchstart' in window||navigator.maxTouchPoints>0;
 addEventListener('keydown',e=>{keys[e.code]=true;
   if(!started)return;
   if(e.code==='KeyE'){shopOpen?closeShop():interact()}
+  if(e.code==='KeyT'){if(!$('treeBox').hidden)closeShop();else if(!shopOpen||!$('shopBox').hidden)openTree()}
   if(e.code==='KeyQ'&&S.up.radio)sell(true);
   if(e.code==='KeyB'&&!shopOpen){if(placing)cancelPlace();beltMode=!beltMode;showBeltGhost();if(beltMode)toast('Band-Modus: Klick baut in Blickrichtung, Rechtsklick entfernt, B beendet',true)}
   if(e.code==='Escape'){if(shopOpen)closeShop();if(placing)cancelPlace();if(beltMode){beltMode=false;showBeltGhost()}}
@@ -443,7 +474,8 @@ function action(){
   if(room<=0){toast(BIN[S.up.bin]+' ist voll – ab zum Silo'+(jt()?' und Sortiertisch':''));return}
   const h=ray(4.5+S.up.reach);if(!h)return;
   if(!isOpen(h.x,h.z)){toast('Gesperrt – erst im Baucontainer kaufen');return}
-  const sh=SHOV[S.up.shov],got=dig(h.x,h.z,sh[2],Math.min(room,sh[1]));swing=1;
+  const sh=SHOV[S.up.shov],rad=sh[2]*(1+.15*S.up.wide);let got=dig(h.x,h.z,rad,Math.min(room,sh[1]));swing=1;
+  if(got&&S.up.crit&&Math.random()<.05*S.up.crit){const ex=dig(h.x,h.z,rad,Math.min(room-got,got));if(ex){got+=ex;toast('Glücksgriff! Doppelte Ladung',true);tone(1760,.2,.04,'triangle')}}
   const hp=new V3(h.x,h.y,h.z);
   if(got){shake=Math.min(.12,.025+Math.log10(1+got)*.02);crunch(.35,500+Math.random()*500,.16);crunch(.15,2400,.08,.03);
     burst(hp,Math.min(14,2+Math.round(Math.log2(1+got)*2)),.8+sh[2]*.3);puff(hp,1.2+sh[2],0xd9c7a0);
@@ -458,13 +490,13 @@ function action(){
   if(S.bag+jt()>=cap())toast(BIN[S.up.bin]+' voll! Am Silo mit E verkaufen')}
 let soldLog=[];
 const jt=()=>S.junk.reduce((a,b)=>a+b,0);
-const jv=()=>S.junk.reduce((a,c,i)=>a+c*JUNK[i][1],0)*(1+.25*S.up.trade);
+const jv=()=>S.junk.reduce((a,c,i)=>a+c*JUNK[i][1],0)*(1+.25*S.up.trade)*(1+.5*S.up.junkV);
 function sortJunk(){if(!jt()){toast('Kein Kram im '+BIN[S.up.bin]);return}const v=jv();
   const t=S.junk.map((c,i)=>c?c+'× '+JUNK[i][0]:'').filter(Boolean).join(', ');S.money+=v;S.junk=[0,0,0,0];toast('Sortiert: '+t+' · +'+eur(v),true);plus('+'+eur(v));beep(700,.06);beep(900,.08)}
 function earn(n,pr){const v=n*(pr??price());S.money+=v;S.sold+=n;soldLog.push([performance.now(),n,v]);return v}
-let selling=0,magT=1;
+let selling=0,magT=1,intT=0;
 function sell(radio){if(S.up.sorter&&jt())sortJunk();else if(jt()&&!radio)toast('Dein Kram bleibt im '+BIN[S.up.bin]+' – sortier ihn am Sortiertisch');if(!S.bag){if(!jt())toast(BIN[S.up.bin]+' ist leer');return}
-  const n=S.bag,v=earn(n);S.bag=0;moneyHold+=v;
+  const n=S.bag,v=earn(n,price()*(n>=.9*cap()?1+.05*S.up.bulk:1));S.bag=0;moneyHold+=v;
   if(radio){tone(700,.2,.04,'square',0,.5);setTimeout(()=>{moneyHold=Math.max(0,moneyHold-v);bigPop('+'+eur(v));chord()},500);toast('Per Funk verkauft',true);return}
   const [sx,sz]=BUILD.silo,top=new V3(sx,heightAt(sx,sz)+11.4,sz),from=new V3();cam.getWorldPosition(from);from.y-=.5;
   const k=Math.min(34,5+Math.ceil(Math.log2(1+n)*2.6));selling++;tone(220,.4,.05,'sawtooth',0,2.2);
@@ -506,7 +538,7 @@ const lm=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),L(0x9a9284)
 function updateLoads(dt){
   const bs=2.2*(1+.3*S.up.bspd),[sx,sz]=BUILD.silo;let n=0;
   for(let i=loads.length-1;i>=0;i--){const o=loads[i];
-    if(Math.hypot(o.x-sx,o.z-sz)<4.1){earn(o.n);if(Math.hypot(P.x-sx,P.z-sz)<45&&Math.random()<.5){coinBurst(new V3(o.x,heightAt(o.x,o.z)+.6,o.z),2,.6);coinSnd(Math.random()*12)}siloPulse=Math.min(1,siloPulse+.1);if(S.up.sorter)S.money+=o.n*.06*.12*(1+.25*S.up.trade);loads.splice(i,1);continue}
+    if(Math.hypot(o.x-sx,o.z-sz)<4.1){earn(o.n,price()*(1+.1*S.up.beltB));if(Math.hypot(P.x-sx,P.z-sz)<45&&Math.random()<.5){coinBurst(new V3(o.x,heightAt(o.x,o.z)+.6,o.z),2,.6);coinSnd(Math.random()*12)}siloPulse=Math.min(1,siloPulse+.1);if(S.up.sorter)S.money+=o.n*.06*.12*(1+.25*S.up.trade);loads.splice(i,1);continue}
     const cx=Math.round(o.x),cz=Math.round(o.z),inside=Math.abs(cx)<=HALF&&Math.abs(cz)<=HALF,b=inside?belts.get(idx(cx,cz)):null;
     if(!b){if(inside){const q=idx(cx,cz);C[q]+=o.n;dirty.add(q)}loads.splice(i,1);continue}
     const [dx,dz]=DIRS[b.d];o.x+=dx*bs*dt;o.z+=dz*bs*dt;const pull=Math.min(1,dt*6);
@@ -541,44 +573,92 @@ function doPlace(){
   solids.push({x:m.x,z:m.z,r:1.4*M.s,m});toast(M.n+' arbeitet. Leg ein Förderband (B) dorthin, wo sein Arm hinzeigt, dann bringt es den vollen Preis.',true);cancelPlace()}
 
 // ---------- shop
+// ---------- skill tree
+const BR=[['Werkzeug','Schneller und mehr graben','#f2b705'],['Körper','Laufen, tragen, sammeln','#e5832e'],['Automatik','Maschinen werden stärker','#4aa3df'],
+  ['Logistik','Bänder und Abholung','#c9bea7'],['Veredelung','Jeder Kiesel mehr wert','#b57edc'],['Handel','Mehr aus jedem Verkauf','#7cc36b'],['Entdecker','Funde und der Diamant','#7fe3ff']];
+const pct=(a)=>Math.round(a)+' %';
+const TREE=[
+ {id:'shov',b:0,r:0,c:0,n:'Schaufel',max:7,cost:l=>SHOV[l+1][3]*K,d:l=>l>=7?'Goldschaufel: 3.000 pro Stich':'Nächste: '+SHOV[l+1][0]+', '+fmt(SHOV[l+1][1])+' pro Stich'},
+ {id:'pow',b:0,r:1,c:0,n:'Armkraft',max:10,cost:l=>5*2.3**l,req:['shov'],d:l=>'Graben '+pct(100/.85**(l+1)-100)+' schneller'},
+ {id:'reach',b:0,r:2,c:0,n:'Lange Arme',max:5,cost:l=>12.5*2.5**l,req:['pow'],d:l=>'Reichweite '+fmtD(4.5+l+1)+' m'},
+ {id:'wide',b:0,r:2,c:1,n:'Breite Schaufel',max:5,cost:l=>40*2.6**l,req:['pow'],d:l=>'Schaufel '+pct(15*(l+1))+' breiter'},
+ {id:'crit',b:0,r:3,c:1,n:'Glücksgriff',max:5,cost:l=>150*2.8**l,req:['wide'],d:l=>pct(5*(l+1))+' Chance auf doppelte Ladung'},
+ {id:'bin',b:1,r:0,c:0,n:'Behälter',max:11,cost:l=>.75*1.9**l,d:l=>l>=11?'Goldbunker':'Nächster: '+BIN[l+1]+', fasst '+fmt(capL(l+1))},
+ {id:'shoes',b:1,r:0,c:1,n:'Sicherheitsstiefel',max:6,cost:l=>3.75*2.2**l,d:l=>'Laufen '+pct(15*(l+1))+' schneller'},
+ {id:'magnet',b:1,r:1,c:0,n:'Kieselmagnet',max:8,cost:l=>50*3**l,req:['bin'],d:l=>'Zieht Kiesel im Umkreis von '+fmtD(1+.35*(l+1))+' m an'},
+ {id:'jump',b:1,r:1,c:1,n:'Sprungfedern',max:5,cost:l=>7.5*2.2**l,req:['shoes'],d:l=>'Springen '+pct(15*(l+1))+' höher'},
+ {id:'radio',b:1,r:2,c:0,n:'Funkgerät',max:1,cost:()=>375,req:['magnet'],d:()=>'Taste Q verkauft von überall'},
+ {id:'sprint',b:1,r:2,c:1,n:'Ausdauer',max:5,cost:l=>25*2.5**l,req:['jump'],d:l=>'Rennen '+pct(10*(l+1))+' schneller'},
+ {id:'lv_arm',b:2,r:0,c:0,n:'Greifarm-Technik',max:15,cost:l=>20*2.3**l,d:l=>'Greifarme 20 % schneller, 50 % mehr Griff'},
+ {id:'lv_bag',b:2,r:1,c:0,n:'Bagger-Technik',max:15,cost:l=>600*2.3**l,req:['lv_arm'],d:l=>'Bagger 20 % schneller, 50 % mehr Schaufel'},
+ {id:'mR',b:2,r:1,c:1,n:'Lange Ausleger',max:5,cost:l=>100*3**l,req:['lv_arm'],d:l=>'Alle Maschinen '+pct(10*(l+1))+' mehr Reichweite'},
+ {id:'lv_big',b:2,r:2,c:0,n:'Großbagger-Technik',max:15,cost:l=>1e5*2.3**l,req:['lv_bag'],d:l=>'Großbagger 20 % schneller, 50 % mehr'},
+ {id:'offl',b:2,r:2,c:1,n:'Nachtschicht',max:5,cost:l=>500*3**l,req:['mR'],d:l=>'Maschinen arbeiten offline '+(4+2*(l+1))+' Std.'},
+ {id:'lv_wheel',b:2,r:3,c:0,n:'Schaufelrad-Technik',max:15,cost:l=>4e6*2.3**l,req:['lv_big'],d:l=>'Schaufelräder 20 % schneller, 50 % mehr'},
+ {id:'bspd',b:3,r:0,c:0,n:'Bandmotoren',max:10,cost:l=>12.5*1.7**l,d:l=>'Bänder '+pct(30*(l+1))+' schneller'},
+ {id:'truck',b:3,r:0,c:1,n:'Lkw-Abholung',max:4,cost:l=>75*2.5**l,d:l=>'Ohne Band '+pct(60+10*l)+' statt '+pct(50+10*l)},
+ {id:'beltB',b:3,r:1,c:0,n:'Bandsieb',max:5,cost:l=>200*2.8**l,req:['bspd'],d:l=>'Kies vom Band '+pct(10*(l+1))+' mehr wert'},
+ {id:'sieb',b:4,r:0,c:0,n:'Sieb',max:1,cost:()=>37.5,d:()=>'Jeder Kiesel doppelt so viel wert'},
+ {id:'silo',b:4,r:0,c:1,n:'Silo-Ausbau',max:10,cost:l=>125*2.4**l,d:l=>'Kiesel +10 % wert, Stufe '+(l+1)},
+ {id:'shake',b:4,r:1,c:0,n:'Rüttelanlage',max:10,cost:l=>300*2**l,req:['sieb'],d:l=>'Kiesel +50 % wert, Stufe '+(l+1)},
+ {id:'sorter',b:4,r:1,c:1,n:'Sortieranlage',max:1,cost:()=>250,req:['sieb'],d:()=>'Sortiert Kram automatisch'},
+ {id:'press',b:4,r:2,c:0,n:'Presse',max:10,cost:l=>2000*2**l,req:['shake'],d:l=>'Steinblöcke: +30 % Wert, Stufe '+(l+1)},
+ {id:'polish',b:4,r:3,c:0,n:'Polieren',max:5,cost:l=>2e4*3**l,req:['press'],d:l=>'Kiesel +20 % wert, Stufe '+(l+1)},
+ {id:'trade',b:5,r:0,c:0,n:'Besserer Händler',max:10,cost:l=>20*2.1**l,d:l=>'Grundpreis +25 %, Stufe '+(l+1)},
+ {id:'junkV',b:5,r:1,c:0,n:'Kram-Händler',max:5,cost:l=>30*2.5**l,req:['trade'],d:l=>'Kram '+pct(50*(l+1))+' mehr wert'},
+ {id:'bulk',b:5,r:1,c:1,n:'Großkunden',max:5,cost:l=>60*2.5**l,req:['trade'],d:l=>'Voller Behälter: +'+pct(5*(l+1))+' Bonus'},
+ {id:'interest',b:5,r:2,c:1,n:'Festgeld',max:5,cost:l=>5000*4**l,req:['bulk'],d:l=>'Jede Minute '+fmtD(.05*(l+1))+' % Zinsen auf die Kasse'},
+ {id:'det',b:6,r:0,c:0,n:'Metalldetektor',max:6,cost:l=>25*2.6**l,d:l=>'Spürt Funde in '+(4+4*(l+1))+' m'},
+ {id:'treasure',b:6,r:1,c:0,n:'Schatzsucher',max:5,cost:l=>100*3**l,req:['det'],d:l=>'Funde '+pct(50*(l+1))+' mehr wert'},
+ {id:'dowse',b:6,r:2,c:0,n:'Wünschelrute',max:3,cost:l=>[5000,50000,500000][l],req:['treasure'],d:l=>['Zeigt die Richtung zum Diamanten','Dazu die Entfernung (25 m genau)','Entfernung auf 5 m genau'][Math.min(l,2)]}];
+const nlv=n=>n.id.startsWith('lv_')?S.lv[n.id.slice(3)]||0:S.up[n.id]||0;
+const nOpen=n=>!(n.req||[]).some(id=>nlv(TREE.find(t=>t.id===id))<1);
+const nCost=n=>r2(n.cost(nlv(n)));
+function renderTree(lines=true){
+  $('treeMoney').textContent='Kasse: '+eur(S.money);
+  const g=$('tree'),svg=$('tlines');
+  if(lines){g.querySelectorAll('.bh,.node').forEach(e=>e.remove());
+    BR.forEach((b,i)=>g.insertAdjacentHTML('beforeend',`<div class="bh" style="--bc:${b[2]};grid-column:${i*2+1}/span 2">${b[0]}<small>${b[1]}</small></div>`));
+    for(const n of TREE)g.insertAdjacentHTML('beforeend',`<button class="node" data-n="${n.id}" style="--bc:${BR[n.b][2]};grid-column:${n.b*2+n.c+1};grid-row:${n.r+2}"></button>`)}
+  for(const n of TREE){const el=g.querySelector(`[data-n="${n.id}"]`),l=nlv(n),mx=l>=n.max,op=nOpen(n),c=mx?0:nCost(n);
+    el.className='node'+(l?' own':'')+(mx?' max':'')+(!op?' lock':'')+(op&&!mx&&S.money>=c?' can':'');
+    const pips=n.max<=15?'<div class="pips">'+Array.from({length:n.max},(_,i)=>`<i class="${i<l?'on':''}"></i>`).join('')+'</div>':'';
+    el.innerHTML=`<b>${n.n}</b>${pips}<span>${!op?'Braucht: '+n.req.map(id=>TREE.find(t=>t.id===id).n).join(', '):n.d(l)}</span><em>${mx?'Fertig':eur(c)}</em>`}
+  if(lines){const W=g.scrollWidth,H=g.scrollHeight;svg.setAttribute('width',W);svg.setAttribute('height',H);let p='';
+    for(const n of TREE)for(const id of n.req||[]){const a=g.querySelector(`[data-n="${id}"]`),b=g.querySelector(`[data-n="${n.id}"]`);
+      const x1=a.offsetLeft+a.offsetWidth/2,y1=a.offsetTop+a.offsetHeight,x2=b.offsetLeft+b.offsetWidth/2,y2=b.offsetTop,on=nlv(TREE.find(t=>t.id===id))>0;
+      p+=`<path d="M${x1} ${y1} C${x1} ${(y1+y2)/2} ${x2} ${(y1+y2)/2} ${x2} ${y2}" fill="none" stroke="${on?BR[n.b][2]:'#4a463f'}" stroke-width="3" stroke-linecap="round"/>`}
+    svg.innerHTML=p}}
+function buyNode(id){const n=TREE.find(t=>t.id===id);if(!n)return;const l=nlv(n);if(l>=n.max||!nOpen(n))return;const c=nCost(n);
+  if(S.money<c){toast('Zu wenig Geld: '+eur(c));return}
+  S.money-=c;if(id.startsWith('lv_'))S.lv[id.slice(3)]++;else S.up[id]++;
+  if(id==='shov')styleVM();if(['sieb','shake','press'].includes(id))showPlant();
+  chord();toast(n.n+' · Stufe '+(l+1),true);renderTree()}
+$('tree').addEventListener('click',e=>{const b=e.target.closest('.node');if(b)buyNode(b.dataset.n)});
+function openTree(){shopOpen=true;digging=false;try{document.exitPointerLock()}catch(e){}$('shopBox').hidden=true;$('treeBox').hidden=false;renderTree()}
+$('treeX').onclick=()=>closeShop();
+$('tT').addEventListener('touchstart',e=>{e.preventDefault();$('treeBox').hidden?openTree():closeShop()});
 function items(){
-  const it=[],U=S.up,nx=SHOV[U.shov+1],nb=BIN[U.bin+1],L=()=>null,mx=(l,m)=>l>=m;
-  const nz=ZONES[S.zone+1];if(nz)it.push({s:'Gruben',id:'zone',n:'Grube öffnen: '+nz.name,d:'+'+short(nz.n)+' Kiesel, der Zaun fällt',c:nz.c,z:1});
-  it.push({s:'Du',id:'shov',n:nx?'Neue Schaufel: '+nx[0]:'Goldschaufel',d:nx?fmt(nx[1])+' Kiesel pro Stich, '+fmtD(nx[2])+' m breit':'Die beste Schaufel',c:nx?nx[3]:null});
-  it.push({s:'Du',id:'bin',n:nb?'Größerer Behälter: '+nb:BIN[U.bin],d:nb?'Fasst '+fmt(capL(U.bin+1))+' Kiesel':'Größter Behälter',c:nb?r2(.3*1.9**U.bin):null});
-  it.push({s:'Du',id:'pow',n:'Armkraft · Stufe '+(U.pow+1),d:mx(U.pow,10)?'Fertig ausgebaut':'Du gräbst '+Math.round(100/.85**(U.pow+1)-100)+' % schneller',c:mx(U.pow,10)?null:r2(2*2.3**U.pow)});
-  it.push({s:'Du',id:'reach',n:'Lange Arme · Stufe '+(U.reach+1),d:mx(U.reach,5)?'Fertig ausgebaut':'Reichweite '+fmtD(4.5+U.reach+1)+' m',c:mx(U.reach,5)?null:r2(5*2.5**U.reach)});
-  it.push({s:'Du',id:'shoes',n:'Sicherheitsstiefel · Stufe '+(U.shoes+1),d:mx(U.shoes,6)?'Fertig ausgebaut':'Laufen '+(15*(U.shoes+1))+' % schneller',c:mx(U.shoes,6)?null:r2(1.5*2.2**U.shoes)});
-  it.push({s:'Du',id:'jump',n:'Sprungfedern · Stufe '+(U.jump+1),d:mx(U.jump,5)?'Fertig ausgebaut':'Springen '+(15*(U.jump+1))+' % höher',c:mx(U.jump,5)?null:r2(3*2.2**U.jump)});
-  it.push({s:'Du',id:'magnet',n:'Kieselmagnet · Stufe '+(U.magnet+1),d:mx(U.magnet,8)?'Fertig ausgebaut':'Zieht Kiesel um dich herum von selbst in den Behälter',c:mx(U.magnet,8)?null:r2(20*3**U.magnet),lock:L(500)});
-  it.push({s:'Du',id:'det',n:'Metalldetektor · Stufe '+(U.det+1),d:mx(U.det,6)?'Fertig ausgebaut':'Spürt Funde im Umkreis von '+(4+4*(U.det+1))+' m',c:mx(U.det,6)?null:r2(10*2.6**U.det)});
-  it.push({s:'Du',id:'radio',n:'Funkgerät',d:U.radio?'Gekauft: Q verkauft von überall':'Taste Q verkauft den Behälter von überall',c:U.radio?null:150,lock:L(2000)});
-  for(const t in MT){const M=MT[t],lv=S.lv[t]||0;
-    it.push({s:'Maschinen',id:'m_'+t,n:M.n+(countM(t)?' kaufen ('+countM(t)+' stehen)':' kaufen'),d:'Gräbt im Umkreis von '+fmtD(M.R)+' m. Ohne Band: Lkw holt ab. Mit Band zum Silo: voller Preis',c:r2(M.base*M.f**countM(t)),lock:L(M.unlock)});
-    if(countM(t))it.push({s:'Maschinen',id:'lv_'+t,n:M.n+'-Technik · Stufe '+(lv+2),d:'Alle '+M.pl+' 20 % schneller und greifen 50 % mehr',c:r2(M.base*4*2.3**lv)})}
-  it.push({s:'Förderband',id:'belt',n:'Förderband bauen (Taste B)',d:'20 ct pro Meter. Bringt den Kies der Maschinen zum Silo: voller Preis, Sieb, Rüttler und Presse zählen',c:.2,lock:null});
-  it.push({s:'Förderband',id:'bspd',n:'Bandmotoren · Stufe '+(U.bspd+1),d:'Bänder '+Math.round(30*(U.bspd+1))+' % schneller',c:r2(5*1.7**U.bspd),lock:belts.size?null:'erst ein Band bauen'});
-  it.push({s:'Werksgelände',id:'trade',n:'Besserer Händler · Stufe '+(U.trade+1),d:'Grundpreis +25 % pro Kiesel',c:r2(8*2.1**U.trade),lock:L(500)});
-  it.push({s:'Werksgelände',id:'sieb',n:'Sieb',d:U.sieb?'Steht: jeder Kiesel ist doppelt so viel wert':'Jeder Kiesel ist doppelt so viel wert',c:U.sieb?null:15,lock:L(2000)});
-  it.push({s:'Werksgelände',id:'sorter',n:'Sortieranlage',d:U.sorter?'Steht: sortiert Kram automatisch':'Sortiert Kram automatisch, auch den der Maschinen',c:U.sorter?null:100,lock:L(3000)});
-  it.push({s:'Werksgelände',id:'silo',n:'Silo-Ausbau · Stufe '+(U.silo+1),d:'Kiesel +10 % wert',c:r2(50*2.4**U.silo),lock:L(5000)});
-  it.push({s:'Werksgelände',id:'shake',n:'Rüttelanlage · Stufe '+(U.shake+1),d:'Kiesel +50 % wert',c:r2(120*2**U.shake),lock:L(10000)});
-  it.push({s:'Werksgelände',id:'truck',n:'Lkw-Abholung · Stufe '+(U.truck+1),d:mx(U.truck,4)?'Fertig ausgebaut':'Maschinen ohne Band bekommen '+Math.min(90,60+10*U.truck)+' % statt '+Math.min(90,50+10*U.truck)+' %',c:mx(U.truck,4)?null:r2(30*2.5**U.truck),lock:S.M.length?null:'erst eine Maschine kaufen'});
-  it.push({s:'Werksgelände',id:'press',n:'Presse · Stufe '+(U.press+1),d:'Steinblöcke: +30 % Wert',c:r2(800*2**U.press),lock:L(50000)});
-  for(const i of it)if(i.c!=null&&i.id!=='zone'&&i.id!=='belt')i.c=r2(i.c*K);
+  const it=[];
+  it.push({s:'Skilltree',id:'tree',n:'Skilltree öffnen (Taste T)',d:TREE.length+' Fähigkeiten in 7 Zweigen: Werkzeug, Körper, Automatik, Logistik, Veredelung, Handel, Entdecker',c:0,z:1});
+  for(const t in MT){const M=MT[t];
+    it.push({s:'Maschinen',id:'m_'+t,n:M.n+(countM(t)?' kaufen ('+countM(t)+' stehen)':' kaufen'),d:'Gräbt im Umkreis von '+fmtD(M.R*(1+.1*S.up.mR))+' m. Ohne Band: Lkw holt ab. Mit Band zum Silo: voller Preis',c:r2(M.base*M.f**countM(t))})}
+  it.push({s:'Förderband',id:'belt',n:'Förderband bauen (Taste B)',d:'20 ct pro Meter. Bringt den Kies der Maschinen zum Silo: voller Preis, Sieb, Rüttler und Presse zählen',c:.2});
+  for(const i of it)if(i.c!=null&&i.id!=='zone'&&i.id!=='belt'&&i.id!=='tree')i.c=r2(i.c*K);
   return it}
 function renderShop(){
   $('shopMoney').textContent='Kasse: '+eur(S.money)+' · ein Kiesel bringt gerade '+eur(price());
   let html='',sec='';
   for(const i of items()){if(i.s!==sec){sec=i.s;html+=`<h3>${sec}</h3>`}
     const dis=i.c==null||i.lock||S.money<i.c;
-    html+=`<div class="shop"><button data-id="${i.id}" class="${i.z?'zone':''}" ${dis?'disabled':''}><div>${i.n}<span>${i.lock||i.d}</span></div><em>${i.c==null?'✓':eur(i.c)}</em></button></div>`}
+    html+=`<div class="shop"><button data-id="${i.id}" class="${i.z?'zone':''}" ${dis?'disabled':''}><div>${i.n}<span>${i.lock||i.d}</span></div><em>${i.id==='tree'?'öffnen':i.c==null?'✓':eur(i.c)}</em></button></div>`}
   $('shop').innerHTML=html}
 function openShop(){shopOpen=true;digging=false;try{document.exitPointerLock()}catch(e){}renderShop();$('shopBox').hidden=false}
-function closeShop(){shopOpen=false;$('shopBox').hidden=true}
+function closeShop(){shopOpen=false;$('shopBox').hidden=true;$('treeBox').hidden=true}
 $('shopX').onclick=closeShop;
 $('shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const it=items().find(i=>i.id===b.dataset.id);if(!it||it.c==null||it.lock||S.money<it.c)return;
   const id=it.id;
+  if(id==='tree'){openTree();return}
   if(id.startsWith('m_')){startPlace(id.slice(2));return}
   if(id.startsWith('lv_')){S.money-=it.c;S.lv[id.slice(3)]++;chord();renderShop();return}
   if(id==='belt'){closeShop();if(placing)cancelPlace();beltMode=true;showBeltGhost();toast('Band-Modus: Klick baut in Blickrichtung, Rechtsklick entfernt, B beendet',true);return}
@@ -593,7 +673,7 @@ let last=performance.now(),acc=0,saveT=0,detT=0,terrT=0,time=0;
 function update(dt){
   time+=dt;
   // move
-  const sp=4.6*(1+.15*S.up.shoes)*(keys.ShiftLeft||keys.ShiftRight?1.6:1);
+  const sp=4.6*(1+.15*S.up.shoes)*(keys.ShiftLeft||keys.ShiftRight?1.6+.1*S.up.sprint:1);
   let fx=0,fz=0;if(!shopOpen){if(keys.KeyW||keys.ArrowUp)fz-=1;if(keys.KeyS||keys.ArrowDown)fz+=1;if(keys.KeyA||keys.ArrowLeft)fx-=1;if(keys.KeyD||keys.ArrowRight)fx+=1;fx+=joy.x;fz+=joy.y}
   const l=Math.hypot(fx,fz);if(l>1){fx/=l;fz/=l}
   const s=Math.sin(P.yaw),c=Math.cos(P.yaw),wx=(fx*c+fz*s)*sp,wz=(-fx*s+fz*c)*sp,ak=1-Math.exp(-dt*(P.ground?11:2.5));
@@ -618,12 +698,13 @@ function update(dt){
   swayX*=Math.exp(-dt*8);swayY*=Math.exp(-dt*8);
   vm.rotation.set(VMX-sw+swayY,.3+swayX*2,swayX);vm.position.set(.3-swayX-bobX*.3,-.42+bob*.4-swayY+Math.max(0,sw)*-.05,-.45-Math.max(0,sw)*.12);
   // machines
+  intT+=dt;if(intT>=60){intT=0;if(S.up.interest){const z=Math.min(S.money*.0005*S.up.interest,10000);if(z>=.01){S.money+=z;toast('Zinsen: +'+eur(z),true)}}}
   if(S.up.magnet){magT-=dt;if(magT<=0){magT=1.2/(1+.3*S.up.magnet);const room=cap()-S.bag-jt();if(room>0){const got=dig(P.x,P.z,1+.35*S.up.magnet,Math.min(room,2**(S.up.magnet-1)));
     if(got){S.bag+=got;const tg=new V3();cam.getWorldPosition(tg);tg.y-=.6;flyTo(new V3(P.x+(Math.random()-.5)*2,heightAt(P.x,P.z)+.1,P.z+(Math.random()-.5)*2),tg,.35,.4,null,0,.05);tone(1500,.05,.012,'sine')}}}}
   for(const m of S.M){const M=MT[m.t];m.tt-=dt;const g=m.g;
     if(g){if(g.userData.wh)g.userData.wh.rotation.z-=dt*3*1.2**(S.lv[m.t]||0);else g.userData.arm.rotation.z=Math.sin(time*3*1.2**(S.lv[m.t]||0)+m.x)*.35;if(m.t==='arm')g.userData.body.rotation.y=Math.sin(time*2+m.z)*.7;g.position.y=heightAt(m.x,m.z)}
         {const ot=outTile(m.x,m.z,m.a||0,m.t);m.o.position.set(ot.x,heightAt(ot.x,ot.z)+.3,ot.z);m.o.rotation.y=m.a||0;m.o.material.color.set(belts.has(idx(Math.max(-HALF,Math.min(HALF,ot.x)),Math.max(-HALF,Math.min(HALF,ot.z))))?0x7cc36b:0xf2b705)}
-    if(m.tt>0)continue;const lv=S.lv[m.t]||0;m.tt=M.iv/1.2**lv;const got=dig(m.x,m.z,M.R,Math.max(1,Math.round(M.sc*1.5**lv)));
+    if(m.tt>0)continue;const lv=S.lv[m.t]||0;m.tt=M.iv/1.2**lv;const got=dig(m.x,m.z,M.R*(1+.1*S.up.mR),Math.max(1,Math.round(M.sc*1.5**lv)));
     if(!got){m.idle++;if(m.idle===3){if(!m.lab){m.lab=label(M.n+': nichts mehr da\nhingehen, E: umsetzen',5,'#e5482e');scene.add(m.lab)}m.lab.visible=true}if(m.lab)m.lab.position.set(m.x,heightAt(m.x,m.z)+3.5*M.s,m.z);continue}
     m.idle=0;if(m.lab)m.lab.visible=false;if(Math.hypot(P.x-m.x,P.z-m.z)<45){const dp=new V3(m.x+Math.cos(m.a||0)*M.R*.6,heightAt(m.x,m.z)+.3,m.z-Math.sin(m.a||0)*M.R*.6);puff(dp,1+M.s,0xcdbb98);if(Math.random()<.5)burst(dp,3,.6);if(Math.hypot(P.x-m.x,P.z-m.z)<20)crunch(.06,400,.12)}
     const {x:ox,z:oz}=outTile(m.x,m.z,m.a||0,m.t);
@@ -640,7 +721,7 @@ function update(dt){
   if(plant.press.visible)plant.press.userData.pl.position.y=2.2+Math.abs(Math.sin(time*1.5))*.9;
   // finds
   for(let i=findMeshes.length-1;i>=0;i--){const m=findMeshes[i];m.rotation.y+=dt*2;m.position.y=heightAt(m.position.x,m.position.z)+.5+Math.sin(time*3)*.1;
-    if(Math.hypot(P.x-m.position.x,P.z-m.position.z)<1.7){const [q,f,v]=m.userData.r;S.money+=v;S.found++;S.R=S.R.filter(r=>r!==m.userData.r);scene.remove(m);findMeshes.splice(i,1);
+    if(Math.hypot(P.x-m.position.x,P.z-m.position.z)<1.7){const [q,f,v0]=m.userData.r,v=v0*(1+.5*S.up.treasure);S.money+=v;S.found++;S.R=S.R.filter(r=>r!==m.userData.r);scene.remove(m);findMeshes.splice(i,1);
       toast('Fund: '+FINDS[f][0]+'! +'+eur(v),true);coinBurst(m.position.clone(),20);puff(m.position,3,0xffd34d,true,1.2);bigPop(FINDS[f][0]+'!');chord();beep(990,.2,.06);beep(1320,.25,.05)}}
   // detector
   if(S.up.det){const rng=4+4*S.up.det;let best=0;for(const q in S.T){const x=q%N-HALF,z=Math.floor(q/N)-HALF;if(!isOpen(x,z))continue;const d=Math.hypot(P.x-x,P.z-z);if(d<rng)best=Math.max(best,1-d/rng)}
@@ -657,11 +738,16 @@ function update(dt){
 }
 let rest=GOAL;
 function hud(){
+  if(S&&!$('treeBox').hidden)renderTree(false);
   const now=performance.now();while(soldLog.length&&now-soldLog[0][0]>5000)soldLog.shift();
   let r=S.bag;for(let q=0;q<C.length;q++)r+=C[q];for(const o of loads)r+=o.n;rest=r;
 
   $('hBag').textContent=short(S.bag+jt())+' / '+short(cap());$('hBin').textContent=BIN[S.up.bin]+(jt()?' · '+jt()+'× Kram':'');
-  $('bBag').firstElementChild.style.width=(100*(S.bag+jt())/cap())+'%';$('hDia').textContent=S.dFound?'gefunden!':S.dShown?'liegt frei!':'verschollen';
+  $('bBag').firstElementChild.style.width=(100*(S.bag+jt())/cap())+'%';{let t=S.dFound?'gefunden!':S.dShown?'liegt frei!':'verschollen';
+    if(!S.dFound&&!S.dShown&&S.up.dowse){const dx=(S.D%N-HALF)-P.x,dz=(Math.floor(S.D/N)-HALF)-P.z,d=Math.hypot(dx,dz),a=(Math.atan2(dx,-dz)*180/Math.PI+360)%360;
+      const dirs=['Norden','Nordosten','Osten','Südosten','Süden','Südwesten','Westen','Nordwesten'];t=dirs[Math.round(a/45)%8];
+      if(S.up.dowse>=2){const st=S.up.dowse>=3?5:25;t+=' · ca. '+Math.max(st,Math.round(d/st)*st)+' m'}}
+    $('hDia').textContent=t}
   $('hTool').textContent=SHOV[S.up.shov][0];
   $('hSold').textContent=short(S.sold);
   const vr=soldLog.reduce((a,b)=>a+(b[2]||0),0)/5;$('hRate').textContent='verkauft · '+eur(vr)+' pro Sek.';
@@ -688,8 +774,8 @@ function start(d){
   applyTerrain(true);P.y=heightAt(P.x,P.z);eyeY=P.y+1.7;
   for(const m of S.M){spawnMach(m);solids.push({x:m.x,z:m.z,r:1.4*MT[m.t].s,m})}
   for(const r of S.R)spawnFind(r);
-  if(S.t&&S.M.length){const el=Math.min((Date.now()-S.t)/1000,4*3600);if(el>30){let n=0,v=0;
-    for(const m of S.M){const M=MT[m.t],lv=S.lv[m.t]||0,ticks=Math.min(20000,Math.floor(el/(M.iv/1.2**lv))),got=dig(m.x,m.z,M.R,Math.round(M.sc*1.5**lv*ticks));
+  if(S.t&&S.M.length){const el=Math.min((Date.now()-S.t)/1000,(4+2*S.up.offl)*3600);if(el>30){let n=0,v=0;
+    for(const m of S.M){const M=MT[m.t],lv=S.lv[m.t]||0,ticks=Math.min(20000,Math.floor(el/(M.iv/1.2**lv))),got=dig(m.x,m.z,M.R*(1+.1*S.up.mR),Math.round(M.sc*1.5**lv*ticks));
       const ot=outTile(m.x,m.z,m.a||0,m.t),onB=Math.abs(ot.x)<=HALF&&Math.abs(ot.z)<=HALF&&S.belts.some(b=>b[0]===idx(ot.x,ot.z));const pv=got*(onB?price():truckPrice());n+=got;v+=pv}
     if(n){S.money+=v;S.sold+=n;applyTerrain();$('winH').textContent='Willkommen zurück!';$('winTxt').textContent='Während du weg warst ('+(el>=3600?fmtD(el/3600)+' Std.':Math.round(el/60)+' Min.')+'), haben deine Maschinen '+fmt(n)+' Kiesel abgebaut und '+eur(v)+' verdient.';$('win').hidden=false}}}
   for(const [q,d] of S.belts)addBelt(q,d);

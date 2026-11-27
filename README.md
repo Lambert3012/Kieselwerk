@@ -29,6 +29,7 @@ braucht also eine Internetverbindung. Der Spielstand wird im Browser (localStora
 | Maus | umsehen |
 | Linksklick | graben (gedrückt halten) |
 | E | am Silo verkaufen, Baucontainer öffnen, Kram sortieren, Bagger umsetzen |
+| T | Skilltree öffnen |
 | B | Förderband-Modus: Klick baut in Blickrichtung, Rechtsklick entfernt |
 | Q | per Funk verkaufen (wenn gekauft) |
 | Leertaste | springen |
@@ -40,6 +41,7 @@ Auf dem Handy: linke Bildschirmhälfte laufen, rechte umsehen, tippen zum Graben
 - Hof mit 5.000 Kieseln und eine riesige Grube (200 × 200 m) mit 25 Mio. Kieseln, von Anfang an offen
 - Jeder Kiesel bringt 5 Cent, Anlagen und Händler erhöhen den Preis
 - Keine Freischaltungen: alles ist sofort kaufbar, die Preise steigen mit jeder Stufe
+- Skilltree mit 33 Fähigkeiten in 7 Zweigen (Werkzeug, Körper, Automatik, Logistik, Veredelung, Handel, Entdecker)
 - 8 Schaufeln von den Händen bis zur Goldschaufel, 12 Behälter vom Eimer bis zum Goldbunker
 - Upgrades für dich: Armkraft, Lange Arme, Stiefel, Sprungfedern, Kieselmagnet, Detektor, Funkgerät
 - Greifarm, Bagger, Großbagger, Schaufelradbagger: graben selbst, Lkw-Abholung für 50 %,
