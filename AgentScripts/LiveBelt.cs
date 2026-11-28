@@ -142,6 +142,15 @@ public static class LiveBelt
         return $"mini at z {foot - 2.2f:0.0}, stock {rig.Rec.stock}/{s.Machines.Capacity(rig.Rec)}";
     }
 
+    public static string Floods()
+    {
+        var g = Prepare();
+        int n = 0;
+        foreach (var u in g.Props.Items)
+            if (u.Kind == KW.Presentation.World.PropUse.Kind.FloodLight && !u.On) { g.Props.Toggle(u); n++; }
+        return "flood lights on: " + n;
+    }
+
     public static string CraneBuy()
     {
         var g = Prepare();

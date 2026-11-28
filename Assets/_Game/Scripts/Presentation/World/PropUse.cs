@@ -10,7 +10,7 @@ namespace KW.Presentation.World
     /// </summary>
     public sealed class PropUse : MonoBehaviour
     {
-        public enum Kind { Kick, Toilet, Compressor }
+        public enum Kind { Kick, Toilet, Compressor, FloodLight }
 
         public sealed class Usable
         {
@@ -19,6 +19,7 @@ namespace KW.Presentation.World
             public Rigidbody Body;
             public float Busy;
             public bool On;
+            public Light Lamp;
         }
 
         static readonly Dictionary<string, float> Masses = new Dictionary<string, float>
@@ -43,6 +44,11 @@ namespace KW.Presentation.World
                 else if (t.name == "Toilet") Items.Add(new Usable { T = t, Kind = Kind.Toilet });
                 else if (t.name == "Compressor") Items.Add(new Usable { T = t, Kind = Kind.Compressor });
             }
+            // flood light masts of the yard: a switch at the foot turns a real spot light on and off
+            var yard = GameObject.Find("Yard");
+            if (yard != null)
+                foreach (Transform t in yard.transform)
+                    if (t.name == "FloodMast") Items.Add(new Usable { T = t, Kind = Kind.FloodLight });
             Debug.Log("[KW] usable props " + Items.Count);
         }
 
@@ -80,6 +86,29 @@ namespace KW.Presentation.World
                 if (dist < bd) { bd = dist; best = u; }
             }
             return best;
+        }
+
+        /// <summary>Flood light on/off: a warm spot light from the top of the mast towards the yard centre.</summary>
+        public void Toggle(Usable u)
+        {
+            u.On = !u.On;
+            if (u.Lamp == null)
+            {
+                var go = new GameObject("FloodLight");
+                go.transform.SetParent(u.T, false);
+                var top = u.T.position + Vector3.up * 8.6f;
+                go.transform.position = top;
+                var aim = new Vector3(0, 0, -6) - top;
+                go.transform.rotation = Quaternion.LookRotation(aim.normalized);
+                u.Lamp = go.AddComponent<Light>();
+                u.Lamp.type = LightType.Spot;
+                u.Lamp.spotAngle = 70f;
+                u.Lamp.range = 45f;
+                u.Lamp.intensity = 60f;
+                u.Lamp.color = new Color(1f, 0.92f, 0.78f);
+                u.Lamp.shadows = LightShadows.None;
+            }
+            u.Lamp.enabled = u.On;
         }
 
         /// <summary>E at a physics prop: a good kick away from the player (heavier = shorter).</summary>

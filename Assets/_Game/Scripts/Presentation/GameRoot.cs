@@ -422,6 +422,15 @@ namespace KW.Presentation
                             Hud.Toast(lines[UnityEngine.Random.Range(0, lines.Length)], false, 2f);
                         }
                         break;
+                    case PropUse.Kind.FloodLight:
+                        Hud.SetPrompt(u.On ? Texts.L("Flutlicht ausschalten", "Switch the flood light off") : Texts.L("Flutlicht einschalten", "Switch the flood light on"), "");
+                        if (use)
+                        {
+                            Props.Toggle(u);
+                            _snd.Play(_snd.Click, 0.55f, u.On ? 1.1f : 0.7f);
+                            _snd.Play(_snd.Thud, 0.2f, 2.2f, 0.05f);
+                        }
+                        break;
                     case PropUse.Kind.Compressor:
                         Hud.SetPrompt(u.On ? Texts.L("Kompressor ausschalten", "Switch the compressor off") : Texts.L("Kompressor einschalten", "Switch the compressor on"), "");
                         if (use)
