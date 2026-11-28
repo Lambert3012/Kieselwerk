@@ -356,25 +356,79 @@ def build_container():
     reset()
     L, W, H = 6.0, 2.45, 2.6
     box("Body", (L, W, H), (0, 0, H / 2 + 0.15), "Container_Wall", bevel=0.05)
-    # corrugation ribs on both long sides
-    for x in np.arange(-L / 2 + 0.35, L / 2 - 0.2, 0.32):
-        for s in (-1, 1):
-            box("Rib", (0.12, 0.05, H - 0.4), (x, s * (W / 2 + 0.02), H / 2 + 0.15), "Container_Wall", bevel=0.015)
-    box("Frame_Top", (L + 0.1, W + 0.1, 0.16), (0, 0, H + 0.12), "Metal_Dark", bevel=0.02)
-    box("Frame_Bot", (L + 0.1, W + 0.1, 0.2), (0, 0, 0.1), "Metal_Dark", bevel=0.02)
+    fy = -W / 2          # front face (windows, door)
+    win_x = (-1.7, 0.6)
+    door_x = 2.05
+    # corrugation: rounded ribs on all four walls, left out where windows and the door sit
+    def free_front(x):
+        return all(abs(x - wx) > 0.72 for wx in win_x) and abs(x - door_x) > 0.62
+    for x in np.arange(-L / 2 + 0.3, L / 2 - 0.2, 0.28):
+        box("RibB", (0.14, 0.06, H - 0.36), (x, W / 2 + 0.03, H / 2 + 0.15), "Container_Wall", bevel=0.025)
+        if free_front(x):
+            box("RibF", (0.14, 0.06, H - 0.36), (x, fy - 0.03, H / 2 + 0.15), "Container_Wall", bevel=0.025)
+    for y in np.arange(-W / 2 + 0.3, W / 2 - 0.2, 0.28):
+        for sx in (-1, 1):
+            box("RibE", (0.06, 0.14, H - 0.36), (sx * (L / 2 + 0.03), y, H / 2 + 0.15), "Container_Wall", bevel=0.025)
+    # frame: top/bottom rails, corner posts with castings, fork pockets
+    box("Frame_Top", (L + 0.12, W + 0.12, 0.18), (0, 0, H + 0.12), "Metal_Dark", bevel=0.02)
+    box("Frame_Bot", (L + 0.12, W + 0.12, 0.22), (0, 0, 0.11), "Metal_Dark", bevel=0.02)
     for x in (-L / 2, L / 2):
         for y in (-W / 2, W / 2):
-            box("Corner", (0.18, 0.18, H + 0.2), (x, y, H / 2 + 0.1), "Metal_Dark", bevel=0.02)
-    # front (-y): two windows and a door
-    for x in (-1.7, 1.2):
-        box("WinFrame", (1.25, 0.12, 0.95), (x, -W / 2 - 0.04, 1.75), "Metal_Grey", bevel=0.02)
-        box("Win", (1.05, 0.13, 0.75), (x, -W / 2 - 0.05, 1.75), "Glass", bevel=0.0)
-    box("Door", (0.95, 0.1, 2.05), (-0.2 + 2.25, -W / 2 - 0.03, 1.2), "Paint_Orange", bevel=0.02)
-    box("Handle", (0.18, 0.06, 0.05), (1.75, -W / 2 - 0.1, 1.2), "Metal_Dark", bevel=0.0)
-    box("Step", (1.3, 0.7, 0.18), (2.05, -W / 2 - 0.4, 0.09), "Metal_Grey", bevel=0.02)
-    # roof light + vent
+            box("Corner", (0.2, 0.2, H + 0.22), (x, y, H / 2 + 0.11), "Metal_Dark", bevel=0.02)
+            for z in (0.12, H + 0.12):
+                box("Casting", (0.24, 0.24, 0.2), (x, y, z), "Metal_Grey", bevel=0.02)
+                box("CastingHole", (0.1, 0.26, 0.07), (x, y, z), "Sign_Black", bevel=0.0)
+    for x in (-1.2, 1.2):
+        for sy in (-1, 1):
+            box("ForkPocket", (0.4, 0.04, 0.12), (x, sy * (W / 2 + 0.07), 0.11), "Sign_Black", bevel=0.0)
+    # windows: frame, glass, mullion, sill, roller shutter box and a security grille
+    for x in win_x:
+        box("WinFrame", (1.3, 0.1, 0.98), (x, fy - 0.03, 1.72), "Metal_Dark", bevel=0.02)
+        box("Win", (1.12, 0.06, 0.8), (x, fy - 0.06, 1.72), "Glass", bevel=0.0)
+        box("Mullion", (0.05, 0.08, 0.8), (x, fy - 0.07, 1.72), "Metal_Dark", bevel=0.0)
+        box("Sill", (1.42, 0.2, 0.05), (x, fy - 0.1, 1.2), "Metal_Grey", bevel=0.01)
+        box("Shutter", (1.38, 0.22, 0.22), (x, fy - 0.1, 2.32), "Metal_Grey", bevel=0.03)
+        for bx in np.linspace(x - 0.5, x + 0.5, 6):
+            box("Bar", (0.025, 0.025, 0.86), (bx, fy - 0.16, 1.72), "Metal_Grey", bevel=0.0)
+        for bz in (1.42, 2.02):
+            box("BarH", (1.1, 0.025, 0.025), (x, fy - 0.16, bz), "Metal_Grey", bevel=0.0)
+    # door: frame, leaf, small window, louvres, lever, kick plate, lamp above
+    box("DoorFrame", (1.12, 0.1, 2.2), (door_x, fy - 0.03, 1.27), "Metal_Dark", bevel=0.02)
+    box("Door", (0.94, 0.08, 2.02), (door_x, fy - 0.06, 1.2), "Paint_Orange", bevel=0.02)
+    box("DoorWin", (0.38, 0.04, 0.48), (door_x, fy - 0.1, 1.75), "Glass", bevel=0.0)
+    for k in range(5):
+        box("Louvre", (0.5, 0.04, 0.03), (door_x, fy - 0.1, 0.42 + k * 0.08), "Metal_Dark", bevel=0.0)
+    box("Lever", (0.2, 0.05, 0.04), (door_x - 0.3, fy - 0.13, 1.15), "Metal_Grey", bevel=0.0)
+    box("LockPlate", (0.08, 0.03, 0.22), (door_x - 0.36, fy - 0.11, 1.12), "Metal_Grey", bevel=0.0)
+    box("KickPlate", (0.9, 0.03, 0.22), (door_x, fy - 0.1, 0.32), "Metal_Grey", bevel=0.0)
+    box("LampHousing", (0.32, 0.18, 0.16), (door_x, fy - 0.14, 2.5), "Metal_Dark", bevel=0.02)
+    box("Lamp", (0.26, 0.04, 0.08), (door_x, fy - 0.24, 2.46), "Light_Emissive", bevel=0.0)
+    box("Canopy", (1.5, 0.55, 0.06), (door_x, fy - 0.28, 2.66), "Metal_Grey", bevel=0.01)
+    # steel stairs with a landing and handrails
+    box("Landing", (1.5, 0.95, 0.08), (door_x, fy - 0.6, 0.3), "Metal_Grey", bevel=0.01)
+    box("Tread", (1.5, 0.32, 0.06), (door_x, fy - 1.22, 0.15), "Metal_Grey", bevel=0.01)
+    for sx in (-1, 1):
+        x = door_x + sx * 0.72
+        box("Stringer", (0.05, 1.3, 0.16), (x, fy - 0.8, 0.2), "Metal_Dark", bevel=0.0)
+        for py in (fy - 0.2, fy - 1.0, fy - 1.35):
+            box("RailPost", (0.04, 0.04, 0.95), (x, py, 0.3 + 0.47 if py > fy - 1.1 else 0.15 + 0.47), "Paint_Yellow", bevel=0.0)
+        beam("HandRail", (x, fy - 0.2, 1.25), (x, fy - 1.35, 1.1), 0.045, "Paint_Yellow")
+    # name plate with letters over the windows
+    box("SignPlate", (2.3, 0.05, 0.42), (-0.55, fy - 0.08, 2.55), "Toilet_White", bevel=0.01)
+    sign_text("BÜRO", (-0.55, fy - 0.12, 2.55), 0.3, -1, "Sign_Black")
+    # gutter + downpipe on the front, AC unit on the end wall, electrics on the back
+    cyl("Gutter", 0.07, L + 0.1, (0, fy - 0.12, H + 0.08), "Metal_Grey", verts=12, rot=(0, math.pi / 2, 0))
+    cyl("Downpipe", 0.05, H, (-L / 2 + 0.35, fy - 0.14, H / 2 + 0.1), "Metal_Grey", verts=10)
+    box("AC", (0.32, 0.9, 0.62), (L / 2 + 0.22, 0.35, 1.7), "Toilet_White", bevel=0.03)
+    cyl("ACFan", 0.24, 0.04, (L / 2 + 0.39, 0.35, 1.7), "Metal_Dark", verts=24, rot=(0, math.pi / 2, 0))
+    beam("ACPipe", (L / 2 + 0.1, 0.75, 1.5), (L / 2 + 0.1, 0.75, 0.3), 0.04, "Metal_Grey")
+    box("Electrics", (0.5, 0.16, 0.7), (-1.5, W / 2 + 0.12, 1.45), "Metal_Grey", bevel=0.02)
+    box("ElectricsWarn", (0.18, 0.02, 0.16), (-1.5, W / 2 + 0.21, 1.6), "Sign_Yellow", bevel=0.0)
+    beam("Conduit", (-1.5, W / 2 + 0.12, 1.1), (-1.5, W / 2 + 0.12, 0.2), 0.05, "Metal_Dark")
+    # roof: vent, antenna, roof edge
     cyl("Vent", 0.18, 0.3, (-2, 0.4, H + 0.35), "Metal_Grey", verts=16)
-    box("Sign", (1.8, 0.05, 0.45), (-0.25, -W / 2 - 0.06, 2.55), "Sign_Black", bevel=0.01)
+    cyl("VentCap", 0.26, 0.06, (-2, 0.4, H + 0.52), "Metal_Grey", verts=16)
+    beam("Antenna", (2.4, 0.8, H + 0.2), (2.4, 0.8, H + 1.4), 0.025, "Metal_Dark")
     join_all("SiteContainer")
     export("SiteContainer")
 
@@ -812,6 +866,10 @@ if ONLY == "plant":
     build_screen_plant()
     join_all("ScreenPlant")
     export("ScreenPlant", sub=os.path.join("Yard", "Props"))
+    print("DONE build_yard")
+    sys.exit(0)
+if ONLY == "container":
+    build_container()
     print("DONE build_yard")
     sys.exit(0)
 if ONLY == "silo":
