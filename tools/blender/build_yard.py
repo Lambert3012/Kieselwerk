@@ -690,6 +690,59 @@ def build_wheel_loader():
     box("BucketBack", (W_B - 0.2, 0.08, 0.9), (0, -2.9, 0.75), Y, bevel=0.02)
 
 
+def build_screen_plant():
+    """Screening plant (skill "sieb"): an inclined screen deck on legs, feed hopper at the high end,
+    four discharge chutes on the -x side (outlets at y = -2.4, -0.8, 0.8, 2.4, z = 1.35, x = -1.75)."""
+    O, G, D = "Paint_Orange", "Metal_Grey", "Metal_Dark"
+    L = 6.6
+    z_lo, z_hi = 2.3, 3.3          # deck height at -y / +y end
+    def deck_z(y):
+        return z_lo + (y + L / 2) / L * (z_hi - z_lo)
+    # legs + cross bracing
+    for y in (-2.9, -0.95, 0.95, 2.9):
+        for x in (-0.95, 0.95):
+            beam("Leg", (x, y, 0.0), (x, y, deck_z(y) - 0.15), 0.16, G)
+            box("Foot", (0.4, 0.4, 0.08), (x, y, 0.04), D, bevel=0.01)
+        beam("Brace", (-0.95, y, 0.4), (0.95, y, deck_z(y) - 0.4), 0.07, G)
+    for x in (-0.95, 0.95):
+        beam("Rail", (x, -2.9, 1.0), (x, 2.9, 1.0), 0.09, G)
+    # screen deck: side walls following the slope, slats across, under-pan
+    import math as _m
+    ang = _m.atan2(z_hi - z_lo, L)
+    for x in (-0.92, 0.92):
+        prism("DeckWall", [(-L / 2, z_lo - 0.25), (L / 2, z_hi - 0.25), (L / 2, z_hi + 0.45), (-L / 2, z_lo + 0.45)], x - 0.04, x + 0.04, O, bevel=0.01)
+    for k in range(22):
+        y = -L / 2 + 0.2 + k * (L - 0.4) / 21
+        box("Slat", (1.8, 0.05, 0.05), (0, y, deck_z(y) + 0.02), D, bevel=0.0)
+    prism("Pan", [(-L / 2, z_lo - 0.3), (L / 2, z_hi - 0.3), (L / 2, z_hi - 0.22), (-L / 2, z_lo - 0.22)], -0.9, 0.9, G, bevel=0.0)
+    # feed hopper at the high end
+    prism("Hopper", [(2.2, z_hi + 0.2), (3.6, z_hi + 0.2), (3.9, z_hi + 1.5), (1.8, z_hi + 1.5)], -1.15, 1.15, O, bevel=0.03)
+    for (sx, sy, cx, cy) in ((2.5, 0.1, 0, 1.8), (2.5, 0.1, 0, 3.9), (0.1, 2.2, -1.2, 2.85), (0.1, 2.2, 1.2, 2.85)):
+        box("HopperRim", (sx, sy, 0.1), (cx, cy, z_hi + 1.55), D, bevel=0.01)
+    prism("HopperFill", [(2.3, z_hi + 0.9), (3.6, z_hi + 0.9), (3.7, z_hi + 1.25), (2.0, z_hi + 1.25)], -1.05, 1.05, "Stone", bevel=0.05)
+    # vibration motor
+    cyl("Motor", 0.32, 0.7, (1.25, 0.4, deck_z(0.4) - 0.1), D, verts=20, rot=(0, _m.pi / 2, 0), bevel=0.02)
+    cyl("MotorCap", 0.2, 0.12, (1.62, 0.4, deck_z(0.4) - 0.1), G, verts=16, rot=(0, _m.pi / 2, 0), bevel=0.01)
+    # walkway + railing on +x side, ladder
+    box("Walkway", (0.7, 5.6, 0.06), (1.45, 0.0, 2.1), G, bevel=0.0)
+    for y in (-2.7, -0.9, 0.9, 2.7):
+        beam("RailPost", (1.78, y, 2.1), (1.78, y, 3.1), 0.04, D)
+    beam("HandRail", (1.78, -2.7, 3.1), (1.78, 2.7, 3.1), 0.045, D)
+    beam("KneeRail", (1.78, -2.7, 2.6), (1.78, 2.7, 2.6), 0.035, D)
+    for x in (1.15, 1.55):
+        beam("LadderSide", (x, -3.3, 0.0), (x, -2.85, 2.1), 0.04, D)
+    for k in range(7):
+        t = (k + 0.5) / 7
+        beam("Rung", (1.15, -3.3 + 0.45 * t, 2.1 * t), (1.55, -3.3 + 0.45 * t, 2.1 * t), 0.03, G)
+    # four discharge chutes on the -x side, one per grain size
+    for y in (-2.4, -0.8, 0.8, 2.4):
+        top = deck_z(y) - 0.25
+        prism("Chute", [(y - 0.35, top), (y + 0.35, top), (y + 0.25, 1.35), (y - 0.25, 1.35)], -1.3, -0.95, O, bevel=0.01)
+        prism("ChuteLip", [(y - 0.25, 1.3), (y + 0.25, 1.3), (y + 0.25, 1.42), (y - 0.25, 1.42)], -1.75, -0.95, G, bevel=0.0)
+    # warning stripes + nameplate
+    box("Plate", (0.03, 1.0, 0.3), (-0.97, 0.0, deck_z(0) + 0.2), "Sign_Yellow", bevel=0.0)
+
+
 def build_field_flag():
     """Survey flag planted on every cleared mountain field. Pole + base are one mesh; the cloth is a separate
     object ("Cloth", origin at the pole) so the game can let it wave."""
@@ -738,6 +791,13 @@ if ONLY == "loader":
     export("WheelLoader", sub=os.path.join("Yard", "Props"))
     print("DONE build_yard")
     sys.exit(0)
+if ONLY == "plant":
+    reset()
+    build_screen_plant()
+    join_all("ScreenPlant")
+    export("ScreenPlant", sub=os.path.join("Yard", "Props"))
+    print("DONE build_yard")
+    sys.exit(0)
 if ONLY == "flag":
     build_field_flag()
     print("DONE build_yard")
@@ -759,4 +819,8 @@ if ONLY != "textures":
     build_pebbles()
     build_props()
     build_field_flag()
+    reset()
+    build_screen_plant()
+    join_all("ScreenPlant")
+    export("ScreenPlant", sub=os.path.join("Yard", "Props"))
 print("DONE build_yard")

@@ -195,6 +195,7 @@ namespace KW.EditorTools
             chute.localPosition = new Vector3(2.1f, 1.5f, 0f);   // Blender -X side -> Unity +X (see FBX axis note)
             var container = Place("SiteContainer", yard, new Vector3(-14, 0, -15), 0, mats);
             var sortingTable = Place("SortingTable", yard, new Vector3(-7, 0, -11.5f), 0, mats);
+            var screenPlant = Place("ScreenPlant", yard, new Vector3(13, 0, -4), 180, mats);   // skill "sieb": grades + stockpiles
             foreach (var (x, z) in new[] { (-19f, -19f), (19f, -19f), (-19f, 19f), (19f, 19f) })
                 Place("FloodMast", yard, new Vector3(x, 0, z), x < 0 ? 45 : -45, mats);
             // fence on three sides, open towards the mountain (+z)
@@ -292,6 +293,7 @@ namespace KW.EditorTools
                 .Select(g => AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(g))).Where(g => g != null).ToArray();
             root.MachineMaterials = mats.Values.ToArray();
             root.FlagPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ModelDir + "/Yard/Props/FieldFlag.fbx");
+            root.ScreenPlant = screenPlant;
             root.GhostOk = GhostMat("M_Ghost_Ok", new Color(0.45f, 0.95f, 0.55f, 0.38f));
             root.GhostBad = GhostMat("M_Ghost_Bad", new Color(1f, 0.32f, 0.22f, 0.38f));
             root.RopeMat = mats["Metal_Dark"];

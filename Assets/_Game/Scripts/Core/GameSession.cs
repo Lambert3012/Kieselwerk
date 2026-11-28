@@ -33,6 +33,8 @@ namespace KW.Core
         public event Action<FindRecord> Revealed;
         /// <summary>An achievement was unlocked.</summary>
         public event Action<AchievementDef> AchievementUnlocked;
+        /// <summary>A sale went through the screening plant: pebbles per grade (Grades.All order).</summary>
+        public event Action<long[]> Graded;
         /// <summary>A delivery order finished: +1 done (reward paid), -1 ran out of time.</summary>
         public event Action<int, OrderRecord> OrderFinished;
         /// <summary>A mountain field was cleared: field index, reward.</summary>
@@ -56,6 +58,11 @@ namespace KW.Core
             Machines = new Machines(config, Economy, Field, Slide);
             Rng = new Random(seed);
             Field.CellEmptied += OnCellEmptied;
+            Economy.Sold += (n, v) =>
+            {
+                if (State.Level("sieb") <= 0 || n <= 0) return;
+                Graded?.Invoke(Grades.Split(State, n));
+            };
         }
 
         /// <summary>Advances everything that runs on its own (machines). Returns pebbles dug by machines.</summary>

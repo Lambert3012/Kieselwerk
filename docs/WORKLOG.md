@@ -39,7 +39,8 @@
 - [x] 3b. Lieferaufträge nach dem Tutorial (Kern `Orders.cs`): 8 Kunden, Menge nach Spieltempo (Behälter + Maschinen, 2,5–5,5 min), Bonus auf den Verkaufspreis, Zählung über Silo-, Funk- und Lkw-Lieferungen, verpasst = kein Abzug; HUD-Auftragsfeld mit Restzeit; 2 Erfolge. Beleg `unity-38-lieferauftrag.jpg`.
   - [x] Neuer Auftrag klingelt (prozedurales Zwei-Glocken-Telefon) + Meldung.
   - [ ] Offen: Kunden-Lkw fährt vor, Serien-Bonus, Aufträge für bestimmte Körnungen (mit 4.).
-- [ ] 4. Sieb-Anlage + Körnungen (Sand/Feinkies/Grobkies/Zierkiesel) + Bänder (#24/#25).
+- [~] 4. Siebanlage + Körnungen: Blender-Modell `build_screen_plant` am Silo (Trichter, Siebdeck, 4 Schurren, Laufsteg, Leiter), mit Skill „Sieb“ wird jeder Verkauf exakt in Sand/Feinkies/Grobkies/Zierkiesel geteilt (42/31/21/6 %, Restübertrag), vier Halden im Kies-Shader wachsen (log), Kiesel fliegen aus den Schurren, Deck rüttelt; Hinweis an der Anlage. Wirtschaft unverändert (Sieb ×2 bleibt). Beleg `unity-39-siebanlage.jpg`.
+  - [ ] Offen: Aufträge für bestimmte Körnungen (verbraucht Halden-Bestand, höherer Bonus), Förderband Silo → Anlage (#24), Silo-Ring (#25), Halden-Schilder.
 - [~] 5. Diamant als „Nadel im Heuhaufen“: Suchgebiet schrumpft mit jedem Feld (Karte + Meldung). Offen: Fund-Moment (Zeitlupe, Lichtstrahl, eigene Musik), Wünschelrute (zeigt das Feld), Diamant-Modell aus Blender.
 - [ ] Spielstand-Testdateien `%USERPROFILE%\AppData\LocalLow\Kieselwerk\Kieselwerk\kieselwerk_save.json(.bak)` stammen aus einem Agent-Test (Löschen war gesperrt) → Nutzer löscht sie oder neues Spiel. Editor nutzt jetzt `kieselwerk_save_editor.json`.
 

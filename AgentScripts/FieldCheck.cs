@@ -72,3 +72,16 @@ public static class OrderCheck
         return $"order {o.amount} reward {o.reward}";
     }
 }
+
+public static class SieveCheck
+{
+    public static string Run()
+    {
+        var g = GameRoot.Instance;
+        GameRoot.SavesDisabled = true;
+        var s = g.Session.State;
+        s.skills.Add(new KW.Core.Economy.SkillLevel { id = "sieb", level = 1 });
+        for (int i = 0; i < 40; i++) { s.bag = 25 + i * 9; g.Session.Economy.SellBag(); }
+        return string.Join(",", s.gradeStock);
+    }
+}

@@ -67,6 +67,8 @@ namespace KW.Core.Economy
         public List<MachineRecord> machines = new List<MachineRecord>();
         public List<int> sectorsDone = new List<int>();   // cleared mountain fields of this run
         public OrderRecord order;                          // current delivery order (after the tutorial)
+        public long[] gradeStock;                          // screened stock per grain size (Grades.All), this run
+        public double[] gradeCarry;                        // fractional carry of the grade split
         public Meta meta = new Meta();    // survives selling the works
         public float timeOfDay = 0.35f;    // 0..1, 0.35 = morning
 

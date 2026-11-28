@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using KW.Core;
 using KW.Core.Config;
 using KW.Core.Economy;
@@ -46,6 +47,8 @@ namespace KW.Presentation
         public Material GhostOk, GhostBad, LaserMat, RopeMat;
         public MachineViews Machines { get; private set; }
         [Header("Fields")] public GameObject FlagPrefab;               // Models/Yard/Props/FieldFlag.fbx
+        [Header("Sieve")] public Transform ScreenPlant;
+        public StockPiles Piles { get; private set; }
         public SectorFlags Flags { get; private set; }
 
         public static bool SavesDisabled;
@@ -112,6 +115,9 @@ namespace KW.Presentation
             Flags.Prefab = FlagPrefab;
             foreach (var m in MachineMaterials ?? new Material[0]) if (m != null) Flags.Materials[m.name.Replace("M_", "")] = m;
             Flags.Init(Session);
+            Piles = new GameObject("StockPiles").AddComponent<StockPiles>();
+            Piles.transform.SetParent(transform, false);
+            Piles.Init(Session, ScreenPlant, GravelMat, _fx);
             BuildUi();
             Session.Slide.Slid += OnSlid;
             Session.MilestoneReached += OnMilestone;
@@ -328,6 +334,18 @@ namespace KW.Presentation
                 Hud.SetPrompt(Texts.Name(d) + Texts.L(" umsetzen", " · move"), Texts.Count(r.Rec.dug) + Texts.L(" Kiesel gegraben", " pebbles dug"));
                 if (use) BeginPlacement(r.Rec.type, r);
             }
+            else if (near == "plant")
+            {
+                if (State.Level("sieb") <= 0)
+                    Hud.SetPrompt(Texts.L("Siebanlage · steht still", "Screening plant · idle"), Texts.L("„Sieb“ im Skilltree (T) kaufen", "Buy \"Sieve\" in the skill tree (T)"));
+                else
+                {
+                    var st = State.gradeStock ?? new long[4];
+                    Hud.SetPrompt(Texts.L("Siebanlage · trennt jeden Verkauf", "Screening plant · splits every sale"),
+                        string.Join(" · ", System.Linq.Enumerable.Range(0, KW.Core.Economy.Grades.All.Length).Select(g =>
+                            Texts.L(KW.Core.Economy.Grades.All[g].de, KW.Core.Economy.Grades.All[g].en) + " " + Texts.Count(g < st.Length ? st[g] : 0))));
+                }
+            }
             else if (near == "sort")
             {
                 int jn = Session.Economy.JunkCount;
@@ -460,6 +478,7 @@ namespace KW.Presentation
             if (Silo != null && Flat(p, Silo.position) < 6f) return "silo";
             if (SiteContainer != null && Flat(p, SiteContainer.position) < 5.6f) return "container";
             if (SortingTable != null && Flat(p, SortingTable.position) < 3.2f) return "sort";
+            if (ScreenPlant != null && Flat(p, ScreenPlant.position) < 5.2f) return "plant";
             if (!Placing && Machines.Nearest(p, 2.6f) != null) return "machine";
             return null;
         }
