@@ -25,11 +25,37 @@ namespace KW.Core.Tests
         static readonly double Hours = double.TryParse(Environment.GetEnvironmentVariable("KW_BOT_HOURS"),
             System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var h) ? h : 2;
 
+        // KW_BOT_RUNS=3 plays several works in a row: sell the works (prestige) when the mountain is done
+        static readonly int Runs = int.TryParse(Environment.GetEnvironmentVariable("KW_BOT_RUNS"), out var r) ? Math.Max(1, r) : 1;
+
         [Test]
         public void TwoHours_EagerPlayer()
         {
+            var all = new StringBuilder();
+            GameState start = null;
+            double firstGap = 0;
+            for (int run = 1; run <= Runs; run++)
+            {
+                all.AppendLine($"===== works {run} (stars {(start?.meta?.stars ?? 0)})");
+                all.Append(PlayRun(start, out var s, out double gap));
+                if (run == 1) firstGap = gap;
+                int pending = Prestige.Pending(s.Config, s.State);
+                all.AppendLine($"Prestige: {pending} new stars (multiplier then x{Prestige.Multiplier(s.Config, s.State.meta.stars + pending):0.00})");
+                if (run < Runs) start = Prestige.Reset(s.Config, s.State);
+            }
+            var dir = Path.Combine(TestData.RepoRoot(), "Logs");
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "balance.txt"), all.ToString());
+            TestContext.WriteLine(all.ToString());
+            Assert.That(firstGap, Is.LessThanOrEqualTo(300), "a new purchase at least every 5 minutes in the first hour");
+        }
+
+        /// <summary>Plays one works (until the mountain is gone or the hours are up) and returns the report.</summary>
+        static string PlayRun(GameState start, out GameSession sOut, out double maxGapOut)
+        {
             _cellsBySector = null;
-            var s = new GameSession(TestData.Config(), new WorldSettings());
+            var s = new GameSession(TestData.Config(), new WorldSettings(), start);
+            sOut = s;
             var eco = s.Economy;
             var st = s.State;
             var purchases = new List<(double t, string what, double cost)>();
@@ -95,8 +121,10 @@ namespace KW.Core.Tests
                 {
                     var skill = s.Config.skills.Where(d => eco.CanBuy(d.id) == BuyResult.Ok)
                         .Select(d => (id: d.id, cost: eco.NextCost(d.id))).OrderBy(x => x.cost).FirstOrDefault();
+                    // a brand-new machine type is bought as soon as it is affordable (players want the new toy), else the cheapest
                     var machine = s.Config.machines.Where(m => s.Machines.CanBuy(m.id) == BuyResult.Ok)
-                        .Select(m => (id: m.id, cost: s.Machines.NextCost(m.id))).OrderBy(x => x.cost).FirstOrDefault();
+                        .Select(m => (id: m.id, cost: s.Machines.NextCost(m.id))).OrderBy(x => s.Machines.Count(x.id) == 0 ? 0 : 1).ThenBy(x => x.cost).FirstOrDefault();
+                    bool newType = machine.id != null && s.Machines.Count(machine.id) == 0;
                     // a belt hopper for every few machines that still need unloading by hand
                     var unbelted = st.machines.FirstOrDefault(m => !s.Machines.OnBelt(m));
                     if (unbelted != null && s.Belts.CanBuy() == BuyResult.Ok && (skill.id == null || s.Belts.NextCost <= skill.cost * 3))
@@ -105,7 +133,7 @@ namespace KW.Core.Tests
                         if (s.Belts.Buy(unbelted.x, unbelted.z - 3.5f) != null) { purchases.Add((t, "BELT", cost)); continue; }
                     }
                     if (skill.id == null && machine.id == null) break;
-                    if (machine.id != null && (skill.id == null || machine.cost <= skill.cost * 1.5))
+                    if (machine.id != null && (skill.id == null || newType || machine.cost <= skill.cost * 1.5))
                     {
                         // like the placement ghost: only where gravel is in reach (walk the foot line until a spot digs)
                         MachineRecord rec = null;
@@ -160,11 +188,8 @@ namespace KW.Core.Tests
             foreach (var g in gaps.Where(g => g.gap > 180)) log.AppendLine($"  at {g.from / 60:0.0} min: {g.gap:0} s");
             log.AppendLine("Purchases:");
             foreach (var p in purchases) log.AppendLine($"  {p.t / 60,6:0.0} min  {p.what,-12} {p.cost,14:0.00}");
-            var dir = Path.Combine(TestData.RepoRoot(), "Logs");
-            Directory.CreateDirectory(dir);
-            File.WriteAllText(Path.Combine(dir, "balance.txt"), log.ToString());
-            TestContext.WriteLine(log.ToString());
-            Assert.That(maxGap, Is.LessThanOrEqualTo(300), "a new purchase at least every 5 minutes in the first hour");
+            maxGapOut = maxGap;
+            return log.ToString();
         }
 
         static Dictionary<int, List<int>> _cellsBySector;
