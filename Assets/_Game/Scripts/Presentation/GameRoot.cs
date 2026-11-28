@@ -405,6 +405,7 @@ namespace KW.Presentation
             foreach (var e in _earnLog) perMin += e.v;
             _moneyHold -= dt;
             if (_moneyHold <= 0) Hud.SetMoney(State.money, perMin / 60.0);
+            Hud.ShowKeys(State.stats.sales < 3);   // key help only for new players
             int per = Session.Economy.Shovel.perScoop;
             Hud.SetBag(Texts.Name(Session.Economy.Container), State.bag, Session.Economy.Capacity,
                 Texts.Name(Session.Economy.Shovel) + " · " + (per == 1 ? Texts.L("1 Stein pro Griff", "1 stone per grab") : per + Texts.L(" Steine pro Griff", " stones per grab")));

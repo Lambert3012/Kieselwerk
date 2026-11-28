@@ -4,6 +4,54 @@ using UnityEngine.UIElements;
 
 namespace KW.Presentation.UI
 {
+    /// <summary>Circular fill gauge (HUD v2 bucket): track + gold arc, orange when full.</summary>
+    public sealed class FillRing : VisualElement
+    {
+        float _f, _shown;
+        bool _full;
+
+        public FillRing(float size)
+        {
+            style.width = size;
+            style.height = size;
+            style.flexShrink = 0;
+            pickingMode = PickingMode.Ignore;
+            generateVisualContent += Draw;
+            schedule.Execute(() =>
+            {
+                if (Mathf.Abs(_shown - _f) < 0.001f) return;
+                _shown = Mathf.MoveTowards(_shown, _f, 0.05f);
+                MarkDirtyRepaint();
+            }).Every(16);
+        }
+
+        public void Set(float f, bool full)
+        {
+            if (Mathf.Abs(f - _f) < 0.0001f && full == _full) return;
+            _f = f;
+            _full = full;
+            MarkDirtyRepaint();
+        }
+
+        void Draw(MeshGenerationContext ctx)
+        {
+            var p = ctx.painter2D;
+            float w = contentRect.width;
+            var c = new Vector2(w * 0.5f, contentRect.height * 0.5f);
+            float r = w * 0.5f - 7f;
+            p.lineWidth = 11f;
+            p.lineCap = LineCap.Butt;
+            p.strokeColor = new Color(1, 1, 1, 0.12f);
+            p.BeginPath(); p.Arc(c, r, 0, 360); p.ClosePath(); p.Stroke();
+            if (_shown > 0.002f)
+            {
+                p.lineCap = LineCap.Round;
+                p.strokeColor = _full ? new Color(1f, 0.55f, 0.16f) : new Color(1f, 0.82f, 0.3f);
+                p.BeginPath(); p.Arc(c, r, -90, -90 + 360 * Mathf.Min(_shown, 0.999f)); p.Stroke();
+            }
+        }
+    }
+
     /// <summary>In-game HUD built in code (UI Toolkit). Everything the player needs at a glance, nothing more.</summary>
     public sealed class Hud
     {
@@ -11,6 +59,8 @@ namespace KW.Presentation.UI
         readonly Label _money, _rate, _goalHead, _goalTitle, _goalHint, _bagName, _bagCount, _toolName, _mCount, _mPct, _toast, _promptText, _promptValue, _hintText;
         readonly VisualElement _goal, _goalFill, _bagFill, _cross, _prompt, _toastBox, _hint, _detRow, _detFill, _rush;
         readonly Label _junk, _mNext, _rushText;
+        readonly FillRing _bagRing;
+        readonly VisualElement _keysPanel, _mFill;
         readonly List<(Label l, float age, Vector2 pos, float rise)> _popups = new List<(Label, float, Vector2, float)>();
         float _toastTimer, _pulseTimer;
         int _lastPopupCount;
@@ -30,7 +80,6 @@ namespace KW.Presentation.UI
             money.Add(new Icon(Icon.Kind.Coin, 42));
             var mt = new VisualElement();
             mt.AddToClassList("money-text");
-            mt.Add(L("money-label", T("KASSE", "CASH")));
             mt.Add(_money = L("money-value", "0 ct"));
             mt.Add(_rate = L("money-rate", ""));
             money.Add(mt);
@@ -56,22 +105,26 @@ namespace KW.Presentation.UI
             _goal.Add(gb);
 
             // container + tool
+            // HUD v2 (Figma "HUD v2 – Spielansicht", docs/art/ui-hud-v2.jpg): bucket as a fill ring
             var bag = Panel("bag");
-            var r1 = Row();
-            r1.Add(new Icon(Icon.Kind.Bucket, 26));
-            r1.Add(_bagName = L("bag-name", T("Eimer", "Bucket")));
-            r1.Add(_bagCount = L("bag-count", "0 / 10"));
-            bag.Add(r1);
-            var bar = new VisualElement();
-            bar.AddToClassList("bar");
-            bar.Add(_bagFill = new VisualElement());
-            _bagFill.AddToClassList("bar-fill");
-            bag.Add(bar);
-            var r2 = Row();
-            r2.AddToClassList("tool-row");
-            r2.Add(new Icon(Icon.Kind.Shovel, 24));
-            r2.Add(_toolName = L("tool-name", T("Hände", "Bare hands")));
-            bag.Add(r2);
+            _bagRing = new FillRing(112);
+            _bagRing.AddToClassList("bag-ring");
+            var bi = new Icon(Icon.Kind.Bucket, 52);
+            bi.AddToClassList("bag-ring-icon");
+            _bagRing.Add(bi);
+            bag.Add(_bagRing);
+            var bcol = new VisualElement();
+            bcol.AddToClassList("bag-col");
+            bcol.Add(_bagName = L("bag-name", T("Eimer", "Bucket")));
+            bcol.Add(_bagCount = L("bag-count", "0 / 10"));
+            var chip = new VisualElement();
+            chip.AddToClassList("tool-chip");
+            chip.Add(new Icon(Icon.Kind.Shovel, 18));
+            chip.Add(_toolName = L("tool-name", T("Hände", "Bare hands")));
+            bcol.Add(chip);
+            bag.Add(bcol);
+            _bagFill = new VisualElement();   // kept for the "full" state only
+            _keysPanel = Panel("keys-panel");
             var keys = new VisualElement();
             keys.AddToClassList("keys");
             keys.Add(Key(T("Maus", "Mouse"), T("graben", "dig")));
@@ -81,7 +134,7 @@ namespace KW.Presentation.UI
             keys.Add(Key("Esc", T("Menü", "Menu")));
             _junk = L("junk", "");
             _junk.style.display = DisplayStyle.None;
-            bag.Insert(2, _junk);
+            bcol.Add(_junk);
             _detRow = Row();
             _detRow.AddToClassList("det-row");
             _detRow.Add(L("det-label", T("Detektor", "Detector")));
@@ -91,38 +144,46 @@ namespace KW.Presentation.UI
             _detFill.AddToClassList("det-fill");
             _detRow.Add(db);
             _detRow.style.display = DisplayStyle.None;
-            bag.Add(_detRow);
-            bag.Add(keys);
+            bcol.Add(_detRow);
+            _keysPanel.Add(keys);
 
             // mountain
-            var mountain = Panel("mountain");
-            _sector = new VisualElement();
-            _sector.AddToClassList("sector");
-            var sr = Row();
+            _sector = Panel("field");
+            var sr = new VisualElement();
+            sr.AddToClassList("field-row");
             sr.Add(_sectorName = L("sector-name", ""));
+            var sb = new VisualElement();
+            sb.AddToClassList("field-bar");
+            _sectorFill = new VisualElement();
+            _sectorFill.AddToClassList("field-fill");
+            sb.Add(_sectorFill);
+            sr.Add(sb);
             sr.Add(_sectorPct = L("sector-pct", ""));
             _sector.Add(sr);
-            var sb = new VisualElement();
-            sb.AddToClassList("bar");
-            sb.AddToClassList("sector-bar");
-            _sectorFill = new VisualElement();
-            _sectorFill.AddToClassList("bar-fill");
-            _sectorFill.AddToClassList("sector-fill");
-            sb.Add(_sectorFill);
-            _sector.Add(sb);
             _sector.Add(_sectorsDone = L("sector-done", ""));
-            mountain.Add(_sector);
-            var r3 = Row();
-            r3.Add(new Icon(Icon.Kind.Mountain, 30));
-            r3.Add(L("m-label", T("Kies im Berg", "Gravel left")));
+
+            var mountain = Panel("mountain");
+            mountain.Add(new Icon(Icon.Kind.Mountain, 46));
+            var mc = new VisualElement();
+            mc.AddToClassList("m-col");
+            var r3 = new VisualElement();
+            r3.AddToClassList("m-row");
             r3.Add(_mCount = L("m-value", ""));
-            mountain.Add(r3);
-            var r4 = Row();
-            r4.style.marginTop = 6;
-            r4.Add(L("m-label", T("abgetragen", "removed")));
+            r3.Add(L("m-label", T("Steine im Berg", "stones left")));
+            mc.Add(r3);
+            var mb = new VisualElement();
+            mb.AddToClassList("m-bar");
+            _mFill = new VisualElement();
+            _mFill.AddToClassList("m-fill");
+            mb.Add(_mFill);
+            mc.Add(mb);
+            var r4 = new VisualElement();
+            r4.AddToClassList("m-row");
             r4.Add(_mPct = L("m-pct", "0,0000 %"));
-            mountain.Add(r4);
-            mountain.Add(_mNext = L("m-next", ""));
+            r4.Add(L("m-label", T("abgetragen", "removed")));
+            mc.Add(r4);
+            mc.Add(_mNext = L("m-next", ""));
+            mountain.Add(mc);
 
             // centre
             _cross = new VisualElement();
@@ -198,18 +259,22 @@ namespace KW.Presentation.UI
 
         public void SetBag(string containerName, int bag, int cap, string tool)
         {
-            _bagName.text = containerName;
+            _bagName.text = containerName.ToUpperInvariant();
             _bagCount.text = $"{Texts.Count(bag)} / {Texts.Count(cap)}";
             float f = cap > 0 ? Mathf.Clamp01(bag / (float)cap) : 0;
-            _bagFill.style.width = Length.Percent(f * 100);
-            _bagFill.EnableInClassList("full", bag >= cap);
+            _bagRing.Set(f, bag >= cap);
+            _bagCount.EnableInClassList("full", bag >= cap);
             _toolName.text = tool;
         }
+
+        /// <summary>Key help only while the player is new (HUD v2: as little screen as possible).</summary>
+        public void ShowKeys(bool show) => _keysPanel.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
 
         public void SetMountain(long left, double removed)
         {
             _mCount.text = Texts.Count(left);
             _mPct.text = Texts.Percent(removed, removed < 0.001 ? 4 : removed < 0.1 ? 3 : 2);
+            _mFill.style.width = Length.Percent(Mathf.Max(1.5f, (float)removed * 100f));
         }
 
         public void SetGoal(string head, string title, string hint, float progress, bool done)
@@ -263,7 +328,7 @@ namespace KW.Presentation.UI
         public void SetSector(string name, double progress, bool clear, int done, int total)
         {
             _sector.style.display = name == null && done == 0 ? DisplayStyle.None : DisplayStyle.Flex;
-            _sectorName.text = name == null ? T("Kein Feld in Reichweite", "No field nearby") : T("Feld ", "Field ") + name;
+            _sectorName.text = name == null ? T("KEIN FELD", "NO FIELD") : T("FELD ", "FIELD ") + name;
             _sectorPct.text = name == null ? "" : clear ? T("geräumt ✓", "cleared ✓") : Texts.Percent(progress, 0);
             _sectorFill.style.width = Length.Percent(name == null ? 0 : (float)progress * 100f);
             _sector.EnableInClassList("clear", clear);
