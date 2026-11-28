@@ -6,6 +6,19 @@ using UnityEngine;
 /// <summary>Live checks in the open editor (Play Mode): belts, HUD v2, skill tree. Never saves, never plays sound.</summary>
 public static class LiveBelt
 {
+    /// <summary>Drops the player onto the belt walkway s metres up and checks that they stay standing on it.</summary>
+    public static async System.Threading.Tasks.Task<string> Walkway(float s, float yaw)
+    {
+        var g = Prepare();
+        if (g.Belts.Lines.Count == 0) return "no belt";
+        var l = g.Belts.Lines[0];
+        var p = l.Tail + l.F * s + l.R * 1.05f + Vector3.up * 0.3f;
+        g.Player.Teleport(p, yaw, 5f);
+        await System.Threading.Tasks.Task.Delay(1500);
+        var now = g.Player.transform.position;
+        return $"ladders {g.Player.Ladders.Count}; dropped at y {p.y:0.0}, after 1.5 s y {now.y:0.0} (fell {p.y - now.y:0.0} m)";
+    }
+
     /// <summary>What the player is doing right now (to avoid disturbing a human who plays).</summary>
     public static string Activity()
     {

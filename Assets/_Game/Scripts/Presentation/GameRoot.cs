@@ -955,6 +955,7 @@ namespace KW.Presentation
             Props.Init(propRoot != null ? propRoot.transform : null, _snd, Player.transform);
             Belts.SetAudio(_snd, Player.transform);
             Belts.Init(Session, Silo, beltMats, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat }, GhostOk, GhostBad);
+            CollectLadders();   // walkway ladders of saved belts
         }
 
         /// <summary>Ladders come from empties in the yard models (Ladder_Bottom / _Top / _Exit, set in Blender).</summary>
@@ -970,6 +971,7 @@ namespace KW.Presentation
                 o.y = 0;
                 Player.Ladders.Add(new KW.Presentation.Player.Ladder { Name = host.name, Bottom = b.position, Top = t.position, Exit = e.position, Out = o.normalized });
             }
+            if (Belts != null) foreach (var line in Belts.Lines) if (line.Access != null) Player.Ladders.Add(line.Access);
             Player.Rung -= OnRung;
             Player.Rung += OnRung;
             Debug.Log("[KW] ladders " + Player.Ladders.Count);
@@ -1111,6 +1113,7 @@ namespace KW.Presentation
             var rec = Session.Belts.Buy(p.x, p.z);
             if (rec == null) { _snd.Play(_snd.Denied, 0.4f); EndPlacement(false); return; }
             Belts.Build(rec);
+            CollectLadders();   // the new belt's walkway ladder
             Hud.SetMoney(State.money, 0);
             Hud.SnapMoney();
             Hud.Toast(Texts.L("Förderband gebaut · E am Trichter kippt den Eimer aufs Band", "Belt built · E at the hopper tips your bucket onto it"), true, 3f);
@@ -1126,7 +1129,10 @@ namespace KW.Presentation
         public BeltView.Line TestPlaceHopper(float x, float z)
         {
             var rec = Session.Belts.Buy(x, z);
-            return rec == null ? null : Belts.Build(rec);
+            if (rec == null) return null;
+            var line = Belts.Build(rec);
+            CollectLadders();
+            return line;
         }
 
         public bool PlacementOk(string type, Vector3 p, MachineViews.Rig moving) =>

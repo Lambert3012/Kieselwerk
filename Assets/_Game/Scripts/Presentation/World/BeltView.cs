@@ -26,6 +26,8 @@ namespace KW.Presentation.World
             public float VisualAcc;
             public long CarriedSeen;
             public uint Seed;
+            public float WalkFrom;
+            public KW.Presentation.Player.Ladder Access;   // ladder up to the walkway (walkable, user: "everything usable")
             public Vector3 Intake => new Vector3(Rec.x, Root.transform.position.y + HopperTop + 0.1f, Rec.z);
         }
 
@@ -213,16 +215,35 @@ namespace KW.Presentation.World
             for (float s = 1.5f; s < L - 0.5f; s += 3f) Roll(p, "Metal_Grey", At(s, 0, -0.14f), l.R, 0.045f, 0.84f);
             // walkway with handrail on the right side (only where it is high enough to need one)
             float walkFrom = Mathf.Min(L * 0.35f, 6f);
-            Box(p, "Metal_Grey", At((walkFrom + L) * 0.5f, 0.88f, -0.06f), rot, new Vector3(0.62f, 0.04f, L - walkFrom));
-            Box(p, "Metal_Dark", At((walkFrom + L) * 0.5f, 1.2f, -0.06f), rot, new Vector3(0.04f, 0.1f, L - walkFrom));
+            l.WalkFrom = walkFrom;
+            // walkway 0.95 m wide beside the belt (wide enough to walk), grating + kick plate + handrail
+            Box(p, "Metal_Grey", At((walkFrom + L) * 0.5f, 1.05f, -0.06f), rot, new Vector3(0.95f, 0.05f, L - walkFrom));
+            Box(p, "Metal_Dark", At((walkFrom + L) * 0.5f, 1.52f, 0.02f), rot, new Vector3(0.04f, 0.14f, L - walkFrom));
             for (float s = walkFrom; s < L; s += 2f)
             {
-                var foot = At(s, 1.18f, -0.04f);
+                var foot = At(s, 1.52f, -0.04f);
                 Beam(p, "Paint_Yellow", foot, foot + Vector3.up * 1.05f, 0.045f);
-                Beam(p, "Metal_Dark", At(s, 0.55f, -0.08f), At(s, 1.18f, -0.08f), 0.05f);   // outrigger
+                Beam(p, "Metal_Dark", At(s, 0.55f, -0.1f), At(s, 1.52f, -0.1f), 0.05f);   // outrigger
             }
-            Beam(p, "Paint_Yellow", At(walkFrom, 1.18f, -0.04f) + Vector3.up * 1.05f, At(L, 1.18f, -0.04f) + Vector3.up * 1.05f, 0.045f);
-            Beam(p, "Paint_Yellow", At(walkFrom, 1.18f, -0.04f) + Vector3.up * 0.55f, At(L, 1.18f, -0.04f) + Vector3.up * 0.55f, 0.035f);
+            Beam(p, "Paint_Yellow", At(walkFrom, 1.52f, -0.04f) + Vector3.up * 1.05f, At(L, 1.52f, -0.04f) + Vector3.up * 1.05f, 0.045f);
+            Beam(p, "Paint_Yellow", At(walkFrom, 1.52f, -0.04f) + Vector3.up * 0.55f, At(L, 1.52f, -0.04f) + Vector3.up * 0.55f, 0.035f);
+            // access ladder at the low end of the walkway
+            var top = At(walkFrom, 1.05f, -0.03f);
+            var walkOut = new Vector3(-l.F.x, 0, -l.F.z).normalized;
+            var ladderAt = top + walkOut * 0.45f;
+            var ladderFoot = new Vector3(ladderAt.x, _s.Field.SampleHeight(ladderAt.x, ladderAt.z), ladderAt.z);
+            foreach (float side in new[] { -0.25f, 0.25f })
+                Beam(p, "Paint_Yellow", ladderFoot + l.R * side, ladderAt + l.R * side + Vector3.up * 1.0f, 0.05f);
+            for (float y = ladderFoot.y + 0.3f; y < ladderAt.y; y += 0.3f)
+                Beam(p, "Metal_Grey", new Vector3(ladderAt.x, y, ladderAt.z) - l.R * 0.25f, new Vector3(ladderAt.x, y, ladderAt.z) + l.R * 0.25f, 0.035f);
+            l.Access = new KW.Presentation.Player.Ladder
+            {
+                Name = "Belt",
+                Bottom = ladderFoot + walkOut * 0.6f,
+                Top = ladderAt + walkOut * 0.35f,
+                Exit = At(walkFrom + 1.0f, 1.05f, 0.05f) + Vector3.up * 0.05f,
+                Out = walkOut,
+            };
             // head: drum, hood and a chute down into the silo roof
             Roll(p, "Metal_Grey", At(L - 0.1f, 0, 0.05f), l.R, 0.24f, 0.95f);
             Box(p, "Metal_Grey", At(L + 0.15f, 0, 0.25f), rot, new Vector3(1.15f, 0.7f, 1.0f));
@@ -292,6 +313,18 @@ namespace KW.Presentation.World
             hop.transform.position = hopperAt + Vector3.up * (HopperTop * 0.5f);
             var hc = hop.AddComponent<BoxCollider>();
             hc.size = new Vector3(2.0f, HopperTop, 2.0f);
+            // walkway floor + handrail so the walkway can be walked up to the silo
+            float len = l.Len - l.WalkFrom;
+            var rot = Quaternion.LookRotation(l.F, l.N);
+            var mid = l.Tail + l.F * (l.WalkFrom + len * 0.5f) + l.R * 1.05f;
+            var walk = new GameObject("WalkwayCollider");
+            walk.transform.SetParent(l.Root.transform, false);
+            walk.transform.SetPositionAndRotation(mid - l.N * 0.06f, rot);
+            walk.AddComponent<BoxCollider>().size = new Vector3(0.95f, 0.1f, len);
+            var rail = new GameObject("RailCollider");
+            rail.transform.SetParent(l.Root.transform, false);
+            rail.transform.SetPositionAndRotation(l.Tail + l.F * (l.WalkFrom + len * 0.5f) + l.R * 1.55f + Vector3.up * 0.55f, rot);
+            rail.AddComponent<BoxCollider>().size = new Vector3(0.08f, 1.2f, len);
         }
 
         // ------------------------------------------------------------------ runtime
