@@ -82,8 +82,8 @@
 .prompt-box { flex-direction: row; align-items: center; padding: 10px 22px 10px 10px; border-radius: 30px; }
 .prompt-box > .key-cap {
     font-size: 22px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); color: rgb(21, 22, 27);
-    background-color: rgb(246, 243, 236); border-radius: 10px; width: 44px; height: 44px; -unity-text-align: middle-center;
-    border-bottom-width: 4px; border-color: rgb(140, 133, 117); padding: 0; margin-right: 14px;
+    background-color: rgb(246, 243, 236); border-radius: 10px; min-width: 44px; height: 44px; -unity-text-align: middle-center;
+    border-bottom-width: 4px; border-color: rgb(140, 133, 117); padding: 0 8px; margin-right: 14px;
 }
 .prompt-text { font-size: 22px; -unity-font-style: bold; }
 .prompt-value { font-size: 22px; color: rgb(255, 210, 77); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); margin-left: 14px; }

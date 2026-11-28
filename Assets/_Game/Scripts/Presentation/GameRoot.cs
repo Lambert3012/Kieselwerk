@@ -334,10 +334,10 @@ namespace KW.Presentation
             else if (near == "ladder")
             {
                 Player.LadderNearby(out bool top);
-                Hud.SetPrompt(top ? Texts.L("Leiter · nach unten schauen + W", "Ladder · look down + W") : Texts.L("Leiter · W hochklettern", "Ladder · W to climb"), "");
+                Hud.SetPrompt(top ? Texts.L("Leiter runter · nach unten schauen", "Down the ladder · look down") : Texts.L("Leiter hochklettern", "Climb the ladder"), "", "W");
             }
             else if (near == "climbing")
-                Hud.SetPrompt(Texts.L("W/S klettern · Leertaste loslassen", "W/S climb · Space to let go"), "");
+                Hud.SetPrompt(Texts.L("klettern · Leertaste loslassen", "climb · Space to let go"), "", "W/S");
             else if (near == "hopper")
             {
                 var line = Belts.Nearest(Player.transform.position, 2.8f);

@@ -194,8 +194,8 @@ namespace KW.Presentation.UI
             var pb = new VisualElement();
             pb.AddToClassList("panel");
             pb.AddToClassList("prompt-box");
-            var cap = L("key-cap", "E");
-            pb.Add(cap);
+            _promptKey = L("key-cap", "E");
+            pb.Add(_promptKey);
             pb.Add(_promptText = L("prompt-text", ""));
             pb.Add(_promptValue = L("prompt-value", ""));
             _prompt.Add(pb);
@@ -287,8 +287,12 @@ namespace KW.Presentation.UI
             _goal.EnableInClassList("done", done);
         }
 
-        public void SetPrompt(string text, string value)
+        Label _promptKey;
+
+        /// <summary>Action line above the bottom panels; key = the key cap shown in front (E by default).</summary>
+        public void SetPrompt(string text, string value, string key = "E")
         {
+            if (_promptKey != null) _promptKey.text = key ?? "E";
             _prompt.style.display = string.IsNullOrEmpty(text) ? DisplayStyle.None : DisplayStyle.Flex;
             _promptText.text = text ?? "";
             _promptValue.text = value ?? "";
