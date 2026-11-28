@@ -43,6 +43,7 @@ namespace KW.Core.Economy
         public int glitterCaught;
         public long dugByMachines;
         public double machineEarned;
+        public int ordersDone;
     }
 
     /// <summary>Everything about the player's progress that is saved (the pebble field is saved separately).</summary>
@@ -65,6 +66,7 @@ namespace KW.Core.Economy
         public int milestone;             // index of the next mountain milestone
         public List<MachineRecord> machines = new List<MachineRecord>();
         public List<int> sectorsDone = new List<int>();   // cleared mountain fields of this run
+        public OrderRecord order;                          // current delivery order (after the tutorial)
         public Meta meta = new Meta();    // survives selling the works
         public float timeOfDay = 0.35f;    // 0..1, 0.35 = morning
 

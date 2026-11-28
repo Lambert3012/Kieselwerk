@@ -52,3 +52,23 @@ public static class MapCheck
         return "map open, diamond field " + s.DiamondSector;
     }
 }
+
+public static class OrderCheck
+{
+    public static string Skip()
+    {
+        var g = GameRoot.Instance;
+        GameRoot.SavesDisabled = true;
+        g.Session.State.goal = 99;   // tutorial done
+        g.Session.State.stats.sold += 0;
+        return "tutorial skipped";
+    }
+
+    public static string Deliver()
+    {
+        var g = GameRoot.Instance;
+        var o = g.Session.State.order;
+        g.Session.State.stats.sold += o.amount / 2;
+        return $"order {o.amount} reward {o.reward}";
+    }
+}

@@ -33,6 +33,8 @@ namespace KW.Core
         public event Action<FindRecord> Revealed;
         /// <summary>An achievement was unlocked.</summary>
         public event Action<AchievementDef> AchievementUnlocked;
+        /// <summary>A delivery order finished: +1 done (reward paid), -1 ran out of time.</summary>
+        public event Action<int, OrderRecord> OrderFinished;
         /// <summary>A mountain field was cleared: field index, reward.</summary>
         public event Action<int, double> SectorCleared;
         /// <summary>A mountain milestone was reached: index, reward.</summary>
@@ -266,6 +268,14 @@ namespace KW.Core
                 MilestoneReached?.Invoke(idx, m.reward);
                 m = NextMilestone;
             }
+        }
+
+        // ------------------------------------------------------------------ delivery orders
+        /// <summary>Runs the delivery orders (call every frame once the tutorial jobs are done).</summary>
+        public void TickOrders(float dt)
+        {
+            int r = Orders.Tick(State, Economy, Machines, Rng, dt);
+            if (r != 0) OrderFinished?.Invoke(r, State.order);
         }
 
         // ------------------------------------------------------------------ fields (sectors)

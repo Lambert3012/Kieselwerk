@@ -100,6 +100,8 @@ namespace KW.Core.Economy
             A("sector_1", "Feld geräumt", "Field cleared", "Räume ein Feld des Bergs.", "Clear a field of the mountain.", 1, (s, r) => s.sectorsDone.Count),
             A("sector_25", "Flurbereinigung", "Land consolidation", "Räume 25 Felder.", "Clear 25 fields.", 25, (s, r) => s.sectorsDone.Count),
             A("sector_100", "Landvermesser", "Surveyor", "Räume 100 Felder.", "Clear 100 fields.", 100, (s, r) => s.sectorsDone.Count),
+            A("orders_1", "Pünktlich geliefert", "Delivered on time", "Erfülle einen Lieferauftrag.", "Complete a delivery order.", 1, (s, r) => s.stats.ordersDone),
+            A("orders_25", "Zuverlässiger Lieferant", "Reliable supplier", "Erfülle 25 Lieferaufträge.", "Complete 25 delivery orders.", 25, (s, r) => s.stats.ordersDone),
             A("diamond", "Der Diamant", "The diamond", "Finde den Diamanten.", "Find the diamond.", 2, (s, r) => s.diamondState),
             A("prestige_1", "Neuer Anfang", "Fresh start", "Verkaufe dein Kieswerk.", "Sell your gravel works.", 1, (s, r) => s.meta.prestiges),
             A("stars_25", "Guter Ruf", "Good reputation", "Sammle 25 Ruf-Sterne.", "Collect 25 reputation stars.", 25, (s, r) => s.meta.stars),

@@ -117,6 +117,7 @@ namespace KW.Presentation
             Session.MilestoneReached += OnMilestone;
             Session.AchievementUnlocked += OnAchievement;
             Session.SectorCleared += OnSectorCleared;
+            Session.OrderFinished += OnOrderFinished;
             BuildTreasures();
             ApplySettings();
             // the main menu greets the player over the live world (never in automated runs)
@@ -560,7 +561,7 @@ namespace KW.Presentation
 
         void UpdateGoal()
         {
-            if (State.goal >= Goals.All.Length) { Hud.SetGoal(null, null, null, 0, false); return; }
+            if (State.goal >= Goals.All.Length) { UpdateOrder(); return; }
             var g = Goals.All[State.goal];
             float p = Mathf.Clamp01(g.Progress(State));
             Hud.SetGoal(Texts.L($"Auftrag {State.goal + 1} von {Goals.All.Length} · Belohnung {Texts.Money(g.Reward)}", $"Job {State.goal + 1} of {Goals.All.Length} · Reward {Texts.Money(g.Reward)}"), Texts.L(g.Title, g.TitleEn), Texts.L(g.Hint, g.HintEn), p, p >= 1);
@@ -573,6 +574,47 @@ namespace KW.Presentation
                 _snd.Play(_snd.Buy, 0.5f, 1.12f);
                 Hud.PulseMoney();
             }
+        }
+
+        /// <summary>After the tutorial: delivery orders keep a short-term goal on screen at all times.</summary>
+        void UpdateOrder()
+        {
+            Session.TickOrders(Time.deltaTime);
+            var o = State.order;
+            if (o == null || !o.active)
+            {
+                Hud.SetGoal(Texts.L("Lieferaufträge", "Delivery orders"), Texts.L("Das Telefon klingelt gleich …", "The phone is about to ring …"),
+                    Texts.L("Neue Kunden melden sich in wenigen Sekunden.", "New customers call in a few seconds."), 0, false);
+                return;
+            }
+            var c = KW.Core.Economy.Orders.Customers[o.customer];
+            long done = KW.Core.Economy.Orders.Progress(State);
+            int sec = Mathf.CeilToInt(o.timeLeft);
+            string clock = $"{sec / 60}:{sec % 60:00}";
+            Hud.SetGoal(Texts.L($"Lieferauftrag · Bonus {Texts.Money(o.reward)} · noch {clock}", $"Delivery order · bonus {Texts.Money(o.reward)} · {clock} left"),
+                Texts.L(c.de, c.en),
+                Texts.L($"{Texts.Count(done)} / {Texts.Count(o.amount)} Kiesel {c.what} – verkaufen oder per Lkw liefern",
+                        $"{Texts.Count(done)} / {Texts.Count(o.amount)} pebbles {c.whatEn} – sell or ship by truck"),
+                o.amount > 0 ? done / (float)o.amount : 0, false);
+        }
+
+        void OnOrderFinished(int result, KW.Core.Economy.OrderRecord o)
+        {
+            var c = KW.Core.Economy.Orders.Customers[o.customer];
+            if (result > 0)
+            {
+                Hud.Toast(Texts.L($"Auftrag für {c.de} erfüllt · Bonus +", $"Order for {c.en} delivered · bonus +") + Texts.Money(o.reward), true, 3f);
+                for (int i = 0; i < 4; i++) _snd.Play(_snd.Coin[i % _snd.Coin.Length], 0.45f, 1.05f + i * 0.08f, i * 0.07f);
+                _snd.Play(_snd.Buy, 0.5f, 1.2f, 0.3f);
+                if (Silo != null) _fx.CoinBurst(Silo.position + Vector3.up * 3f, 22);
+                Hud.PulseMoney();
+            }
+            else
+            {
+                Hud.Toast(Texts.L($"{c.de}: Lieferzeit abgelaufen – der nächste Kunde ruft gleich an", $"{c.en}: time is up – the next customer calls soon"), false, 2.6f);
+                _snd.Play(_snd.Denied, 0.3f, 0.8f);
+            }
+            Save();
         }
 
         void UpdateHint()

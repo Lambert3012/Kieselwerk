@@ -91,6 +91,17 @@ namespace KW.Core.Economy
             _cfg.basePrice * (1 + 0.25 * S.Level("trade")) * (1 + 0.1 * S.Level("market"))
             * Math.Min(_cfg.truckMax, _cfg.truckBase + _cfg.truckPerLevel * S.Level("truck")) * _eco.Boost * _eco.PrestigeMult;
 
+        /// <summary>Pebbles per second of all machines if they never run dry.</summary>
+        public double RatePerSecond
+        {
+            get
+            {
+                double r = 0;
+                foreach (var m in S.machines) r += Rate(m.type);
+                return r;
+            }
+        }
+
         /// <summary>Income per second of all machines if they never run dry.</summary>
         public double IncomePerSecond
         {
