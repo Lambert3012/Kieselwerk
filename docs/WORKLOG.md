@@ -30,8 +30,9 @@
 - [x] 2. Berg-Felder (#81): 13×13-m-Raster (140 Felder, Name „L14“), live gezählt in PebbleField, geräumt bei ≤ 3 % Rest → Belohnung (25 % des Grundwerts × Ruf), Fahne aus Blender (weht, wächst aus dem Kies), Kies-/Münzregen, Fanfare, HUD-Block „Feld L14 · 73 %“ + „Felder geräumt“, 3 neue Erfolge; Hinweis-Warteschlange (Gold-Meldungen werden nicht mehr überschrieben). Beleg `unity-33-feld-geraeumt.jpg`.
   - [ ] Offen: Übersichtskarte der Felder (Büro-Reiter oder Taste M), benannte Großbereiche (Westhang, Gipfel …) mit eigenem Abschluss, Fahnen-Stoff feiner (Treppenmuster).
 - [~] 3. Hof-Modelle: Shader `KW/Prop` (Triplanar im Objektraum, Poly-Haven-Scans Lack/Beton/Holz, Palettenfarbe, Sandstaub-Rand unten) für alle Palettenmaterialien – Belege `unity-34/35`. Ehrliche Bewertung: Materialien besser, aber Formen bleiben klotzig.
-  - [ ] Radlader neu in Blender (Knicklenker, Kabine mit Glas, Motorhaube mit Gittern, Profilreifen, Hubarme, Schaufel mit Zähnen, Gegengewicht, Auspuff, Leuchten).
-  - [ ] Torschild mit Aufschrift „KIESWERK“ (+ Logo), Container mit Wellblech, Stufen, Fenstern mit Rahmen.
+  - [x] Radlader neu in Blender (`build_wheel_loader`, 15k Dreiecke): Profilreifen mit Stollen, Felgen mit Bolzen, Kotflügel, Haube mit Gittern, Gegengewicht, Kabine mit Rahmen/Glas/Arbeitsleuchten, Aufstieg, Hubarme mit Zylindern, Schaufel mit Zähnen. Lack-Shader mittelt jetzt am Scan-Durchschnitt (kein Braunstich).
+  - [x] Torschild mit Aufschrift „KIESWERK · Kies · Sand · Splitt“ (beidseitig).
+  - [ ] Container mit Wellblech, Stufen, Fensterrahmen; Silo-Details; Zaun mit Planen/Bannern.
   - [ ] Poly-Haven-Kleinteile (CC0) für dichten Hof: old_military_compressor, hand_truck, wooden_ladder, sledgehammer_01, metal_detector – Place() muss dafür die importierten Materialien behalten.
   - [ ] Maschinen (Bagger, Greifarm …) gleich überarbeiten.
 - [ ] 4. Sieb-Anlage + Körnungen (Sand/Feinkies/Grobkies/Zierkiesel) + Bänder (#24/#25).

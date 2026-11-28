@@ -469,6 +469,29 @@ def build_pebbles():
     export("Pebbles", sub=None)
 
 
+def sign_text(text, loc, size, facing, material):
+    """Extruded lettering standing on the xz plane; facing -1 = readable from -y, +1 from +y."""
+    bpy.ops.object.text_add(location=(0, 0, 0))
+    t = bpy.context.active_object
+    t.data.body = text
+    t.data.size = size
+    t.data.extrude = 0.008
+    t.data.align_x = "CENTER"
+    t.data.align_y = "CENTER"
+    bpy.ops.object.convert(target="MESH")
+    o = bpy.context.active_object
+    o.name = "Letters"
+    # text lies in xy facing +z: stand it up so it faces -y, mirror for the back side
+    m = Matrix.Rotation(math.pi / 2, 4, "X")
+    if facing > 0:
+        m = Matrix.Rotation(math.pi, 4, "Z") @ m
+    o.data.transform(m)
+    o.location = loc
+    o.data.materials.clear()
+    o.data.materials.append(mat(material))
+    return o
+
+
 def build_props():
     """Small set dressing for a dense yard. Each prop its own FBX in Models/Yard/Props."""
 
@@ -536,28 +559,135 @@ def build_props():
     for x in (-1.6, 1.6):
         box("Post", (0.14, 0.14, 3.0), (x, 0, 1.5), "Metal_Dark", bevel=0.01)
     box("Board", (3.6, 0.08, 1.0), (0, 0, 2.6), "Paint_Yellow", bevel=0.03)
+    box("Frame", (3.7, 0.06, 0.06), (0, 0, 3.12), "Sign_Black", bevel=0.0)
     box("Stripe", (3.6, 0.09, 0.12), (0, 0, 2.08), "Sign_Black", bevel=0.0)
+    for side in (-1, 1):   # lettering on both faces of the board
+        sign_text("KIESWERK", (0, side * 0.045, 2.78), 0.42, side, "Sign_Black")
+        sign_text("KIES  ·  SAND  ·  SPLITT", (0, side * 0.045, 2.38), 0.16, side, "Sign_Black")
     done("GateSign")
 
     reset()  # parked wheel loader (static teaser of the machines)
-    box("Rear", (2.0, 2.4, 1.3), (0, 1.3, 1.45), "Paint_Yellow", bevel=0.12)
-    box("Engine", (1.8, 1.4, 0.6), (0, 2.0, 2.3), "Paint_Yellow", bevel=0.1)
-    box("Cab", (1.5, 1.4, 1.5), (0, 0.4, 2.65), "Paint_Yellow", bevel=0.08)
-    box("CabGlass", (1.56, 1.2, 1.0), (0, 0.4, 2.8), "Glass", bevel=0.03)
-    box("CabRoof", (1.7, 1.6, 0.12), (0, 0.4, 3.45), "Paint_Yellow", bevel=0.04)
-    box("Front", (1.8, 1.6, 0.9), (0, -0.9, 1.25), "Paint_Yellow", bevel=0.1)
-    box("Exhaust", (0.12, 0.12, 0.9), (0.6, 2.4, 2.9), "Metal_Dark", bevel=0.01)
-    for y in (-1.0, 1.6):
-        for x in (-1.15, 1.15):
-            cyl("Tyre", 0.75, 0.55, (x, y, 0.75), "Rubber", verts=28, rot=(0, math.pi / 2, 0), bevel=0.06)
-            cyl("Rim", 0.4, 0.57, (x, y, 0.75), "Paint_Yellow", verts=16, rot=(0, math.pi / 2, 0))
-    for s in (-0.6, 0.6):
-        beam("Boom", (s, -0.6, 1.6), (s, -2.6, 0.9), 0.22, "Paint_Yellow")
-    box("Bucket", (2.6, 0.9, 0.8), (0, -3.0, 0.5), "Metal_Dark", bevel=0.06)
-    box("BucketEdge", (2.6, 0.2, 0.08), (0, -3.42, 0.12), "Metal_Grey", bevel=0.0)
-    cyl("Beacon", 0.1, 0.15, (0.5, 0.6, 3.6), "Paint_Orange", verts=12)
+    build_wheel_loader()
     done("WheelLoader")
 
+
+
+def prism(name, pts, x0, x1, material, bevel=0.02):
+    """Extrudes a closed (y, z) profile from x0 to x1 (bucket, fenders, hood shapes)."""
+    import bmesh
+    bm = bmesh.new()
+    a = [bm.verts.new((x0, y, z)) for y, z in pts]
+    b = [bm.verts.new((x1, y, z)) for y, z in pts]
+    n = len(pts)
+    bm.faces.new(a[::-1])
+    bm.faces.new(b)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((a[i], a[j], b[j], b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(mat(material))
+    return finish(o, bevel)
+
+
+def arc_profile(r_in, r_out, a0, a1, cy, cz, steps=14):
+    """Closed (y, z) profile of a thick arc around (cy, cz): fenders over the tyres."""
+    outer = [(cy + r_out * math.cos(a0 + (a1 - a0) * i / steps), cz + r_out * math.sin(a0 + (a1 - a0) * i / steps)) for i in range(steps + 1)]
+    inner = [(cy + r_in * math.cos(a0 + (a1 - a0) * i / steps), cz + r_in * math.sin(a0 + (a1 - a0) * i / steps)) for i in range(steps + 1)]
+    return outer + inner[::-1]
+
+
+def build_wheel_loader():
+    """Parked wheel loader, about 7.5 m long, bucket towards -y. Detailed enough to be looked at from 2 m."""
+    Y, D, G = "Paint_Yellow", "Metal_Dark", "Metal_Grey"
+    R_T, W_T = 0.82, 0.62
+    axles = (-1.05, 1.75)
+    # tyres: carcass, chevron lugs, rim dish, hub, bolts, curved fender
+    for ay in axles:
+        for side in (-1, 1):
+            x = side * 1.12
+            cyl("Tyre", R_T, W_T, (x, ay, R_T), "Rubber", verts=40, rot=(0, math.pi / 2, 0), bevel=0.09)
+            for k in range(22):
+                a = k / 22 * math.tau
+                for half in (-1, 1):
+                    lug = box("Lug", (W_T * 0.42, 0.16, 0.09), (0, 0, 0), "Rubber", bevel=0.02)
+                    m = Matrix.Translation((x + half * W_T * 0.22, ay + math.cos(a) * (R_T + 0.02), R_T + math.sin(a) * (R_T + 0.02)))
+                    m = m @ Matrix.Rotation(-a + math.pi / 2, 4, "X") @ Matrix.Rotation(half * 0.35, 4, "Z")
+                    lug.data.transform(m)
+            cyl("Rim", 0.5, W_T + 0.02, (x, ay, R_T), Y, verts=28, rot=(0, math.pi / 2, 0), bevel=0.02)
+            cyl("Dish", 0.36, 0.08, (x + side * (W_T / 2 + 0.01), ay, R_T), Y, verts=24, rot=(0, math.pi / 2, 0), bevel=0.02)
+            cyl("Hub", 0.15, 0.16, (x + side * (W_T / 2 + 0.06), ay, R_T), D, verts=16, rot=(0, math.pi / 2, 0), bevel=0.02)
+            for k in range(8):
+                a = k / 8 * math.tau
+                cyl("Bolt", 0.03, 0.05, (x + side * (W_T / 2 + 0.07), ay + math.cos(a) * 0.24, R_T + math.sin(a) * 0.24), G,
+                    verts=8, rot=(0, math.pi / 2, 0), bevel=0.0)
+            prism("Fender", arc_profile(R_T + 0.12, R_T + 0.2, math.radians(15), math.radians(165), ay, R_T),
+                  x - 0.36, x + 0.36, Y, bevel=0.015)
+    # rear frame: engine hood, grille, side vents, counterweight, lights, steps
+    prism("RearFrame", [(0.35, 0.55), (3.05, 0.55), (3.15, 1.0), (3.05, 1.45), (0.35, 1.45)], -0.95, 0.95, Y, bevel=0.05)
+    prism("Hood", [(0.55, 1.45), (2.95, 1.45), (2.9, 2.25), (2.6, 2.42), (0.6, 2.42)], -0.78, 0.78, Y, bevel=0.07)
+    for k in range(7):
+        box("Grille", (1.25, 0.04, 0.05), (0, 2.93, 1.6 + k * 0.1), D, bevel=0.0)
+    for side in (-1, 1):
+        for k in range(5):
+            box("Vent", (0.03, 0.5, 0.045), (side * 0.785, 2.1, 1.65 + k * 0.12), D, bevel=0.0)
+    prism("Counterweight", [(2.9, 0.4), (3.35, 0.45), (3.45, 0.9), (3.35, 1.35), (2.95, 1.4)], -1.0, 1.0, Y, bevel=0.1)
+    for side in (-1, 1):
+        box("TailLight", (0.18, 0.05, 0.12), (side * 0.72, 3.44, 1.2), "Paint_Orange", bevel=0.01)
+        box("Step", (0.4, 0.22, 0.04), (side * 1.0, 0.6, 0.72), D, bevel=0.0)
+        box("Step", (0.4, 0.22, 0.04), (side * 1.0, 0.6, 1.1), D, bevel=0.0)
+    cyl("Exhaust", 0.07, 0.75, (0.45, 2.35, 2.75), D, verts=14, bevel=0.0)
+    cyl("ExhaustCap", 0.085, 0.06, (0.45, 2.35, 3.14), G, verts=14, bevel=0.0)
+    cyl("AirIntake", 0.12, 0.45, (-0.45, 2.2, 2.62), G, verts=16, bevel=0.01)
+    # cab: frame, glass, roof with work lights, handrail
+    prism("CabBase", [(-0.15, 1.45), (1.35, 1.45), (1.35, 1.7), (-0.15, 1.7)], -0.7, 0.7, Y, bevel=0.03)
+    for x in (-0.68, 0.68):
+        for y in (-0.12, 1.32):
+            box("Pillar", (0.07, 0.07, 1.42), (x, y, 2.42), D, bevel=0.01)
+    box("GlassFront", (1.3, 0.03, 1.3), (0, -0.13, 2.4), "Glass", bevel=0.0)
+    box("GlassBack", (1.3, 0.03, 1.2), (0, 1.33, 2.4), "Glass", bevel=0.0)
+    for x in (-0.69, 0.69):
+        box("GlassSide", (0.03, 1.4, 1.3), (x, 0.6, 2.4), "Glass", bevel=0.0)
+    box("DoorBar", (0.04, 1.36, 0.05), (-0.71, 0.6, 2.2), D, bevel=0.0)
+    box("Roof", (1.62, 1.75, 0.12), (0, 0.6, 3.18), Y, bevel=0.04)
+    box("RoofTop", (1.3, 1.35, 0.08), (0, 0.6, 3.28), G, bevel=0.03)
+    for x in (-0.6, 0.6):
+        for y in (-0.22, 1.42):
+            cyl("WorkLight", 0.07, 0.08, (x, y, 3.3), "Light_Emissive", verts=12, rot=(math.pi / 2, 0, 0), bevel=0.0)
+    cyl("Beacon", 0.09, 0.14, (0.5, 1.2, 3.4), "Paint_Orange", verts=14)
+    beam("Handrail", (-0.95, 0.2, 1.8), (-0.95, 1.4, 1.8), 0.04, D)
+    beam("HandrailPost", (-0.95, 0.2, 1.45), (-0.95, 0.2, 1.8), 0.04, D)
+    beam("HandrailPost", (-0.95, 1.4, 1.45), (-0.95, 1.4, 1.8), 0.04, D)
+    # articulation joint + front frame
+    cyl("Joint", 0.22, 0.9, (0, 0.05, 1.0), D, verts=20, bevel=0.02)
+    prism("FrontFrame", [(-1.75, 0.6), (0.1, 0.6), (0.1, 1.3), (-1.6, 1.35)], -0.55, 0.55, Y, bevel=0.05)
+    # lift arms (two segments), lift + tilt cylinders, z-bar
+    for side in (-1, 1):
+        x = side * 0.52
+        beam("ArmA", (x, -0.4, 1.55), (x, -2.0, 1.85), 0.2, Y)
+        beam("ArmB", (x, -2.0, 1.85), (x, -3.05, 0.85), 0.2, Y)
+        beam("LiftCyl", (x * 1.2, -0.7, 0.95), (x * 1.2, -1.85, 1.6), 0.16, Y)
+        beam("LiftRod", (x * 1.2, -1.75, 1.55), (x * 1.2, -2.2, 1.78), 0.07, G)
+    beam("TiltCyl", (0, -0.6, 1.75), (0, -1.9, 2.15), 0.17, Y)
+    beam("TiltRod", (0, -1.8, 2.12), (0, -2.35, 2.25), 0.07, G)
+    beam("ZBar", (0, -2.35, 2.25), (0, -2.95, 1.15), 0.18, Y)
+    cyl("Pivot", 0.1, 1.4, (0, -2.0, 1.85), G, verts=12, rot=(0, math.pi / 2, 0), bevel=0.0)
+    # bucket: curved shell, side plates, cutting edge, teeth
+    W_B = 2.7
+    shell = [(-3.0, 0.12), (-3.55, 0.08), (-3.9, 0.1), (-3.92, 0.16), (-3.58, 0.17), (-3.12, 0.22), (-2.98, 0.45),
+             (-3.0, 0.95), (-3.12, 1.25), (-3.05, 1.3), (-2.88, 1.0), (-2.86, 0.4)]
+    prism("Bucket", shell, -W_B / 2, W_B / 2, D, bevel=0.02)
+    for side in (-1, 1):
+        prism("BucketSide", [(-3.92, 0.1), (-3.0, 0.1), (-2.9, 1.28), (-3.15, 1.3)], side * W_B / 2 - 0.04, side * W_B / 2 + 0.04, Y, bevel=0.01)
+    box("CuttingEdge", (W_B, 0.18, 0.05), (0, -3.85, 0.1), G, bevel=0.005)
+    for k in range(9):
+        x = -W_B / 2 + 0.2 + k * (W_B - 0.4) / 8
+        prism("Tooth", [(-3.88, 0.07), (-4.12, 0.1), (-3.88, 0.16)], x - 0.06, x + 0.06, G, bevel=0.005)
+    box("BucketBack", (W_B - 0.2, 0.08, 0.9), (0, -2.9, 0.75), Y, bevel=0.02)
 
 
 def build_field_flag():
@@ -601,6 +731,13 @@ def build_field_flag():
     export("FieldFlag", sub=os.path.join("Yard", "Props"))
 
 
+if ONLY == "loader":
+    reset()
+    build_wheel_loader()
+    join_all("WheelLoader")
+    export("WheelLoader", sub=os.path.join("Yard", "Props"))
+    print("DONE build_yard")
+    sys.exit(0)
 if ONLY == "flag":
     build_field_flag()
     print("DONE build_yard")

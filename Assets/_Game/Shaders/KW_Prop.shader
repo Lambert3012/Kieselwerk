@@ -113,8 +113,10 @@ Shader "KW/Prop"
                 float3 nW = normalize(TransformObjectToWorldNormal(nOS));
 
                 // paint: scan brightness relative to its mid grey drives scratches / wear on the palette colour
+                // compare against the scan's own average (smallest mip) so any scan keeps the palette brightness
                 half lum = dot(dA, half3(0.299, 0.587, 0.114));
-                half3 paint = _BaseColor.rgb * saturate(1.0 + (lum - 0.32) * 1.6 * _DetailContrast);
+                half avg = max(0.02, dot(SAMPLE_TEXTURE2D_LOD(_DetailMap, sampler_DetailMap, float2(0.5, 0.5), 12).rgb, half3(0.299, 0.587, 0.114)));
+                half3 paint = _BaseColor.rgb * saturate(1.0 + (lum / avg - 1.0) * 0.45 * _DetailContrast);
                 half3 scanned = dA * _BaseColor.rgb * 1.6;
                 half3 albedo = lerp(paint, scanned, _AlbedoMix);
 
