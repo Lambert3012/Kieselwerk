@@ -99,3 +99,31 @@ public static class DiamondCheck
         return $"diamond at {s.Field.CellX(q)},{s.Field.CellZ(q)} state {s.State.diamondState}";
     }
 }
+
+public static class StepCheck
+{
+    static int Target(GameRoot g) => System.Linq.Enumerable.First(System.Linq.Enumerable.OrderBy(
+        System.Linq.Enumerable.Where(System.Linq.Enumerable.Range(0, g.Session.Sectors.Count), i => !g.Session.State.sectorsDone.Contains(i) && g.Session.Sectors.Initial(i) > 3000),
+        i => UnityEngine.Mathf.Abs(g.Session.Sectors.CenterX(i)) + UnityEngine.Mathf.Abs(g.Session.Sectors.CenterZ(i) - 15f)));
+
+    public static string Stand()
+    {
+        var g = GameRoot.Instance;
+        GameRoot.SavesDisabled = true;
+        int t = Target(g);
+        float cx = g.Session.Sectors.CenterX(t), cz = g.Session.Sectors.CenterZ(t);
+        g.Player.Teleport(new UnityEngine.Vector3(cx, g.Session.Field.SampleHeight(cx, cz) + 0.2f, cz), 0, 30);
+        return g.Session.Sectors.Name(t) + " " + g.Session.Sectors.Progress(t);
+    }
+
+    public static string Dig(float share)
+    {
+        var g = GameRoot.Instance;
+        var s = g.Session; var f = s.Field;
+        int t = Target(g);
+        long want = (long)(s.Sectors.Initial(t) * share) - (s.Sectors.Initial(t) - s.Sectors.Left(t));
+        for (int q = 0; q < f.CellCount && want > 0; q++)
+            if (s.Sectors.At(f.CellX(q), f.CellZ(q)) == t && f.Count(q) > 0) want -= f.Take(q, (int)System.Math.Min(want, f.Count(q)));
+        return s.Sectors.Name(t) + " " + s.Sectors.Progress(t).ToString("0.00");
+    }
+}

@@ -108,7 +108,10 @@ Shader "KW/Gravel"
                 float farW = saturate((dist - 12.0) / 40.0) * 0.6;
 
                 // near layer: triplanar, so steep dig walls show pebbles instead of stretched smears
-                float3 bw = pow(abs(nW), 6.0);
+                // projection weights from the true facet normal: smoothed vertex normals lean at the foot of a dig wall
+                // and would project the side views onto nearly flat ground (streaks)
+                float3 fN = normalize(cross(ddy(i.positionWS), ddx(i.positionWS)));
+                float3 bw = pow(abs(fN), 6.0);
                 bw /= (bw.x + bw.y + bw.z);
                 float3 pT = i.positionWS / _GravelTile;
                 half3 aY = SAMPLE_TEXTURE2D(_GravelMap, sampler_GravelMap, pT.xz).rgb;
@@ -129,9 +132,14 @@ Shader "KW/Gravel"
                 half3 gravel = lerp(gA, gAF, farW) * _AlbedoBoost;
                 half3 gravelN = normalize(lerp(gN, gNF, farW));
 
-                float2 uvS = i.positionWS.xz / _SandTile;
-                half3 sA = SAMPLE_TEXTURE2D(_SandMap, sampler_SandMap, uvS).rgb;
-                half3 sN = UnpackNormalScale(SAMPLE_TEXTURE2D(_SandNormal, sampler_SandNormal, uvS), 0.8);
+                // sand triplanar too: steep dig walls are partly sand (bottom vertex empty), planar XZ smeared it into streaks
+                float3 pS = i.positionWS / _SandTile;
+                half3 sA = SAMPLE_TEXTURE2D(_SandMap, sampler_SandMap, pS.xz).rgb * bw.y
+                         + SAMPLE_TEXTURE2D(_SandMap, sampler_SandMap, pS.zy + 0.21).rgb * bw.x
+                         + SAMPLE_TEXTURE2D(_SandMap, sampler_SandMap, pS.xy + 0.53).rgb * bw.z;
+                half3 sN = normalize(UnpackNormalScale(SAMPLE_TEXTURE2D(_SandNormal, sampler_SandNormal, pS.xz), 0.8) * bw.y
+                         + UnpackNormalScale(SAMPLE_TEXTURE2D(_SandNormal, sampler_SandNormal, pS.zy + 0.21), 0.8) * bw.x
+                         + UnpackNormalScale(SAMPLE_TEXTURE2D(_SandNormal, sampler_SandNormal, pS.xy + 0.53), 0.8) * bw.z);
 
                 // macro tint: big soft patches of warmer / cooler gravel
                 float m = vnoise(i.positionWS.xz / 23.0) * 0.6 + vnoise(i.positionWS.xz / 7.0) * 0.4;
@@ -146,6 +154,9 @@ Shader "KW/Gravel"
                 float pebbleTop = saturate(1.0 - gRough * 1.15);
                 float g = saturate((cover * 1.6 + pebbleTop * 0.9 - 1.05) * 5.0);
                 g = lerp(g, 1.0, saturate((i.color.r - 0.85) * 6.0));   // deep gravel: fully covered
+                // a steep face with any gravel in it is the cut side of a pile: show pebbles, not the sand underneath
+                float steep = saturate((0.75 - abs(fN.y)) * 3.0);
+                g = max(g, steep * saturate(i.color.r * 4.0));
                 half3 albedo = lerp(sA, gravel, g);
                 half3 nTS = normalize(lerp(sN, gravelN, g));
                 // freshly dug: vertex colours sit on a 1 m grid → break the square edges with noise

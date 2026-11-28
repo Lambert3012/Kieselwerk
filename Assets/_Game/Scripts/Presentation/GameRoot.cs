@@ -395,6 +395,7 @@ namespace KW.Presentation
             if (sec < 0) sec = Session.Sectors.Nearest(pp.x, pp.z, 25f);
             Hud.SetSector(sec < 0 ? null : Session.Sectors.Name(sec), sec < 0 ? 0 : Session.Sectors.Progress(sec),
                 sec >= 0 && State.sectorsDone.Contains(sec), State.sectorsDone.Count, Session.Sectors.Count);
+            AnnounceFieldSteps(sec);
             Hud.SetJunk(Session.Economy.JunkCount, State.Level("pockets") > 0);
             float sig = Session.DetectorSignal(pp.x, pp.z);
             Hud.SetDetector(State.Level("det") > 0, sig);
@@ -942,6 +943,26 @@ namespace KW.Presentation
         }
 
         // ------------------------------------------------------------------ fields
+        readonly Dictionary<int, int> _fieldStep = new Dictionary<int, int>();
+        static readonly float[] FieldSteps = { 0.5f, 0.75f, 0.9f };
+
+        /// <summary>Small milestones on the way to a field's flag: half, three quarters, 90 %.</summary>
+        void AnnounceFieldSteps(int sec)
+        {
+            if (sec < 0 || State.sectorsDone.Contains(sec)) return;
+            double p = Session.Sectors.Progress(sec);
+            _fieldStep.TryGetValue(sec, out int step);
+            if (step == 0) { while (step < FieldSteps.Length && p >= FieldSteps[step]) step++; _fieldStep[sec] = step + 100; return; }   // first look: no spam for old progress
+            int k = step - 100;
+            if (k >= FieldSteps.Length || p < FieldSteps[k]) return;
+            _fieldStep[sec] = step + 1;
+            string n = Session.Sectors.Name(sec);
+            Hud.Toast(k == 0 ? Texts.L($"Feld {n} zur Hälfte geräumt", $"Field {n} half cleared")
+                    : k == 1 ? Texts.L($"Feld {n}: drei Viertel geschafft", $"Field {n}: three quarters done")
+                    : Texts.L($"Feld {n}: fast geschafft – noch 10 %", $"Field {n}: almost there – 10% to go"), true, 2.2f);
+            _snd.Play(_snd.Coin[k % _snd.Coin.Length], 0.4f, 1.2f + k * 0.1f);
+        }
+
         void OnSectorCleared(int s, double reward)
         {
             var p = Flags.Plant(s, true);

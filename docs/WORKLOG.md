@@ -27,9 +27,11 @@
 - [x] M4-Teil: Prestige (Ruf-Sterne, Werk verkaufen mit Halten), 28 Erfolge, Büro-Reiter im Baucontainer (Figma-Entwurf `docs/art/ui-buero.jpg`), Tests dotnet 48 / EditMode 48.
 - [x] 1. Nahsicht Kies: Poly-Haven-Scan „Ganges River Pebbles“ (CC0, via Blender-MCP) + Triplanar-Projektion + Rauheit/AO aus der Textur; Beleg `unity-31-wand-nah.jpg`.
 - [x] 1b. Dunkle eckige Bänder im Sand = FarGround-Platte stach bei y −0,04 durchs Gelände → auf −0,35; Frisch-gegraben-Rand verrauscht; dünner Kies als Höhen-Überblendung (einzelne Kiesel statt Tönung). Beleg `unity-32-grabflecken.jpg`.
+- [x] 1c. Grabwände: Sand ebenfalls triplanar, Projektionsgewichte aus der Flächennormale (keine Streifen am Wandfuß), steile Flächen mit Kies zeigen Kiesel (Abbruchkante). Beleg `unity-41-abbruchkante.jpg`.
 - [ ] 1c. Orange Linie am Horizont (Editor-Ansicht).
 - [x] 2. Berg-Felder (#81): 13×13-m-Raster (140 Felder, Name „L14“), live gezählt in PebbleField, geräumt bei ≤ 3 % Rest → Belohnung (25 % des Grundwerts × Ruf), Fahne aus Blender (weht, wächst aus dem Kies), Kies-/Münzregen, Fanfare, HUD-Block „Feld L14 · 73 %“ + „Felder geräumt“, 3 neue Erfolge; Hinweis-Warteschlange (Gold-Meldungen werden nicht mehr überschrieben). Beleg `unity-33-feld-geraeumt.jpg`.
   - [x] Feld-Karte (Taste M): Felder von oben (gold/grün/dunkel), Hof-Rahmen, Spieler mit Blickrichtung, Diamant-Zeile „in einem von N Feldern“; jedes geräumte Feld meldet „Kein Diamant in L14 · noch N Felder“ (Nadel-im-Heuhaufen-Spannung). Beleg `unity-36-feldkarte.jpg`.
+  - [x] Zwischenmeldungen je Feld (50 / 75 / 90 %), nur für das Feld unter dem Blick, kein Nachmelden alter Stände.
   - [ ] Offen: benannte Großbereiche (Westhang, Gipfel …) mit eigenem Abschluss, Fahnen-Stoff feiner (Treppenmuster), Karte mit Maschinen-Symbolen.
 - [~] 3. Hof-Modelle: Shader `KW/Prop` (Triplanar im Objektraum, Poly-Haven-Scans Lack/Beton/Holz, Palettenfarbe, Sandstaub-Rand unten) für alle Palettenmaterialien – Belege `unity-34/35`. Ehrliche Bewertung: Materialien besser, aber Formen bleiben klotzig.
   - [x] Radlader neu in Blender (`build_wheel_loader`, 15k Dreiecke): Profilreifen mit Stollen, Felgen mit Bolzen, Kotflügel, Haube mit Gittern, Gegengewicht, Kabine mit Rahmen/Glas/Arbeitsleuchten, Aufstieg, Hubarme mit Zylindern, Schaufel mit Zähnen. Lack-Shader mittelt jetzt am Scan-Durchschnitt (kein Braunstich).
