@@ -49,6 +49,9 @@ namespace KW.EditorTools
             ["Toilet_Blue"] = (new Color(0.16f, 0.4f, 0.7f), 0.4f, 0f),
             ["Toilet_White"] = (new Color(0.88f, 0.88f, 0.86f), 0.4f, 0f),
             ["Burlap"] = (new Color(0.66f, 0.56f, 0.4f), 0.05f, 0f),
+            // the storage hall (HallView): galvanised corrugated sheet, Poly Haven "Corrugated Iron 02" (CC0)
+            ["Hall_Sheet"] = (new Color(0.8f, 0.81f, 0.8f), 0.45f, 0.55f),
+            ["Hall_Roof"] = (new Color(0.62f, 0.64f, 0.65f), 0.4f, 0.6f),
         };
 
         [MenuItem("Kieselwerk/Build Slice Scene")]
@@ -441,15 +444,15 @@ namespace KW.EditorTools
         static Material PropMat(string name, string key, Color c, float smooth, float metal)
         {
             var m = ShaderMat(name, "KW/Prop");
-            string set = key == "Wood" || key == "Burlap" ? "Wood" : key == "Concrete" || key == "Stone" ? "Concrete" : "Paint";
+            string set = key == "Wood" || key == "Burlap" ? "Wood" : key == "Concrete" || key == "Stone" ? "Concrete" : key.StartsWith("Hall_") ? "Sheet" : "Paint";
             m.SetTexture("_DetailMap", PhTex($"T_{set}_Albedo"));
             m.SetTexture("_DetailNormal", PhTex($"T_{set}_Normal"));
             m.SetTexture("_DetailRough", PhTex($"T_{set}_Rough"));
             m.SetColor("_BaseColor", c);
             m.SetFloat("_Smoothness", smooth);
             m.SetFloat("_Metallic", metal);
-            m.SetFloat("_Tile", set == "Wood" ? 1.2f : set == "Concrete" ? 2.4f : 1.6f);
-            m.SetFloat("_AlbedoMix", set == "Paint" ? 0f : set == "Wood" ? 0.85f : 0.6f);
+            m.SetFloat("_Tile", set == "Wood" ? 1.2f : set == "Concrete" ? 2.4f : set == "Sheet" ? 2.7f : 1.6f);
+            m.SetFloat("_AlbedoMix", set == "Paint" ? 0f : set == "Wood" ? 0.85f : set == "Sheet" ? 0.7f : 0.6f);
             m.SetFloat("_DetailContrast", key == "Rubber" ? 0.4f : key.StartsWith("Metal") ? 1.3f : 1f);
             m.SetFloat("_NormalStrength", set == "Paint" ? 0.8f : 1f);
             m.SetFloat("_DustStrength", key == "Silo_White" ? 0.45f : 0.6f);

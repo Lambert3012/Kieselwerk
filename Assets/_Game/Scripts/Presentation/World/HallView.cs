@@ -61,7 +61,10 @@ namespace KW.Presentation.World
 
         void Build()
         {
-            const string steel = "Metal_Dark", clad = "Silo_White", concrete = "Concrete", accent = "Paint_Yellow";
+            const string steel = "Metal_Dark", concrete = "Concrete", accent = "Paint_Yellow";
+            // galvanised corrugated sheet (Poly Haven scan) when the scene has it, plain white paint otherwise
+            string clad = M("Hall_Sheet") != null ? "Hall_Sheet" : "Silo_White";
+            string roofMat = M("Hall_Roof") != null ? "Hall_Roof" : clad;
             // ---- portal frames: I-section columns (flanges + web) and rafters, every bay
             for (float z = Z0; z <= Z1 + 0.1f; z += Bay)
             {
@@ -113,7 +116,7 @@ namespace KW.Presentation.World
                         }
                         else
                         {
-                            Box(clad, c, new Vector3(len, 0.08f, Bay + 0.02f), Quaternion.FromToRotation(Vector3.right, d.normalized));
+                            Box(roofMat, c, new Vector3(len, 0.08f, Bay + 0.02f), Quaternion.FromToRotation(Vector3.right, d.normalized));
                         }
                     }
                 }
@@ -128,11 +131,12 @@ namespace KW.Presentation.World
                 Box("Glass", new Vector3(x, 13.5f, (Z0 + Z1) * 0.5f), new Vector3(0.1f, 3f, len), Quaternion.identity, false);
                 Box(clad, new Vector3(x, 17.0f, (Z0 + Z1) * 0.5f), new Vector3(0.18f, 4f, len));
                 Box(accent, new Vector3(x - sx * 0.12f, 3.35f, (Z0 + Z1) * 0.5f), new Vector3(0.06f, 0.3f, len));
-                for (float z = Z0; z < Z1; z += 0.9f)
-                {
-                    Box(clad, new Vector3(x - sx * 0.14f, 7.6f, z), new Vector3(0.12f, 8.8f, 0.16f));
-                    Box(clad, new Vector3(x - sx * 0.14f, 17.0f, z), new Vector3(0.12f, 4f, 0.16f));
-                }
+                // real ribs as geometry (strong shadow lines at distance); the scan adds the fine corrugation up close
+                    for (float z = Z0; z < Z1; z += 0.9f)
+                    {
+                        Box(clad, new Vector3(x - sx * 0.14f, 7.6f, z), new Vector3(0.12f, 8.8f, 0.16f));
+                        Box(clad, new Vector3(x - sx * 0.14f, 17.0f, z), new Vector3(0.12f, 4f, 0.16f));
+                    }
                 for (float z = Z0; z < Z1; z += 2f)
                     Box(steel, new Vector3(x - sx * 0.1f, 13.5f, z), new Vector3(0.14f, 3f, 0.12f));   // window mullions
             }
