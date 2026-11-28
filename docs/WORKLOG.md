@@ -24,6 +24,12 @@
 > „arbeite autonom, bis mein Spiel auch so ausschaut und sich vom Spielen her auch so hochwertig anfühlt wie diese Spiele“ (Moon Sweepers, Potato Please, Find The Needle). Details beachten, Bewährtes übernehmen, MCP/Websuche nutzen, Schritt für Schritt.
 - Analyse + Reihenfolge: `docs/plan/10_VORBILDER.md` → „Lehren aus Spielerkritiken“.
 - Arbeitsweise: ab ~97 % Stundenlimit aufhören, alles Offene hier eintragen; nach dem Reset hier weitermachen.
+- Nutzer 2026-11-28 abends: „5 Mio. einzelne Steine, anfangs nur einen aufheben, später immer mehr“ · „Förderbänder etc.“ · „mehr Features, nimm dir Beispiele“ · „Skilltree sieht scheiße aus, 1000× cooler“ · „ganzes Spiel 1000× cooler“ · „Unity/Blender/Figma nutzen, live in Unity arbeiten“.
+- [x] **5 Mio. Steine** (a646ea0): Berg ×0,585 (32 m, 109 Felder à 9 m, Namen ab A1), Spielstand v2 (alter 25-Mio.-Stand wird beiseitegelegt), bis 12 Steine pro Griff fliegt jeder Stein einzeln in den Eimer, HUD „N Steine pro Griff“. Bot: 2 h → 20,6 % Berg, 30 Felder.
+- [x] **Skilltree neu** (1908bae): Sternbaum mit 7 farbigen Ästen, Pan/Zoom, ~45 Vektor-Icons (`SkillGlyphs`), Stufenringe, Puls, Nebel-Knoten, leuchtende Linien mit Energiepunkten, Funken beim Kauf, Infokarte; Reiter Skilltree | Fuhrpark | Büro (Tasten 1/2/3, F).
+- [x] **Förderbänder #24** (1908bae): Trichter im Fuhrpark kaufen + platzieren, Band auf Stahlstützen bis aufs Silodach, E am Trichter kippt den Eimer, Maschinen ≤ 9 m liefern zum vollen Preis, Steine + Mitnehmer laufen (instanziert).
+- [x] **HUD v2** (42efccb) nach Figma „HUD v2 – Spielansicht“ (`docs/art/ui-hud-v2.jpg`).
+- [ ] Offen danach: Balance mit 5 Mio. (Spätmaschinen Sprengstelle 42 Mio. / Laser 320 Mio. in einem Berg unerreichbar → Kosten senken, Bot mit `KW_BOT_HOURS=8` – 10-h-Lauf hing, Ursache prüfen), Bot kennt Förderbänder noch nicht, Texte „Kiesel“ → „Steine“ vereinheitlichen, Trichter umsetzen (E), Band-Geräusch, Kunden-Lkw (Blender), Container/Silo-Details (Blender), Silo-Ring #25.
 - [x] M4-Teil: Prestige (Ruf-Sterne, Werk verkaufen mit Halten), 28 Erfolge, Büro-Reiter im Baucontainer (Figma-Entwurf `docs/art/ui-buero.jpg`), Tests dotnet 48 / EditMode 48.
 - [x] 1. Nahsicht Kies: Poly-Haven-Scan „Ganges River Pebbles“ (CC0, via Blender-MCP) + Triplanar-Projektion + Rauheit/AO aus der Textur; Beleg `unity-31-wand-nah.jpg`.
 - [x] 1b. Dunkle eckige Bänder im Sand = FarGround-Platte stach bei y −0,04 durchs Gelände → auf −0,35; Frisch-gegraben-Rand verrauscht; dünner Kies als Höhen-Überblendung (einzelne Kiesel statt Tönung). Beleg `unity-32-grabflecken.jpg`.
