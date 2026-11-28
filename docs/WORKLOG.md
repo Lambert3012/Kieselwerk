@@ -33,6 +33,8 @@
 - [x] **Leitern benutzbar** (17c9f59, Nutzer: „alles benutzbar, was man sieht“): Silo (Aussicht) + Siebanlage, Empties aus Blender, Klettern im Controller.
 - [x] **Lagerhalle** (6b41815, Nutzer: „in eine Lagerhalle packen, nicht so leer, hochwertiges Steam-Spiel“): `HallView` 156 × 156 m, Lichtbänder, Fensterband, Rolltor, Strahler, Innenlicht.
 - [x] 2026-11-29 (Nacht): Hallenblech mit Poly-Haven-Scan (b0e13e5), Kunden-Lkw aus Blender zu Aufträgen (7e7c007), Physik-Requisiten + Dixi/Kompressor (2d8e836), Texte „Steine“ + Mulden-Haufen (d7c4483), Band-Geräusche (43d09af), begehbarer Band-Laufsteg mit Leiter (5b0d142), Balance ganzer Berg: Maschinen rücken nach, Spätmaschinen stärker/billiger, 24 Bänder (20fed4b; Bot 8 h: Berg leer nach ~3,5 h, Maschinen 38 %).
+- [x] 2026-11-29 (später): Hallenkran (24f4c96), Baucontainer detailliert (f16fe03), Silo detailliert (eef3126), Flutlicht schaltbar (c39cb9e), Windows-Build aus dem offenen Editor → `C:\Projekte\Kieselwerk-Spiel\Unity-VerticalSlice\Kieselwerk.exe` (29.11. 00:14).
+- [ ] Nächste Ideen: Silo-Ring #25 (mehrere Silos), Prestige-Läufe im Bot, Container-Tür öffnet sich (Shop im Inneren?), Radlader fahrbar, Kran-Geräusch/Warnhupe, Maschinen-Modelle Bagger/Großbagger detaillierter (Blender), Musik.
 - [ ] Balance offen: Schaufelrad/Sprengung/Laser erst im 2. Werk (Prestige) – Bot mit Prestige-Läufen prüfen; Hand ist spät noch stark (Goldschaufel 200/Griff bei kurzer Abklingzeit).
 - [ ] Weiter „alles benutzbar“: Dixi-Klo-Tür, Container-Tür (öffnet), Radlader fahren?, Kompressor/Werkzeug aufheben, Band-Laufsteg begehbar, Hallen-Kran (Laufbahn ist schon da) als Upgrade.
 - [ ] Prompt-Tastenkappe je Aktion (Leiter zeigt noch „E“).
