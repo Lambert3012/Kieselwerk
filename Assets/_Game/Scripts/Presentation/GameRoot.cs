@@ -48,6 +48,8 @@ namespace KW.Presentation
         public MachineViews Machines { get; private set; }
         public BeltView Belts { get; private set; }
         public HallView Hall { get; private set; }
+        public CustomerTruckView Customers { get; private set; }
+        [Header("Customers")] public GameObject CustomerTruckPrefab;   // Blender: Models/Yard/Props/CustomerTruck.fbx
         [Header("Fields")] public GameObject FlagPrefab;               // Models/Yard/Props/FieldFlag.fbx
         [Header("Sieve")] public Transform ScreenPlant;
         public StockPiles Piles { get; private set; }
@@ -902,6 +904,9 @@ namespace KW.Presentation
             Hall = new GameObject("Hall").AddComponent<HallView>();
             Hall.transform.SetParent(transform, false);
             Hall.Init(beltMats);
+            Customers = new GameObject("Customers").AddComponent<CustomerTruckView>();
+            Customers.transform.SetParent(transform, false);
+            Customers.Init(Session, _snd, Player.transform, CustomerTruckPrefab, beltMats);
             Belts.Init(Session, Silo, beltMats, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat }, GhostOk, GhostBad);
         }
 

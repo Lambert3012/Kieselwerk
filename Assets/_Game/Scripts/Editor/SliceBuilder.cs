@@ -272,6 +272,7 @@ namespace KW.EditorTools
             root.Silo = silo;
             root.SiteContainer = container;
             root.SiloChute = chute;
+            root.CustomerTruckPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ModelDir + "/Yard/Props/CustomerTruck.fbx");
             root.SortingTable = sortingTable;
             Material Glow(string name, Color c, float smooth, float metal, float emit)
             {

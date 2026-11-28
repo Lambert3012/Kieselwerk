@@ -78,6 +78,27 @@ public static class LiveBelt
         return $"{ls.Count} ladders; {l.Name}: bottom {l.Bottom:F2} top {l.Top:F2} exit {l.Exit:F2} out {l.Out:F2}";
     }
 
+    /// <summary>Starts a delivery order now (the customer truck comes); fill = share already delivered.</summary>
+    public static string Order(float fill)
+    {
+        var g = Prepare();
+        var st = g.Session.State;
+        if (st.order == null || !st.order.active)
+            st.order = new KW.Core.Economy.OrderRecord { customer = 1, amount = 400, baseline = KW.Core.Economy.Orders.Delivered(st), reward = 8, timeLeft = 300, duration = 300, active = true };
+        st.stats.sold = st.order.baseline + (long)(st.order.amount * fill) - st.stats.machineSold;
+        return $"order active, delivered {KW.Core.Economy.Orders.Delivered(st) - st.order.baseline}/{st.order.amount}";
+    }
+
+    public static string TruckInfo()
+    {
+        var t = GameObject.Find("CustomerTruck");
+        var g = GameRoot.Instance;
+        if (t == null) return "no truck; prefab " + (g.CustomerTruckPrefab != null);
+        var r = t.GetComponentsInChildren<Renderer>();
+        var b = r[0].bounds; foreach (var x in r) b.Encapsulate(x.bounds);
+        return $"truck at {t.transform.position:F1} rot {t.transform.eulerAngles:F0} bounds {b.size:F1} renderers {r.Length}";
+    }
+
     public static string Shop(int tab)
     {
         var g = Prepare();
