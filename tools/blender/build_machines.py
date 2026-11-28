@@ -477,6 +477,121 @@ def build_mini(name="Machine_mini", scale=1.0, paint="Paint_Yellow"):
     export(name)
 
 
+def build_excavator(name, scale, paint, heavy=False):
+    """Crawler excavator (Bagger / Grossbagger): same joints as the minibagger rig (Base/Turret/Boom/Stick/Head,
+    pivots on one line), but a real excavator build - track frame with rollers, heavy counterweight, engine
+    hood with handrails, hydraulic cylinders on boom, stick and bucket, a wide digging bucket - and a roll-off
+    skip next to it as the bin. heavy: raised cab, walkways, twin boom cylinders, rock bucket."""
+    reset()
+    sh = Vector((0, -0.55, 1.05))
+    l1, l2 = 1.6, 1.3
+    el = sh + Vector((0, -l1, 0))
+    wr = el + Vector((0, -l2, 0))
+    # ---- base: crawler undercarriage + roll-off skip behind
+    gauge = 1.3 if heavy else 1.2
+    for x in (-gauge / 2, gauge / 2):
+        box((0.34, 2.0, 0.38), (x, 0.05, 0.23), "Rubber", bevel=0.07)
+        for y in (-0.95, 1.05):
+            cyl(0.2, 0.34, (x, y, 0.23), "Rubber", verts=24, rot=(0, math.pi / 2, 0))
+            cyl(0.13, 0.36, (x, y, 0.23), "Metal_Dark", verts=16, rot=(0, math.pi / 2, 0))   # idler / sprocket
+        box((0.14, 1.8, 0.2), (x * 0.78, 0.05, 0.28), paint, bevel=0.02)                       # track frame
+        for k in range(5):
+            cyl(0.075, 0.36, (x, -0.7 + k * 0.36, 0.12), "Metal_Dark", verts=12, rot=(0, math.pi / 2, 0))
+        for k in range(2):
+            cyl(0.06, 0.2, (x, -0.35 + k * 0.7, 0.39), "Metal_Dark", verts=10, rot=(0, math.pi / 2, 0))   # carrier rollers
+        for k in range(22):
+            box((0.35, 0.045, 0.035), (x, -0.98 + k * 0.096, 0.425), "Metal_Dark", bevel=0)              # pads
+    box((0.95, 1.1, 0.24), (0, 0.05, 0.36), "Metal_Dark", bevel=0.03)
+    cyl(0.45, 0.09, (0, 0, 0.52), "Metal_Grey", verts=36)                                              # slew ring
+    ty = 2.15
+    box((1.3, 1.35, 0.08), (0, ty, 0.12), "Metal_Dark", bevel=0.01)                                    # skip floor frame
+    for s in (-1, 1):
+        box((0.06, 1.35, 0.62), (s * 0.65, ty, 0.45), "Paint_Orange", bevel=0.01)
+        box((1.3, 0.06, 0.62 if s > 0 else 0.5), (0, ty + s * 0.675, 0.45 if s > 0 else 0.39), "Paint_Orange", bevel=0.01)
+        for k in range(3):
+            box((0.03, 0.06, 0.55), (s * 0.69, ty - 0.45 + k * 0.45, 0.45), "Paint_Orange", bevel=0)    # stiffeners
+    box((0.3, 0.12, 0.2), (0, ty + 0.73, 0.72), "Metal_Dark", bevel=0.02)                              # hook bar
+    box((1.18, 1.2, 0.22), (0, ty, 0.55), "Stone", bevel=0.07)
+    empty("BinPoint", (0, ty, 1.0))
+    part("Base", (0, 0, 0))
+    # ---- turret
+    box((1.35, 1.5, 0.24), (0, 0.1, 0.68), paint, bevel=0.05)
+    box((1.3, 0.55, 0.55), (0, 0.55, 1.05), paint, bevel=0.06)                                         # engine hood
+    box((1.38, 0.32, 0.5), (0, 0.9, 0.82), "Metal_Dark", bevel=0.08)                                   # counterweight
+    box((1.4, 0.06, 0.06), (0, 1.07, 0.98), "Sign_Yellow", bevel=0)                                    # reflector strip
+    for k in range(6):
+        box((0.7, 0.025, 0.02), (0.2, 0.35 + k * 0.06, 1.335), "Metal_Dark", bevel=0)                 # grille
+    cyl(0.045, 0.45, (0.5, 0.7, 1.5), "Metal_Dark", verts=12)                                          # exhaust
+    cyl(0.06, 0.06, (0.5, 0.7, 1.74), "Metal_Dark", verts=12, bevel=0)
+    for x in (-0.62, 0.62):                                                                            # handrails on the hood
+        beam((x, 0.3, 1.34), (x, 0.3, 1.6), 0.03, "Paint_Yellow")
+        beam((x, 0.8, 1.34), (x, 0.8, 1.6), 0.03, "Paint_Yellow")
+        beam((x, 0.3, 1.6), (x, 0.8, 1.6), 0.03, "Paint_Yellow")
+    cx, cz = -0.3, (0.2 if heavy else 0.0)
+    if heavy:
+        box((0.8, 0.85, 0.2), (cx, -0.12, 0.9), "Metal_Dark", bevel=0.02)                              # cab riser
+        box((0.4, 1.3, 0.04), (0.45, -0.05, 0.82), "Metal_Grey", bevel=0)                             # walkway
+        for y in (-0.6, -0.05, 0.5):
+            beam((0.66, y, 0.82), (0.66, y, 1.2), 0.025, "Paint_Yellow")
+        beam((0.66, -0.6, 1.2), (0.66, 0.5, 1.2), 0.025, "Paint_Yellow")
+    for (x, y) in ((cx - 0.33, -0.48), (cx + 0.33, -0.48), (cx - 0.33, 0.22), (cx + 0.33, 0.22)):
+        box((0.06, 0.06, 1.05), (x, y, 1.3 + cz), paint, bevel=0.01)
+    box((0.78, 0.8, 0.08), (cx, -0.13, 1.85 + cz), paint, bevel=0.03)
+    box((0.62, 0.02, 0.85), (cx, -0.48, 1.27 + cz), "Glass", bevel=0)
+    box((0.02, 0.64, 0.85), (cx - 0.33, -0.13, 1.27 + cz), "Glass", bevel=0)
+    box((0.02, 0.64, 0.85), (cx + 0.33, -0.13, 1.27 + cz), "Glass", bevel=0)
+    box((0.66, 0.06, 0.12), (cx, -0.5, 1.75 + cz), "Metal_Dark", bevel=0.01)                          # sun visor
+    box((0.4, 0.38, 0.32), (cx, 0.0, 0.95 + cz), "Metal_Dark", bevel=0.04)                            # seat
+    for s in (-1, 1):
+        cyl(0.05, 0.08, (cx + s * 0.25, -0.5, 1.92 + cz), "Light_Emissive", verts=12, bevel=0)        # work lights
+    cyl(0.06, 0.1, (cx + 0.2, 0.15, 1.94 + cz), "Paint_Orange", verts=12, bevel=0)                    # beacon
+    for s in (-1, 1):
+        box((0.07, 0.45, 0.46), (s * 0.13, sh.y + 0.05, sh.z - 0.15), paint, bevel=0.015)            # boom foot
+    stripes(-0.66, 0.66, 1.04, 0.85, 0.09, 12)
+    part("Turret", (0, 0, 0.5))
+    # ---- boom: box-section banana boom with hydraulic cylinders
+    pin_x(0.07, 0.36, sh)
+    mid = sh + Vector((0, -l1 * 0.45, 0.34))
+    beam(sh, mid, 0.24, paint, bevel=0.03)
+    beam(mid, el, 0.21, paint, bevel=0.03)
+    for s in ((-0.15, 0.15) if heavy else (0.0,)):
+        base_pt = sh + Vector((s, 0.1, -0.35))
+        beam(base_pt, mid + Vector((s, 0.15, -0.05)), 0.1, "Metal_Dark", round_=True)                 # boom cylinder
+        beam(mid + Vector((s, 0.15, -0.05)), mid + Vector((s, -0.25, -0.08)), 0.05, "Metal_Grey", round_=True)
+    beam(mid + Vector((0, 0.05, 0.18)), el + Vector((0, 0.35, 0.28)), 0.09, "Metal_Dark", round_=True)   # stick cylinder
+    beam(el + Vector((0, 0.35, 0.28)), el + Vector((0, 0.05, 0.25)), 0.045, "Metal_Grey", round_=True)
+    beam(sh + Vector((0.12, 0, 0.08)), el + Vector((0.12, 0.1, 0.1)), 0.03, "Rubber", round_=True)     # hoses
+    beam(sh + Vector((-0.12, 0, 0.08)), el + Vector((-0.12, 0.1, 0.1)), 0.03, "Rubber", round_=True)
+    part("Boom", tuple(sh))
+    # ---- stick with bucket cylinder
+    pin_x(0.06, 0.32, el)
+    box((0.17, l2 + 0.15, 0.2), (0, el.y - l2 / 2 + 0.05, el.z), paint, bevel=0.03)
+    beam((0, el.y + 0.12, el.z + 0.17), (0, el.y - 0.55, el.z + 0.14), 0.08, "Metal_Dark", round_=True)
+    beam((0, el.y - 0.55, el.z + 0.14), (0, wr.y + 0.25, el.z + 0.11), 0.04, "Metal_Grey", round_=True)
+    pin_x(0.055, 0.28, wr)
+    part("Stick", tuple(el))
+    # ---- bucket: wide digging bucket (heavy: rock bucket with side cutters)
+    bw = 0.72 if heavy else 0.62
+    box((bw, 0.07, 0.42), (0, wr.y + 0.03, wr.z - 0.23), "Metal_Dark", bevel=0.02)
+    box((bw, 0.4, 0.06), (0, wr.y - 0.16, wr.z - 0.45), "Metal_Dark", bevel=0.02)
+    for s in (-1, 1):
+        box((0.05, 0.42, 0.44), (s * bw / 2, wr.y - 0.15, wr.z - 0.24), paint, bevel=0.01)
+        if heavy:
+            box((0.04, 0.16, 0.12), (s * (bw / 2 + 0.02), wr.y - 0.33, wr.z - 0.42), "Metal_Grey", bevel=0)   # side cutters
+    box((bw, 0.05, 0.05), (0, wr.y - 0.35, wr.z - 0.47), "Metal_Grey", bevel=0)                         # cutting edge
+    teeth = 6 if heavy else 5
+    for k in range(teeth):
+        x = -bw / 2 + 0.07 + k * (bw - 0.14) / (teeth - 1)
+        beam((x, wr.y - 0.34, wr.z - 0.46), (x, wr.y - 0.47, wr.z - 0.5), 0.05, "Metal_Grey")
+    box((0.18, 0.14, 0.12), (0, wr.y + 0.03, wr.z - 0.02), paint, bevel=0.02)
+    box((bw - 0.08, 0.32, 0.12), (0, wr.y - 0.15, wr.z - 0.36), "Stone", bevel=0.05)
+    part("Head", tuple(wr))
+    empty("ClawTip", (wr.x, wr.y - 0.38, wr.z - 0.5))
+    empty("Curl", (0, 0, 0))
+    scale_all(scale)
+    export(name)
+
+
 def crawler(w, l, h, gauge, paint):
     """Two tracks with rollers, centred on the origin, along Y."""
     for x in (-gauge / 2, gauge / 2):
@@ -734,11 +849,17 @@ def build_laser():
     export("Machine_laser")
 
 
+ONLY = ARGS[ARGS.index("--only") + 1] if "--only" in ARGS else None
+if ONLY == "excavators":
+    build_excavator("Machine_bag", 1.35, "Paint_Orange")
+    build_excavator("Machine_big", 2.05, "Paint_Yellow", heavy=True)
+    print("DONE build_machines")
+    sys.exit(0)
 build_arm()
 build_vac()
 build_mini()
-build_mini("Machine_bag", 1.35, "Paint_Orange")
-build_mini("Machine_big", 2.05, "Paint_Yellow")
+build_excavator("Machine_bag", 1.35, "Paint_Orange")
+build_excavator("Machine_big", 2.05, "Paint_Yellow", heavy=True)
 build_loader()
 build_drag()
 build_wheel()

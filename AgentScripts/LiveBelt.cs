@@ -142,6 +142,21 @@ public static class LiveBelt
         return $"mini at z {foot - 2.2f:0.0}, stock {rig.Rec.stock}/{s.Machines.Capacity(rig.Rec)}";
     }
 
+    /// <summary>Places a Bagger and a Grossbagger at the mountain foot (west) and looks at them.</summary>
+    public static string Excavators()
+    {
+        var g = Prepare();
+        var s = g.Session;
+        s.State.money = 1e8;
+        foreach (var id in new[] { "tech_arm", "tech_vac", "tech_mini", "tech_bag" }) s.Economy.Buy(id);
+        float foot = 12f;
+        while (s.Field.SampleHeight(-30f, foot) < 0.3f && foot < 80f) foot += 0.25f;
+        var a = g.TestPlaceMachine("bag", -33f, foot - 3f, 0);
+        var b = g.TestPlaceMachine("big", -24f, foot - 5f, 0);
+        Look(-29f, foot - 15f, -28f, 2.5f, foot - 3f);
+        return $"bag {(a != null)}, big {(b != null)}, foot {foot:0.0}";
+    }
+
     public static string Floods()
     {
         var g = Prepare();
