@@ -13,7 +13,7 @@ namespace KW.Core.World
     {
         public const int Size = 13;              // metres per field side (321 m world -> 25 x 25 grid)
         public const double DoneShare = 0.03;
-        public const long MinPebbles = 1500;     // smaller patches are not a field of their own
+        public const long MinPebbles = 300;      // smaller patches are not a field of their own (small fringe fields = quick first wins)
 
         readonly PebbleField _f;
         public readonly int Cols;

@@ -1,0 +1,144 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using KW.Core.Economy;
+using KW.Core.World;
+using NUnit.Framework;
+
+namespace KW.Core.Tests
+{
+    /// <summary>
+    /// Balance bot (#5/#35): plays the real economy for two hours like an eager player – digs at the mountain foot,
+    /// walks to the silo and back, sells, and buys the cheapest affordable upgrade or machine as soon as it can.
+    /// Writes Logs/balance.txt and checks the quality goal from docs/plan/10_VORBILDER.md:
+    /// "never more than 3-5 minutes without a new purchase" (checked for the first hour).
+    /// Explicit: takes ~20 s, run with  dotnet test dotnet/KW.Core.Tests --filter Category=Balance
+    /// </summary>
+    [Category("Balance"), Explicit]
+    public class BalanceSim
+    {
+        const float SiloDistance = 34f;    // silo (14,-15) to the mountain foot (~z 20)
+        const double Hours = 2;
+
+        [Test]
+        public void TwoHours_EagerPlayer()
+        {
+            var s = new GameSession(TestData.Config(), new WorldSettings());
+            var eco = s.Economy;
+            var st = s.State;
+            var purchases = new List<(double t, string what, double cost)>();
+            double t = 0, nextSlide = 0;
+            int machineSlot = 0;
+            var log = new StringBuilder();
+            long trips = 0, failed = 0, scoops = 0;
+            var fieldTimes = new List<double>();
+            s.SectorCleared += (f, r) => fieldTimes.Add(t);
+            double walkTime = 0, digTime = 0;
+
+            while (t < Hours * 3600)
+            {
+                // ---- one trip: dig until the container is full, walk to the silo (unless radio), sell, walk back
+                // focus like a player who watches the field HUD: the open field with the fewest pebbles near the yard
+                int target = -1;
+                for (int f = 0; f < s.Sectors.Count; f++)
+                    if (!st.sectorsDone.Contains(f) && s.Sectors.CenterZ(f) < 70 && (target < 0 || s.Sectors.Left(f) < s.Sectors.Left(target))) target = f;
+                int guard = 0, cell = -1;
+                while (!eco.BagFull && guard++ < 2000)
+                {
+                    if (cell < 0 || s.Field.Count(cell) == 0) cell = FullestCell(s, target);
+                    if (cell < 0) break;
+                    scoops++;
+                    if (s.Scoop(s.Field.CellX(cell), s.Field.CellZ(cell)) <= 0)
+                    {
+                        failed++;
+                        cell = -1;
+                    }
+                    t += eco.DigCooldown;
+                    digTime += eco.DigCooldown;
+                    Advance(s, eco.DigCooldown, ref nextSlide, t);
+                }
+                float walk = st.Level("radio") > 0 ? 0 : 2 * SiloDistance / (eco.WalkSpeed * 1.3f);   // some sprinting
+                t += walk;
+                walkTime += walk;
+                trips++;
+                Advance(s, walk, ref nextSlide, t);
+                eco.SortJunk();   // the sorting table is on the way to the silo
+                eco.SellBag();
+                s.CheckSectors();
+
+                // ---- shopping: cheapest affordable skill or machine, as often as money allows
+                for (int k = 0; k < 20; k++)
+                {
+                    var skill = s.Config.skills.Where(d => eco.CanBuy(d.id) == BuyResult.Ok)
+                        .Select(d => (id: d.id, cost: eco.NextCost(d.id))).OrderBy(x => x.cost).FirstOrDefault();
+                    var machine = s.Config.machines.Where(m => s.Machines.CanBuy(m.id) == BuyResult.Ok)
+                        .Select(m => (id: m.id, cost: s.Machines.NextCost(m.id))).OrderBy(x => x.cost).FirstOrDefault();
+                    if (skill.id == null && machine.id == null) break;
+                    if (machine.id != null && (skill.id == null || machine.cost <= skill.cost * 1.5))
+                    {
+                        // like the placement ghost: only where gravel is in reach (walk the foot line until a spot digs)
+                        MachineRecord rec = null;
+                        for (int tries = 0; tries < 40 && rec == null; tries++)
+                        {
+                            float mx = -60 + (machineSlot % 25) * 5, mz = 17.5f + (machineSlot / 25) * 3;
+                            machineSlot++;
+                            rec = s.Machines.Buy(machine.id, mx, mz, 0);
+                            if (rec != null && s.Machines.Target(rec) < 0) { s.State.machines.Remove(rec); st.money += machine.cost; rec = null; }
+                        }
+                        if (rec != null) purchases.Add((t, "M:" + machine.id, machine.cost));
+                    }
+                    else if (eco.Buy(skill.id) == BuyResult.Ok) purchases.Add((t, skill.id, skill.cost));
+                }
+            }
+
+            // ---- report
+            var gaps = new List<(double from, double gap)>();
+            double prev = 0;
+            foreach (var p in purchases) { gaps.Add((prev, p.t - prev)); prev = p.t; }
+            var firstHour = gaps.Where(g => g.from < 3600).ToList();
+            double maxGap = firstHour.Count == 0 ? double.MaxValue : firstHour.Max(g => g.gap);
+            log.AppendLine($"Balance bot, {Hours} h, eager buyer. Purchases: {purchases.Count}, money {st.money:0.00}, earned {st.stats.earned:0.00}");
+            log.AppendLine($"Mountain removed: {s.Removed:P3}, fields cleared {st.sectorsDone.Count}/{s.Sectors.Count}, machines {st.machines.Count}");
+            log.AppendLine($"Trips {trips}, scoops {scoops} ({failed} empty), dig {digTime / 60:0} min, walk {walkTime / 60:0} min, capacity {eco.Capacity}, per scoop {eco.Shovel.perScoop}, price/pebble {eco.PricePerPebble:0.0000}, truck {s.Machines.TruckPrice:0.0000}");
+            log.AppendLine($"By hand {st.stats.dugByHand}, by machines {st.stats.dugByMachines} (earned {st.stats.machineEarned:0.00}), machine rate {s.Machines.RatePerSecond:0.00}/s");
+            log.AppendLine("Skills: " + string.Join(", ", st.skills.Where(k => k.level > 0).Select(k => k.id + " " + k.level)));
+            var firstField = st.sectorsDone.Count > 0 ? "yes" : "none";
+            log.AppendLine($"Fields cleared over time: " + string.Join(", ", fieldTimes.Select(x => $"{x / 60:0.0} min")));
+            log.AppendLine($"Longest wait in the first hour: {maxGap:0} s (goal <= 300 s)");
+            foreach (var minute in new[] { 1, 5, 10, 20, 30, 45, 60, 90, 120 })
+            {
+                int n = purchases.Count(p => p.t <= minute * 60);
+                log.AppendLine($"  after {minute,3} min: {n,3} purchases");
+            }
+            log.AppendLine("Long waits (> 180 s):");
+            foreach (var g in gaps.Where(g => g.gap > 180)) log.AppendLine($"  at {g.from / 60:0.0} min: {g.gap:0} s");
+            log.AppendLine("Purchases:");
+            foreach (var p in purchases) log.AppendLine($"  {p.t / 60,6:0.0} min  {p.what,-12} {p.cost,14:0.00}");
+            var dir = Path.Combine(TestData.RepoRoot(), "Logs");
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "balance.txt"), log.ToString());
+            TestContext.WriteLine(log.ToString());
+            Assert.That(maxGap, Is.LessThanOrEqualTo(300), "a new purchase at least every 5 minutes in the first hour");
+        }
+
+        static int FullestCell(GameSession s, int sector)
+        {
+            int best = -1;
+            for (int q = 0; q < s.Field.CellCount; q++)
+            {
+                if (s.Field.Count(q) <= 0) continue;
+                if (s.Sectors.At(s.Field.CellX(q), s.Field.CellZ(q)) != sector) continue;
+                if (best < 0 || s.Field.Count(q) > s.Field.Count(best)) best = q;
+            }
+            return best;
+        }
+
+        static void Advance(GameSession s, float dt, ref double nextSlide, double t)
+        {
+            s.Tick(dt);
+            if (t >= nextSlide) { s.Slide.Step(1500); nextSlide = t + 1; }
+        }
+    }
+}

@@ -20,6 +20,7 @@
 ## TO-DO
 
 ### 🎯 GROSSES ZIEL (Nutzer, 2026-11-28)
+- Spieler-Falle aus dem Bot: ohne „Kramtasche“ füllt Kram den Eimer unbemerkt (nur ~7 Kiesel pro Fahrt) → im Spiel deutlicher machen (Eimer-Balken zeigt Kram-Anteil? Hinweis „Eimer voller Kram – zum Sortiertisch“).
 > „arbeite autonom, bis mein Spiel auch so ausschaut und sich vom Spielen her auch so hochwertig anfühlt wie diese Spiele“ (Moon Sweepers, Potato Please, Find The Needle). Details beachten, Bewährtes übernehmen, MCP/Websuche nutzen, Schritt für Schritt.
 - Analyse + Reihenfolge: `docs/plan/10_VORBILDER.md` → „Lehren aus Spielerkritiken“.
 - Arbeitsweise: ab ~97 % Stundenlimit aufhören, alles Offene hier eintragen; nach dem Reset hier weitermachen.
@@ -72,7 +73,7 @@
   - Tests: dotnet 42, EditMode 42, PlayMode 8 grün (`PlacedGrabberArm_DigsAnimatesAndPays`).
 - [x] Alle 10 Maschinen mit Modell + Ablauf (2026-11-27 spät): Bagger/Großbagger (skalierte Minibagger-Rigs), Radlader (fährt Bunker ↔ Kies, `LoaderRig`), Seilbagger (Eimer an Seilen, `DragRig`), Schaufelradbagger (schwenkt, Rad dreht, `WheelRig`), Sprengstelle (bohrt, Countdown, Explosion + Kamerawackeln, `BlastRig`), Abbau-Laser (Strahl, Kiesel fliegen in den Sammler, `LaserRig`). Belege `unity-22…28` (Platz wird automatisch gesucht).
 - [ ] **M3 Rest (weiter hier!):** Kamerawinkel der Belege 26/28 verbessern; Schaufelrad-Abspannseil folgt dem Ausleger nicht; Radlader fährt durch andere Maschinen; Lkw-Abholung sichtbar (kleiner Lkw fährt vor) + Förderbänder/Silo-Ring (#24/#25); Maschinen-Geräusche (Servo, Hydraulik, Diesel) statt nur Kiesel-Klackern; Bagger-Schaufel: Zielpunkt mit Kippwinkel abgleichen; Maschinen-Info-Panel (Gegraben, Verdienst/min).
-- [ ] M4: Skilltree-Ansicht mit Zoom (#27), Prestige (#33), Erfolge (#34), Balance-Sim liest `economy.json` (#5/#35).
+- [~] M4: Prestige (#33) + Erfolge (#34) fertig; **Balance-Bot** (#5/#35) `Tests/EditMode/BalanceSim.cs` (`dotnet test dotnet/KW.Core.Tests --filter Category=Balance`, Bericht `Logs/balance.txt`, Stand `docs/balance/2026-11-28-bot.txt`): 2 h eifriger Spieler → längste Kaufpause 1. Stunde 59 s (Ziel ≤ 300 s), 183 Käufe, erstes Feld nach 6,7 min (vorher 26,6 min → Mindest-Feldgröße 1500 → 300). Offen: Lücke 10–27 min ohne Feld (Zwischenstände 50 % je Feld melden?), Skilltree-Ansicht mit Zoom (#27), Bot-Varianten (sparsamer Spieler, nur Maschinen).
 - [ ] M5: Tag/Nacht, Regen, echte Foley statt Synth-Sound (#36–#40, #65), Musik.
 - [ ] FMOD bleibt offen (Download nur mit fmod.com-Konto) – bis dahin Unity-Audio (#63).
 - [ ] CI-Build mit GameCI (#3), Branch-Regeln (#2).
