@@ -304,9 +304,32 @@ def build_silo():
     cyl("Outlet", 0.3, 0.7, (0, 0, 2.1), "Metal_Dark", verts=20)
     for k, z in enumerate((5.2, 7.6, 10.1)):
         cyl(f"Band{k}", 1.63, 0.14, (0, 0, z), "Metal_Grey", verts=48)
+    for k, z in enumerate((6.4, 8.85)):
+        cyl(f"Seam{k}", 1.612, 0.035, (0, 0, z), "Metal_Grey", verts=48, bevel=0.0)   # weld seams between the strakes
     for i, (x, y) in enumerate(((1.25, 1.25), (-1.25, 1.25), (1.25, -1.25), (-1.25, -1.25))):
         box(f"Leg{i}", (0.22, 0.22, 4.6), (x, y, 2.3), "Paint_Yellow", bevel=0.02)
         box(f"Foot{i}", (0.5, 0.5, 0.25), (x, y, 0.12), "Concrete", bevel=0.03)
+        box(f"BasePlate{i}", (0.38, 0.38, 0.04), (x, y, 0.27), "Metal_Dark", bevel=0.0)
+        for bx, by in ((-0.13, -0.13), (0.13, -0.13), (-0.13, 0.13), (0.13, 0.13)):
+            cyl("Anchor", 0.025, 0.08, (x + bx, y + by, 0.31), "Metal_Grey", verts=8, bevel=0.0)
+    # filling pipe for tanker trucks: coupling at 1 m on the -y side, up the tank into the roof
+    cyl("FillPipe", 0.07, 9.6, (0.6, -1.7, 5.9), "Metal_Grey", verts=12)
+    cyl("FillCoupling", 0.12, 0.25, (0.6, -1.85, 1.05), "Paint_Orange", verts=12, rot=(math.pi / 2, 0, 0))
+    beam("FillElbow", (0.6, -1.7, 10.7), (0.4, -1.1, 11.1), 0.12, "Metal_Grey")
+    for z in (2.5, 5.0, 7.5, 10.0):
+        box("PipeClamp", (0.18, 0.12, 0.06), (0.6, -1.62, z), "Metal_Dark", bevel=0.0)
+    # level gauge: a vertical strip with marks
+    box("Gauge", (0.08, 0.06, 4.2), (-0.7, -1.61, 7.4), "Metal_Dark", bevel=0.0)
+    for k in range(8):
+        box("GaugeMark", (0.14, 0.02, 0.03), (-0.7, -1.65, 5.6 + k * 0.5), "Sign_Yellow", bevel=0.0)
+    # roof: dust filter, pressure valve, manhole
+    cyl("Filter", 0.32, 0.7, (0.6, 0.6, 11.45), "Silo_White", verts=20)
+    cyl("FilterCap", 0.38, 0.1, (0.6, 0.6, 11.85), "Metal_Grey", verts=20)
+    cyl("Valve", 0.14, 0.3, (-0.6, 0.5, 11.3), "Paint_Orange", verts=12)
+    cyl("Manhole", 0.35, 0.08, (-0.2, -0.6, 11.12), "Metal_Grey", verts=20)
+    box("ManholeHandle", (0.3, 0.04, 0.04), (-0.2, -0.6, 11.2), "Metal_Dark", bevel=0.0)
+    # name plate
+    box("NamePlate", (0.04, 1.3, 0.5), (-1.64, 0, 8.6), "Sign_Yellow", bevel=0.01)
     for z in (1.4, 3.2):
         for a, b in (((1.25, 1.25), (-1.25, 1.25)), ((1.25, -1.25), (-1.25, -1.25)),
                      ((1.25, 1.25), (1.25, -1.25)), ((-1.25, 1.25), (-1.25, -1.25))):
@@ -323,6 +346,9 @@ def build_silo():
         bpy.ops.mesh.primitive_torus_add(major_radius=0.42, minor_radius=0.025, location=(2.05, 0, z))
         o = bpy.context.active_object
         o.data.materials.append(mat("Paint_Yellow"))
+    # vertical straps of the ladder cage
+    for a in (0.0, 1.2, -1.2):
+        beam("CageStrap", (2.05 + 0.42 * math.cos(a), 0.42 * math.sin(a), 3.0), (2.05 + 0.42 * math.cos(a), 0.42 * math.sin(a), 10.2), 0.03, "Paint_Yellow")
     # roof railing
     bpy.ops.mesh.primitive_torus_add(major_radius=1.55, minor_radius=0.035, location=(0, 0, 12.0))
     bpy.context.active_object.data.materials.append(mat("Paint_Yellow"))
