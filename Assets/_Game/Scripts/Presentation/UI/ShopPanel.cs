@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using KW.Core.Economy;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -8,8 +7,8 @@ using UnityEngine.UIElements;
 namespace KW.Presentation.UI
 {
     /// <summary>
-    /// Skill tree as seven columns of cards (the zoomable tree view follows in M4, #27).
-    /// Click (or Shift+click for up to 10 levels) buys. Cards refresh every frame while open.
+    /// The site office: skill tree (star-shaped node tree, <see cref="SkillTreeView"/>), fleet (machines + belt
+    /// hoppers, placed in the world after buying) and the office page (reputation, achievements).
     /// </summary>
     public sealed class ShopPanel
     {
@@ -17,32 +16,41 @@ namespace KW.Presentation.UI
         readonly Label _money;
         readonly EconomyRules _eco;
         readonly Machines _machines;
+        readonly Belts _belts;
         readonly Func<string, bool> _hasModel;
-        readonly Dictionary<string, (VisualElement card, Label level, Label effect, Label cost)> _cards = new Dictionary<string, (VisualElement, Label, Label, Label)>();
-        readonly Dictionary<string, (VisualElement card, Label level, Label effect, Label cost)> _machineCards = new Dictionary<string, (VisualElement, Label, Label, Label)>();
+        readonly Dictionary<string, FleetCard> _fleet = new Dictionary<string, FleetCard>();
         public bool IsOpen { get; private set; }
         public event Action<string, BuyResult> Clicked;
-        /// <summary>A machine card was clicked: type, whether it can be bought now.</summary>
+        /// <summary>A fleet card was clicked: machine type (or <see cref="Belts.Type"/>), whether it can be bought now.</summary>
         public event Action<string, BuyResult> MachineClicked;
 
-        public enum Tab { Skills, Office }
+        public enum Tab { Skills, Fleet, Office }
         public Tab Current { get; private set; }
         public readonly BueroPanel Office;
-        readonly VisualElement _branches;
+        public readonly SkillTreeView Tree;
+        readonly VisualElement _fleetPage;
         readonly Label _hint;
         readonly Dictionary<Tab, VisualElement> _tabs = new Dictionary<Tab, VisualElement>();
+
+        sealed class FleetCard
+        {
+            public VisualElement Card;
+            public GlyphView Glyph;
+            public Label Count, Stats, Cost, Note;
+        }
 
         public ShopPanel(VisualElement root, KW.Core.GameSession session, Func<string, bool> hasModel)
         {
             _eco = session.Economy;
             _machines = session.Machines;
-            var eco = _eco;
+            _belts = session.Belts;
             _hasModel = hasModel;
             _backdrop = new VisualElement();
             _backdrop.AddToClassList("shop-backdrop");
             var shop = new VisualElement();
             shop.AddToClassList("shop");
             _backdrop.Add(shop);
+
             var head = new VisualElement();
             head.AddToClassList("shop-head");
             var t = new Label(Texts.L("Baucontainer", "Site office"));
@@ -50,10 +58,20 @@ namespace KW.Presentation.UI
             head.Add(t);
             var tabs = new VisualElement();
             tabs.AddToClassList("tabs");
-            foreach (var (tab, de, en) in new[] { (Tab.Skills, "Skilltree", "Skill tree"), (Tab.Office, "Büro", "Office") })
+            foreach (var (tab, de, en, glyph) in new[]
+                     {
+                         (Tab.Skills, "Skilltree", "Skill tree", "root"), (Tab.Fleet, "Fuhrpark", "Fleet", "big"),
+                         (Tab.Office, "Büro", "Office", "interest"),
+                     })
             {
-                var b = new Label(Texts.L(de, en));
+                var b = new VisualElement();
                 b.AddToClassList("tab");
+                var g = new GlyphView(glyph, 18) { Tint = new Color(0.97f, 0.95f, 0.9f) };
+                g.AddToClassList("tab-glyph");
+                b.Add(g);
+                var l = new Label(Texts.L(de, en));
+                l.AddToClassList("tab-label");
+                b.Add(l);
                 b.RegisterCallback<ClickEvent>(_ => Show(tab));
                 tabs.Add(b);
                 _tabs[tab] = b;
@@ -62,126 +80,146 @@ namespace KW.Presentation.UI
             var spacer = new VisualElement();
             spacer.style.flexGrow = 1;
             head.Add(spacer);
+            var moneyBox = new VisualElement();
+            moneyBox.AddToClassList("shop-money-box");
+            moneyBox.Add(new Icon(Icon.Kind.Coin, 28));
             _money = new Label();
             _money.AddToClassList("shop-money");
-            head.Add(_money);
+            moneyBox.Add(_money);
+            head.Add(moneyBox);
             _hint = new Label();
             _hint.AddToClassList("shop-close");
             head.Add(_hint);
             shop.Add(head);
-            var branches = new VisualElement();
-            branches.AddToClassList("branches");
-            shop.Add(branches);
-            _branches = branches;
+
+            Tree = new SkillTreeView(_eco);
+            Tree.Clicked += (id, r) => Clicked?.Invoke(id, r);
+            shop.Add(Tree);
+
+            _fleetPage = BuildFleet();
+            shop.Add(_fleetPage);
+
             Office = new BueroPanel(session);
             shop.Add(Office.Root);
             Show(Tab.Skills);
-            foreach (var b in eco.Cfg.branches)
-            {
-                var col = new ScrollView(ScrollViewMode.Vertical);
-                col.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
-                col.AddToClassList("branch");
-                var bt = new Label(Texts.Name(b).ToUpperInvariant());
-                bt.AddToClassList("branch-title");
-                col.Add(bt);
-                if (b.id == "auto" && eco.Cfg.machines != null)
-                {
-                    foreach (var m in eco.Cfg.machines) col.Add(MachineCard(m.id));
-                    var sub = new Label(Texts.L("TECHNIK", "TECH"));
-                    sub.AddToClassList("branch-title");
-                    col.Add(sub);
-                }
-                var skills = eco.Cfg.skills.Where(s => s.branch == b.id).OrderBy(s => s.row).ThenBy(s => s.col);
-                foreach (var s in skills) col.Add(Card(s.id));
-                branches.Add(col);
-            }
             _backdrop.style.display = DisplayStyle.None;
             root.Add(_backdrop);
         }
 
-        VisualElement Card(string id)
+        // ------------------------------------------------------------------ fleet
+        VisualElement BuildFleet()
         {
-            var d = _eco.Cfg.Skill(id);
-            var card = new VisualElement();
-            card.AddToClassList("card");
-            var top = new VisualElement();
-            top.AddToClassList("row");
-            var name = new Label(Texts.Name(d));
-            name.AddToClassList("card-name");
-            top.Add(name);
-            var level = new Label();
-            level.AddToClassList("card-level");
-            top.Add(level);
-            card.Add(top);
-            var effect = new Label();
-            effect.AddToClassList("card-effect");
-            card.Add(effect);
-            var cost = new Label();
-            cost.AddToClassList("card-cost");
-            card.Add(cost);
-            card.RegisterCallback<ClickEvent>(e =>
-            {
-                int n = e.shiftKey ? 10 : 1;
-                BuyResult r = BuyResult.Ok;
-                int bought = 0;
-                for (int i = 0; i < n; i++)
-                {
-                    r = _eco.Buy(id);
-                    if (r != BuyResult.Ok) break;
-                    bought++;
-                }
-                Clicked?.Invoke(id, bought > 0 ? BuyResult.Ok : r);
-                Refresh();
-            });
-            _cards[id] = (card, level, effect, cost);
-            return card;
+            var page = new ScrollView(ScrollViewMode.Vertical);
+            page.AddToClassList("fleet");
+            var intro = new Label(Texts.L("Kaufen, dann in der Welt aufstellen. Maschinen graben von allein – stehen sie an einem Förderband-Trichter, bringt ihr Kies den vollen Preis.",
+                                          "Buy, then set it down in the world. Machines dig on their own – next to a belt hopper their gravel earns the full price."));
+            intro.AddToClassList("fleet-intro");
+            page.Add(intro);
+            var grid = new VisualElement();
+            grid.AddToClassList("fleet-grid");
+            page.Add(grid);
+            grid.Add(FleetCardFor(Belts.Type, Texts.L("Förderband", "Conveyor belt"), "hopper", true));
+            if (_eco.Cfg.machines != null)
+                foreach (var m in _eco.Cfg.machines) grid.Add(FleetCardFor(m.id, Texts.Name(m), m.id, false));
+            return page;
         }
 
-        VisualElement MachineCard(string id)
+        VisualElement FleetCardFor(string id, string title, string glyph, bool belt)
         {
-            var d = _eco.Cfg.Machine(id);
-            var card = new VisualElement();
-            card.AddToClassList("card");
-            card.AddToClassList("machine");
-            var top = new VisualElement();
-            top.AddToClassList("row");
-            var name = new Label(Texts.Name(d));
-            name.AddToClassList("card-name");
-            top.Add(name);
-            var level = new Label();
-            level.AddToClassList("card-level");
-            top.Add(level);
-            card.Add(top);
-            var effect = new Label();
-            effect.AddToClassList("card-effect");
-            card.Add(effect);
-            var cost = new Label();
-            cost.AddToClassList("card-cost");
-            card.Add(cost);
-            card.RegisterCallback<ClickEvent>(e =>
+            var c = new FleetCard();
+            c.Card = new VisualElement();
+            c.Card.AddToClassList("fleet-card");
+            if (belt) c.Card.AddToClassList("belt");
+            var art = new VisualElement();
+            art.AddToClassList("fleet-art");
+            c.Glyph = new GlyphView(glyph, 64);
+            art.Add(c.Glyph);
+            c.Count = new Label();
+            c.Count.AddToClassList("fleet-count");
+            art.Add(c.Count);
+            c.Card.Add(art);
+            var name = new Label(title);
+            name.AddToClassList("fleet-name");
+            c.Card.Add(name);
+            c.Stats = new Label();
+            c.Stats.AddToClassList("fleet-stats");
+            c.Card.Add(c.Stats);
+            c.Note = new Label();
+            c.Note.AddToClassList("fleet-note");
+            c.Card.Add(c.Note);
+            c.Cost = new Label();
+            c.Cost.AddToClassList("fleet-cost");
+            c.Card.Add(c.Cost);
+            c.Card.RegisterCallback<ClickEvent>(_ =>
             {
-                var r = _hasModel(id) ? _machines.CanBuy(id) : BuyResult.Unknown;
+                BuyResult r;
+                if (belt) r = _belts.CanBuy();
+                else r = _hasModel(id) ? _machines.CanBuy(id) : BuyResult.Unknown;
                 MachineClicked?.Invoke(id, r);
             });
-            _machineCards[id] = (card, level, effect, cost);
-            return card;
+            _fleet[id] = c;
+            return c.Card;
         }
 
+        void RefreshFleet()
+        {
+            var accent = SkillTreeView.BranchColors["auto"];
+            foreach (var kv in _fleet)
+            {
+                var c = kv.Value;
+                bool locked, can, soon = false;
+                if (kv.Key == Belts.Type)
+                {
+                    int n = _belts.Count;
+                    locked = !_belts.IsUnlocked;
+                    can = _belts.CanBuy() == BuyResult.Ok;
+                    c.Count.text = n > 0 ? "× " + n : "";
+                    c.Stats.text = Texts.L($"Trichter + Band zum Silo · Maschinen im Umkreis {_eco.Cfg.beltFeedRadius:0} m liefern zum vollen Preis",
+                                           $"Hopper + belt to the silo · machines within {_eco.Cfg.beltFeedRadius:0} m earn the full price");
+                    c.Note.text = Texts.L("E am Trichter: Eimer hier auskippen", "E at the hopper: tip your bucket here");
+                    c.Cost.text = locked ? Texts.L("erst eine Maschine aufstellen", "place a machine first")
+                        : n >= _eco.Cfg.beltMax ? Texts.L("alle Bänder gebaut", "all belts built") : Texts.Money(_belts.NextCost);
+                }
+                else
+                {
+                    var d = _eco.Cfg.Machine(kv.Key);
+                    int n = _machines.Count(kv.Key);
+                    bool model = _hasModel(kv.Key);
+                    soon = !model;
+                    locked = !_machines.IsUnlocked(kv.Key);
+                    can = model && _machines.CanBuy(kv.Key) == BuyResult.Ok;
+                    c.Count.text = n > 0 ? "× " + n : "";
+                    c.Stats.text = Texts.L($"{Texts.Rate(_machines.Rate(kv.Key))} Steine/s · Reichweite {Texts.Meters(_machines.Reach(kv.Key))}",
+                                           $"{Texts.Rate(_machines.Rate(kv.Key))} stones/s · reach {Texts.Meters(_machines.Reach(kv.Key))}");
+                    c.Note.text = "";
+                    if (soon) c.Cost.text = Texts.L("kommt bald", "coming soon");
+                    else if (locked) c.Cost.text = Texts.L("braucht ", "needs ") + Texts.Name(_eco.Cfg.Skill("tech_" + d.techRequires));
+                    else c.Cost.text = Texts.Money(_machines.NextCost(kv.Key));
+                }
+                c.Card.EnableInClassList("locked", locked || soon);
+                c.Card.EnableInClassList("affordable", can);
+                c.Glyph.Set(c.Glyph.Id, locked || soon ? new Color(0.45f, 0.45f, 0.48f) : can ? accent : new Color(0.93f, 0.91f, 0.86f));
+            }
+        }
+
+        // ------------------------------------------------------------------ tabs
         public void Show(Tab tab)
         {
             Current = tab;
             foreach (var kv in _tabs) kv.Value.EnableInClassList("active", kv.Key == tab);
-            _branches.style.display = tab == Tab.Skills ? DisplayStyle.Flex : DisplayStyle.None;
+            Tree.style.display = tab == Tab.Skills ? DisplayStyle.Flex : DisplayStyle.None;
+            _fleetPage.style.display = tab == Tab.Fleet ? DisplayStyle.Flex : DisplayStyle.None;
             Office.Root.style.display = tab == Tab.Office ? DisplayStyle.Flex : DisplayStyle.None;
-            _hint.text = tab == Tab.Skills
-                ? Texts.L("Esc / T schließen · Shift+Klick kauft bis zu 10 Stufen", "Esc / T close · Shift+click buys up to 10 levels")
-                : Texts.L("Esc / T schließen", "Esc / T close");
+            _hint.text = Texts.L("Esc / T schließen · 1 2 3 Reiter", "Esc / T close · 1 2 3 tabs");
+            if (tab == Tab.Skills) Tree.Refresh();
+            if (tab == Tab.Fleet) RefreshFleet();
         }
 
-        /// <summary>Per-frame update while open (the office page has a hold-to-confirm button).</summary>
+        /// <summary>Per-frame update while open.</summary>
         public void Tick(float unscaledDt)
         {
             Refresh();
+            if (Current == Tab.Skills) Tree.Tick(unscaledDt);
             if (Current == Tab.Office) Office.Tick(unscaledDt);
         }
 
@@ -190,6 +228,7 @@ namespace KW.Presentation.UI
             IsOpen = true;
             _backdrop.style.display = DisplayStyle.Flex;
             Refresh();
+            if (Current == Tab.Skills) Tree.FocusFrontier();
             if (Current == Tab.Office) Office.Tick(0);
         }
 
@@ -202,42 +241,8 @@ namespace KW.Presentation.UI
         public void Refresh()
         {
             _money.text = Texts.Money(_eco.S.money);
-            foreach (var kv in _cards)
-            {
-                var d = _eco.Cfg.Skill(kv.Key);
-                int lv = _eco.S.Level(kv.Key);
-                var (card, level, effect, cost) = kv.Value;
-                level.text = $"{lv} / {d.max}";
-                bool max = lv >= d.max;
-                bool locked = !_eco.IsUnlocked(kv.Key);
-                effect.text = max ? Texts.Effect(_eco.Cfg, kv.Key, lv) : Texts.Effect(_eco.Cfg, kv.Key, lv + 1);
-                if (locked)
-                {
-                    var req = string.Join(", ", d.requires.Select(r => Texts.Name(_eco.Cfg.Skill(r))));
-                    cost.text = Texts.L("braucht ", "needs ") + req;
-                }
-                else cost.text = max ? Texts.L("ausgebaut", "maxed") : Texts.Money(_eco.NextCost(kv.Key));
-                card.EnableInClassList("max", max);
-                card.EnableInClassList("locked", locked);
-                card.EnableInClassList("affordable", !max && _eco.CanBuy(kv.Key) == BuyResult.Ok);
-                card.EnableInClassList("inactive", !Texts.IsActiveInSlice(kv.Key));
-            }
-            foreach (var kv in _machineCards)
-            {
-                var d = _eco.Cfg.Machine(kv.Key);
-                var (card, level, effect, cost) = kv.Value;
-                int n = _machines.Count(kv.Key);
-                bool model = _hasModel(kv.Key);
-                bool locked = !_machines.IsUnlocked(kv.Key);
-                level.text = n > 0 ? "× " + n : "";
-                effect.text = Texts.L($"{Texts.Rate(_machines.Rate(kv.Key))} Kiesel/s · {Texts.Meters(_machines.Reach(kv.Key))}",
-                                      $"{Texts.Rate(_machines.Rate(kv.Key))} pebbles/s · {Texts.Meters(_machines.Reach(kv.Key))}");
-                if (!model) cost.text = Texts.L("kommt bald", "coming soon");
-                else if (locked) cost.text = Texts.L("braucht ", "needs ") + Texts.Name(_eco.Cfg.Skill("tech_" + d.techRequires));
-                else cost.text = Texts.Money(_machines.NextCost(kv.Key));
-                card.EnableInClassList("locked", locked || !model);
-                card.EnableInClassList("affordable", model && _machines.CanBuy(kv.Key) == BuyResult.Ok);
-            }
+            if (Current == Tab.Skills) Tree.Refresh();
+            if (Current == Tab.Fleet) RefreshFleet();
         }
     }
 }

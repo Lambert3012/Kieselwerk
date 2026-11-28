@@ -9,7 +9,8 @@
     powershell -ExecutionPolicy Bypass -File tools\unity.ps1 build           # Windows build -> Builds/Windows + copy to C:\Projekte\Kieselwerk-Spiel
     powershell -ExecutionPolicy Bypass -File tools\unity.ps1 all             # scene, test, evidence, build
 #>
-param([Parameter(Mandatory = $true)][ValidateSet("test", "scene", "evidence", "build", "compile", "all")] [string]$Job)
+param([Parameter(Mandatory = $true)][ValidateSet("test", "scene", "evidence", "build", "compile", "all")] [string]$Job,
+      [string]$Filter = "")   # evidence only: one test, e.g. -Filter CaptureTreeAndBelts
 $ErrorActionPreference = "Continue"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $versions = Get-Content (Join-Path $root "tools\setup\versions.json") -Raw | ConvertFrom-Json
@@ -50,7 +51,9 @@ if ($Job -in "scene", "all") {
 if ($Job -in "test", "all") { Run-Tests }
 if ($Job -in "evidence", "all") {
     $xml = Join-Path $root "TestResults\unity_evidence.xml"
-    $code = Invoke-Unity "evidence" @("-runTests", "-testPlatform", "PlayMode", "-testCategory", "Evidence", "-testResults", "`"$xml`"") -Gpu
+    $eargs = @("-runTests", "-testPlatform", "PlayMode", "-testCategory", "Evidence", "-testResults", "`"$xml`"")
+    if ($Filter) { $eargs += @("-testFilter", $Filter) }
+    $code = Invoke-Unity "evidence" $eargs -Gpu
     Select-String -Path (Join-Path $root "Logs\evidence.log") -Pattern "\[KW Evidence\]" | ForEach-Object { $_.Line } | Out-Host
     if ($code -ne 0) { $failed = $true }
 }

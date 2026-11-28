@@ -13,7 +13,7 @@ namespace KW.Core.Economy
     public sealed class Belts
     {
         public const string Type = "hopper";
-        public const float SiloClearance = 6f;   // a hopper next to the silo makes no sense
+        public const float SiloClearance = 16f;  // the belt climbs to the silo roof: closer would be too steep
         public const float MinSpacing = 4f;
 
         readonly EconomyConfig _cfg;

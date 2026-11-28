@@ -1,0 +1,422 @@
+using System.Collections.Generic;
+using KW.Core;
+using KW.Core.Economy;
+using UnityEngine;
+
+namespace KW.Presentation.World
+{
+    /// <summary>
+    /// Conveyor belts (#24): for every hopper a funnel on legs at the mountain foot and an inclined belt on steel
+    /// trestles up to the silo roof. Built from primitive parts and merged into one mesh per material.
+    /// Cleats and stones on the belt are drawn instanced and move with the belt; stones come from sales at the
+    /// hopper and from machines that feed it.
+    /// </summary>
+    public sealed class BeltView : MonoBehaviour
+    {
+        public const float TailHeight = 0.75f, HopperTop = 1.55f, FeedRadiusShown = 9f;
+
+        public sealed class Line
+        {
+            public HopperRecord Rec;
+            public GameObject Root;
+            public Vector3 Tail, Head, F, R, N;
+            public float Len;
+            public readonly List<Vector2> Stones = new List<Vector2>();   // x = metres along the belt, y = stable id (colour/shape)
+            public uint NextId;
+            public float VisualAcc;
+            public long CarriedSeen;
+            public uint Seed;
+            public Vector3 Intake => new Vector3(Rec.x, Root.transform.position.y + HopperTop + 0.1f, Rec.z);
+        }
+
+        public readonly List<Line> Lines = new List<Line>();
+        GameSession _s;
+        Transform _silo;
+        Dictionary<string, Material> _mats;
+        Mesh[] _pebbles;
+        Material[] _stoneMats;
+        Material _cleatMat;
+        Mesh _cube, _cyl;
+        float _beltOffset;
+        GameObject _ghost;
+        LineRenderer _ghostLine, _ghostRing;
+        Material _ghostOk, _ghostBad;
+        readonly Matrix4x4[] _batch = new Matrix4x4[1023];
+
+        public float Speed => _s.Config.beltSpeed;
+
+        public void Init(GameSession s, Transform silo, Dictionary<string, Material> mats, Mesh[] pebbles, Material[] stoneMats,
+                         Material ghostOk, Material ghostBad)
+        {
+            _s = s;
+            _silo = silo;
+            _mats = mats;
+            _pebbles = pebbles;
+            _ghostOk = ghostOk;
+            _ghostBad = ghostBad;
+            // the scatter colours (same stones as on the mountain), instanced copies
+            _stoneMats = new Material[stoneMats.Length];
+            for (int i = 0; i < stoneMats.Length; i++) _stoneMats[i] = new Material(stoneMats[i]) { enableInstancing = true, name = "M_BeltStones" + i };
+            _cleatMat = new Material(Mat("Rubber")) { enableInstancing = true, name = "M_BeltCleats" };
+            var tmp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            _cube = tmp.GetComponent<MeshFilter>().sharedMesh;
+            Destroy(tmp);
+            tmp = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            _cyl = tmp.GetComponent<MeshFilter>().sharedMesh;
+            Destroy(tmp);
+            foreach (var h in s.State.hoppers) Build(h);
+        }
+
+        Material Mat(string key) => _mats != null && _mats.TryGetValue(key, out var m) ? m : null;
+
+        // ------------------------------------------------------------------ geometry
+        /// <summary>Where the belt for a hopper at (x, z) ends: above the silo roof, on the hopper's side.</summary>
+        public Vector3 HeadFor(float x, float z)
+        {
+            var c = _silo.position;
+            var d = new Vector3(x - c.x, 0, z - c.z);
+            d = d.sqrMagnitude < 0.01f ? Vector3.forward : d.normalized;
+            return c + d * 1.1f + Vector3.up * 13.2f;
+        }
+
+        public Vector3 TailFor(float x, float z, float ground)
+        {
+            var head = HeadFor(x, z);
+            var d = new Vector3(head.x - x, 0, head.z - z).normalized;
+            return new Vector3(x, ground + TailHeight, z) + d * 0.2f;
+        }
+
+        public Line Build(HopperRecord h)
+        {
+            float g = _s.Field.SampleHeight(h.x, h.z);
+            var line = new Line { Rec = h, CarriedSeen = h.carried, Seed = (uint)(Lines.Count * 7919 + 13) };
+            line.Root = new GameObject("Belt");
+            line.Root.transform.SetParent(transform, false);
+            line.Root.transform.position = new Vector3(0, 0, 0);
+            line.Tail = TailFor(h.x, h.z, g);
+            line.Head = HeadFor(h.x, h.z);
+            var v = line.Head - line.Tail;
+            line.Len = v.magnitude;
+            line.F = v / line.Len;
+            var fh = new Vector3(line.F.x, 0, line.F.z).normalized;
+            line.R = Vector3.Cross(Vector3.up, fh).normalized;
+            line.N = Vector3.Cross(line.F, line.R).normalized;
+
+            var parts = new Dictionary<Material, List<CombineInstance>>();
+            BuildHopper(parts, new Vector3(h.x, g, h.z), fh);
+            BuildBelt(parts, line);
+            Merge(line.Root, parts);
+            Colliders(line, new Vector3(h.x, g, h.z));
+            Lines.Add(line);
+            return line;
+        }
+
+        void Add(Dictionary<Material, List<CombineInstance>> parts, string mat, Mesh mesh, Vector3 pos, Quaternion rot, Vector3 scale)
+        {
+            var m = Mat(mat);
+            if (m == null) return;
+            if (!parts.TryGetValue(m, out var list)) parts[m] = list = new List<CombineInstance>();
+            list.Add(new CombineInstance { mesh = mesh, transform = Matrix4x4.TRS(pos, rot, scale) });
+        }
+
+        void Box(Dictionary<Material, List<CombineInstance>> p, string mat, Vector3 pos, Quaternion rot, Vector3 size) => Add(p, mat, _cube, pos, rot, size);
+
+        /// <summary>Square beam from a to b.</summary>
+        void Beam(Dictionary<Material, List<CombineInstance>> p, string mat, Vector3 a, Vector3 b, float thick)
+        {
+            var d = b - a;
+            if (d.sqrMagnitude < 1e-4f) return;
+            var up = Mathf.Abs(Vector3.Dot(d.normalized, Vector3.up)) > 0.95f ? Vector3.forward : Vector3.up;
+            Box(p, mat, (a + b) * 0.5f, Quaternion.LookRotation(d, up), new Vector3(thick, thick, d.magnitude));
+        }
+
+        /// <summary>Cylinder with its axis along `axis` (Unity's cylinder is 2 units tall).</summary>
+        void Roll(Dictionary<Material, List<CombineInstance>> p, string mat, Vector3 c, Vector3 axis, float r, float len)
+        {
+            Add(p, mat, _cyl, c, Quaternion.FromToRotation(Vector3.up, axis), new Vector3(r * 2, len * 0.5f, r * 2));
+        }
+
+        void BuildHopper(Dictionary<Material, List<CombineInstance>> p, Vector3 at, Vector3 fh)
+        {
+            var rot = Quaternion.LookRotation(fh, Vector3.up);
+            Vector3 W(float x, float y, float z) => at + rot * new Vector3(x, y, z);
+            // legs + braces
+            foreach (var (x, z) in new[] { (-0.85f, -0.85f), (0.85f, -0.85f), (-0.85f, 0.85f), (0.85f, 0.85f) })
+            {
+                Beam(p, "Paint_Yellow", W(x, 0, z), W(x * 0.9f, HopperTop - 0.25f, z * 0.9f), 0.14f);
+                Box(p, "Concrete", W(x, 0.06f, z), rot, new Vector3(0.45f, 0.12f, 0.45f));
+            }
+            Beam(p, "Paint_Yellow", W(-0.85f, 0.4f, -0.85f), W(0.85f, 0.9f, -0.85f), 0.07f);
+            Beam(p, "Paint_Yellow", W(-0.85f, 0.4f, 0.85f), W(0.85f, 0.9f, 0.85f), 0.07f);
+            // funnel: four sloped plates
+            float top = HopperTop, bot = 0.98f, a = 1.05f, b = 0.32f;
+            for (int i = 0; i < 4; i++)
+            {
+                var q = rot * Quaternion.Euler(0, 90 * i, 0);
+                var mid = at + q * new Vector3(0, (top + bot) * 0.5f, (a + b) * 0.5f);
+                float slope = Mathf.Atan2(a - b, top - bot) * Mathf.Rad2Deg;
+                Box(p, "Paint_Orange", mid, q * Quaternion.Euler(slope, 0, 0), new Vector3((a + b) * 1.02f, Mathf.Sqrt((a - b) * (a - b) + (top - bot) * (top - bot)), 0.06f));
+                // rim
+                Box(p, "Metal_Dark", at + q * new Vector3(0, top + 0.04f, a), q, new Vector3(a * 2 + 0.12f, 0.1f, 0.1f));
+            }
+            // grate on top
+            for (int k = -2; k <= 2; k++) Box(p, "Metal_Dark", W(k * 0.38f, top + 0.06f, 0), rot, new Vector3(0.05f, 0.05f, 2.1f));
+            // gravel already lying in the funnel
+            Add(p, "Stone", _cyl, W(0, top - 0.32f, 0), rot, new Vector3(1.3f, 0.08f, 1.3f));
+            // tail drum + skirt box under the funnel
+            Roll(p, "Metal_Grey", W(0, TailHeight, 0.2f), rot * Vector3.right, 0.16f, 0.95f);
+            Box(p, "Metal_Dark", W(0, bot - 0.08f, 0.2f), rot, new Vector3(0.5f, 0.16f, 0.5f));
+        }
+
+        void BuildBelt(Dictionary<Material, List<CombineInstance>> p, Line l)
+        {
+            var rot = Quaternion.LookRotation(l.F, l.N);
+            Vector3 At(float s, float right, float up) => l.Tail + l.F * s + l.R * right + l.N * up;
+            float L = l.Len;
+            // stringers (yellow channel) + belt top/return + side skirts
+            foreach (float side in new[] { -0.5f, 0.5f })
+            {
+                Box(p, "Paint_Yellow", At(L * 0.5f, side, 0), rot, new Vector3(0.09f, 0.24f, L));
+                Box(p, "Paint_Yellow", At(L * 0.5f, side * 0.86f, 0.24f), rot, new Vector3(0.025f, 0.16f, L - 0.6f));
+            }
+            Box(p, "Rubber", At(L * 0.5f, 0, 0.13f), rot, new Vector3(0.82f, 0.025f, L));
+            Box(p, "Rubber", At(L * 0.5f, 0, -0.1f), rot, new Vector3(0.78f, 0.02f, L));
+            // troughing idlers every 1.2 m + return rollers every 3 m
+            for (float s = 0.6f; s < L - 0.3f; s += 1.2f)
+            {
+                Roll(p, "Metal_Grey", At(s, 0, 0.07f), l.R, 0.055f, 0.36f);
+                Roll(p, "Metal_Grey", At(s, -0.3f, 0.1f), Quaternion.AngleAxis(-25, l.F) * l.R, 0.055f, 0.26f);
+                Roll(p, "Metal_Grey", At(s, 0.3f, 0.1f), Quaternion.AngleAxis(25, l.F) * l.R, 0.055f, 0.26f);
+                Box(p, "Metal_Dark", At(s, 0, 0.0f), rot, new Vector3(1.0f, 0.05f, 0.08f));
+            }
+            for (float s = 1.5f; s < L - 0.5f; s += 3f) Roll(p, "Metal_Grey", At(s, 0, -0.14f), l.R, 0.045f, 0.84f);
+            // walkway with handrail on the right side (only where it is high enough to need one)
+            float walkFrom = Mathf.Min(L * 0.35f, 6f);
+            Box(p, "Metal_Grey", At((walkFrom + L) * 0.5f, 0.88f, -0.06f), rot, new Vector3(0.62f, 0.04f, L - walkFrom));
+            Box(p, "Metal_Dark", At((walkFrom + L) * 0.5f, 1.2f, -0.06f), rot, new Vector3(0.04f, 0.1f, L - walkFrom));
+            for (float s = walkFrom; s < L; s += 2f)
+            {
+                var foot = At(s, 1.18f, -0.04f);
+                Beam(p, "Paint_Yellow", foot, foot + Vector3.up * 1.05f, 0.045f);
+                Beam(p, "Metal_Dark", At(s, 0.55f, -0.08f), At(s, 1.18f, -0.08f), 0.05f);   // outrigger
+            }
+            Beam(p, "Paint_Yellow", At(walkFrom, 1.18f, -0.04f) + Vector3.up * 1.05f, At(L, 1.18f, -0.04f) + Vector3.up * 1.05f, 0.045f);
+            Beam(p, "Paint_Yellow", At(walkFrom, 1.18f, -0.04f) + Vector3.up * 0.55f, At(L, 1.18f, -0.04f) + Vector3.up * 0.55f, 0.035f);
+            // head: drum, hood and a chute down into the silo roof
+            Roll(p, "Metal_Grey", At(L - 0.1f, 0, 0.05f), l.R, 0.24f, 0.95f);
+            Box(p, "Metal_Grey", At(L + 0.15f, 0, 0.25f), rot, new Vector3(1.15f, 0.7f, 1.0f));
+            Box(p, "Paint_Orange", At(L + 0.15f, 0, 0.62f), rot, new Vector3(1.2f, 0.06f, 1.05f));
+            var chuteTop = At(L + 0.45f, 0, -0.1f);
+            var roof = new Vector3(_silo.position.x, 11.6f, _silo.position.z);
+            Beam(p, "Metal_Grey", chuteTop, Vector3.Lerp(chuteTop, roof, 0.75f), 0.5f);
+            // tail guard
+            Box(p, "Paint_Orange", At(-0.15f, 0, 0.2f), rot, new Vector3(1.05f, 0.45f, 0.12f));
+            // trestles: A-frame towers every 6 m where the belt is high
+            for (float s = 5f; s < L - 2.5f; s += 6f)
+            {
+                var c = At(s, 0, -0.2f);
+                float ground = _s.Field.SampleHeight(c.x, c.z);
+                float h = c.y - ground;
+                if (h < 1.2f) continue;
+                var top1 = At(s, -0.55f, -0.2f);
+                var top2 = At(s, 0.55f, -0.2f);
+                float splay = 0.5f + h * 0.06f;
+                var f1 = new Vector3(top1.x, ground, top1.z) - l.R * splay;
+                var f2 = new Vector3(top2.x, ground, top2.z) + l.R * splay;
+                Beam(p, "Paint_Yellow", f1, top1, 0.16f);
+                Beam(p, "Paint_Yellow", f2, top2, 0.16f);
+                Beam(p, "Paint_Yellow", top1, top2, 0.12f);
+                int levels = Mathf.Max(1, Mathf.FloorToInt(h / 2.2f));
+                for (int k = 0; k < levels; k++)
+                {
+                    float t0 = k / (float)levels, t1 = (k + 1) / (float)levels;
+                    var a0 = Vector3.Lerp(f1, top1, t0); var a1 = Vector3.Lerp(f1, top1, t1);
+                    var b0 = Vector3.Lerp(f2, top2, t0); var b1 = Vector3.Lerp(f2, top2, t1);
+                    Beam(p, "Paint_Yellow", k % 2 == 0 ? a0 : b0, k % 2 == 0 ? b1 : a1, 0.07f);
+                    Beam(p, "Paint_Yellow", a1, b1, 0.06f);
+                }
+                Box(p, "Concrete", f1 + Vector3.up * 0.08f, Quaternion.identity, new Vector3(0.55f, 0.16f, 0.55f));
+                Box(p, "Concrete", f2 + Vector3.up * 0.08f, Quaternion.identity, new Vector3(0.55f, 0.16f, 0.55f));
+            }
+        }
+
+        static void Merge(GameObject root, Dictionary<Material, List<CombineInstance>> parts)
+        {
+            foreach (var kv in parts)
+            {
+                var go = new GameObject(kv.Key.name);
+                go.transform.SetParent(root.transform, false);
+                var mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32, name = "Belt_" + kv.Key.name };
+                mesh.CombineMeshes(kv.Value.ToArray(), true, true);
+                mesh.RecalculateBounds();
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = kv.Key;
+            }
+        }
+
+        void Colliders(Line l, Vector3 hopperAt)
+        {
+            // the belt body (solid where the player can reach it) and the hopper
+            var body = new GameObject("BeltCollider");
+            body.transform.SetParent(l.Root.transform, false);
+            body.transform.position = l.Tail + l.F * (l.Len * 0.5f);
+            body.transform.rotation = Quaternion.LookRotation(l.F, l.N);
+            var bc = body.AddComponent<BoxCollider>();
+            bc.size = new Vector3(1.3f, 0.5f, l.Len);
+            var hop = new GameObject("HopperCollider");
+            hop.transform.SetParent(l.Root.transform, false);
+            hop.transform.position = hopperAt + Vector3.up * (HopperTop * 0.5f);
+            var hc = hop.AddComponent<BoxCollider>();
+            hc.size = new Vector3(2.0f, HopperTop, 2.0f);
+        }
+
+        // ------------------------------------------------------------------ runtime
+        public Line Nearest(Vector3 p, float maxDist)
+        {
+            Line best = null;
+            float bd = maxDist * maxDist;
+            foreach (var l in Lines)
+            {
+                float dx = l.Rec.x - p.x, dz = l.Rec.z - p.z, d = dx * dx + dz * dz;
+                if (d < bd) { bd = d; best = l; }
+            }
+            return best;
+        }
+
+        public Line LineOf(HopperRecord h)
+        {
+            foreach (var l in Lines) if (l.Rec == h) return l;
+            return null;
+        }
+
+        /// <summary>Puts n visible stones on the belt at the tail (a sale tipped into the hopper).</summary>
+        public void Pour(Line l, int n)
+        {
+            n = Mathf.Min(n, 120);
+            for (int i = 0; i < n; i++) l.Stones.Add(new Vector2(-i * 0.16f, l.NextId++));
+        }
+
+        void Update()
+        {
+            if (_s == null) return;
+            float dt = Time.deltaTime, v = Speed;
+            _beltOffset = (_beltOffset + v * dt) % 0.8f;
+            foreach (var l in Lines)
+            {
+                // machines feeding this hopper: one visible stone per few real ones
+                long delta = l.Rec.carried - l.CarriedSeen;
+                l.CarriedSeen = l.Rec.carried;
+                if (delta > 0) l.VisualAcc = Mathf.Min(l.VisualAcc + delta * 0.35f, 12f);
+                while (l.VisualAcc >= 1f) { l.Stones.Add(new Vector2(-Random.value * 0.3f, l.NextId++)); l.VisualAcc -= 1f; }
+                for (int i = l.Stones.Count - 1; i >= 0; i--)
+                {
+                    var st = l.Stones[i];
+                    st.x += v * dt;
+                    if (st.x > l.Len) { l.Stones.RemoveAt(i); continue; }
+                    l.Stones[i] = st;
+                }
+            }
+            DrawInstanced();
+        }
+
+        void DrawInstanced()
+        {
+            if (_cube == null) return;
+            // cleats on the top run
+            int n = 0;
+            var rpC = new RenderParams(_cleatMat) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off };
+            foreach (var l in Lines)
+            {
+                var rot = Quaternion.LookRotation(l.F, l.N);
+                for (float s = _beltOffset; s < l.Len - 0.2f; s += 0.8f)
+                {
+                    _batch[n++] = Matrix4x4.TRS(l.Tail + l.F * s + l.N * 0.155f, rot, new Vector3(0.76f, 0.025f, 0.05f));
+                    if (n == _batch.Length) { Graphics.RenderMeshInstanced(rpC, _cube, 0, _batch, n); n = 0; }
+                }
+            }
+            if (n > 0) Graphics.RenderMeshInstanced(rpC, _cube, 0, _batch, n);
+            if (_pebbles == null || _pebbles.Length == 0 || _stoneMats == null || _stoneMats.Length == 0) return;
+            // one batch per (colour, shape) pair: every stone keeps its colour and shape while it rides up
+            int C = _stoneMats.Length, S = Mathf.Min(4, _pebbles.Length);
+            for (int c = 0; c < C; c++)
+                for (int sh = 0; sh < S; sh++)
+                {
+                    var rpS = new RenderParams(_stoneMats[c]) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On };
+                    n = 0;
+                    foreach (var l in Lines)
+                    {
+                        for (int i = 0; i < l.Stones.Count; i++)
+                        {
+                            float s = l.Stones[i].x;
+                            if (s < 0) continue;
+                            uint h = Hash((uint)l.Stones[i].y + l.Seed);
+                            if ((int)(h % (uint)C) != c || (int)((h >> 3) % (uint)S) != sh) continue;
+                            float side = (((h >> 6) & 255) / 255f - 0.5f) * 0.46f;
+                            var rot = Quaternion.Euler((h >> 8) % 360, (h >> 12) % 360, (h >> 16) % 360);
+                            float size = 0.36f + ((h >> 20) & 15) / 15f * 0.22f;
+                            _batch[n++] = Matrix4x4.TRS(l.Tail + l.F * s + l.R * side + l.N * 0.2f, rot, Vector3.one * size);
+                            if (n == _batch.Length) { Graphics.RenderMeshInstanced(rpS, _pebbles[sh], 0, _batch, n); n = 0; }
+                        }
+                    }
+                    if (n > 0) Graphics.RenderMeshInstanced(rpS, _pebbles[sh], 0, _batch, n);
+                }
+        }
+
+        static uint Hash(uint x)
+        {
+            x ^= x >> 16; x *= 0x7feb352dU; x ^= x >> 15; x *= 0x846ca68bU; x ^= x >> 16;
+            return x;
+        }
+
+        // ------------------------------------------------------------------ placement ghost
+        public void ShowGhost(Vector3 p, bool valid)
+        {
+            if (_ghost == null)
+            {
+                _ghost = new GameObject("HopperGhost");
+                _ghost.transform.SetParent(transform, false);
+                var funnel = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Destroy(funnel.GetComponent<Collider>());
+                funnel.transform.SetParent(_ghost.transform, false);
+                funnel.transform.localPosition = new Vector3(0, HopperTop * 0.5f, 0);
+                funnel.transform.localScale = new Vector3(2.1f, HopperTop, 2.1f);
+                _ghostLine = NewLine("GhostBelt", 0.9f);
+                _ghostRing = NewLine("GhostRing", 0.12f);
+                _ghostRing.loop = true;
+                _ghostRing.positionCount = 48;
+            }
+            _ghost.SetActive(true);
+            _ghost.transform.position = p;
+            var mat = valid ? _ghostOk : _ghostBad;
+            foreach (var r in _ghost.GetComponentsInChildren<Renderer>()) r.sharedMaterial = mat;
+            var tail = TailFor(p.x, p.z, p.y);
+            _ghostLine.positionCount = 2;
+            _ghostLine.SetPosition(0, tail);
+            _ghostLine.SetPosition(1, HeadFor(p.x, p.z));
+            for (int i = 0; i < 48; i++)
+            {
+                float a = i / 48f * Mathf.PI * 2f;
+                float x = p.x + Mathf.Cos(a) * FeedRadiusShown, z = p.z + Mathf.Sin(a) * FeedRadiusShown;
+                _ghostRing.SetPosition(i, new Vector3(x, _s.Field.SampleHeight(x, z) + 0.15f, z));
+            }
+        }
+
+        LineRenderer NewLine(string name, float width)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(_ghost.transform, false);
+            var lr = go.AddComponent<LineRenderer>();
+            lr.useWorldSpace = true;
+            lr.widthMultiplier = width;
+            lr.sharedMaterial = _ghostOk;
+            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return lr;
+        }
+
+        public void HideGhost()
+        {
+            if (_ghost != null) _ghost.SetActive(false);
+        }
+    }
+}

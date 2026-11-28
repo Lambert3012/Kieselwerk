@@ -75,12 +75,87 @@
 .hint-text { font-size: 15px; margin-left: 8px; }
 
 /* ---------------- shop */
-.shop-backdrop { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(10, 9, 8, 0.55); align-items: center; justify-content: center; }
-.shop { width: 92%; height: 86%; background-color: rgba(34, 31, 27, 0.96); border-radius: 18px; padding: 20px 24px; }
+.shop-backdrop { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(6, 6, 8, 0.62); align-items: center; justify-content: center; }
+.shop {
+    width: 96%; height: 92%; background-color: rgba(17, 18, 22, 0.97); border-radius: 24px; padding: 18px 22px 16px 22px;
+    border-width: 1px; border-color: rgba(255, 236, 200, 0.08);
+}
 .shop-head { flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .shop-title { font-size: 30px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); }
-.shop-money { font-size: 22px; color: rgb(255, 214, 77); -unity-font-style: bold; }
-.shop-close { font-size: 15px; color: rgba(246, 243, 236, 0.6); }
+.shop-money-box { flex-direction: row; align-items: center; padding: 6px 16px 6px 10px; border-radius: 22px; background-color: rgba(255, 214, 77, 0.1); margin-right: 20px; }
+.shop-money { font-size: 26px; color: rgb(255, 214, 77); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); margin-left: 8px; }
+.shop-close { font-size: 14px; color: rgba(246, 243, 236, 0.5); }
+.tab { flex-direction: row; align-items: center; }
+.tab-glyph { margin-right: 7px; }
+.tab-label { font-size: 15px; -unity-font-style: bold; color: rgba(246, 243, 236, 0.85); padding: 0; margin: 0; }
+.tab.active .tab-label { color: rgb(30, 26, 20); }
+
+/* ---------------- skill tree (SkillTreeView) */
+.tree { flex-grow: 1; border-radius: 16px; background-color: rgb(12, 13, 16); border-width: 1px; border-color: rgba(255, 255, 255, 0.05); }
+.tree-node { }
+.tree-node-level {
+    position: absolute; left: 50%; bottom: -9px; translate: -50% 0; padding: 1px 7px; border-radius: 8px;
+    font-size: 12px; -unity-font-style: bold; color: rgb(246, 243, 236); background-color: rgb(28, 29, 34);
+    border-width: 1px; border-color: rgba(255, 255, 255, 0.12);
+}
+.tree-node.max .tree-node-level { background-color: rgb(255, 209, 77); color: rgb(24, 22, 18); border-color: rgb(255, 209, 77); }
+.tree-node-name {
+    position: absolute; left: -46px; right: -46px; top: 92px; -unity-text-align: upper-center; white-space: normal;
+    font-size: 14px; -unity-font-style: bold; color: rgb(246, 243, 236); text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+.tree-node.locked .tree-node-name { color: rgba(246, 243, 236, 0.45); }
+.tree-node.fog .tree-node-name { color: rgba(246, 243, 236, 0.2); font-size: 12px; top: 72px; }
+.tree-node-cost {
+    position: absolute; left: -40px; right: -40px; top: -28px; -unity-text-align: middle-center;
+    font-size: 15px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+.tree-node.soon .tree-node-name { color: rgba(246, 243, 236, 0.55); }
+.tree-branch-label {
+    -unity-text-align: middle-center; font-size: 15px; letter-spacing: 3px; white-space: nowrap;
+    -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf");
+    background-color: rgb(12, 13, 16); padding: 3px 12px; border-radius: 12px; border-width: 1px;
+}
+.tree-progress { position: absolute; left: 16px; top: 14px; width: 300px; padding: 10px 14px; border-radius: 12px; background-color: rgba(24, 25, 30, 0.9); }
+.tree-root-label {
+    font-size: 14px; color: rgb(255, 214, 77); letter-spacing: 1px;
+    -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf");
+}
+.tree-progress-bar { height: 6px; margin-top: 6px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.tree-progress-fill { height: 100%; width: 0%; border-radius: 3px; background-color: rgb(255, 209, 77); }
+.tree-spark { position: absolute; width: 8px; height: 8px; border-radius: 4px; }
+.tree-tip {
+    position: absolute; width: 320px; padding: 14px 16px; border-radius: 14px; background-color: rgba(24, 25, 30, 0.97);
+    border-left-width: 5px; border-width: 1px; border-color: rgba(255, 255, 255, 0.1); border-left-width: 5px;
+}
+.tree-tip-branch { font-size: 12px; -unity-font-style: bold; letter-spacing: 2px; }
+.tree-tip-title { font-size: 22px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); margin-top: 2px; white-space: normal; }
+.tree-tip-level { font-size: 13px; color: rgba(246, 243, 236, 0.55); margin-bottom: 8px; }
+.tree-tip-now { font-size: 14px; color: rgba(246, 243, 236, 0.7); white-space: normal; }
+.tree-tip-next { font-size: 16px; -unity-font-style: bold; color: rgb(246, 243, 236); white-space: normal; margin-top: 2px; }
+.tree-tip-cost { font-size: 18px; color: rgb(255, 214, 77); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); margin-top: 10px; white-space: normal; }
+.tree-tip-hint { font-size: 12px; color: rgba(246, 243, 236, 0.5); margin-top: 6px; white-space: normal; }
+.tree-help { position: absolute; left: 16px; bottom: 12px; font-size: 13px; color: rgba(246, 243, 236, 0.45); }
+
+/* ---------------- fleet */
+.fleet { flex-grow: 1; }
+.fleet-intro { font-size: 15px; color: rgba(246, 243, 236, 0.7); white-space: normal; margin: 4px 4px 14px 4px; max-width: 900px; }
+.fleet-grid { flex-direction: row; flex-wrap: wrap; }
+.fleet-card {
+    width: 262px; height: 236px; margin: 0 14px 14px 0; padding: 14px 16px; border-radius: 16px; background-color: rgb(26, 27, 32);
+    border-width: 2px; border-color: rgba(255, 255, 255, 0.06);
+}
+.fleet-card:hover { border-color: rgba(255, 255, 255, 0.22); background-color: rgb(32, 33, 39); }
+.fleet-card.affordable { border-color: rgb(51, 212, 194); }
+.fleet-card.belt { background-color: rgb(30, 34, 36); }
+.fleet-card.locked { opacity: 0.5; }
+.fleet-art { height: 78px; flex-direction: row; align-items: center; justify-content: space-between; }
+.fleet-count { font-size: 26px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); color: rgb(51, 212, 194); }
+.fleet-name { font-size: 19px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); margin-top: 4px; }
+.fleet-stats { font-size: 13px; color: rgba(246, 243, 236, 0.7); white-space: normal; margin-top: 4px; }
+.fleet-note { font-size: 12px; color: rgba(246, 243, 236, 0.5); white-space: normal; margin-top: 2px; }
+.fleet-cost { position: absolute; left: 16px; right: 16px; bottom: 12px; font-size: 19px; white-space: normal; color: rgb(255, 214, 77); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); }
+.fleet-card.locked .fleet-cost { font-size: 14px; color: rgba(246, 243, 236, 0.7); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/Archivo.ttf"); -unity-font-style: bold; }
+.fleet-card.affordable .fleet-cost { color: rgb(51, 212, 194); }
 .branches { flex-direction: row; flex-grow: 1; }
 .branch { flex-grow: 1; flex-basis: 0; margin-right: 10px; }
 .branch-title { font-size: 16px; -unity-font-style: bold; color: rgb(242, 183, 5); margin-bottom: 8px; letter-spacing: 1px; }

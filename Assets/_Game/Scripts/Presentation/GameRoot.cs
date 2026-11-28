@@ -46,6 +46,7 @@ namespace KW.Presentation
         public Material[] MachineMaterials;                          // M_<palette name>
         public Material GhostOk, GhostBad, LaserMat, RopeMat;
         public MachineViews Machines { get; private set; }
+        public BeltView Belts { get; private set; }
         [Header("Fields")] public GameObject FlagPrefab;               // Models/Yard/Props/FieldFlag.fbx
         [Header("Sieve")] public Transform ScreenPlant;
         public StockPiles Piles { get; private set; }
@@ -266,6 +267,13 @@ namespace KW.Presentation
             bool toggleShop = (kb != null && kb.tKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame);
             bool esc = (kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame);
             if (toggleShop && !Menu.IsOpen) { if (Map.IsOpen) Map.Close(); ToggleShop(); }
+            if (kb != null && Shop.IsOpen)
+            {
+                if (kb.digit1Key.wasPressedThisFrame) Shop.Show(ShopPanel.Tab.Skills);
+                if (kb.digit2Key.wasPressedThisFrame) Shop.Show(ShopPanel.Tab.Fleet);
+                if (kb.digit3Key.wasPressedThisFrame) Shop.Show(ShopPanel.Tab.Office);
+                if (kb.fKey.wasPressedThisFrame && Shop.Current == ShopPanel.Tab.Skills) Shop.Tree.Fit();
+            }
             if (kb != null && kb.mKey.wasPressedThisFrame && !Menu.IsOpen && !Shop.IsOpen) { Map.Toggle(); _snd.Play(_snd.Click, 0.35f, Map.IsOpen ? 1.1f : 0.85f); }
             if (esc)
             {
@@ -322,6 +330,13 @@ namespace KW.Presentation
             string near = NearInteractable();
             bool use = playing && ((kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.buttonWest.wasPressedThisFrame));
             if (Placing) Hud.SetPrompt(_placePrompt.text, _placePrompt.info);
+            else if (near == "hopper")
+            {
+                var line = Belts.Nearest(Player.transform.position, 2.8f);
+                Hud.SetPrompt(State.bag > 0 ? Texts.L("In den Trichter kippen", "Tip into the hopper") : Texts.L("Förderband · Eimer ist leer", "Conveyor belt · bucket is empty"),
+                    State.bag > 0 ? Texts.Money(Session.Economy.BagValue) : Texts.Count(line.Rec.carried) + Texts.L(" Steine von Maschinen", " stones from machines"));
+                if (use) Sell(line);
+            }
             else if (near == "silo")
             {
                 Hud.SetPrompt(State.bag > 0 ? Texts.L("Am Silo verkaufen", "Sell at the silo") : Texts.L("Eimer ist leer", "Bucket is empty"), State.bag > 0 ? Texts.Money(Session.Economy.BagValue) : "");
@@ -336,7 +351,9 @@ namespace KW.Presentation
             {
                 var r = Machines.Nearest(Player.transform.position, 2.6f);
                 var d = _cfg.Machine(r.Rec.type);
-                Hud.SetPrompt(Texts.Name(d) + Texts.L(" umsetzen", " · move"), Texts.Count(r.Rec.dug) + Texts.L(" Kiesel gegraben", " pebbles dug"));
+                bool onBelt = Session.Machines.OnBelt(r.Rec);
+                Hud.SetPrompt(Texts.Name(d) + Texts.L(" umsetzen", " · move"), Texts.Count(r.Rec.dug) + Texts.L(" Steine gegraben", " stones dug")
+                    + (onBelt ? Texts.L(" · liefert übers Band", " · delivers by belt") : Texts.L(" · Lkw holt ab", " · truck pickup")));
                 if (use) BeginPlacement(r.Rec.type, r);
             }
             else if (near == "plant")
@@ -505,6 +522,7 @@ namespace KW.Presentation
         string NearInteractable()
         {
             var p = Player.transform.position;
+            if (Belts != null && Belts.Nearest(p, 2.8f) != null) return "hopper";
             if (Silo != null && Flat(p, Silo.position) < 6f) return "silo";
             if (SiteContainer != null && Flat(p, SiteContainer.position) < 5.6f) return "container";
             if (SortingTable != null && Flat(p, SortingTable.position) < 3.2f) return "sort";
@@ -515,7 +533,7 @@ namespace KW.Presentation
 
         static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
 
-        void Sell()
+        void Sell(BeltView.Line hopper = null)
         {
             var eco = Session.Economy;
             if (State.bag <= 0)
@@ -528,7 +546,7 @@ namespace KW.Presentation
             double v = eco.SellBag();
             _earnLog.Enqueue((Time.time, v));
             _tool.Pour();
-            var target = SiloChute != null ? SiloChute.position : Silo.position + Vector3.up * 1.5f;
+            var target = hopper != null ? hopper.Intake : SiloChute != null ? SiloChute.position : Silo.position + Vector3.up * 1.5f;
             var from = _cam.transform.TransformPoint(new Vector3(-0.3f, -0.4f, 0.7f));
             int k = Mathf.Clamp(5 + Mathf.CeilToInt(Mathf.Log(1 + n, 2) * 2.4f), 5, 34);
             _moneyHold = 0.5f + k * 0.03f;
@@ -537,7 +555,11 @@ namespace KW.Presentation
             {
                 bool last = i == k - 1;
                 _fx.Fly(from + UnityEngine.Random.insideUnitSphere * 0.15f, target + UnityEngine.Random.insideUnitSphere * 0.3f,
-                    0.55f + UnityEngine.Random.value * 0.15f, 1.6f, i * 0.03f, 0.6f, last ? (Action)(() => SellLanded(target, v)) : null);
+                    0.55f + UnityEngine.Random.value * 0.15f, 1.6f, i * 0.03f, 0.6f, last ? (Action)(() =>
+                    {
+                        SellLanded(target, v);
+                        if (hopper != null) Belts.Pour(hopper, Mathf.Clamp(n / 2, 3, 120));
+                    }) : null);
             }
             Save();
         }
@@ -824,6 +846,11 @@ namespace KW.Presentation
             Machines.Init(Session, _fx, _snd, Terrain, Scatter, Player.transform);
             Machines.Delivered += OnMachineDelivered;
             Machines.Explosion += (p, k) => { if (k > 0) Player.Shake = Mathf.Max(Player.Shake, 0.09f * k); };
+            Belts = new GameObject("Belts").AddComponent<BeltView>();
+            Belts.transform.SetParent(transform, false);
+            var beltMats = new Dictionary<string, Material>();
+            foreach (var m in MachineMaterials ?? new Material[0]) if (m != null) beltMats[m.name.Replace("M_", "")] = m;
+            Belts.Init(Session, Silo, beltMats, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat }, GhostOk, GhostBad);
         }
 
         void OnMachineDelivered(MachineViews.Rig rig, double v)
@@ -839,6 +866,15 @@ namespace KW.Presentation
 
         void OnMachineClicked(string type, BuyResult r)
         {
+            if (type == KW.Core.Economy.Belts.Type)
+            {
+                if (r == BuyResult.Ok) { ToggleShop(); BeginPlacement(type, null); return; }
+                _snd.Play(_snd.Denied, 0.4f);
+                Hud.Toast(r == BuyResult.TooExpensive ? Texts.L("Noch zu teuer", "Not enough cash yet")
+                    : r == BuyResult.Locked ? Texts.L("Erst eine Maschine aufstellen", "Place a machine first")
+                    : Texts.L("Alle Förderbänder gebaut", "All belts built"));
+                return;
+            }
             var d = _cfg.Machine(type);
             if (r == BuyResult.Ok)
             {
@@ -866,6 +902,7 @@ namespace KW.Presentation
             _placeType = null;
             _moving = null;
             Machines.HideGhost();
+            Belts?.HideGhost();
             Hud.SetPrompt(null, null);
             if (cancelled) _snd.Play(_snd.Click, 0.3f, 0.8f);
         }
@@ -874,6 +911,7 @@ namespace KW.Presentation
         void UpdatePlacement(Keyboard kb, Mouse mouse, Gamepad pad)
         {
             var type = _placeType;
+            if (type == KW.Core.Economy.Belts.Type) { UpdateHopperPlacement(mouse, pad); return; }
             var d = _cfg.Machine(type);
             var ray = new Ray(_cam.transform.position, _cam.transform.forward);
             bool hit = Terrain.Raycast(ray, 16f, out var p);
@@ -898,6 +936,63 @@ namespace KW.Presentation
         }
 
         (string text, string info) _placePrompt;
+
+        /// <summary>Hopper placement: ghost hopper, a line up to the silo roof and the feed circle.</summary>
+        void UpdateHopperPlacement(Mouse mouse, Gamepad pad)
+        {
+            var ray = new Ray(_cam.transform.position, _cam.transform.forward);
+            bool hit = Terrain.Raycast(ray, 18f, out var p);
+            bool valid = hit && HopperSpotOk(p);
+            if (hit) Belts.ShowGhost(p, valid);
+            else Belts.HideGhost();
+            int feeding = 0;
+            if (hit) foreach (var m in State.machines) if (Flat(new Vector3(m.x, 0, m.z), p) <= _cfg.beltFeedRadius) feeding++;
+            float len = hit ? Vector3.Distance(Belts.TailFor(p.x, p.z, p.y), Belts.HeadFor(p.x, p.z)) : 0;
+            string info = !hit ? Texts.L("Auf den Boden zielen", "Aim at the ground")
+                : !valid ? Texts.L("Hier geht kein Trichter hin (flach, nicht zu nah am Silo)", "No hopper here (flat ground, not too close to the silo)")
+                : Texts.L($"Band {len:0} m · {feeding} Maschinen im Umkreis", $"Belt {len:0} m · {feeding} machines in range");
+            _placePrompt = (Texts.L("Förderband", "Conveyor belt") + " · " + Texts.Money(Session.Belts.NextCost)
+                            + Texts.L(" · Linksklick setzen · Rechtsklick abbrechen", " · Left click place · Right click cancel"), info);
+            bool place = (mouse != null && mouse.leftButton.wasPressedThisFrame && Cursor.lockState == CursorLockMode.Locked)
+                         || (pad != null && pad.rightTrigger.wasPressedThisFrame);
+            bool cancel = (mouse != null && mouse.rightButton.wasPressedThisFrame) || (pad != null && pad.buttonEast.wasPressedThisFrame);
+            if (cancel) { EndPlacement(true); return; }
+            if (!place) return;
+            if (!valid) { _snd.Play(_snd.Denied, 0.35f); return; }
+            PlaceHopper(p);
+        }
+
+        public bool HopperSpotOk(Vector3 p) =>
+            Silo != null && Session.Belts.SpotOk(p.x, p.z, Silo.position.x, Silo.position.z)
+            && (SiteContainer == null || Flat(p, SiteContainer.position) > 5f)
+            && (SortingTable == null || Flat(p, SortingTable.position) > 3f)
+            && (ScreenPlant == null || Flat(p, ScreenPlant.position) > 4.5f)
+            && !Machines.TooClose(p, "arm", null)
+            && Flat(p, Player.transform.position) > 1.6f
+            && SlopeAt(p.x, p.z, 1.1f) < 0.6f;
+
+        void PlaceHopper(Vector3 p)
+        {
+            var rec = Session.Belts.Buy(p.x, p.z);
+            if (rec == null) { _snd.Play(_snd.Denied, 0.4f); EndPlacement(false); return; }
+            Belts.Build(rec);
+            Hud.SetMoney(State.money, 0);
+            Hud.SnapMoney();
+            Hud.Toast(Texts.L("Förderband gebaut · E am Trichter kippt den Eimer aufs Band", "Belt built · E at the hopper tips your bucket onto it"), true, 3f);
+            EndPlacement(false);
+            _snd.Play(_snd.Buy, 0.55f);
+            _snd.Play(_snd.Thud, 0.6f, 0.9f);
+            _fx.Dust(p + Vector3.up * 0.2f, 2.2f, new Color(0.88f, 0.8f, 0.66f, 0.55f), 10);
+            Player.Shake = Mathf.Max(Player.Shake, 0.04f);
+            Save();
+        }
+
+        /// <summary>Test hook: buy and build a belt hopper at (x, z).</summary>
+        public BeltView.Line TestPlaceHopper(float x, float z)
+        {
+            var rec = Session.Belts.Buy(x, z);
+            return rec == null ? null : Belts.Build(rec);
+        }
 
         public bool PlacementOk(string type, Vector3 p, MachineViews.Rig moving) =>
             Mathf.Abs(p.x) < 150 && Mathf.Abs(p.z) < 150

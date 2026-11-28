@@ -141,7 +141,10 @@ namespace KW.Presentation.Tests
             var g = GameRoot.Instance;
             g.Session.State.money = 10;
             g.Session.State.milestone = 99;
-            var rig = g.TestPlaceMachine("arm", 0.5f, 19.2f, 0);
+            // stand just in front of the mountain foot (found, not hard-coded: the mountain size is a design value)
+            float footZ = 12f;
+            while (g.Session.Field.SampleHeight(0.5f, footZ) < 0.3f && footZ < 80f) footZ += 0.25f;
+            var rig = g.TestPlaceMachine("arm", 0.5f, footZ - 1.0f, 0);
             Assert.That(rig, Is.Not.Null, "arm model missing (Models/Machines/Machine_arm.fbx)");
             Assert.That(rig.Arm, Is.Not.Null, "arm rig parts not found");
             Assert.That(g.Session.State.money, Is.EqualTo(6).Within(1e-9));
@@ -350,6 +353,67 @@ namespace KW.Presentation.Tests
             float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
             float pitch = -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg;
             g.Player.Teleport(feet, yaw, pitch);
+        }
+
+        /// <summary>5-million mountain, single stones, the node skill tree, the fleet page and conveyor belts.</summary>
+        [UnityTest, Category("Evidence")]
+        public IEnumerator CaptureTreeAndBelts()
+        {
+            yield return SliceScene.Load();
+            var g = GameRoot.Instance;
+            var st = g.Session.State;
+            yield return Wait(1.0f);
+            // the smaller mountain from the yard
+            Shot(Path.Combine(OutDir(), "unity-42-berg-5mio.jpg"), new Vector3(-34, 16, -38), new Vector3(0, 12, 55));
+            // hands: single stones lift out of the gravel
+            Face(g, new Vector3(2, 0, 16.5f), new Vector3(2, 0, 21));
+            yield return Wait(0.6f);
+            for (int i = 0; i < 3; i++)
+            {
+                g.TestScoopAt(new Vector3(2 + i * 0.3f, g.Session.Field.SampleHeight(2, 20.5f), 20.5f));
+                yield return Wait(0.1f);
+            }
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-43-einzelner-stein.jpg"));
+
+            // a mid-game skill state
+            st.money = 1e7;
+            foreach (var id in new[] { "shov", "shov", "shov", "pow", "pow", "pow", "reach", "wide", "bin", "bin", "bin", "bin", "shoes", "shoes", "jump", "magnet",
+                                       "trade", "trade", "trade", "junkV", "det", "treasure", "tech_arm", "tech_arm", "tech_vac", "tech_mini", "sieb", "shake", "silo", "truck", "crew", "bspd" })
+                g.Session.Economy.Buy(id);
+            st.money = 1850;
+            g.Shop.Open();
+            g.Hud.Visible = false;   // as in the game (ToggleShop hides the HUD)
+            g.Shop.Show(UI.ShopPanel.Tab.Skills);
+            yield return Wait(0.4f);
+            g.Shop.Tree.FocusFrontier();
+            yield return Wait(0.6f);
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-44-skilltree.jpg"));
+            g.Shop.Tree.Fit();
+            g.Shop.Tree.TestHover("pow");
+            yield return Wait(0.5f);
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-45-skilltree-ganz.jpg"));
+            g.Shop.Show(UI.ShopPanel.Tab.Fleet);
+            yield return Wait(0.4f);
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-46-fuhrpark.jpg"));
+            g.Shop.Close();
+            g.Hud.Visible = true;
+
+            // belts: a hopper at the mountain foot with two machines next to it, a sale on the belt
+            st.money = 1e6;
+            g.TestPlaceMachine("arm", -3.5f, 17.5f, 0);
+            g.TestPlaceMachine("mini", 4.5f, 17f, 0);
+            var line = g.TestPlaceHopper(0.5f, 12.5f);
+            Debug.Log("[KW Evidence] belt length " + (line != null ? line.Len.ToString("0.0") : "none"));
+            g.Belts.Pour(line, 80);
+            yield return Wait(4f);
+            Shot(Path.Combine(OutDir(), "unity-47-band-weit.jpg"), new Vector3(-16, 7, -6), new Vector3(7, 6, -4));
+            Shot(Path.Combine(OutDir(), "unity-48-band-silo.jpg"), new Vector3(1, 15, -30), new Vector3(13, 9, -12));
+            var mid = line.Tail + line.F * 7f;
+            Shot(Path.Combine(OutDir(), "unity-49-band-nah.jpg"), mid + line.R * 3.2f + Vector3.up * 1.4f - line.F * 2f, mid + line.F * 1.5f);
+            Face(g, new Vector3(0.5f, 0, 9.3f), new Vector3(0.5f, 1.2f, 12.5f));
+            st.bag = 40;
+            yield return Wait(0.5f);
+            yield return ShotFp(g, Path.Combine(OutDir(), "unity-50-trichter.jpg"));
         }
 
         static IEnumerator ShotFp(GameRoot g, string path)
