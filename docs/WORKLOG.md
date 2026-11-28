@@ -29,7 +29,11 @@
 - [ ] 1c. Orange Linie am Horizont (Editor-Ansicht).
 - [x] 2. Berg-Felder (#81): 13×13-m-Raster (140 Felder, Name „L14“), live gezählt in PebbleField, geräumt bei ≤ 3 % Rest → Belohnung (25 % des Grundwerts × Ruf), Fahne aus Blender (weht, wächst aus dem Kies), Kies-/Münzregen, Fanfare, HUD-Block „Feld L14 · 73 %“ + „Felder geräumt“, 3 neue Erfolge; Hinweis-Warteschlange (Gold-Meldungen werden nicht mehr überschrieben). Beleg `unity-33-feld-geraeumt.jpg`.
   - [ ] Offen: Übersichtskarte der Felder (Büro-Reiter oder Taste M), benannte Großbereiche (Westhang, Gipfel …) mit eigenem Abschluss, Fahnen-Stoff feiner (Treppenmuster).
-- [ ] 3. Hof-Modelle mit echten Materialien (Poly-Haven-PBR über Blender-MCP): Radlader, Container, Schild mit Aufschrift, Silo, Zaun.
+- [~] 3. Hof-Modelle: Shader `KW/Prop` (Triplanar im Objektraum, Poly-Haven-Scans Lack/Beton/Holz, Palettenfarbe, Sandstaub-Rand unten) für alle Palettenmaterialien – Belege `unity-34/35`. Ehrliche Bewertung: Materialien besser, aber Formen bleiben klotzig.
+  - [ ] Radlader neu in Blender (Knicklenker, Kabine mit Glas, Motorhaube mit Gittern, Profilreifen, Hubarme, Schaufel mit Zähnen, Gegengewicht, Auspuff, Leuchten).
+  - [ ] Torschild mit Aufschrift „KIESWERK“ (+ Logo), Container mit Wellblech, Stufen, Fenstern mit Rahmen.
+  - [ ] Poly-Haven-Kleinteile (CC0) für dichten Hof: old_military_compressor, hand_truck, wooden_ladder, sledgehammer_01, metal_detector – Place() muss dafür die importierten Materialien behalten.
+  - [ ] Maschinen (Bagger, Greifarm …) gleich überarbeiten.
 - [ ] 4. Sieb-Anlage + Körnungen (Sand/Feinkies/Grobkies/Zierkiesel) + Bänder (#24/#25).
 - [ ] 5. Diamant als „Nadel im Heuhaufen“ inszenieren.
 - [ ] Spielstand-Testdateien `%USERPROFILE%\AppData\LocalLow\Kieselwerk\Kieselwerk\kieselwerk_save.json(.bak)` stammen aus einem Agent-Test (Löschen war gesperrt) → Nutzer löscht sie oder neues Spiel. Editor nutzt jetzt `kieselwerk_save_editor.json`.

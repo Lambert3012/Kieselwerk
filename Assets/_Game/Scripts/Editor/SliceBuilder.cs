@@ -55,7 +55,9 @@ namespace KW.EditorTools
         {
             ConfigureImports();
             Directory.CreateDirectory(MatDir);
-            var mats = Palette.ToDictionary(kv => kv.Key, kv => LitMat("M_" + kv.Key, kv.Value.c, kv.Value.s, kv.Value.m));
+            var mats = Palette.ToDictionary(kv => kv.Key, kv => kv.Key == "Glass" || kv.Key == "Light_Emissive"
+                ? LitMat("M_" + kv.Key, kv.Value.c, kv.Value.s, kv.Value.m)
+                : PropMat("M_" + kv.Key, kv.Key, kv.Value.c, kv.Value.s, kv.Value.m));
             var emissive = mats["Light_Emissive"];
             emissive.EnableKeyword("_EMISSION");
             emissive.SetColor("_EmissionColor", new Color(1f, 0.92f, 0.75f) * 2.5f);
@@ -391,6 +393,30 @@ namespace KW.EditorTools
             m.SetColor("_BaseColor", c);
             m.SetFloat("_Smoothness", smooth);
             m.SetFloat("_Metallic", metal);
+            m.enableInstancing = true;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>
+        /// Palette material on KW/Prop: a CC0 scan (painted steel, concrete or wood) projected triplanar and tinted by
+        /// the palette colour, plus a sandy dust rim near the ground.
+        /// </summary>
+        static Material PropMat(string name, string key, Color c, float smooth, float metal)
+        {
+            var m = ShaderMat(name, "KW/Prop");
+            string set = key == "Wood" || key == "Burlap" ? "Wood" : key == "Concrete" || key == "Stone" ? "Concrete" : "Paint";
+            m.SetTexture("_DetailMap", PhTex($"T_{set}_Albedo"));
+            m.SetTexture("_DetailNormal", PhTex($"T_{set}_Normal"));
+            m.SetTexture("_DetailRough", PhTex($"T_{set}_Rough"));
+            m.SetColor("_BaseColor", c);
+            m.SetFloat("_Smoothness", smooth);
+            m.SetFloat("_Metallic", metal);
+            m.SetFloat("_Tile", set == "Wood" ? 1.2f : set == "Concrete" ? 2.4f : 1.6f);
+            m.SetFloat("_AlbedoMix", set == "Paint" ? 0f : set == "Wood" ? 0.85f : 0.6f);
+            m.SetFloat("_DetailContrast", key == "Rubber" ? 0.4f : key.StartsWith("Metal") ? 1.3f : 1f);
+            m.SetFloat("_NormalStrength", set == "Paint" ? 0.8f : 1f);
+            m.SetFloat("_DustStrength", key == "Silo_White" ? 0.45f : 0.6f);
             m.enableInstancing = true;
             EditorUtility.SetDirty(m);
             return m;
