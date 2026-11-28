@@ -85,3 +85,17 @@ public static class SieveCheck
         return string.Join(",", s.gradeStock);
     }
 }
+
+public static class DiamondCheck
+{
+    public static string Reveal()
+    {
+        var g = GameRoot.Instance;
+        GameRoot.SavesDisabled = true;
+        var s = g.Session;
+        int q = s.State.diamondCell;
+        s.Field.Take(q, s.Field.Count(q));
+        g.Terrain.MarkDug(q);
+        return $"diamond at {s.Field.CellX(q)},{s.Field.CellZ(q)} state {s.State.diamondState}";
+    }
+}

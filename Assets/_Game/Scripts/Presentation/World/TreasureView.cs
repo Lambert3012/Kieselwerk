@@ -58,7 +58,36 @@ namespace KW.Presentation.World
             light.intensity = f.kind < 0 ? 3 : 1.2f;
             light.color = f.kind < 0 ? new Color(0.75f, 0.9f, 1f) : new Color(1f, 0.85f, 0.5f);
             light.shadows = LightShadows.None;
+            if (f.kind < 0) AddBeam(root);
             _items.Add((f, root, UnityEngine.Random.value * 6f));
+        }
+
+        /// <summary>The diamond sends a pale light beam into the sky: visible from anywhere on the site ("follow the light").</summary>
+        void AddBeam(Transform root)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                // additive, see-through light: a wide soft veil and a bright core (HDR, blooms)
+                var mat = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "M_DiamondBeam" + i };
+                mat.SetFloat("_Surface", 1f);
+                mat.SetFloat("_Blend", 2f);
+                mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.One);
+                mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+                mat.SetFloat("_ZWrite", 0f);
+                mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                mat.renderQueue = 3000;
+                mat.SetColor("_BaseColor", i == 0 ? new Color(0.22f, 0.42f, 0.7f) * 1.1f : new Color(0.6f, 0.85f, 1f) * 1.8f);
+                var beam = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                beam.name = i == 0 ? "Beam" : "BeamCore";
+                UnityEngine.Object.Destroy(beam.GetComponent<Collider>());
+                beam.transform.SetParent(root, false);
+                float w = i == 0 ? 5f : 0.7f;
+                beam.transform.localScale = new Vector3(w, 75f, w);
+                beam.transform.localPosition = new Vector3(0, 75f, 0);
+                var r = beam.GetComponent<MeshRenderer>();
+                r.sharedMaterial = mat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
         }
 
         void BuildShape(int kind, Transform root)

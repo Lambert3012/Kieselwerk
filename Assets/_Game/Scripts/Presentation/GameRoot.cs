@@ -276,6 +276,11 @@ namespace KW.Presentation
                 else OpenMenu(MenuPanel.Page.Pause);
             }
             if (Menu.IsOpen) { Hud.Tick(Time.unscaledDeltaTime); return; }
+            if (_slowmo > 0)
+            {
+                _slowmo -= Time.unscaledDeltaTime;
+                Time.timeScale = _slowmo > 0 ? Mathf.Lerp(1f, 0.3f, Mathf.Clamp01(_slowmo / 0.6f)) : 1f;
+            }
             // machines work on their own (also while the shop is open)
             Session.Tick(dt);
             Machines.Tick(dt);
@@ -633,6 +638,7 @@ namespace KW.Presentation
         }
 
         long _orderSeen;
+        float _slowmo;   // seconds of slow motion left (diamond moment)
 
         void OnOrderFinished(int result, KW.Core.Economy.OrderRecord o)
         {
@@ -683,7 +689,16 @@ namespace KW.Presentation
             Treasures.Init(Session, Player.transform);
             Session.Revealed += f =>
             {
-                if (f.kind < 0) { Hud.Toast(Texts.L("Da funkelt etwas Riesiges im Kies!", "Something huge is sparkling in the gravel!"), true, 3f); _snd.Play(_snd.Buy, 0.7f, 1.3f); }
+                if (f.kind < 0)
+                {
+                    // the needle in the haystack: slow motion, a shake, a long high chord and a light beam to follow
+                    Hud.Toast(Texts.L("DER DIAMANT liegt frei! Folge dem Lichtstrahl", "THE DIAMOND is uncovered! Follow the beam of light"), true, 5f);
+                    _snd.Play(_snd.Buy, 0.8f, 1.5f);
+                    _snd.Play(_snd.Buy, 0.6f, 2.0f, 0.35f);
+                    _snd.Play(_snd.Ring, 0.25f, 1.6f, 0.7f);
+                    _slowmo = 1.8f;
+                    Player.Shake = Mathf.Max(Player.Shake, 0.06f);
+                }
                 else { Hud.Toast(Texts.L("Da glänzt etwas im Kies!", "Something is glinting in the gravel!"), true); _snd.Play(_snd.Coin[1], 0.5f, 1.2f); }
             };
             Treasures.PickedUp += (f, v, where) =>
@@ -691,6 +706,7 @@ namespace KW.Presentation
                 string name = f.kind < 0 ? Texts.L("DER DIAMANT", "THE DIAMOND") : (Texts.English ? _cfg.finds[f.kind].nameEn : _cfg.finds[f.kind].nameDe);
                 Hud.Toast(name + " · +" + Texts.Money(v), true, f.kind < 0 ? 5f : 2.6f);
                 _fx.CoinBurst(where, f.kind < 0 ? 60 : 20);
+                if (f.kind < 0) { _slowmo = 1.4f; Player.Shake = Mathf.Max(Player.Shake, 0.05f); _snd.Play(_snd.Buy, 0.7f, 1.25f, 0.2f); }
                 _snd.Play(_snd.Buy, 0.6f);
                 for (int i = 0; i < 4; i++) _snd.Play(_snd.Coin[i % _snd.Coin.Length], 0.4f, 1f + i * 0.05f, i * 0.06f);
                 Hud.SetMoney(State.money, 0);

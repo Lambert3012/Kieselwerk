@@ -42,7 +42,7 @@
 - [~] 4. Siebanlage + Körnungen: Blender-Modell `build_screen_plant` am Silo (Trichter, Siebdeck, 4 Schurren, Laufsteg, Leiter), mit Skill „Sieb“ wird jeder Verkauf exakt in Sand/Feinkies/Grobkies/Zierkiesel geteilt (42/31/21/6 %, Restübertrag), vier Halden im Kies-Shader wachsen (log), Kiesel fliegen aus den Schurren, Deck rüttelt; Hinweis an der Anlage. Wirtschaft unverändert (Sieb ×2 bleibt). Beleg `unity-39-siebanlage.jpg`.
   - [x] Körnungs-Aufträge: mit Sieb will jeder 2. Kunde eine Körnung, bedient aus der Halde (schrumpft), Bonus ×2,2 (Zierkiesel ×4).
   - [ ] Offen: Förderband Silo → Anlage (#24), Silo-Ring (#25), Halden-Schilder, Kunden-Lkw holt an der Halde ab.
-- [~] 5. Diamant als „Nadel im Heuhaufen“: Suchgebiet schrumpft mit jedem Feld (Karte + Meldung). Offen: Fund-Moment (Zeitlupe, Lichtstrahl, eigene Musik), Wünschelrute (zeigt das Feld), Diamant-Modell aus Blender.
+- [~] 5. Diamant als „Nadel im Heuhaufen“: Suchgebiet schrumpft mit jedem Feld (Karte + Meldung); Fund-Moment: 150-m-Lichtstrahl (additiv, blüht), Zeitlupe, Kamerawackeln, hoher Akkord; beim Aufheben erneut Zeitlupe + Münzregen. Beleg `unity-40-diamant-strahl.jpg`. Offen: Wünschelrute (zeigt das Feld), Diamant-Modell aus Blender (geschliffen), eigene Musik.
 - [ ] Spielstand-Testdateien `%USERPROFILE%\AppData\LocalLow\Kieselwerk\Kieselwerk\kieselwerk_save.json(.bak)` stammen aus einem Agent-Test (Löschen war gesperrt) → Nutzer löscht sie oder neues Spiel. Editor nutzt jetzt `kieselwerk_save_editor.json`.
 
 ### Sofort (Qualität Vertical Slice)
