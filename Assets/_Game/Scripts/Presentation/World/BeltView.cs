@@ -76,7 +76,7 @@ namespace KW.Presentation.World
             var c = _silo.position;
             var d = new Vector3(x - c.x, 0, z - c.z);
             d = d.sqrMagnitude < 0.01f ? Vector3.forward : d.normalized;
-            return c + d * 1.1f + Vector3.up * 13.2f;
+            return c + d * 2.0f + Vector3.up * 13.6f;   // at the roof edge: the roof stays free to stand on (ladder)
         }
 
         public Vector3 TailFor(float x, float z, float ground)
@@ -207,8 +207,10 @@ namespace KW.Presentation.World
             Box(p, "Metal_Grey", At(L + 0.15f, 0, 0.25f), rot, new Vector3(1.15f, 0.7f, 1.0f));
             Box(p, "Paint_Orange", At(L + 0.15f, 0, 0.62f), rot, new Vector3(1.2f, 0.06f, 1.05f));
             var chuteTop = At(L + 0.45f, 0, -0.1f);
-            var roof = new Vector3(_silo.position.x, 11.6f, _silo.position.z);
-            Beam(p, "Metal_Grey", chuteTop, Vector3.Lerp(chuteTop, roof, 0.75f), 0.5f);
+            // short chute into the roof edge (outside the walkable middle of the roof)
+            var outward = new Vector3(-l.F.x, 0, -l.F.z).normalized;
+            var roof = new Vector3(_silo.position.x, 11.3f, _silo.position.z) + outward * 1.25f;
+            Beam(p, "Metal_Grey", chuteTop, roof, 0.36f);
             // tail guard
             Box(p, "Paint_Orange", At(-0.15f, 0, 0.2f), rot, new Vector3(1.05f, 0.45f, 0.12f));
             // trestles: A-frame towers every 6 m where the belt is high

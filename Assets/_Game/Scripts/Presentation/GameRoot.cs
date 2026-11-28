@@ -47,6 +47,7 @@ namespace KW.Presentation
         public Material GhostOk, GhostBad, LaserMat, RopeMat;
         public MachineViews Machines { get; private set; }
         public BeltView Belts { get; private set; }
+        public HallView Hall { get; private set; }
         [Header("Fields")] public GameObject FlagPrefab;               // Models/Yard/Props/FieldFlag.fbx
         [Header("Sieve")] public Transform ScreenPlant;
         public StockPiles Piles { get; private set; }
@@ -898,6 +899,9 @@ namespace KW.Presentation
             var beltMats = new Dictionary<string, Material>();
             foreach (var m in MachineMaterials ?? new Material[0]) if (m != null) beltMats[m.name.Replace("M_", "")] = m;
             CollectLadders();
+            Hall = new GameObject("Hall").AddComponent<HallView>();
+            Hall.transform.SetParent(transform, false);
+            Hall.Init(beltMats);
             Belts.Init(Session, Silo, beltMats, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat }, GhostOk, GhostBad);
         }
 
