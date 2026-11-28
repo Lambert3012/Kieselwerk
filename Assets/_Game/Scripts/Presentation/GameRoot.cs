@@ -50,6 +50,7 @@ namespace KW.Presentation
         public HallView Hall { get; private set; }
         public CustomerTruckView Customers { get; private set; }
         public PropUse Props { get; private set; }
+        public MusicPlayer Music { get; private set; }
         public CraneView CraneView { get; private set; }
         [Header("Customers")] public GameObject CustomerTruckPrefab;   // Blender: Models/Yard/Props/CustomerTruck.fbx
         [Header("Fields")] public GameObject FlagPrefab;               // Models/Yard/Props/FieldFlag.fbx
@@ -114,6 +115,7 @@ namespace KW.Presentation
                 Scatter.Init(Session.Field, Player.transform);
             }
             _snd = SoundKit.Create(transform);
+            Music = MusicPlayer.Create(transform, _snd);   // calm generative music (ambience slider)
             _fx = Fx.Create(transform, PebbleMeshes, PebbleMat, CoinMat, DustMat);
             BuildMachines();
             Flags = new GameObject("FieldFlags").AddComponent<SectorFlags>();
