@@ -100,7 +100,7 @@ namespace KW.Presentation.UI
             foreach (var (id, de, en) in new[]
                      {
                          ("prestiges", "Werke verkauft", "Works sold"), ("earned", "Gesamtverdienst", "Lifetime earnings"),
-                         ("best", "Bester Lauf", "Best run"), ("dug", "Kiesel gegraben", "Pebbles dug"), ("time", "Spielzeit", "Time played"),
+                         ("best", "Bester Lauf", "Best run"), ("dug", "Steine gegraben", "Pebbles dug"), ("time", "Spielzeit", "Time played"),
                      })
             {
                 var r = new VisualElement();

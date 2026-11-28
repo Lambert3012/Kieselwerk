@@ -58,7 +58,7 @@ namespace KW.Presentation
                 case "shov":
                     if (n >= cfg.shovels.Length) return L("Beste Schaufel", "Best shovel");
                     var s = cfg.shovels[n];
-                    return L($"{Name(s)}: {s.perScoop} Kiesel pro Stich", $"{Name(s)}: {s.perScoop} pebbles per scoop");
+                    return L($"{Name(s)}: {s.perScoop} Steine pro Griff", $"{Name(s)}: {s.perScoop} pebbles per scoop");
                 case "bin":
                     if (n >= cfg.containers.Length) return L("Größter Behälter", "Biggest container");
                     int cap = (int)Math.Round(cfg.containerBaseCapacity * Math.Pow(cfg.containerCapacityFactor, n));
@@ -71,7 +71,7 @@ namespace KW.Presentation
                 case "shoes": return L($"Laufen {15 * n} % schneller", $"Walk {15 * n}% faster");
                 case "jump": return L($"Springen {15 * n} % höher", $"Jump {15 * n}% higher");
                 case "sprint": return L($"Rennen {10 * n} % schneller", $"Run {10 * n}% faster");
-                case "magnet": return L($"Zieht alle {(cfg.magnetBaseInterval / (1 + 0.3 * n)).ToString("0.#", C)} s Kiesel in den Behälter", $"Pulls pebbles into your container every {(cfg.magnetBaseInterval / (1 + 0.3 * n)).ToString("0.#", C)} s");
+                case "magnet": return L($"Zieht alle {(cfg.magnetBaseInterval / (1 + 0.3 * n)).ToString("0.#", C)} s Steine in den Behälter", $"Pulls pebbles into your container every {(cfg.magnetBaseInterval / (1 + 0.3 * n)).ToString("0.#", C)} s");
                 case "pockets": return L("Kram braucht keinen Platz im Behälter", "Junk takes no space in the container");
                 case "radio": return L("Taste Q verkauft von überall", "Press Q to sell from anywhere");
                 case "truck": return L($"Maschinen-Mulden fassen +{cfg.binBonusPerLevel * n * 100:0} %", $"Machine skips hold +{cfg.binBonusPerLevel * n * 100:0}%");
@@ -83,10 +83,10 @@ namespace KW.Presentation
                 case "junkV": return L($"Kram +{cfg.junkDealerPerLevel * 100 * n:0} % wert", $"Junk worth +{cfg.junkDealerPerLevel * 100 * n:0}%");
                 case "sorter": return L("Sortiert Kram automatisch beim Verkaufen", "Sorts junk automatically when selling");
                 case "trade": return L($"Grundpreis +{25 * n} %", $"Base price +{25 * n}%");
-                case "sieb": return L("Jeder Kiesel doppelt so viel wert", "Every pebble worth double");
-                case "silo": return L($"Kiesel +{10 * n} % wert", $"Pebbles +{10 * n}% value");
-                case "shake": return L($"Kiesel +{50 * n} % wert", $"Pebbles +{50 * n}% value");
-                case "wash": return L($"Kiesel +{25 * n} % wert", $"Pebbles +{25 * n}% value");
+                case "sieb": return L("Jeder Stein doppelt so viel wert", "Every pebble worth double");
+                case "silo": return L($"Steine +{10 * n} % wert", $"Pebbles +{10 * n}% value");
+                case "shake": return L($"Steine +{50 * n} % wert", $"Pebbles +{50 * n}% value");
+                case "wash": return L($"Steine +{25 * n} % wert", $"Pebbles +{25 * n}% value");
                 case "press": return L($"Steinblöcke: +{30 * n} % Wert", $"Stone blocks: +{30 * n}% value");
                 case "polish": return L($"Edelkies: +{20 * n} % Wert", $"Polished gravel: +{20 * n}% value");
                 case "market": return L($"Alle Preise +{10 * n} %", $"All prices +{10 * n}%");

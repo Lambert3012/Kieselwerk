@@ -79,7 +79,7 @@ namespace KW.Presentation.UI
             else
             {
                 int left = total - done;
-                _diamond.text = Texts.L($"Irgendwo in {Texts.Count(_s.Field.Total)} Kieseln liegt ein Diamant – in einem von {left} Feldern.",
+                _diamond.text = Texts.L($"Irgendwo in {Texts.Count(_s.Field.Total)} Steinen liegt ein Diamant – in einem von {left} Feldern.",
                                         $"Somewhere in {Texts.Count(_s.Field.Total)} pebbles lies a diamond – in one of {left} fields.");
             }
             _canvas.MarkDirtyRepaint();

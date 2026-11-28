@@ -74,10 +74,10 @@ namespace KW.Core.Economy
 
         public static readonly AchievementDef[] All =
         {
-            A("first_pebble", "Der erste Kiesel", "The first pebble", "Grabe einen Kiesel.", "Dig one pebble.", 1, (s, r) => Dug(s)),
-            A("dig_1k", "Schaufelschwinger", "Shovel swinger", "Grabe 1.000 Kiesel.", "Dig 1,000 pebbles.", 1e3, (s, r) => Dug(s)),
-            A("dig_100k", "Kieslaster", "Gravel hauler", "Grabe 100.000 Kiesel.", "Dig 100,000 pebbles.", 1e5, (s, r) => Dug(s)),
-            A("dig_10m", "Bergversetzer", "Mountain mover", "Grabe 10 Millionen Kiesel.", "Dig 10 million pebbles.", 1e7, (s, r) => Dug(s)),
+            A("first_pebble", "Der erste Stein", "The first pebble", "Grabe einen Stein.", "Dig one pebble.", 1, (s, r) => Dug(s)),
+            A("dig_1k", "Schaufelschwinger", "Shovel swinger", "Grabe 1.000 Steine.", "Dig 1,000 pebbles.", 1e3, (s, r) => Dug(s)),
+            A("dig_100k", "Kieslaster", "Gravel hauler", "Grabe 100.000 Steine.", "Dig 100,000 pebbles.", 1e5, (s, r) => Dug(s)),
+            A("dig_10m", "Bergversetzer", "Mountain mover", "Grabe 1 Million Steine.", "Dig 1 million stones.", 1e6, (s, r) => Dug(s)),
             A("sell_100", "Stammkunde", "Regular", "Verkaufe 100-mal am Silo.", "Sell at the silo 100 times.", 100, (s, r) => s.stats.sales),
             A("earn_10", "Taschengeld", "Pocket money", "Verdiene 10 €.", "Earn 10 €.", 10, (s, r) => s.stats.earned),
             A("earn_1k", "Kleinunternehmer", "Small business", "Verdiene 1.000 €.", "Earn 1,000 €.", 1e3, (s, r) => s.stats.earned),
@@ -88,7 +88,7 @@ namespace KW.Core.Economy
             A("machine_10", "Fuhrpark", "Fleet", "Betreibe 10 Maschinen gleichzeitig.", "Run 10 machines at once.", 10, (s, r) => s.machines.Count),
             A("machine_50", "Großbaustelle", "Megaproject", "Betreibe 50 Maschinen gleichzeitig.", "Run 50 machines at once.", 50, (s, r) => s.machines.Count),
             A("all_types", "Komplette Sammlung", "Full collection", "Betreibe jede Maschinenart.", "Run every kind of machine.", 10, (s, r) => Types(s)),
-            A("machine_dug_1m", "Die Maschinen machen das", "The machines do it", "Maschinen graben 1 Million Kiesel.", "Machines dig 1 million pebbles.", 1e6, (s, r) => s.stats.dugByMachines),
+            A("machine_dug_1m", "Die Maschinen machen das", "The machines do it", "Maschinen graben 1 Million Steine.", "Machines dig 1 million pebbles.", 1e6, (s, r) => s.stats.dugByMachines),
             A("finds_10", "Schatzsucher", "Treasure hunter", "Finde 10 Fundstücke.", "Pick up 10 finds.", 10, (s, r) => s.stats.findsFound),
             A("finds_50", "Museumsreif", "Museum piece", "Finde 50 Fundstücke.", "Pick up 50 finds.", 50, (s, r) => s.stats.findsFound),
             A("glitter_5", "Glitzerjäger", "Glitter hunter", "Fange 5 Glitzerkiesel.", "Catch 5 glitter pebbles.", 5, (s, r) => s.stats.glitterCaught),

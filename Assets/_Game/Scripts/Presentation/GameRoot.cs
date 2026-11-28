@@ -757,7 +757,7 @@ namespace KW.Presentation
             {
                 {
                     _snd.Play(_snd.Ring, 0.55f);
-                    string what = o.grade >= 0 ? KW.Core.Economy.Grades.All[o.grade].de : "Kiesel";
+                    string what = o.grade >= 0 ? KW.Core.Economy.Grades.All[o.grade].de : "Steine";
                     string whatEn = o.grade >= 0 ? KW.Core.Economy.Grades.All[o.grade].en.ToLowerInvariant() : "pebbles";
                     Hud.Toast(Texts.L($"Neuer Auftrag: {c.de} braucht {Texts.Count(o.amount)} {what}", $"New order: {c.en} needs {Texts.Count(o.amount)} {whatEn}"), true, 3f);
                 }
@@ -771,7 +771,7 @@ namespace KW.Presentation
                 o.grade >= 0
                     ? Texts.L($"{Texts.Count(done)} / {Texts.Count(o.amount)} {KW.Core.Economy.Grades.All[o.grade].de} {c.what} – aus der Halde an der Siebanlage",
                               $"{Texts.Count(done)} / {Texts.Count(o.amount)} {KW.Core.Economy.Grades.All[o.grade].en.ToLowerInvariant()} {c.whatEn} – from the stockpile at the screening plant")
-                    : Texts.L($"{Texts.Count(done)} / {Texts.Count(o.amount)} Kiesel {c.what} – verkaufen oder per Lkw liefern",
+                    : Texts.L($"{Texts.Count(done)} / {Texts.Count(o.amount)} Steine {c.what} – am Silo, Trichter oder übers Band verkaufen",
                               $"{Texts.Count(done)} / {Texts.Count(o.amount)} pebbles {c.whatEn} – sell or ship by truck"),
                 o.amount > 0 ? done / (float)o.amount : 0, false);
         }

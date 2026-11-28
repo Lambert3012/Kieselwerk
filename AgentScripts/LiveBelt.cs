@@ -113,6 +113,22 @@ public static class LiveBelt
         return $"usable {g.Props.Items.Count}; barrel moved {Vector3.Distance(p0, u.T.position):0.0} m, now {u.T.position:F1}";
     }
 
+    /// <summary>A machine without a belt, its skip filled to `fill`: the heap and the "!" should show.</summary>
+    public static string PileTest(float fill)
+    {
+        var g = Prepare();
+        var s = g.Session;
+        s.State.money = 1e6;
+        float foot = 12f;
+        while (s.Field.SampleHeight(-22f, foot) < 0.3f && foot < 80f) foot += 0.25f;
+        s.Economy.Buy("tech_arm");
+        var rig = g.TestPlaceMachine("mini", -22f, foot - 2.2f, 180);
+        if (rig == null) return "no machine";
+        rig.Rec.stock = (long)(s.Machines.Capacity(rig.Rec) * fill);
+        Look(-19f, foot - 7.5f, -22f, 1.5f, foot - 2.2f);
+        return $"mini at z {foot - 2.2f:0.0}, stock {rig.Rec.stock}/{s.Machines.Capacity(rig.Rec)}";
+    }
+
     public static string Shop(int tab)
     {
         var g = Prepare();

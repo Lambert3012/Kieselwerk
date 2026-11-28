@@ -22,6 +22,7 @@ namespace KW.Presentation.World
             public double PendingMoney;
             public int PendingPebbles;
             public Transform FullMark;   // bouncing "!" while the bin is full
+            public Transform Pile;       // gravel heap in the machine's skip, grows with the stock
             public float Top = -1;
         }
 
@@ -218,7 +219,29 @@ namespace KW.Presentation.World
                     r.Arm.Tick(dt);
                 }
                 FullMarker(r, full);
+                SkipPile(r);
             }
+        }
+
+        /// <summary>A heap of gravel in the machine's skip: you can see from afar which machine needs emptying.</summary>
+        void SkipPile(Rig r)
+        {
+            if (r.Arm == null) return;
+            float f = Mathf.Clamp01(r.Rec.stock / (float)Mathf.Max(1, _s.Machines.Capacity(r.Rec)));
+            if (f <= 0.01f) { if (r.Pile != null) r.Pile.gameObject.SetActive(false); return; }
+            if (r.Pile == null)
+            {
+                var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Destroy(go.GetComponent<Collider>());
+                go.name = "SkipPile";
+                go.transform.SetParent(r.Root, true);
+                if (_mats.TryGetValue("Stone", out var stone)) go.GetComponent<Renderer>().sharedMaterial = stone;
+                r.Pile = go.transform;
+            }
+            r.Pile.gameObject.SetActive(true);
+            float s = Mathf.Lerp(0.35f, 0.95f, f) * Mathf.Clamp(r.Arm.FxScale, 0.8f, 2.2f);
+            r.Pile.localScale = new Vector3(s, s * Mathf.Lerp(0.25f, 0.55f, f), s);
+            r.Pile.position = r.Arm.BinWorld + Vector3.up * (-0.25f + 0.2f * f);
         }
 
         /// <summary>Orange "!" that bobs above a machine whose bin is full: go and unload it (or build a belt).</summary>
