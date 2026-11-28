@@ -34,7 +34,7 @@
   - [x] Radlader neu in Blender (`build_wheel_loader`, 15k Dreiecke): Profilreifen mit Stollen, Felgen mit Bolzen, Kotflügel, Haube mit Gittern, Gegengewicht, Kabine mit Rahmen/Glas/Arbeitsleuchten, Aufstieg, Hubarme mit Zylindern, Schaufel mit Zähnen. Lack-Shader mittelt jetzt am Scan-Durchschnitt (kein Braunstich).
   - [x] Torschild mit Aufschrift „KIESWERK · Kies · Sand · Splitt“ (beidseitig).
   - [ ] Container mit Wellblech, Stufen, Fensterrahmen; Silo-Details; Zaun mit Planen/Bannern.
-  - [ ] Poly-Haven-Kleinteile (CC0) für dichten Hof: old_military_compressor, hand_truck, wooden_ladder, sledgehammer_01, metal_detector – Place() muss dafür die importierten Materialien behalten.
+  - [x] Poly-Haven-Kleinteile (CC0) im Hof: Kompressor, Sackkarre, Leiter, Vorschlaghammer, Metalldetektor (`Models/Yard/Scan`, `PlaceScan` + `ScanMat`: Albedo/Normal/MetalGloss, Kollider). Beleg `unity-37-hof-details.jpg`. Weitere Kandidaten: Schubkarre, Kanister, Werkzeugkiste, Holzkisten, Kabeltrommel.
   - [ ] Maschinen (Bagger, Greifarm …) gleich überarbeiten.
 - [ ] 4. Sieb-Anlage + Körnungen (Sand/Feinkies/Grobkies/Zierkiesel) + Bänder (#24/#25).
 - [~] 5. Diamant als „Nadel im Heuhaufen“: Suchgebiet schrumpft mit jedem Feld (Karte + Meldung). Offen: Fund-Moment (Zeitlupe, Lichtstrahl, eigene Musik), Wünschelrute (zeigt das Feld), Diamant-Modell aus Blender.

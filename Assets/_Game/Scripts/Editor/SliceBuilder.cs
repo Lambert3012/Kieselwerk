@@ -22,7 +22,8 @@ namespace KW.EditorTools
         const string ScenePath = "Assets/_Game/Scenes/Kieselwerk.unity";
         const string MatDir = "Assets/_Game/Materials";
         const string TexDir = "Assets/_Game/Textures/Generated";
-        const string PhDir = "Assets/_Game/Textures/PolyHaven";   // CC0 scans from polyhaven.com (imported via the Blender MCP)
+        const string PhDir = "Assets/_Game/Textures/PolyHaven";
+        const string ScanTexDir = "Assets/_Game/Models/Yard/Scan/Textures";   // textures of the scanned props   // CC0 scans from polyhaven.com (imported via the Blender MCP)
         const string ModelDir = "Assets/_Game/Models";
 
         // Material contract with tools/blender/build_yard.py: name -> (colour, smoothness, metallic)
@@ -218,6 +219,12 @@ namespace KW.EditorTools
             // ---- props: dense, lived-in yard
             var props = new GameObject("Props").transform;
             Place("WheelLoader", props, new Vector3(-6, 0, -17.5f), 200, mats);
+            // real CC0 scans from Poly Haven (fetched + exported with embedded textures via the Blender MCP)
+            PlaceScan("Compressor", props, new Vector3(-10.0f, 0, -13.1f), 75, 0);
+            PlaceScan("HandTruck", props, new Vector3(-16.9f, 0, -13.05f), 165, -8);
+            PlaceScan("Ladder", props, new Vector3(-17.9f, 0, -15.2f), 90, 0);
+            PlaceScan("Sledgehammer", props, new Vector3(-5.55f, 0, -11.15f), 20, 14);
+            PlaceScan("MetalDetector", props, new Vector3(-8.6f, 0, -10.2f), 35, 0);
             Place("GateSign", props, new Vector3(0, 0, -21.6f), 180, mats);
             Place("Toilet", props, new Vector3(-19.2f, 0, -9f), 90, mats);
             Place("Toilet", props, new Vector3(-19.2f, 0, -7.6f), 95, mats);
@@ -310,6 +317,33 @@ namespace KW.EditorTools
         }
 
         // ------------------------------------------------------------------ helpers
+        /// <summary>Places a scanned prop with its own (embedded) materials, stands it on the ground, gives it a box collider.</summary>
+        static Transform PlaceScan(string model, Transform parent, Vector3 pos, float yaw, float lean)
+        {
+            var path = $"{ModelDir}/Yard/Scan/{model}.fbx";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (prefab == null) throw new FileNotFoundException(path);
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            go.name = model;
+            go.transform.position = pos;
+            go.transform.rotation = Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(lean, 0, 0);
+            var rs = go.GetComponentsInChildren<Renderer>();
+            foreach (var r in rs)
+                r.sharedMaterials = r.sharedMaterials.Select(m => m == null ? m : ScanMat(m.name.Replace(" (Instance)", ""))).ToArray();
+            if (rs.Length > 0)
+            {
+                var b = rs[0].bounds;
+                foreach (var r in rs) b.Encapsulate(r.bounds);
+                go.transform.position += Vector3.up * (pos.y - b.min.y);   // lowest point on the ground
+                b = rs[0].bounds;
+                foreach (var r in rs) b.Encapsulate(r.bounds);
+                var col = go.AddComponent<BoxCollider>();
+                col.center = go.transform.InverseTransformPoint(b.center);
+                col.size = Vector3.Scale(b.size, new Vector3(0.9f, 1f, 0.9f));
+            }
+            return go.transform;
+        }
+
         static Transform Place(string model, Transform parent, Vector3 pos, float yaw, Dictionary<string, Material> mats)
         {
             var path = File.Exists($"{ModelDir}/Yard/{model}.fbx") ? $"{ModelDir}/Yard/{model}.fbx" : $"{ModelDir}/Yard/Props/{model}.fbx";
@@ -341,12 +375,12 @@ namespace KW.EditorTools
 
         static void ConfigureImports()
         {
-            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { TexDir, PhDir }))
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { TexDir, PhDir, ScanTexDir }))
             {
                 var p = AssetDatabase.GUIDToAssetPath(guid);
                 var ti = (TextureImporter)AssetImporter.GetAtPath(p);
                 bool normal = p.Contains("_Normal");
-                bool data = normal || p.Contains("_Rough");
+                bool data = normal || p.Contains("_Rough") || p.Contains("_MetalGloss");
                 ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
                 ti.sRGBTexture = !data;
                 ti.wrapMode = TextureWrapMode.Repeat;
@@ -418,6 +452,27 @@ namespace KW.EditorTools
             m.SetFloat("_NormalStrength", set == "Paint" ? 0.8f : 1f);
             m.SetFloat("_DustStrength", key == "Silo_White" ? 0.45f : 0.6f);
             m.enableInstancing = true;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>URP Lit material for a scanned prop: albedo, normal and metallic/gloss map (made from the Poly Haven maps).</summary>
+        static Material ScanMat(string blenderName)
+        {
+            var safe = blenderName.Replace(" ", "_").Replace(".", "_");
+            var m = LitMat("M_Scan_" + safe, Color.white, 0.5f, 0f);
+            var a = AssetDatabase.LoadAssetAtPath<Texture2D>($"{ScanTexDir}/{safe}_Albedo.jpg");
+            var n = AssetDatabase.LoadAssetAtPath<Texture2D>($"{ScanTexDir}/{safe}_Normal.png");
+            var mg = AssetDatabase.LoadAssetAtPath<Texture2D>($"{ScanTexDir}/{safe}_MetalGloss.png");
+            if (a != null) m.SetTexture("_BaseMap", a);
+            if (n != null) { m.SetTexture("_BumpMap", n); m.EnableKeyword("_NORMALMAP"); }
+            if (mg != null)
+            {
+                m.SetTexture("_MetallicGlossMap", mg);
+                m.EnableKeyword("_METALLICSPECGLOSSMAP");
+                m.SetFloat("_Smoothness", 1f);
+            }
+            if (safe.EndsWith("_glass")) m.SetFloat("_Smoothness", 0.9f);
             EditorUtility.SetDirty(m);
             return m;
         }
