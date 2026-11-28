@@ -29,6 +29,12 @@
 - [x] **Skilltree neu** (1908bae): Sternbaum mit 7 farbigen Ästen, Pan/Zoom, ~45 Vektor-Icons (`SkillGlyphs`), Stufenringe, Puls, Nebel-Knoten, leuchtende Linien mit Energiepunkten, Funken beim Kauf, Infokarte; Reiter Skilltree | Fuhrpark | Büro (Tasten 1/2/3, F).
 - [x] **Förderbänder #24** (1908bae): Trichter im Fuhrpark kaufen + platzieren, Band auf Stahlstützen bis aufs Silodach, E am Trichter kippt den Eimer, Maschinen ≤ 9 m liefern zum vollen Preis, Steine + Mitnehmer laufen (instanziert).
 - [x] **HUD v2** (42efccb) nach Figma „HUD v2 – Spielansicht“ (`docs/art/ui-hud-v2.jpg`).
+- [x] **Maschinen-Mulden** (24c415d, Nutzer: „Minibagger/Saugrohr müssen von Hand oder Förderband entladen werden, dann erst verkauft“): Maschine gräbt in die eigene Mulde (~40 s), voll = Stillstand + „!“, E leert in den Eimer, R setzt um, Trichter ≤ 11 m leert automatisch zum vollen Preis; Skill „Große Mulden“ statt Lkw; Band 25 €. Bot: 241 Käufe in 2 h, keine Pause > 3 min (`docs/balance/2026-11-28-bot-mulden.txt`).
+- [x] **Leitern benutzbar** (17c9f59, Nutzer: „alles benutzbar, was man sieht“): Silo (Aussicht) + Siebanlage, Empties aus Blender, Klettern im Controller.
+- [x] **Lagerhalle** (6b41815, Nutzer: „in eine Lagerhalle packen, nicht so leer, hochwertiges Steam-Spiel“): `HallView` 156 × 156 m, Lichtbänder, Fensterband, Rolltor, Strahler, Innenlicht.
+- [ ] Weiter „alles benutzbar“: Dixi-Klo-Tür, Container-Tür (öffnet), Radlader fahren?, Kompressor/Werkzeug aufheben, Band-Laufsteg begehbar, Hallen-Kran (Laufbahn ist schon da) als Upgrade.
+- [ ] Prompt-Tastenkappe je Aktion (Leiter zeigt noch „E“).
+- [ ] „Materie/Materialien“ (Nutzer): Hallenblech/Beton mit echten Poly-Haven-Scans (Blender-MCP: Poly Haven ist nach Neustart AUS – im Addon wieder einschalten), Maschinen-Mulden sichtbar gefüllt.
 - [ ] Offen danach: Balance mit 5 Mio. (Spätmaschinen Sprengstelle 42 Mio. / Laser 320 Mio. in einem Berg unerreichbar → Kosten senken, Bot mit `KW_BOT_HOURS=8` – 10-h-Lauf hing, Ursache prüfen), Bot kennt Förderbänder noch nicht, Texte „Kiesel“ → „Steine“ vereinheitlichen, Trichter umsetzen (E), Band-Geräusch, Kunden-Lkw (Blender), Container/Silo-Details (Blender), Silo-Ring #25.
 - [x] M4-Teil: Prestige (Ruf-Sterne, Werk verkaufen mit Halten), 28 Erfolge, Büro-Reiter im Baucontainer (Figma-Entwurf `docs/art/ui-buero.jpg`), Tests dotnet 48 / EditMode 48.
 - [x] 1. Nahsicht Kies: Poly-Haven-Scan „Ganges River Pebbles“ (CC0, via Blender-MCP) + Triplanar-Projektion + Rauheit/AO aus der Textur; Beleg `unity-31-wand-nah.jpg`.
