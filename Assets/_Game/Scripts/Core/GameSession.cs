@@ -30,6 +30,8 @@ namespace KW.Core
 
         /// <summary>A find (or the diamond, kind -1) came to the surface.</summary>
         public event Action<FindRecord> Revealed;
+        /// <summary>An achievement was unlocked.</summary>
+        public event Action<AchievementDef> AchievementUnlocked;
         /// <summary>A mountain milestone was reached: index, reward.</summary>
         public event Action<int, double> MilestoneReached;
 
@@ -236,6 +238,12 @@ namespace KW.Core
                 if (d < range) best = Math.Max(best, 1 - d / range);
             }
             return best;
+        }
+
+        /// <summary>Unlocks reached achievements (cheap enough to call once a second).</summary>
+        public void CheckAchievements()
+        {
+            foreach (var a in Achievements.Check(State, Removed)) AchievementUnlocked?.Invoke(a);
         }
 
         // ------------------------------------------------------------------ milestones

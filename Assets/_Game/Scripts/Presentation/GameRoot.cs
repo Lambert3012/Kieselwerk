@@ -47,6 +47,8 @@ namespace KW.Presentation
         public MachineViews Machines { get; private set; }
 
         public static bool SavesDisabled;
+        /// <summary>Tests and agent runs: no main menu on start (it pauses time), no saves.</summary>
+        public static bool AutomatedRun;
         public static GameRoot Instance { get; private set; }
 
         public GameSession Session { get; private set; }
@@ -66,7 +68,8 @@ namespace KW.Presentation
         Camera _cam;
         float _digCd, _saveTimer, _slideFxBudget, _slideNear, _moneyHold;
         readonly Queue<(float t, double v)> _earnLog = new Queue<(float, double)>();
-        string SavePath => Path.Combine(Application.persistentDataPath, "kieselwerk_save.json");
+        // the editor never touches the player's save (tests and agent runs play in the editor)
+        string SavePath => Path.Combine(Application.persistentDataPath, Application.isEditor ? "kieselwerk_save_editor.json" : "kieselwerk_save.json");
 
         void Awake()
         {
@@ -81,7 +84,8 @@ namespace KW.Presentation
             var sw = System.Diagnostics.Stopwatch.StartNew();
             Session = new GameSession(_cfg, new WorldSettings());
             WorldGenSeconds = (float)sw.Elapsed.TotalSeconds;
-            Load();
+            if (_carry != null) { CopyState(_carry, Session.State); _carry = null; }   // a sold works starts over here
+            else Load();
             Session.EnsureTreasures();
 
             Terrain = new GameObject("Terrain").AddComponent<TerrainView>();
@@ -103,12 +107,19 @@ namespace KW.Presentation
             BuildUi();
             Session.Slide.Slid += OnSlid;
             Session.MilestoneReached += OnMilestone;
+            Session.AchievementUnlocked += OnAchievement;
             BuildTreasures();
             ApplySettings();
             // the main menu greets the player over the live world (never in automated runs)
-            if (!Application.isBatchMode) OpenMenu(MenuPanel.Page.Main);
+            if (!Application.isBatchMode && !AutomatedRun) OpenMenu(MenuPanel.Page.Main);
             Session.Economy.SkillBought += (id, lv) => { _tool.SetTools(State.Level("shov"), State.Level("bin")); Save(); };
             Hud.SnapMoney();
+            if (_welcomeStars >= 0)
+            {
+                Hud.Toast(Texts.L($"Neuer Berg! {_welcomeStars} Ruf-Sterne: +{Mathf.RoundToInt(_welcomeStars * 100 * (float)_cfg.prestigeBonusPerStar)} % auf alle Einnahmen",
+                                  $"A new mountain! {_welcomeStars} reputation stars: +{Mathf.RoundToInt(_welcomeStars * 100 * (float)_cfg.prestigeBonusPerStar)}% on all income"), true, 5f);
+                _welcomeStars = -1;
+            }
             Debug.Log($"[KW] world generated in {WorldGenSeconds:0.00}s, {Session.Field.Total} pebbles, save={(SavesDisabled ? "off" : SavePath)}");
         }
 
@@ -118,7 +129,8 @@ namespace KW.Presentation
         {
             Ui.rootVisualElement.Clear();
             Hud = new Hud(Ui, HudSheet);
-            Shop = new ShopPanel(Ui.rootVisualElement, Session.Economy, Session.Machines, t => Machines != null && Machines.HasModel(t));
+            Shop = new ShopPanel(Ui.rootVisualElement, Session, t => Machines != null && Machines.HasModel(t));
+            Shop.Office.SellConfirmed += SellWorks;
             Shop.Clicked += OnShopClicked;
             Shop.MachineClicked += OnMachineClicked;
             Menu = new MenuPanel(Ui.rootVisualElement, Settings);
@@ -352,7 +364,9 @@ namespace KW.Presentation
             UpdateGoal();
             UpdateHint();
             Hud.Tick(dt);
-            if (Shop.IsOpen) Shop.Refresh();
+            if (Shop.IsOpen) Shop.Tick(Time.unscaledDeltaTime);
+            _achTimer += dt;
+            if (_achTimer >= 1f) { _achTimer = 0; Session.CheckAchievements(); }
 
             _tool.SetTools(State.Level("shov"), State.Level("bin"));
             _tool.SetFill(Session.Economy.Capacity > 0 ? State.bag / (float)Session.Economy.Capacity : 0);
@@ -480,12 +494,14 @@ namespace KW.Presentation
             if (Shop.IsOpen)
             {
                 Shop.Close();
+                Hud.Visible = true;
                 if (!Application.isBatchMode) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
                 _snd.Play(_snd.Click, 0.4f, 0.8f);
             }
             else
             {
                 Shop.Open();
+                Hud.Visible = false;
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
                 _snd.Play(_snd.Click, 0.4f);
@@ -807,6 +823,39 @@ namespace KW.Presentation
         {
             var p = new Vector3(x, Session.Field.SampleHeight(x, z), z);
             Machines.ShowGhost(type, p, yaw, PlacementOk(type, p, null), Session.Machines.Reach(type));
+        }
+
+        // ------------------------------------------------------------------ prestige + achievements
+        static GameState _carry;
+        static int _welcomeStars = -1;
+        float _achTimer;
+
+        void OnAchievement(AchievementDef a)
+        {
+            Hud.Toast(Texts.L("Erfolg: ", "Achievement: ") + Texts.L(a.De, a.En), true, 3f);
+            _snd.Play(_snd.Buy, 0.45f, 1.25f);
+            Debug.Log("[KW] achievement " + a.Id);
+            Save();
+        }
+
+        /// <summary>Sells the works: the run starts over at a fresh mountain, stars stay and raise all income.</summary>
+        public void SellWorks()
+        {
+            if (Prestige.Pending(_cfg, State) <= 0) return;
+            var next = Prestige.Reset(_cfg, State);
+            next.playerX = 0; next.playerY = 2f; next.playerZ = -6f;
+            Debug.Log($"[KW] works sold: {next.meta.stars} stars, prestige #{next.meta.prestiges}");
+            if (!SavesDisabled)
+            {
+                // a save without pebble counts = a freshly generated mountain
+                var file = new SaveFile { savedAtUtc = DateTime.UtcNow.ToString("o"), state = next };
+                File.WriteAllText(SavePath, JsonUtility.ToJson(file));
+            }
+            _carry = next;
+            _welcomeStars = next.meta.stars;
+            _skipSaveOnQuit = true;
+            Time.timeScale = 1f;
+            UnityEngine.SceneManagement.SceneManager.LoadScene(gameObject.scene.buildIndex);
         }
 
         // ------------------------------------------------------------------ saving

@@ -36,6 +36,9 @@ namespace KW.Core.Economy
         /// <summary>Price multiplier from temporary effects (gravel rush). Not saved.</summary>
         public double Boost = 1;
 
+        /// <summary>Income multiplier from reputation stars (prestige).</summary>
+        public double PrestigeMult => Prestige.Multiplier(Cfg, S.meta == null ? 0 : S.meta.stars);
+
         public float DigCooldown => Cfg.digCooldown * (float)Math.Pow(Cfg.digCooldownFactorPerPow, S.Level("pow"));
         public float Reach => Cfg.baseReach + S.Level("reach");
         public float DigRadius => Shovel.radius * (1f + 0.15f * S.Level("wide"));
@@ -51,7 +54,7 @@ namespace KW.Core.Economy
                 double p = Cfg.basePrice;
                 foreach (var m in Cfg.priceMultipliers) p *= 1 + m.perLevel * S.Level(m.skill);
                 if (S.Level("sieb") > 0) p *= Cfg.siebMultiplier;
-                return p * Boost;
+                return p * Boost * PrestigeMult;
             }
         }
 

@@ -89,7 +89,7 @@ namespace KW.Core.Economy
         /// <summary>Money per pebble when a truck picks up (no belt): a share of the base price, no refining.</summary>
         public double TruckPrice =>
             _cfg.basePrice * (1 + 0.25 * S.Level("trade")) * (1 + 0.1 * S.Level("market"))
-            * Math.Min(_cfg.truckMax, _cfg.truckBase + _cfg.truckPerLevel * S.Level("truck")) * _eco.Boost;
+            * Math.Min(_cfg.truckMax, _cfg.truckBase + _cfg.truckPerLevel * S.Level("truck")) * _eco.Boost * _eco.PrestigeMult;
 
         /// <summary>Income per second of all machines if they never run dry.</summary>
         public double IncomePerSecond

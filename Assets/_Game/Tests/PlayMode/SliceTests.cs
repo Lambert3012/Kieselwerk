@@ -15,6 +15,8 @@ namespace KW.Presentation.Tests
         public static IEnumerator Load()
         {
             GameRoot.SavesDisabled = true;
+            GameRoot.AutomatedRun = true;   // in the editor the main menu would pause time
+            UnityEngine.Time.timeScale = 1f;
             SceneManager.LoadScene("Assets/_Game/Scenes/Kieselwerk.unity");
             yield return null;
             yield return null;

@@ -99,6 +99,61 @@
 .card-cost { font-size: 15px; color: rgb(255, 214, 77); -unity-font-style: bold; margin-top: 4px; }
 .card.affordable .card-cost { color: rgb(160, 214, 120); }
 
+/* ---------------- site office tabs + Büro (Figma: docs/art/ui-buero.jpg) */
+.shop-head .shop-title { margin-right: 24px; }
+.tabs { flex-direction: row; }
+.tab { font-size: 15px; -unity-font-style: bold; padding: 7px 16px; border-radius: 9px; margin-right: 6px; background-color: rgba(255, 255, 255, 0.08); color: rgba(246, 243, 236, 0.8); }
+.tab:hover { background-color: rgba(255, 255, 255, 0.14); }
+.tab.active { background-color: rgb(242, 183, 5); color: rgb(30, 26, 20); }
+.shop-head .shop-money { margin-right: 24px; }
+.buero { flex-direction: row; flex-grow: 1; }
+.buero-left { width: 470px; margin-right: 24px; }
+.buero-right { flex-grow: 1; }
+.b-card { background-color: rgb(48, 44, 38); border-radius: 16px; padding: 18px 22px; margin-bottom: 16px; border-width: 1px; border-color: rgba(255, 240, 210, 0.06); }
+.b-card.grow { flex-grow: 1; margin-bottom: 0; background-color: rgba(48, 44, 38, 0.7); }
+.rep-card { border-color: rgba(242, 183, 5, 0.35); }
+.b-caption { font-size: 13px; -unity-font-style: bold; color: rgba(246, 243, 236, 0.6); letter-spacing: 1px; margin-bottom: 10px; }
+.b-caption.accent { color: rgb(242, 183, 5); }
+.row-start { flex-direction: row; align-items: center; }
+.rep-stars { font-size: 40px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); margin-bottom: -4px; }
+.rep-bonus { font-size: 16px; -unity-font-style: bold; color: rgb(160, 214, 120); }
+.rep-next { font-size: 13px; color: rgba(246, 243, 236, 0.65); margin-top: 12px; }
+.b-bar { height: 8px; margin-top: 6px; background-color: rgba(255, 255, 255, 0.1); border-radius: 4px; overflow: hidden; }
+.b-bar-fill { height: 100%; width: 0%; background-color: rgb(242, 183, 5); border-radius: 4px; }
+.sell-pending { font-size: 34px; color: rgb(255, 214, 77); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); }
+.sell-info { font-size: 16px; -unity-font-style: bold; color: rgba(246, 243, 236, 0.85); }
+.sell-warn { font-size: 14px; color: rgba(246, 243, 236, 0.7); white-space: normal; margin-top: 10px; }
+.sell-btn { height: 52px; margin-top: 12px; border-radius: 12px; background-color: rgb(242, 183, 5); justify-content: center; overflow: hidden; }
+.sell-btn:hover { background-color: rgb(255, 200, 40); }
+.sell-btn.disabled { background-color: rgb(70, 64, 56); }
+.sell-btn-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background-color: rgba(30, 26, 20, 0.28); }
+.sell-btn-label { font-size: 18px; color: rgb(30, 26, 20); -unity-text-align: middle-center; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); }
+.sell-btn.disabled .sell-btn-label { color: rgba(246, 243, 236, 0.45); }
+.sell-hint { font-size: 12px; color: rgba(246, 243, 236, 0.5); margin-top: 8px; }
+.stat-row { margin-top: 6px; }
+.stat-key { font-size: 15px; color: rgba(246, 243, 236, 0.7); }
+.stat-value { font-size: 15px; -unity-font-style: bold; }
+.ach-title { font-size: 24px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); margin-right: 12px; }
+.ach-count { font-size: 16px; -unity-font-style: bold; color: rgb(255, 214, 77); }
+.ach-scroll { flex-grow: 1; margin-top: 12px; }
+.ach-grid { flex-direction: row; flex-wrap: wrap; }
+.ach-tile {
+    width: 24%; margin-right: 1%; margin-bottom: 12px; flex-direction: row; padding: 12px 14px; border-radius: 12px;
+    background-color: rgba(48, 44, 38, 0.7); border-width: 1px; border-color: rgba(255, 240, 210, 0.08);
+}
+.ach-tile.done { background-color: rgb(48, 44, 38); border-color: rgba(242, 183, 5, 0.9); }
+.ach-badge { width: 36px; height: 36px; border-radius: 18px; background-color: rgba(255, 255, 255, 0.07); align-items: center; justify-content: center; margin-right: 12px; flex-shrink: 0; }
+.ach-tile.done .ach-badge { background-color: rgb(242, 183, 5); }
+.ach-text { flex-grow: 1; flex-shrink: 1; }
+.ach-name { font-size: 15px; -unity-font-style: bold; white-space: normal; color: rgba(246, 243, 236, 0.85); }
+.ach-tile.done .ach-name { color: rgb(246, 243, 236); }
+.ach-desc { font-size: 12px; color: rgba(246, 243, 236, 0.6); white-space: normal; margin-top: 2px; }
+.ach-bar { height: 5px; margin-top: 6px; }
+.ach-bar .b-bar-fill { background-color: rgb(160, 214, 120); }
+.ach-tile.done .ach-bar .b-bar-fill { background-color: rgb(242, 183, 5); }
+.ach-value { font-size: 11px; -unity-font-style: bold; color: rgba(246, 243, 236, 0.55); margin-top: 3px; }
+.ach-tile.done .ach-value { color: rgb(255, 214, 77); }
+
 /* ---------------- menus */
 .menu-layer { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(12, 10, 8, 0.55); align-items: center; justify-content: center; }
 .menu-layer.main { background-color: rgba(12, 10, 8, 0.2); align-items: flex-start; padding-left: 7%; }

@@ -67,3 +67,28 @@ Mittel, die den Maßstab spürbar machen:
    Steam-Netzwerk bzw. Unity Netcode for GameObjects mit Direktverbindung.
 5. **Foto-Modus:** Freie Kamera, um den Berg und die Fabrik zu zeigen (gut für Store-Bilder
    und Teilen in sozialen Netzwerken).
+
+## Lehren aus Spielerkritiken (Stand 2026-11-28)
+
+Ausgewertet: Reviews zu Moon Sweepers (77 % positiv, Spitze 63.000 Spieler gleichzeitig),
+Potato Please (Ego-Incremental: Kartoffeln von Hand schälen bis voll automatisch) und
+Find The Needle (Heuhaufen mit 6 Mio. Halmen abtragen, dann Fabrik mit Bändern).
+
+| Was Spieler loben | Was Spieler kritisieren | Konsequenz für Kieselwerk |
+|---|---|---|
+| Zusehen, wie eine Fläche sichtbar „fertig“ wird | Gesamtprozent bewegt sich trotz großer Mühe kaum | **Berg-Abschnitte** (Idee 2) vorziehen: viele kleine, benannte Felder mit eigenem Balken und Abschluss-Moment; Prozentanzeige bleibt, ist aber nicht das einzige Ziel |
+| Werkzeugleiter vom lächerlich Kleinen (Zahnbürste, Messer, Hand) zur Maschine | Upgrades werden überholt, bevor man sie kauft | Jede Werkzeugstufe muss sich mindestens 3–5 Minuten lohnen (Balance-Sim prüft das) |
+| Automation, die man einfach gern anschaut | Automation zu flach: wenige Maschinen, nicht ausbaubar | **Verarbeitungskette**: Sieb-Anlage trennt Kies in Körnungen (Sand, Feinkies, Grobkies, Zierkiesel) mit eigenem Preis; Bänder, Silo-Ring (#24/#25) |
+| Platzieren mit Einrasten, gute Kurzbefehle | Gebautes lässt sich nicht versetzen | Umsetzen (E) gibt es schon – beibehalten und auf Bänder ausweiten |
+| Physik: Dinge kullern und springen | Wenig Endspiel, nach 3–11 h ist Schluss | Prestige (Ruf-Sterne) + Erfolge sind da; danach Abschnitte, Körnungen, Koop |
+| Der eine seltene Fund (Nadel) als Gesprächsstoff | Launch-Balance zu hart | Der Diamant als „Nadel“ stärker inszenieren (Detektor-Hinweis, Fund-Moment); Balance früh weich |
+| Ruhiger Ton, gute Musik | Abstürze, Ruckeln bei viel Automation | Leistungsbudget je Maschine messen, 60 FPS auch mit 50 Maschinen |
+
+**Look:** Alle drei setzen auf klare, freundliche Stilisierung mit realistischen Oberflächen,
+großen lesbaren Formen und sofort erkennbarem Fortschritt (sauber vs. schmutzig, geschält vs.
+ungeschält). Für Kieselwerk heißt das: Kies muss **aus der Nähe** wie einzelne Steine aussehen
+(nicht wie vergrößerte Flecken), gegrabene Stellen müssen weich und natürlich auslaufen statt
+eckig, und Hof-Modelle brauchen echte Materialien (Metall, Lack, Holz, Gummi) statt Einheitsfarben.
+
+**Reihenfolge (2026-11-28):** 1. Nahsicht Kies + eckige Grabflecken · 2. Berg-Abschnitte ·
+3. Hof-Materialien (Poly-Haven-PBR über Blender) · 4. Sieb-Anlage/Körnungen · 5. Diamant-Inszenierung.

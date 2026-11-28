@@ -64,6 +64,7 @@ namespace KW.Core.Economy
         public int diamondState;          // 0 buried, 1 revealed, 2 found
         public int milestone;             // index of the next mountain milestone
         public List<MachineRecord> machines = new List<MachineRecord>();
+        public Meta meta = new Meta();    // survives selling the works
         public float timeOfDay = 0.35f;    // 0..1, 0.35 = morning
 
         public int Level(string id)

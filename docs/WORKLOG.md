@@ -19,6 +19,20 @@
 
 ## TO-DO
 
+### 🎯 GROSSES ZIEL (Nutzer, 2026-11-28)
+> „arbeite autonom, bis mein Spiel auch so ausschaut und sich vom Spielen her auch so hochwertig anfühlt wie diese Spiele“ (Moon Sweepers, Potato Please, Find The Needle). Details beachten, Bewährtes übernehmen, MCP/Websuche nutzen, Schritt für Schritt.
+- Analyse + Reihenfolge: `docs/plan/10_VORBILDER.md` → „Lehren aus Spielerkritiken“.
+- Arbeitsweise: ab ~97 % Stundenlimit aufhören, alles Offene hier eintragen; nach dem Reset hier weitermachen.
+- [x] M4-Teil: Prestige (Ruf-Sterne, Werk verkaufen mit Halten), 28 Erfolge, Büro-Reiter im Baucontainer (Figma-Entwurf `docs/art/ui-buero.jpg`), Tests dotnet 48 / EditMode 48.
+- [ ] 1. Nahsicht Kies: Geländetextur wird aus der Nähe zu riesigen Flecken + harte Naht (Nutzer-Screenshot 4) → Detail-Schicht/Triplanar, echte Kieselgröße.
+- [ ] 1b. Eckige dunkle Grabflecken im Sand (Nutzer-Screenshot 3/4) → weiche Ränder.
+- [ ] 1c. Orange Linie am Horizont (Editor-Ansicht).
+- [ ] 2. Berg-Abschnitte (#81) mit eigenem Balken + Abschluss-Moment (Kies-Konfetti, Ton, Belohnung).
+- [ ] 3. Hof-Modelle mit echten Materialien (Poly-Haven-PBR über Blender-MCP): Radlader, Container, Schild mit Aufschrift, Silo, Zaun.
+- [ ] 4. Sieb-Anlage + Körnungen (Sand/Feinkies/Grobkies/Zierkiesel) + Bänder (#24/#25).
+- [ ] 5. Diamant als „Nadel im Heuhaufen“ inszenieren.
+- [ ] Spielstand-Testdateien `%USERPROFILE%\AppData\LocalLow\Kieselwerk\Kieselwerk\kieselwerk_save.json(.bak)` stammen aus einem Agent-Test (Löschen war gesperrt) → Nutzer löscht sie oder neues Spiel. Editor nutzt jetzt `kieselwerk_save_editor.json`.
+
 ### Sofort (Qualität Vertical Slice)
 - [x] **Ton in Testläufen** behoben: `BatchMute.cs` (vor dem Szenenladen) + `KW_MUTE=1` in `tools/unity.ps1`, Log zeigt `[KW] audio muted`. Alte Notiz: Batch-/Beleg-Läufe haben Sounds über die Lautsprecher abgespielt (Nutzer gestört). Fix im Code: `GameRoot.Awake` setzt im Batchmode `AudioListener.volume = 0` – **noch nicht getestet/committet geprüft**; vor dem nächsten Lauf kurz verifizieren (z. B. Log-Zeile) und zusätzlich `-nosound`/Audio-Abschaltung in `tools/unity.ps1` prüfen.
 - [ ] Windows-Build (gebaut, liegt in Kieselwerk-SpielNITY-VERTICALSLICE) IM FENSTER selbst anspielen: Steuerung, Graben, Verkaufen, Shop, Speichern/Laden.

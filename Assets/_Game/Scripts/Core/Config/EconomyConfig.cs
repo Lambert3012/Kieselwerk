@@ -132,6 +132,8 @@ namespace KW.Core.Config
         public MachineDef[] machines;
         public double machineCostFactor;
         public double offlineHoursPerLevel;
+        public double prestigeBase;          // lifetime earnings for the first reputation star (stars = sqrt(earned / base))
+        public double prestigeBonusPerStar;  // income bonus per star
         public int techMaxLevel;
         public double techCostMultiplier;
         public double techCostFactor;

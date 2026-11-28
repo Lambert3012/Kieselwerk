@@ -25,10 +25,18 @@ namespace KW.Presentation.UI
         /// <summary>A machine card was clicked: type, whether it can be bought now.</summary>
         public event Action<string, BuyResult> MachineClicked;
 
-        public ShopPanel(VisualElement root, EconomyRules eco, Machines machines, Func<string, bool> hasModel)
+        public enum Tab { Skills, Office }
+        public Tab Current { get; private set; }
+        public readonly BueroPanel Office;
+        readonly VisualElement _branches;
+        readonly Label _hint;
+        readonly Dictionary<Tab, VisualElement> _tabs = new Dictionary<Tab, VisualElement>();
+
+        public ShopPanel(VisualElement root, KW.Core.GameSession session, Func<string, bool> hasModel)
         {
-            _eco = eco;
-            _machines = machines;
+            _eco = session.Economy;
+            _machines = session.Machines;
+            var eco = _eco;
             _hasModel = hasModel;
             _backdrop = new VisualElement();
             _backdrop.AddToClassList("shop-backdrop");
@@ -37,19 +45,37 @@ namespace KW.Presentation.UI
             _backdrop.Add(shop);
             var head = new VisualElement();
             head.AddToClassList("shop-head");
-            var t = new Label(Texts.L("Baucontainer · Skilltree", "Site office · Skill tree"));
+            var t = new Label(Texts.L("Baucontainer", "Site office"));
             t.AddToClassList("shop-title");
             head.Add(t);
+            var tabs = new VisualElement();
+            tabs.AddToClassList("tabs");
+            foreach (var (tab, de, en) in new[] { (Tab.Skills, "Skilltree", "Skill tree"), (Tab.Office, "Büro", "Office") })
+            {
+                var b = new Label(Texts.L(de, en));
+                b.AddToClassList("tab");
+                b.RegisterCallback<ClickEvent>(_ => Show(tab));
+                tabs.Add(b);
+                _tabs[tab] = b;
+            }
+            head.Add(tabs);
+            var spacer = new VisualElement();
+            spacer.style.flexGrow = 1;
+            head.Add(spacer);
             _money = new Label();
             _money.AddToClassList("shop-money");
             head.Add(_money);
-            var c = new Label(Texts.L("Esc / T schließen · Shift+Klick kauft bis zu 10 Stufen", "Esc / T close · Shift+click buys up to 10 levels"));
-            c.AddToClassList("shop-close");
-            head.Add(c);
+            _hint = new Label();
+            _hint.AddToClassList("shop-close");
+            head.Add(_hint);
             shop.Add(head);
             var branches = new VisualElement();
             branches.AddToClassList("branches");
             shop.Add(branches);
+            _branches = branches;
+            Office = new BueroPanel(session);
+            shop.Add(Office.Root);
+            Show(Tab.Skills);
             foreach (var b in eco.Cfg.branches)
             {
                 var col = new ScrollView(ScrollViewMode.Vertical);
@@ -141,11 +167,30 @@ namespace KW.Presentation.UI
             return card;
         }
 
+        public void Show(Tab tab)
+        {
+            Current = tab;
+            foreach (var kv in _tabs) kv.Value.EnableInClassList("active", kv.Key == tab);
+            _branches.style.display = tab == Tab.Skills ? DisplayStyle.Flex : DisplayStyle.None;
+            Office.Root.style.display = tab == Tab.Office ? DisplayStyle.Flex : DisplayStyle.None;
+            _hint.text = tab == Tab.Skills
+                ? Texts.L("Esc / T schließen · Shift+Klick kauft bis zu 10 Stufen", "Esc / T close · Shift+click buys up to 10 levels")
+                : Texts.L("Esc / T schließen", "Esc / T close");
+        }
+
+        /// <summary>Per-frame update while open (the office page has a hold-to-confirm button).</summary>
+        public void Tick(float unscaledDt)
+        {
+            Refresh();
+            if (Current == Tab.Office) Office.Tick(unscaledDt);
+        }
+
         public void Open()
         {
             IsOpen = true;
             _backdrop.style.display = DisplayStyle.Flex;
             Refresh();
+            if (Current == Tab.Office) Office.Tick(0);
         }
 
         public void Close()

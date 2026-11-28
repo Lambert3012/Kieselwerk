@@ -6,7 +6,7 @@ namespace KW.Presentation.UI
     /// <summary>Crisp vector icons drawn with Painter2D (no image assets): coin, bucket, mountain, shovel, cart.</summary>
     public sealed class Icon : VisualElement
     {
-        public enum Kind { Coin, Bucket, Mountain, Shovel, Container, Silo }
+        public enum Kind { Coin, Bucket, Mountain, Shovel, Container, Silo, Star, Check, Lock }
         readonly Kind _kind;
         static readonly Color Gold = new Color(1f, 0.78f, 0.22f), GoldDark = new Color(0.72f, 0.5f, 0.08f);
         static readonly Color Cream = new Color(0.96f, 0.95f, 0.92f), Sand = new Color(0.84f, 0.77f, 0.63f);
@@ -74,6 +74,29 @@ namespace KW.Presentation.UI
                     p.strokeColor = Yellow; p.lineWidth = w * 0.07f;
                     p.BeginPath(); p.MoveTo(new Vector2(w * 0.32f, h * 0.6f)); p.LineTo(new Vector2(w * 0.26f, h * 0.94f)); p.Stroke();
                     p.BeginPath(); p.MoveTo(new Vector2(w * 0.68f, h * 0.6f)); p.LineTo(new Vector2(w * 0.74f, h * 0.94f)); p.Stroke();
+                    break;
+                case Kind.Star:
+                    p.fillColor = Yellow;
+                    p.BeginPath();
+                    for (int i = 0; i < 10; i++)
+                    {
+                        float a = Mathf.PI * (-0.5f + i / 5f), r = (i % 2 == 0 ? 0.48f : 0.2f) * w;
+                        var v = new Vector2(w * 0.5f + Mathf.Cos(a) * r, h * 0.54f + Mathf.Sin(a) * r);
+                        if (i == 0) p.MoveTo(v); else p.LineTo(v);
+                    }
+                    p.ClosePath(); p.Fill();
+                    break;
+                case Kind.Check:
+                    p.strokeColor = new Color(0.12f, 0.1f, 0.08f); p.lineWidth = w * 0.13f; p.lineCap = LineCap.Round; p.lineJoin = LineJoin.Round;
+                    p.BeginPath(); p.MoveTo(new Vector2(w * 0.2f, h * 0.52f)); p.LineTo(new Vector2(w * 0.4f, h * 0.72f)); p.LineTo(new Vector2(w * 0.8f, h * 0.3f)); p.Stroke();
+                    break;
+                case Kind.Lock:
+                    var lc = new Color(0.55f, 0.5f, 0.42f);
+                    p.strokeColor = lc; p.lineWidth = w * 0.1f;
+                    p.BeginPath(); p.Arc(new Vector2(w * 0.5f, h * 0.42f), w * 0.17f, 180, 360); p.Stroke();
+                    p.fillColor = lc;
+                    p.BeginPath(); p.MoveTo(new Vector2(w * 0.22f, h * 0.46f)); p.LineTo(new Vector2(w * 0.78f, h * 0.46f));
+                    p.LineTo(new Vector2(w * 0.78f, h * 0.88f)); p.LineTo(new Vector2(w * 0.22f, h * 0.88f)); p.ClosePath(); p.Fill();
                     break;
             }
         }
