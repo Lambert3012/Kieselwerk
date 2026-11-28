@@ -769,7 +769,7 @@
       "id": "bag",
       "nameDe": "Bagger",
       "nameEn": "Excavator",
-      "rate": 6,
+      "rate": 10,
       "reach": 4,
       "cost": 1600,
       "techRequires": "vac"
@@ -778,7 +778,7 @@
       "id": "loader",
       "nameDe": "Radlader",
       "nameEn": "Wheel loader",
-      "rate": 12,
+      "rate": 25,
       "reach": 9,
       "cost": 12000,
       "techRequires": "mini"
@@ -787,7 +787,7 @@
       "id": "big",
       "nameDe": "Großbagger",
       "nameEn": "Big excavator",
-      "rate": 24,
+      "rate": 60,
       "reach": 6,
       "cost": 90000,
       "techRequires": "bag"
@@ -796,36 +796,36 @@
       "id": "drag",
       "nameDe": "Seilbagger",
       "nameEn": "Dragline",
-      "rate": 45,
+      "rate": 150,
       "reach": 12,
-      "cost": 700000,
+      "cost": 150000,
       "techRequires": "loader"
     },
     {
       "id": "wheel",
       "nameDe": "Schaufelradbagger",
       "nameEn": "Bucket-wheel excavator",
-      "rate": 85,
+      "rate": 350,
       "reach": 9,
-      "cost": 5500000,
+      "cost": 600000,
       "techRequires": "big"
     },
     {
       "id": "blast",
       "nameDe": "Sprengstelle",
       "nameEn": "Blast site",
-      "rate": 160,
+      "rate": 800,
       "reach": 5,
-      "cost": 42000000,
+      "cost": 2500000,
       "techRequires": "drag"
     },
     {
       "id": "laser",
       "nameDe": "Abbau-Laser",
       "nameEn": "Mining laser",
-      "rate": 300,
+      "rate": 1800,
       "reach": 14,
-      "cost": 320000000,
+      "cost": 9000000,
       "techRequires": "wheel"
     }
   ],

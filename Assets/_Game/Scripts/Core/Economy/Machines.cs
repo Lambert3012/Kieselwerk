@@ -20,6 +20,11 @@ namespace KW.Core.Economy
         readonly SlideSimulation _slide;
         public Belts Belts;   // set by the session; null = trucks only
         readonly Dictionary<MachineRecord, (int cell, float age)> _targets = new Dictionary<MachineRecord, (int, float)>();
+        readonly Dictionary<MachineRecord, (float x, float z, float age)> _goals = new Dictionary<MachineRecord, (float, float, float)>();
+        public const float CreepRange = 20f, CreepSpeed = 0.9f;
+
+        /// <summary>A machine moved by itself (it creeps after the gravel). Views follow the record anyway.</summary>
+        public event Action<MachineRecord> Moved;
 
         /// <summary>machine, pebbles dug, target x, target z (for animation and effects)</summary>
         public event Action<MachineRecord, int, float, float> Dug;
@@ -165,6 +170,51 @@ namespace KW.Core.Economy
             return best;
         }
 
+        /// <summary>
+        /// Nothing in reach: the machine drives towards the nearest gravel within <see cref="CreepRange"/> m
+        /// (like the harvesters in Find The Needle). A machine on a belt stays inside its hopper's feed circle.
+        /// </summary>
+        void Creep(MachineRecord m, HopperRecord hopper, float dt)
+        {
+            if (!_goals.TryGetValue(m, out var g) || g.age > 4f)
+            {
+                g = FindGoal(m, hopper);
+                _goals[m] = g;
+                if (float.IsNaN(g.x)) return;
+            }
+            _goals[m] = (g.x, g.z, g.age + dt);
+            if (float.IsNaN(g.x)) return;
+            float dx = g.x - m.x, dz = g.z - m.z, d = (float)Math.Sqrt(dx * dx + dz * dz);
+            float reach = Reach(m.type) * 0.75f;
+            if (d <= reach) { _targets.Remove(m); return; }
+            float step = Math.Min(CreepSpeed * dt, d - reach);
+            m.x += dx / d * step;
+            m.z += dz / d * step;
+            m.yaw = (float)(Math.Atan2(dx, dz) * 180.0 / Math.PI);
+            _targets.Remove(m);
+            Moved?.Invoke(m);
+        }
+
+        (float x, float z, float age) FindGoal(MachineRecord m, HopperRecord hopper)
+        {
+            int r = (int)CreepRange;
+            int cx = (int)Math.Round(m.x), cz = (int)Math.Round(m.z);
+            float bestD = float.MaxValue, bx = float.NaN, bz = float.NaN;
+            float feed = _cfg.beltFeedRadius * 0.95f;
+            for (int z = cz - r; z <= cz + r; z += 2)
+                for (int x = cx - r; x <= cx + r; x += 2)
+                {
+                    float d2 = (x - m.x) * (x - m.x) + (z - m.z) * (z - m.z);
+                    if (d2 > CreepRange * CreepRange || d2 >= bestD) continue;
+                    int q = _field.CellAt(x, z);
+                    if (q < 0 || _field.Count(q) < 2) continue;
+                    // stay on the belt: the stop point (reach in front of the gravel) must be inside the feed circle
+                    if (hopper != null && (x - hopper.x) * (x - hopper.x) + (z - hopper.z) * (z - hopper.z) > (feed + Reach(m.type)) * (feed + Reach(m.type))) continue;
+                    bestD = d2; bx = x; bz = z;
+                }
+            return (bx, bz, 0f);
+        }
+
         void SellOverBelt(HopperRecord hopper, int n, double price)
         {
             hopper.carried += n;
@@ -198,7 +248,7 @@ namespace KW.Core.Economy
                 if (hopper == null) n = (int)Math.Min(n, Capacity(m) - m.stock);
                 if (n <= 0) continue;
                 int q = Target(m);
-                if (q < 0) { m.acc = Math.Min(m.acc, 1); continue; }   // idle: nothing in reach
+                if (q < 0) { m.acc = Math.Min(m.acc, 1); Creep(m, hopper, dt); continue; }   // idle: drive after the gravel
                 float tx = _field.CellX(q), tz = _field.CellZ(q);
                 int got = Digging.Dig(_field, _slide, tx, tz, 0.8f, n);
                 m.acc -= n;

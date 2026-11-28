@@ -14,6 +14,22 @@ namespace KW.Core.Tests
         }
 
         [Test]
+        public void AnIdleMachine_DrivesAfterTheGravel_AndDigsAgain()
+        {
+            var s = NewSession(4);
+            s.State.milestone = 99;
+            // find the mountain foot on x = 0 and stand 6 m in front of it: nothing in reach (1.6 m)
+            float foot = 0;
+            while (s.Field.Count(s.Field.CellAt(0, foot)) < 2 && foot < 100) foot += 1;
+            var m = s.Machines.Buy("arm", 0, foot - 6f, 0);
+            Assert.That(s.Machines.Target(m), Is.LessThan(0), "starts with nothing in reach");
+            float x0 = m.x, z0 = m.z;
+            for (int i = 0; i < 200; i++) s.Tick(0.1f);   // 20 s
+            Assert.That(System.Math.Abs(m.x - x0) + System.Math.Abs(m.z - z0), Is.GreaterThan(0.3f), "drove towards the gravel");
+            Assert.That(m.dug, Is.GreaterThan(0), "and digs again");
+        }
+
+        [Test]
         public void TechSkills_AreGeneratedOncePerMachine_AsAChain()
         {
             var cfg = TestData.Config();
@@ -113,7 +129,7 @@ namespace KW.Core.Tests
         public void Machine_WithoutGravelInReach_IsIdle()
         {
             var s = NewSession();
-            s.Machines.Buy("arm", 0, -15, 0);              // empty yard
+            s.Machines.Buy("arm", -400, -400, 0);          // far outside the world: no gravel within the 20 m it would drive
             for (int i = 0; i < 100; i++) s.Tick(0.1f);
             Assert.That(s.State.stats.dugByMachines, Is.EqualTo(0));
         }

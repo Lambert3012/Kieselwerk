@@ -28,6 +28,7 @@ namespace KW.Core.Tests
         [Test]
         public void TwoHours_EagerPlayer()
         {
+            _cellsBySector = null;
             var s = new GameSession(TestData.Config(), new WorldSettings());
             var eco = s.Economy;
             var st = s.State;
@@ -47,6 +48,11 @@ namespace KW.Core.Tests
                 int target = -1;
                 for (int f = 0; f < s.Sectors.Count; f++)
                     if (!st.sectorsDone.Contains(f) && s.Sectors.CenterZ(f) < 70 && (target < 0 || s.Sectors.Left(f) < s.Sectors.Left(target))) target = f;
+                // the near fields are done: walk on to the closest open field further up the mountain
+                if (target < 0)
+                    for (int f = 0; f < s.Sectors.Count; f++)
+                        if (!st.sectorsDone.Contains(f) && s.Sectors.Left(f) > 0 && (target < 0 || s.Sectors.CenterZ(f) < s.Sectors.CenterZ(target))) target = f;
+                if (target < 0) break;   // nothing left to dig
                 // machines without a belt: walk past them and empty their skips into the bucket first
                 float unloadWalk = 0;
                 foreach (var m in st.machines)
@@ -161,13 +167,26 @@ namespace KW.Core.Tests
             Assert.That(maxGap, Is.LessThanOrEqualTo(300), "a new purchase at least every 5 minutes in the first hour");
         }
 
+        static Dictionary<int, List<int>> _cellsBySector;
+
+        /// <summary>The fullest cell of a field (cells per field are indexed once: 81 instead of 103,000 per call).</summary>
         static int FullestCell(GameSession s, int sector)
         {
+            if (_cellsBySector == null)
+            {
+                _cellsBySector = new Dictionary<int, List<int>>();
+                for (int q = 0; q < s.Field.CellCount; q++)
+                {
+                    int sec = s.Sectors.At(s.Field.CellX(q), s.Field.CellZ(q));
+                    if (!_cellsBySector.TryGetValue(sec, out var list)) _cellsBySector[sec] = list = new List<int>();
+                    list.Add(q);
+                }
+            }
             int best = -1;
-            for (int q = 0; q < s.Field.CellCount; q++)
+            if (!_cellsBySector.TryGetValue(sector, out var cells)) return -1;
+            foreach (int q in cells)
             {
                 if (s.Field.Count(q) <= 0) continue;
-                if (s.Sectors.At(s.Field.CellX(q), s.Field.CellZ(q)) != sector) continue;
                 if (best < 0 || s.Field.Count(q) > s.Field.Count(best)) best = q;
             }
             return best;
