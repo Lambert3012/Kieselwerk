@@ -420,13 +420,7 @@ def build_container():
             box("BarH", (1.1, 0.025, 0.025), (x, fy - 0.16, bz), "Metal_Grey", bevel=0.0)
     # door: frame, leaf, small window, louvres, lever, kick plate, lamp above
     box("DoorFrame", (1.12, 0.1, 2.2), (door_x, fy - 0.03, 1.27), "Metal_Dark", bevel=0.02)
-    box("Door", (0.94, 0.08, 2.02), (door_x, fy - 0.06, 1.2), "Paint_Orange", bevel=0.02)
-    box("DoorWin", (0.38, 0.04, 0.48), (door_x, fy - 0.1, 1.75), "Glass", bevel=0.0)
-    for k in range(5):
-        box("Louvre", (0.5, 0.04, 0.03), (door_x, fy - 0.1, 0.42 + k * 0.08), "Metal_Dark", bevel=0.0)
-    box("Lever", (0.2, 0.05, 0.04), (door_x - 0.3, fy - 0.13, 1.15), "Metal_Grey", bevel=0.0)
-    box("LockPlate", (0.08, 0.03, 0.22), (door_x - 0.36, fy - 0.11, 1.12), "Metal_Grey", bevel=0.0)
-    box("KickPlate", (0.9, 0.03, 0.22), (door_x, fy - 0.1, 0.32), "Metal_Grey", bevel=0.0)
+    box("DoorRecess", (0.94, 0.02, 2.02), (door_x, fy - 0.005, 1.2), "Sign_Black", bevel=0.0)   # dark opening behind the leaf
     box("LampHousing", (0.32, 0.18, 0.16), (door_x, fy - 0.14, 2.5), "Metal_Dark", bevel=0.02)
     box("Lamp", (0.26, 0.04, 0.08), (door_x, fy - 0.24, 2.46), "Light_Emissive", bevel=0.0)
     box("Canopy", (1.5, 0.55, 0.06), (door_x, fy - 0.28, 2.66), "Metal_Grey", bevel=0.01)
@@ -456,6 +450,32 @@ def build_container():
     cyl("VentCap", 0.26, 0.06, (-2, 0.4, H + 0.52), "Metal_Grey", verts=16)
     beam("Antenna", (2.4, 0.8, H + 0.2), (2.4, 0.8, H + 1.4), 0.025, "Metal_Dark")
     join_all("SiteContainer")
+    # the door leaf is its own object, pivot on the hinge (+x edge): the game swings it open (E at the office)
+    body = bpy.context.scene.objects["SiteContainer"]
+    leaf = [
+        box("Door", (0.94, 0.08, 2.02), (door_x, fy - 0.06, 1.2), "Paint_Orange", bevel=0.02),
+        box("DoorWin", (0.38, 0.04, 0.48), (door_x, fy - 0.1, 1.75), "Glass", bevel=0.0),
+        box("Lever", (0.2, 0.05, 0.04), (door_x - 0.3, fy - 0.13, 1.15), "Metal_Grey", bevel=0.0),
+        box("LockPlate", (0.08, 0.03, 0.22), (door_x - 0.36, fy - 0.11, 1.12), "Metal_Grey", bevel=0.0),
+        box("KickPlate", (0.9, 0.03, 0.22), (door_x, fy - 0.1, 0.32), "Metal_Grey", bevel=0.0),
+    ] + [box("Louvre", (0.5, 0.04, 0.03), (door_x, fy - 0.1, 0.42 + k * 0.08), "Metal_Dark", bevel=0.0) for k in range(5)]
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in leaf:
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.convert(target="MESH")
+    for o in leaf:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = leaf[0]
+    bpy.ops.object.join()
+    door = bpy.context.active_object
+    door.name = "Door"
+    door.data.transform(door.matrix_world)
+    door.matrix_world = Matrix.Identity(4)
+    hinge = Vector((door_x + 0.47, fy - 0.06, 0.0))
+    door.data.transform(Matrix.Translation(-hinge))
+    door.location = hinge
+    door.parent = body
     export("SiteContainer")
 
 

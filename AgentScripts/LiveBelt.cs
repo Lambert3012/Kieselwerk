@@ -157,6 +157,19 @@ public static class LiveBelt
         return $"bag {(a != null)}, big {(b != null)}, foot {foot:0.0}";
     }
 
+    public static string DoorInfo()
+    {
+        var c = GameRoot.Instance.SiteContainer;
+        Transform d = null;
+        foreach (var t in c.GetComponentsInChildren<Transform>()) if (t.name == "Door") d = t;
+        if (d == null) return "no door";
+        // stand 2 m in front of it (away from the container centre) and look at it
+        var out_ = d.position - c.position; out_.y = 0; out_ = out_.normalized;
+        var stand = d.position + out_ * 2.0f;
+        Look(stand.x, stand.z, d.position.x, 1.3f, d.position.z);
+        return $"door at {d.position:F2} rot {d.localEulerAngles:F0}";
+    }
+
     public static string Floods()
     {
         var g = Prepare();

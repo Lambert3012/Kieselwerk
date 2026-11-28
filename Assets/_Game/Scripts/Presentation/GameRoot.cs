@@ -299,6 +299,7 @@ namespace KW.Presentation
             // machines work on their own (also while the shop is open)
             Session.Tick(dt);
             Machines.Tick(dt);
+            UpdateDoor(Time.unscaledDeltaTime);
             _machineLogTimer += dt;
             if (_machineLogTimer >= 1f)
             {
@@ -971,6 +972,34 @@ namespace KW.Presentation
             Belts.SetAudio(_snd, Player.transform);
             Belts.Init(Session, Silo, beltMats, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat }, GhostOk, GhostBad);
             CollectLadders();   // walkway ladders of saved belts
+        }
+
+        // ------------------------------------------------------------------ site office door
+        Transform _door;
+        Quaternion _doorRest;
+        float _doorAngle;
+        bool _doorInit, _doorWasOpen;
+        const float DoorOpen = -105f;
+
+        /// <summary>The office door (own object in the Blender model) swings open when you step up to it or the shop is open.</summary>
+        void UpdateDoor(float dt)
+        {
+            if (!_doorInit)
+            {
+                _doorInit = true;
+                _door = SiteContainer != null ? Deep(SiteContainer, "Door") : null;
+                if (_door != null) _doorRest = _door.localRotation;
+            }
+            if (_door == null) return;
+            bool want = Shop.IsOpen || Flat(Player.transform.position, _door.position) < 2.4f;
+            if (want != _doorWasOpen)
+            {
+                _doorWasOpen = want;
+                _snd.Play(_snd.Click, 0.35f, want ? 0.75f : 0.55f);
+                if (!want) _snd.Play(_snd.Thud, 0.25f, 1.6f, 0.45f);   // falls shut
+            }
+            _doorAngle = Mathf.MoveTowards(_doorAngle, want ? DoorOpen : 0f, dt * (want ? 260f : 200f));
+            _door.localRotation = _doorRest * Quaternion.Euler(0, _doorAngle, 0);
         }
 
         /// <summary>Ladders come from empties in the yard models (Ladder_Bottom / _Top / _Exit, set in Blender).</summary>
