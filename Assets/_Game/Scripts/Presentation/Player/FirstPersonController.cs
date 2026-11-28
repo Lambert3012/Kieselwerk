@@ -3,6 +3,13 @@ using UnityEngine.InputSystem;
 
 namespace KW.Presentation.Player
 {
+    /// <summary>A climbable ladder: feet positions at the foot and the top, where you step off, and the side you climb from.</summary>
+    public sealed class Ladder
+    {
+        public Vector3 Bottom, Top, Exit, Out;
+        public string Name;
+    }
+
     /// <summary>
     /// Ego controller with a bit of weight: acceleration, head bob, landing dip, jump, sprint. Keyboard/mouse and gamepad.
     /// Speeds come from the economy (boots, stamina, spring soles) through the delegates.
@@ -29,6 +36,78 @@ namespace KW.Presentation.Player
         bool _wasGrounded;
         public bool IsMoving { get; private set; }
         public float BobPhase => _bobT;
+
+        // ---------------------------------------------------------------- ladders
+        public readonly System.Collections.Generic.List<Ladder> Ladders = new System.Collections.Generic.List<Ladder>();
+        public bool Climbing => _ladder != null;
+        /// <summary>A rung passed (sound).</summary>
+        public event System.Action Rung;
+        Ladder _ladder;
+        float _climbT, _rungAcc, _exitT = -1;
+        Vector3 _exitFrom;
+
+        /// <summary>The ladder whose foot or top the player stands at (for the prompt), or null.</summary>
+        public Ladder LadderNearby(out bool atTop)
+        {
+            atTop = false;
+            var p = transform.position;
+            foreach (var l in Ladders)
+            {
+                if (Flat(p - l.Bottom) < 1.1f && Mathf.Abs(p.y - l.Bottom.y) < 0.9f) return l;
+                if (Flat(p - l.Exit) < 1.1f && Mathf.Abs(p.y - l.Exit.y) < 0.9f) { atTop = true; return l; }
+            }
+            return null;
+        }
+
+        static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
+
+        /// <summary>W at the foot of a ladder (facing it) starts the climb; at the top, looking down at it.</summary>
+        bool TryStartClimb(Vector2 move)
+        {
+            if (move.y < 0.5f) return false;
+            var l = LadderNearby(out bool atTop);
+            if (l == null) return false;
+            var fwd = new Vector3(transform.forward.x, 0, transform.forward.z).normalized;
+            if (!atTop && Vector3.Dot(fwd, -l.Out) < 0.35f) return false;
+            if (atTop && (Vector3.Dot(fwd, l.Out) < 0.35f || Pitch < 25f)) return false;
+            _ladder = l;
+            _climbT = atTop ? 1f : 0f;
+            _cc.enabled = false;
+            _vel = Vector3.zero;
+            return true;
+        }
+
+        void Climb(Vector2 move, bool sprint, bool jump, float dt)
+        {
+            var l = _ladder;
+            if (_exitT >= 0)
+            {
+                // stepping off at the top
+                _exitT += dt / 0.35f;
+                transform.position = Vector3.Lerp(_exitFrom, l.Exit, Mathf.SmoothStep(0, 1, _exitT));
+                if (_exitT >= 1) { _exitT = -1; StopClimb(Vector3.zero); }
+                return;
+            }
+            if (jump) { StopClimb(l.Out * 3f + Vector3.up * 2f); return; }
+            float len = Mathf.Max(0.5f, Vector3.Distance(l.Bottom, l.Top));
+            float dir = Pitch > 35f ? -1f : 1f;                     // looking down: W climbs down
+            float v = move.y * dir * (sprint ? 3.4f : 2.4f);
+            _climbT += v * dt / len;
+            _rungAcc += Mathf.Abs(v) * dt;
+            if (_rungAcc > 0.35f) { _rungAcc = 0; Rung?.Invoke(); }
+            if (Mathf.Abs(v) > 0.1f) _bobT += dt * 7f;
+            if (_climbT >= 1f && v > 0) { _climbT = 1f; _exitFrom = l.Top; _exitT = 0; }
+            if (_climbT <= 0f && v < 0) { _climbT = 0; transform.position = l.Bottom; StopClimb(Vector3.zero); return; }
+            _climbT = Mathf.Clamp01(_climbT);
+            transform.position = Vector3.Lerp(l.Bottom, l.Top, _climbT);
+        }
+
+        void StopClimb(Vector3 push)
+        {
+            _ladder = null;
+            _cc.enabled = true;
+            _vel = push;
+        }
 
         void Awake()
         {
@@ -66,6 +145,16 @@ namespace KW.Presentation.Player
             Pitch = Mathf.Clamp(Pitch - (InvertY ? -look.y : look.y), -85f, 85f);
             transform.rotation = Quaternion.Euler(0, Yaw, 0);
 
+            if (Climbing || TryStartClimb(move))
+            {
+                Climb(move, sprint, jump, dt);
+                float sway = Climbing ? Mathf.Sin(_bobT) * 0.02f : 0;
+                Head.localPosition = new Vector3(sway, 1.62f, 0);
+                Head.localRotation = Quaternion.Euler(Pitch, 0, sway * 40f);
+                IsMoving = false;
+                return;
+            }
+
             float speed = sprint ? SprintSpeed() : WalkSpeed();
             Vector3 wish = (transform.right * move.x + transform.forward * move.y) * speed;
             bool grounded = _cc.isGrounded;
@@ -98,6 +187,8 @@ namespace KW.Presentation.Player
 
         public void Teleport(Vector3 pos, float yaw, float pitch)
         {
+            _ladder = null;
+            _exitT = -1;
             _cc.enabled = false;
             transform.position = pos;
             _cc.enabled = true;

@@ -330,6 +330,13 @@ namespace KW.Presentation
             string near = NearInteractable();
             bool use = playing && ((kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.buttonWest.wasPressedThisFrame));
             if (Placing) Hud.SetPrompt(_placePrompt.text, _placePrompt.info);
+            else if (near == "ladder")
+            {
+                Player.LadderNearby(out bool top);
+                Hud.SetPrompt(top ? Texts.L("Leiter · nach unten schauen + W", "Ladder · look down + W") : Texts.L("Leiter · W hochklettern", "Ladder · W to climb"), "");
+            }
+            else if (near == "climbing")
+                Hud.SetPrompt(Texts.L("W/S klettern · Leertaste loslassen", "W/S climb · Space to let go"), "");
             else if (near == "hopper")
             {
                 var line = Belts.Nearest(Player.transform.position, 2.8f);
@@ -536,6 +543,8 @@ namespace KW.Presentation
         string NearInteractable()
         {
             var p = Player.transform.position;
+            if (Player.Climbing) return "climbing";
+            if (Player.LadderNearby(out _) != null) return "ladder";
             if (Belts != null && Belts.Nearest(p, 2.8f) != null) return "hopper";
             if (Silo != null && Flat(p, Silo.position) < 6f) return "silo";
             if (SiteContainer != null && Flat(p, SiteContainer.position) < 5.6f) return "container";
@@ -888,7 +897,39 @@ namespace KW.Presentation
             Belts.transform.SetParent(transform, false);
             var beltMats = new Dictionary<string, Material>();
             foreach (var m in MachineMaterials ?? new Material[0]) if (m != null) beltMats[m.name.Replace("M_", "")] = m;
+            CollectLadders();
             Belts.Init(Session, Silo, beltMats, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat }, GhostOk, GhostBad);
+        }
+
+        /// <summary>Ladders come from empties in the yard models (Ladder_Bottom / _Top / _Exit, set in Blender).</summary>
+        void CollectLadders()
+        {
+            Player.Ladders.Clear();
+            foreach (var host in new[] { Silo, ScreenPlant, SiteContainer })
+            {
+                if (host == null) continue;
+                Transform b = Deep(host, "Ladder_Bottom"), t = Deep(host, "Ladder_Top"), e = Deep(host, "Ladder_Exit");
+                if (b == null || t == null || e == null) continue;
+                var o = b.position - e.position;
+                o.y = 0;
+                Player.Ladders.Add(new KW.Presentation.Player.Ladder { Name = host.name, Bottom = b.position, Top = t.position, Exit = e.position, Out = o.normalized });
+            }
+            Player.Rung -= OnRung;
+            Player.Rung += OnRung;
+            Debug.Log("[KW] ladders " + Player.Ladders.Count);
+        }
+
+        void OnRung() => _snd.Play(_snd.Click, 0.22f, 0.55f + UnityEngine.Random.value * 0.15f);
+
+        static Transform Deep(Transform t, string name)
+        {
+            if (t.name == name) return t;
+            for (int i = 0; i < t.childCount; i++)
+            {
+                var r = Deep(t.GetChild(i), name);
+                if (r != null) return r;
+            }
+            return null;
         }
 
         void OnMachineDelivered(MachineViews.Rig rig, double v)

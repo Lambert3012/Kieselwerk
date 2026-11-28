@@ -67,6 +67,17 @@ public static class LiveBelt
         return "ok";
     }
 
+    /// <summary>Ladder check: how many ladders, and stand on top of ladder i looking over the works.</summary>
+    public static string Ladders(int i, float yaw, float pitch)
+    {
+        var g = Prepare();
+        var ls = g.Player.Ladders;
+        if (ls.Count == 0) return "no ladders";
+        var l = ls[Mathf.Clamp(i, 0, ls.Count - 1)];
+        g.Player.Teleport(l.Exit, yaw, pitch);
+        return $"{ls.Count} ladders; {l.Name}: bottom {l.Bottom:F2} top {l.Top:F2} exit {l.Exit:F2} out {l.Out:F2}";
+    }
+
     public static string Shop(int tab)
     {
         var g = Prepare();

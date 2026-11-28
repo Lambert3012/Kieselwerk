@@ -337,7 +337,19 @@ def build_silo():
     # warning stripe plate
     box("Plate", (0.04, 1.2, 0.5), (-1.62, 0, 7.6), "Paint_Orange", bevel=0.01)
     join_all("Silo")
+    # climbable ladder (read by the game: stand point at the foot, top of the climb, exit onto the roof)
+    marker("Ladder_Bottom", (2.3, 0, 0.05))
+    marker("Ladder_Top", (2.3, 0, 10.9))
+    marker("Ladder_Exit", (0.7, 0, 11.25))
     export("Silo")
+
+
+def marker(name, loc):
+    """Empty exported with the model: the game reads it by name (ladders, interaction points)."""
+    e = bpy.data.objects.new(name, None)
+    e.location = loc
+    bpy.context.scene.collection.objects.link(e)
+    return e
 
 
 def build_container():
@@ -741,6 +753,10 @@ def build_screen_plant():
         prism("ChuteLip", [(y - 0.25, 1.3), (y + 0.25, 1.3), (y + 0.25, 1.42), (y - 0.25, 1.42)], -1.75, -0.95, G, bevel=0.0)
     # warning stripes + nameplate
     box("Plate", (0.03, 1.0, 0.3), (-0.97, 0.0, deck_z(0) + 0.2), "Sign_Yellow", bevel=0.0)
+    # climbable ladder up to the walkway (read by the game)
+    marker("Ladder_Bottom", (1.35, -3.75, 0.05))
+    marker("Ladder_Top", (1.35, -3.15, 2.2))
+    marker("Ladder_Exit", (1.45, -2.2, 2.2))
 
 
 def build_field_flag():
@@ -796,6 +812,10 @@ if ONLY == "plant":
     build_screen_plant()
     join_all("ScreenPlant")
     export("ScreenPlant", sub=os.path.join("Yard", "Props"))
+    print("DONE build_yard")
+    sys.exit(0)
+if ONLY == "silo":
+    build_silo()
     print("DONE build_yard")
     sys.exit(0)
 if ONLY == "flag":
