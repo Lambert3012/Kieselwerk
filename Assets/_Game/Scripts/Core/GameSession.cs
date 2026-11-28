@@ -23,6 +23,7 @@ namespace KW.Core
         public readonly SlideSimulation Slide;
         public readonly EconomyRules Economy;
         public readonly Machines Machines;
+        public readonly Belts Belts;
         public readonly Sectors Sectors;
         public GameState State => Economy.S;
         public readonly long StartTotal;
@@ -56,6 +57,8 @@ namespace KW.Core
             config.GenerateTechSkills();
             Economy = new EconomyRules(config, state ?? new GameState());
             Machines = new Machines(config, Economy, Field, Slide);
+            Belts = new Belts(config, Economy);
+            Machines.Belts = Belts;
             Rng = new Random(seed);
             Field.CellEmptied += OnCellEmptied;
             Economy.Sold += (n, v) =>

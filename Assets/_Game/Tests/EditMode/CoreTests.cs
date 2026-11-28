@@ -45,19 +45,19 @@ namespace KW.Core.Tests
         }
 
         [Test]
-        public void FullWorld_HasExactly25MillionPebbles()
+        public void FullWorld_HasExactly5MillionPebbles()
         {
-            Assert.That(Full().Total, Is.EqualTo(25_000_000L));
+            Assert.That(Full().Total, Is.EqualTo(5_000_000L));
         }
 
         [Test]
-        public void FullWorld_MountainIs50To60MetresHigh()
+        public void FullWorld_MountainIs28To38MetresHigh()
         {
             var f = Full();
             float peak = 0;
             for (int q = 0; q < f.CellCount; q++) peak = Math.Max(peak, f.CellHeight(q));
             TestContext.WriteLine($"peak {peak:0.0} m, generated in {_genMs} ms");
-            Assert.That(peak, Is.InRange(48f, 62f));
+            Assert.That(peak, Is.InRange(28f, 38f));
         }
 
         [Test]
@@ -269,6 +269,17 @@ namespace KW.Core.Tests
             var file3 = SaveSystem.Capture(a.State, a.Field, DateTime.UtcNow);
             file3.version = 99;
             Assert.Throws<InvalidDataException>(() => SaveSystem.Restore(file3, a.Field));
+        }
+
+        [Test]
+        public void SaveFromThe25MillionWorld_IsNotLoadedIntoTheNewMountain()
+        {
+            var a = new GameSession(TestData.Config(), TestData.SmallWorld());
+            var file = SaveSystem.Capture(a.State, a.Field, DateTime.UtcNow);
+            Assert.That(file.version, Is.EqualTo(2));
+            file.version = 1;
+            var e = Assert.Throws<InvalidDataException>(() => SaveSystem.Restore(file, a.Field));
+            Assert.That(e.Message, Does.Contain("25-million"));
         }
     }
 

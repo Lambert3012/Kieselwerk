@@ -166,6 +166,13 @@ namespace KW.Core.Config
         public double truckMax;
         public double crewBonusPerLevel;
         public double boomReachPerLevel;
+        // conveyor belts (#24): a hopper at the mountain foot, a belt on trestles to the silo
+        public double beltCost = 60;
+        public double beltCostFactor = 2.4;
+        public float beltFeedRadius = 9f;       // machines this close to a hopper deliver over the belt (full price)
+        public float beltMaxLength = 75f;
+        public float beltSpeed = 1.6f;          // m/s, also how long sold stones take to reach the silo
+        public int beltMax = 8;
 
         public MachineDef Machine(string id)
         {

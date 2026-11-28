@@ -388,7 +388,9 @@ namespace KW.Presentation
             foreach (var e in _earnLog) perMin += e.v;
             _moneyHold -= dt;
             if (_moneyHold <= 0) Hud.SetMoney(State.money, perMin / 60.0);
-            Hud.SetBag(Texts.Name(Session.Economy.Container), State.bag, Session.Economy.Capacity, Texts.Name(Session.Economy.Shovel));
+            int per = Session.Economy.Shovel.perScoop;
+            Hud.SetBag(Texts.Name(Session.Economy.Container), State.bag, Session.Economy.Capacity,
+                Texts.Name(Session.Economy.Shovel) + " · " + (per == 1 ? Texts.L("1 Stein pro Griff", "1 stone per grab") : per + Texts.L(" Steine pro Griff", " stones per grab")));
             Hud.SetMountain(Session.Field.Total, Session.Removed);
             int sec = aimHit ? Session.Sectors.At(hit.x, hit.z) : -1;
             if (sec < 0) sec = Session.Sectors.At(pp.x, pp.z);
@@ -433,6 +435,9 @@ namespace KW.Presentation
             return false;
         }
 
+        /// <summary>Up to this many stones per scoop are shown one by one (hands, sand shovel, spade, shovel).</summary>
+        const int SinglePickMax = 12;
+
         void Dig(bool aimHit, Vector3 hit, int cell)
         {
             if (!aimHit) return;
@@ -461,12 +466,27 @@ namespace KW.Presentation
             float big = Mathf.Log10(1 + got);
             _snd.PlayAny(_snd.Crunch, 0.55f + 0.15f * big);
             _snd.PlayAny(_snd.Pebble, 0.35f);
-            _fx.PebbleBurst(hit, Mathf.Clamp(2 + Mathf.RoundToInt(big * 5), 2, 16), Session.Economy.DigRadius, new Color(0.78f, 0.72f, 0.64f));
-            _fx.Dust(hit + Vector3.up * 0.2f, 0.7f + Session.Economy.DigRadius * 0.6f, new Color(0.88f, 0.8f, 0.66f, 0.55f), 3 + Mathf.RoundToInt(big * 2));
-            // a few pebbles fly into the bucket
             var bucket = _cam.transform.TransformPoint(new Vector3(-0.36f, -0.5f, 0.62f));
-            for (int i = 0; i < Mathf.Min(5, got); i++)
-                _fx.Fly(hit + UnityEngine.Random.insideUnitSphere * 0.2f, bucket, 0.32f + i * 0.03f, 0.5f, i * 0.03f, 0.55f);
+            if (got <= SinglePickMax)
+            {
+                // few stones: exactly that many real stones come loose and go into the bucket - "+1" is one stone
+                _fx.Dust(hit + Vector3.up * 0.05f, 0.3f, new Color(0.88f, 0.8f, 0.66f, 0.35f), 1 + got / 4);
+                for (int i = 0; i < got; i++)
+                {
+                    var spot = hit + (i == 0 ? Vector3.zero : Vector3.ProjectOnPlane(UnityEngine.Random.insideUnitSphere, Vector3.up) * Mathf.Min(0.45f, Session.Economy.DigRadius));
+                    spot.y = Session.Field.SampleHeight(spot.x, spot.z) + 0.04f;
+                    _fx.Pick(spot, bucket + UnityEngine.Random.insideUnitSphere * 0.05f, i * 0.05f, 0.62f + UnityEngine.Random.value * 0.2f,
+                        () => _snd.PlayAny(_snd.Pebble, 0.22f, 0.2f));   // each stone clacks into the bucket
+                }
+            }
+            else
+            {
+                _fx.PebbleBurst(hit, Mathf.Clamp(2 + Mathf.RoundToInt(big * 5), 2, 16), Session.Economy.DigRadius, new Color(0.78f, 0.72f, 0.64f));
+                _fx.Dust(hit + Vector3.up * 0.2f, 0.7f + Session.Economy.DigRadius * 0.6f, new Color(0.88f, 0.8f, 0.66f, 0.55f), 3 + Mathf.RoundToInt(big * 2));
+                // a few pebbles fly into the bucket
+                for (int i = 0; i < Mathf.Min(8, got); i++)
+                    _fx.Fly(hit + UnityEngine.Random.insideUnitSphere * 0.2f, bucket, 0.32f + i * 0.03f, 0.5f, i * 0.03f, 0.55f);
+            }
             Player.Shake = Mathf.Max(Player.Shake, 0.015f + big * 0.012f);
             Hud.Popup("+" + Texts.Count(got), new Vector2(0.53f, 0.52f));
             var ls = Session.LastScoop;

@@ -79,7 +79,7 @@ namespace KW.Presentation.UI
 
         void BuildMain()
         {
-            var c = Card("KIESELWERK", L("25 Millionen Kiesel. Ein Diamant. Deine Schaufel.", "25 million pebbles. One diamond. Your shovel."));
+            var c = Card("KIESELWERK", L("5 Millionen Steine. Einer nach dem anderen. Ein Diamant.", "5 million stones. One at a time. One diamond."));
             Btn(c, L("Weiter graben", "Keep digging"), () => { Show(Page.None); Resume?.Invoke(); }, true);
             Btn(c, L("Neues Spiel", "New game"), () => Show(Page.ConfirmNew));
             Btn(c, L("Einstellungen", "Settings"), () => Show(Page.Settings));

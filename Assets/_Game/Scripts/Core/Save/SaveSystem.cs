@@ -13,7 +13,7 @@ namespace KW.Core.Save
     [Serializable]
     public class SaveFile
     {
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;   // 2 = the 5-million mountain (1 = old 25-million world, not loadable)
         public int version = CurrentVersion;
         public string savedAtUtc;
         public int fieldSize;
@@ -41,6 +41,8 @@ namespace KW.Core.Save
         public static GameState Restore(SaveFile file, PebbleField field)
         {
             if (file == null) throw new InvalidDataException("empty save");
+            if (file.version == 1)
+                throw new InvalidDataException("save from the old 25-million mountain - starting the new 5-million mountain");
             if (file.version < 1 || file.version > SaveFile.CurrentVersion)
                 throw new InvalidDataException("unsupported save version " + file.version);
             if (file.state == null) throw new InvalidDataException("save without state");

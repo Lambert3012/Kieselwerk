@@ -20,7 +20,9 @@ namespace KW.Core.Tests
     public class BalanceSim
     {
         const float SiloDistance = 34f;    // silo (14,-15) to the mountain foot (~z 20)
-        const double Hours = 2;
+        // KW_BOT_HOURS=8 plays a whole works (the 5-million mountain runs out after a few hours)
+        static readonly double Hours = double.TryParse(Environment.GetEnvironmentVariable("KW_BOT_HOURS"),
+            System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var h) ? h : 2;
 
         [Test]
         public void TwoHours_EagerPlayer()
@@ -37,7 +39,7 @@ namespace KW.Core.Tests
             s.SectorCleared += (f, r) => fieldTimes.Add(t);
             double walkTime = 0, digTime = 0;
 
-            while (t < Hours * 3600)
+            while (t < Hours * 3600 && s.Field.Total > 50000)
             {
                 // ---- one trip: dig until the container is full, walk to the silo (unless radio), sell, walk back
                 // focus like a player who watches the field HUD: the open field with the fewest pebbles near the yard

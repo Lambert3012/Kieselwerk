@@ -11,13 +11,14 @@ namespace KW.Core.World
         public float Repose = 0.72f;
         public int YardHalf = 20;              // yard is the square -20..20
         public long YardPebbles = 5000;
-        public long MountainPebbles = 24995000;
+        public long MountainPebbles = 4995000;   // 5 Mio. Steine insgesamt (Nutzer 2026-11-28)
         public int Seed = 7;
         public Lobe[] Lobes =
         {
-            new Lobe(0, 96, 78, 1f),
-            new Lobe(-52, 84, 50, 0.62f),
-            new Lobe(50, 108, 48, 0.7f),
+            // the 25-million massif scaled by 0.585 towards the yard edge: same shape and pebble size, ~32 m high
+            new Lobe(0, 64.5f, 45.6f, 1f),
+            new Lobe(-30.4f, 57.4f, 29.3f, 0.62f),
+            new Lobe(29.3f, 71.5f, 28.1f, 0.7f),
         };
         /// <summary>Spots in the yard kept free (buildings): x, z, radius.</summary>
         public float[][] YardKeepFree =

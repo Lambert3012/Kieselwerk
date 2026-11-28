@@ -25,7 +25,7 @@ namespace KW.Presentation.Tests
             Assert.That(s.meta.stars, Is.EqualTo(4));
             Assert.That(s.meta.prestiges, Is.EqualTo(1));
             Assert.That(s.money, Is.EqualTo(0));
-            Assert.That(g.Session.Field.Total, Is.EqualTo(25_000_000L), "a fresh mountain");
+            Assert.That(g.Session.Field.Total, Is.EqualTo(5_000_000L), "a fresh mountain");
             Assert.That(g.Session.Economy.PrestigeMult, Is.EqualTo(1 + 4 * c.prestigeBonusPerStar).Within(1e-9));
             Assert.That(Prestige.Pending(c, s), Is.EqualTo(0));
         }

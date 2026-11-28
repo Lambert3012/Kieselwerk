@@ -16,6 +16,7 @@ namespace KW.Core.Economy
         readonly EconomyRules _eco;
         readonly PebbleField _field;
         readonly SlideSimulation _slide;
+        public Belts Belts;   // set by the session; null = trucks only
         readonly Dictionary<MachineRecord, (int cell, float age)> _targets = new Dictionary<MachineRecord, (int, float)>();
 
         /// <summary>machine, pebbles dug, target x, target z (for animation and effects)</summary>
@@ -107,11 +108,17 @@ namespace KW.Core.Economy
         {
             get
             {
-                double r = 0;
-                foreach (var m in S.machines) r += Rate(m.type);
-                return r * TruckPrice;
+                double r = 0, truck = TruckPrice, belt = _eco.PricePerPebble;
+                foreach (var m in S.machines) r += Rate(m.type) * (OnBelt(m) ? belt : truck);
+                return r;
             }
         }
+
+        /// <summary>Machine stands next to a hopper: its gravel goes over the belt at the full price.</summary>
+        public bool OnBelt(MachineRecord m) => Belts != null && Belts.Feeding(m.x, m.z) != null;
+
+        /// <summary>Money per pebble for this machine (belt = full price, else the truck share).</summary>
+        public double PriceFor(MachineRecord m) => OnBelt(m) ? _eco.PricePerPebble : TruckPrice;
 
         /// <summary>The cell a machine digs at next, or -1 if no gravel is in reach.</summary>
         public int Target(MachineRecord m)
@@ -146,7 +153,7 @@ namespace KW.Core.Economy
         public long Tick(float dt)
         {
             long total = 0;
-            double price = TruckPrice;
+            double truck = TruckPrice, beltPrice = _eco.PricePerPebble;
             foreach (var m in S.machines)
             {
                 if (_targets.TryGetValue(m, out var t)) _targets[m] = (t.cell, t.age + dt);
@@ -160,7 +167,9 @@ namespace KW.Core.Economy
                 m.acc -= n;
                 if (got <= 0) { _targets.Remove(m); continue; }
                 m.dug += got;
-                double v = got * price;
+                var hopper = Belts?.Feeding(m.x, m.z);
+                if (hopper != null) hopper.carried += got;
+                double v = got * (hopper != null ? beltPrice : truck);
                 S.money += v;
                 S.stats.earned += v;
                 S.stats.runEarned += v;

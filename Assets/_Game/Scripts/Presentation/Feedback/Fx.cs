@@ -18,6 +18,7 @@ namespace KW.Presentation.Feedback
             public Transform T;
             public Vector3 From, To, Ctrl;
             public float Dur, Age, Delay, Spin;
+            public float Loosen;          // seconds of wiggling in place before the flight (Pick)
             public Vector3 Axis;
             public Action Done;
         }
@@ -220,6 +221,27 @@ namespace KW.Presentation.Feedback
             });
         }
 
+        /// <summary>
+        /// One real stone: it sits in the surface, wiggles loose, lifts straight up and then drops into the bucket.
+        /// Used when the player takes only a few stones, so "1" on the counter is one stone on screen.
+        /// </summary>
+        public void Pick(Vector3 surface, Vector3 bucket, float delay, float size, Action landed = null)
+        {
+            var t = _pool.Count > 0 ? _pool.Pop() : NewFlyer();
+            t.gameObject.SetActive(false);
+            var from = surface - Vector3.up * size * 0.08f;   // half sunk into the gravel at first
+            t.position = from;
+            t.localScale = Vector3.one * size;
+            t.rotation = UnityEngine.Random.rotation;
+            t.GetComponent<MeshFilter>().sharedMesh = _pebbleMeshes[UnityEngine.Random.Range(0, _pebbleMeshes.Length)];
+            _flyers.Add(new Flyer
+            {
+                T = t, From = from, To = bucket, Ctrl = from + Vector3.up * 1.1f + (bucket - from) * 0.15f,
+                Dur = 0.42f, Delay = delay, Spin = UnityEngine.Random.Range(90f, 220f), Axis = UnityEngine.Random.onUnitSphere,
+                Done = landed, Loosen = 0.14f,
+            });
+        }
+
         Transform NewFlyer()
         {
             var go = new GameObject("Flyer");
@@ -239,6 +261,14 @@ namespace KW.Presentation.Feedback
                 var f = _flyers[i];
                 if (f.Delay > 0) { f.Delay -= dt; continue; }
                 if (!f.T.gameObject.activeSelf) f.T.gameObject.SetActive(true);
+                if (f.Loosen > 0)
+                {
+                    // the stone wiggles loose from the gravel before it lifts
+                    f.Loosen -= dt;
+                    f.T.position = f.From + new Vector3(Mathf.Sin(Time.time * 90f), 0, Mathf.Cos(Time.time * 77f)) * 0.012f;
+                    f.T.Rotate(f.Axis, Mathf.Sin(Time.time * 60f) * 40f * dt, Space.World);
+                    continue;
+                }
                 f.Age += dt;
                 float u = Mathf.Clamp01(f.Age / f.Dur);
                 float e = u * u * (3 - 2 * u) * 0.35f + u * 0.65f;

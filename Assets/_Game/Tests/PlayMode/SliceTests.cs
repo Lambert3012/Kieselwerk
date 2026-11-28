@@ -31,7 +31,7 @@ namespace KW.Presentation.Tests
         {
             yield return SliceScene.Load();
             var g = GameRoot.Instance;
-            Assert.That(g.Session.Field.Total, Is.EqualTo(25_000_000L));
+            Assert.That(g.Session.Field.Total, Is.EqualTo(5_000_000L));
             Assert.That(g.Session.State.bag, Is.EqualTo(0));
             Assert.That(g.WorldGenSeconds, Is.LessThan(10f));
         }
@@ -44,7 +44,7 @@ namespace KW.Presentation.Tests
             var foot = new Vector3(0, g.Session.Field.SampleHeight(0, 30), 30);
             for (int i = 0; i < 12; i++) { g.TestScoopAt(foot); yield return null; }
             Assert.That(g.Session.State.bag, Is.EqualTo(10), "bucket holds 10 with bare hands");
-            Assert.That(g.Session.Field.Total, Is.EqualTo(25_000_000L - 10));
+            Assert.That(g.Session.Field.Total, Is.EqualTo(5_000_000L - 10));
             g.Player.Teleport(g.Silo.position + new Vector3(-3, 0.3f, 0), 90, 0);
             yield return null;
             double before = g.Session.State.money;   // may already contain a goal reward

@@ -67,6 +67,18 @@ namespace KW.Core.Tests
             var names = Enumerable.Range(0, s.Sectors.Count).Select(s.Sectors.Name).ToList();
             Assert.That(names.Distinct().Count(), Is.EqualTo(names.Count));
             Assert.That(names.All(n => char.IsUpper(n[0]) && int.TryParse(n.Substring(1), out _)), Is.True);
+            Assert.That(names.Any(n => n.StartsWith("A")), Is.True, "letters start at the mountain's west edge");
+            Assert.That(names.Any(n => n.EndsWith("1") && n.Length == 2), Is.True, "rows start at 1");
+        }
+
+        [Test]
+        public void FullMountain_HasAboutAHundredFields()
+        {
+            var s = new GameSession(TestData.Config(), new WorldSettings());
+            TestContext.WriteLine($"fields {s.Sectors.Count}");
+            Assert.That(s.Sectors.Count, Is.InRange(70, 140));
+            var names = Enumerable.Range(0, s.Sectors.Count).Select(s.Sectors.Name).ToList();
+            Assert.That(names.All(n => char.IsUpper(n[0]) && char.IsDigit(n[n.Length - 1])), Is.True);
         }
 
         [Test]

@@ -11,7 +11,7 @@ namespace KW.Core.World
     /// </summary>
     public sealed class Sectors
     {
-        public const int Size = 13;              // metres per field side (321 m world -> 25 x 25 grid)
+        public const int Size = 9;               // metres per field side (321 m world -> 36 x 36 grid, ~100 fields on the 5-million mountain)
         public const double DoneShare = 0.03;
         public const long MinPebbles = 300;      // smaller patches are not a field of their own (small fringe fields = quick first wins)
 
@@ -22,6 +22,7 @@ namespace KW.Core.World
         readonly int[] _col, _row;
         readonly long[] _initial;
         readonly float[] _cx, _cz;
+        readonly int _minCol, _minRow;           // names start at A1 in the mountain's south-west corner
 
         public Sectors(PebbleField field)
         {
@@ -40,6 +41,8 @@ namespace KW.Core.World
             }
             Count = init.Count;
             _col = col.ToArray(); _row = row.ToArray(); _initial = init.ToArray();
+            _minCol = Count > 0 ? int.MaxValue : 0; _minRow = _minCol;
+            for (int s = 0; s < Count; s++) { _minCol = Math.Min(_minCol, _col[s]); _minRow = Math.Min(_minRow, _row[s]); }
             _cx = new float[Count]; _cz = new float[Count];
             for (int s = 0; s < Count; s++)
             {
@@ -83,7 +86,12 @@ namespace KW.Core.World
         public bool IsClear(int s) => Left(s) <= _initial[s] * DoneShare;
 
         /// <summary>Name like "K12": column letter (west to east) + row number (south to north).</summary>
-        public string Name(int s) => ((char)('A' + _col[s])).ToString() + (_row[s] + 1);
+        public string Name(int s)
+        {
+            int c = _col[s] - _minCol;
+            string letters = c < 26 ? ((char)('A' + c)).ToString() : ((char)('A' + c / 26 - 1)).ToString() + (char)('A' + c % 26);
+            return letters + (_row[s] - _minRow + 1);
+        }
 
         public float CenterX(int s) => _cx[s];
         public float CenterZ(int s) => _cz[s];

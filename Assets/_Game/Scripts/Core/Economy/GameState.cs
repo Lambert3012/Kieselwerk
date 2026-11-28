@@ -19,6 +19,14 @@ namespace KW.Core.Economy
         public double value;
     }
 
+    /// <summary>A hopper with its belt to the silo (#24).</summary>
+    [Serializable]
+    public class HopperRecord
+    {
+        public float x, z;
+        public long carried;
+    }
+
     /// <summary>A placed machine. acc = fractional pebbles carried over between ticks.</summary>
     [Serializable]
     public class MachineRecord
@@ -65,6 +73,7 @@ namespace KW.Core.Economy
         public int diamondState;          // 0 buried, 1 revealed, 2 found
         public int milestone;             // index of the next mountain milestone
         public List<MachineRecord> machines = new List<MachineRecord>();
+        public List<HopperRecord> hoppers = new List<HopperRecord>();
         public List<int> sectorsDone = new List<int>();   // cleared mountain fields of this run
         public OrderRecord order;                          // current delivery order (after the tutorial)
         public long[] gradeStock;                          // screened stock per grain size (Grades.All), this run
