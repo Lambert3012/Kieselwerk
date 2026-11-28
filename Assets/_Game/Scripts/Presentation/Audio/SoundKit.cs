@@ -13,7 +13,7 @@ namespace KW.Presentation.Audio
         int _next;
         AudioSource _ambience, _slide;
         public AudioClip[] Crunch, Pebble, Coin;
-        public AudioClip Pour, SiloRumble, Click, Buy, Denied, Wind, SlideLoop, Thud;
+        public AudioClip Pour, SiloRumble, Click, Buy, Denied, Wind, SlideLoop, Thud, Ring;
         float _slideTarget;
         public float Effects = 1f, Ambience = 0.7f;
 
@@ -40,6 +40,7 @@ namespace KW.Presentation.Audio
             Click = MakeTone("click", 900, 0.05f, 0.4f);
             Buy = MakeChord("buy", new[] { 523f, 659f, 784f, 1046f }, 0.6f);
             Denied = MakeTone("denied", 180, 0.18f, 0.5f);
+            Ring = MakeRing("ring");
             Wind = MakeWind("wind", rng, 8f);
             SlideLoop = MakeRumble("slide", rng, 3f);
             Thud = MakeRumble("thud", rng, 0.5f);
@@ -160,6 +161,26 @@ namespace KW.Presentation.Audio
             {
                 float t = i / (float)Rate;
                 d[i] = Mathf.Sin(2 * Mathf.PI * f * t) * Mathf.Exp(-t * 30f / Mathf.Max(len * 10, 0.5f)) * vol;
+            }
+            return Clip(name, d);
+        }
+
+        /// <summary>Site-office phone: two short trills of a two-tone bell (new delivery order).</summary>
+        static AudioClip MakeRing(string name)
+        {
+            const float len = 1.25f;
+            int n = (int)(len * Rate);
+            var d = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                bool on = t < 0.45f || (t > 0.7f && t < 1.15f);
+                if (!on) continue;
+                float local = t < 0.6f ? t : t - 0.7f;
+                float env = Mathf.Min(1f, local * 60f) * Mathf.Min(1f, (0.45f - local) * 40f);
+                float trill = Mathf.Sign(Mathf.Sin(2 * Mathf.PI * 22f * t)) * 0.5f + 0.5f;   // hammer between two bells
+                float f = Mathf.Lerp(1180f, 1420f, trill);
+                d[i] = (Mathf.Sin(2 * Mathf.PI * f * t) * 0.7f + Mathf.Sin(2 * Mathf.PI * f * 2.01f * t) * 0.2f) * env * 0.32f;
             }
             return Clip(name, d);
         }

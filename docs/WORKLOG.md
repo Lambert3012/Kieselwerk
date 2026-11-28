@@ -37,7 +37,8 @@
   - [x] Poly-Haven-Kleinteile (CC0) im Hof: Kompressor, Sackkarre, Leiter, Vorschlaghammer, Metalldetektor (`Models/Yard/Scan`, `PlaceScan` + `ScanMat`: Albedo/Normal/MetalGloss, Kollider). Beleg `unity-37-hof-details.jpg`. Weitere Kandidaten: Schubkarre, Kanister, Werkzeugkiste, Holzkisten, Kabeltrommel.
   - [ ] Maschinen (Bagger, Greifarm …) gleich überarbeiten.
 - [x] 3b. Lieferaufträge nach dem Tutorial (Kern `Orders.cs`): 8 Kunden, Menge nach Spieltempo (Behälter + Maschinen, 2,5–5,5 min), Bonus auf den Verkaufspreis, Zählung über Silo-, Funk- und Lkw-Lieferungen, verpasst = kein Abzug; HUD-Auftragsfeld mit Restzeit; 2 Erfolge. Beleg `unity-38-lieferauftrag.jpg`.
-  - [ ] Offen: Telefon-/Funk-Klingeln beim neuen Auftrag, Kunden-Lkw fährt vor, Serien-Bonus, Aufträge für bestimmte Körnungen (mit 4.).
+  - [x] Neuer Auftrag klingelt (prozedurales Zwei-Glocken-Telefon) + Meldung.
+  - [ ] Offen: Kunden-Lkw fährt vor, Serien-Bonus, Aufträge für bestimmte Körnungen (mit 4.).
 - [ ] 4. Sieb-Anlage + Körnungen (Sand/Feinkies/Grobkies/Zierkiesel) + Bänder (#24/#25).
 - [~] 5. Diamant als „Nadel im Heuhaufen“: Suchgebiet schrumpft mit jedem Feld (Karte + Meldung). Offen: Fund-Moment (Zeitlupe, Lichtstrahl, eigene Musik), Wünschelrute (zeigt das Feld), Diamant-Modell aus Blender.
 - [ ] Spielstand-Testdateien `%USERPROFILE%\AppData\LocalLow\Kieselwerk\Kieselwerk\kieselwerk_save.json(.bak)` stammen aus einem Agent-Test (Löschen war gesperrt) → Nutzer löscht sie oder neues Spiel. Editor nutzt jetzt `kieselwerk_save_editor.json`.

@@ -118,6 +118,7 @@ namespace KW.Presentation
             Session.AchievementUnlocked += OnAchievement;
             Session.SectorCleared += OnSectorCleared;
             Session.OrderFinished += OnOrderFinished;
+            if (State.order != null) _orderSeen = State.order.baseline * 31 + State.order.customer + State.order.amount * 7;   // a loaded order does not ring again
             BuildTreasures();
             ApplySettings();
             // the main menu greets the player over the live world (never in automated runs)
@@ -588,6 +589,15 @@ namespace KW.Presentation
                 return;
             }
             var c = KW.Core.Economy.Orders.Customers[o.customer];
+            long key = o.baseline * 31 + o.customer + o.amount * 7;
+            if (key != _orderSeen)
+            {
+                {
+                    _snd.Play(_snd.Ring, 0.55f);
+                    Hud.Toast(Texts.L($"Neuer Auftrag: {c.de} braucht {Texts.Count(o.amount)} Kiesel", $"New order: {c.en} needs {Texts.Count(o.amount)} pebbles"), true, 3f);
+                }
+                _orderSeen = key;
+            }
             long done = KW.Core.Economy.Orders.Progress(State);
             int sec = Mathf.CeilToInt(o.timeLeft);
             string clock = $"{sec / 60}:{sec % 60:00}";
@@ -597,6 +607,8 @@ namespace KW.Presentation
                         $"{Texts.Count(done)} / {Texts.Count(o.amount)} pebbles {c.whatEn} – sell or ship by truck"),
                 o.amount > 0 ? done / (float)o.amount : 0, false);
         }
+
+        long _orderSeen;
 
         void OnOrderFinished(int result, KW.Core.Economy.OrderRecord o)
         {
