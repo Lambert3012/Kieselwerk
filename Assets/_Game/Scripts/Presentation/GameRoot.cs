@@ -52,6 +52,7 @@ namespace KW.Presentation
         public PropUse Props { get; private set; }
         public MusicPlayer Music { get; private set; }
         public CraneView CraneView { get; private set; }
+        public SiloRing Silos { get; private set; }
         [Header("Customers")] public GameObject CustomerTruckPrefab;   // Blender: Models/Yard/Props/CustomerTruck.fbx
         [Header("Fields")] public GameObject FlagPrefab;               // Models/Yard/Props/FieldFlag.fbx
         [Header("Sieve")] public Transform ScreenPlant;
@@ -712,6 +713,7 @@ namespace KW.Presentation
                 Hud.SetMoney(State.money, 0);
                 Hud.SnapMoney();
                 Hud.Toast($"{Texts.Name(_cfg.Skill(id))} · {Texts.L("Stufe", "Level")} {State.Level(id)}", true);
+                if (id == "silo") Silos?.Sync(true);   // the works grows: one more silo per level
             }
             else
             {
@@ -969,6 +971,9 @@ namespace KW.Presentation
             CraneView = new GameObject("Crane").AddComponent<CraneView>();
             CraneView.transform.SetParent(transform, false);
             CraneView.Init(Session, _snd, Player.transform, Silo, beltMats);
+            Silos = new GameObject("SiloRing").AddComponent<SiloRing>();
+            Silos.transform.SetParent(transform, false);
+            Silos.Init(Session, Silo, _fx, _snd, Player.transform, beltMats);
             Belts.SetAudio(_snd, Player.transform);
             Belts.Init(Session, Silo, beltMats, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat }, GhostOk, GhostBad);
             CollectLadders();   // walkway ladders of saved belts

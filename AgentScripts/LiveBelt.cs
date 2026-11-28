@@ -170,6 +170,18 @@ public static class LiveBelt
         return $"door at {d.position:F2} rot {d.localEulerAngles:F0}";
     }
 
+    /// <summary>Buys "silo" levels up to n and lets the ring grow (animated), then looks at it.</summary>
+    public static string SiloLevels(int n)
+    {
+        var g = Prepare();
+        var s = g.Session;
+        s.State.money = 1e9;
+        while (s.State.Level("silo") < n && s.Economy.Buy("silo") == KW.Core.Economy.BuyResult.Ok) { }
+        g.Silos.Sync(true);
+        Look(4f, -30f, 38f, 6f, -16f);
+        return "silo level " + s.State.Level("silo");
+    }
+
     public static string Floods()
     {
         var g = Prepare();
