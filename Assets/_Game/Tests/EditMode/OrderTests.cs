@@ -65,6 +65,29 @@ namespace KW.Core.Tests
             Assert.That(Orders.Progress(s.State), Is.EqualTo(System.Math.Min(7, s.State.order.amount)));
         }
 
+        [Test]
+        public void GradeOrders_AreServedFromTheStockpile()
+        {
+            var s = NewSession();
+            s.State.skills.Add(new SkillLevel { id = "sieb", level = 1 });
+            OrderRecord o = null;
+            for (int i = 0; i < 40 && (o == null || o.grade < 0); i++)
+            {
+                if (s.State.order != null) s.State.order.active = false;
+                if (s.State.order != null) s.State.order.cooldown = 0;
+                s.TickOrders(0.01f);
+                o = s.State.order;
+            }
+            Assert.That(o.grade, Is.GreaterThanOrEqualTo(0), "with the sieve some customers want a grain size");
+            s.State.gradeStock = new long[Grades.All.Length];
+            s.State.gradeStock[o.grade] = o.amount + 5;
+            double money = s.State.money;
+            s.TickOrders(0.01f);
+            Assert.That(s.State.stats.ordersDone, Is.EqualTo(1));
+            Assert.That(s.State.gradeStock[o.grade], Is.EqualTo(5), "the order empties the pile by its amount");
+            Assert.That(s.State.money - money, Is.EqualTo(o.reward).Within(1e-9));
+        }
+
         [TestCase(7, 10)]
         [TestCase(43, 45)]
         [TestCase(137, 140)]

@@ -14,6 +14,7 @@ namespace KW.Core.Economy
         public float duration;
         public bool active;
         public float cooldown;    // seconds until the next order arrives
+        public int grade = -1;    // -1 = any pebbles; else a grain size (Grades.All) served from its stockpile
     }
 
     /// <summary>
@@ -53,9 +54,18 @@ namespace KW.Core.Economy
             long amount = (long)Math.Max(10, Math.Round(pace * minutes * 60 * (0.55 + rng.NextDouble() * 0.25)));
             amount = Nice(amount);
             o.customer = rng.Next(Customers.Length);
+            o.grade = -1;
+            double bonus = 0.6 + rng.NextDouble() * 0.4;
+            // with the screening plant every other customer wants one grain size, taken from its stockpile
+            if (s.Level("sieb") > 0 && rng.NextDouble() < 0.5)
+            {
+                o.grade = rng.Next(Grades.All.Length);
+                amount = Nice(Math.Max(10, (long)(amount * Grades.All[o.grade].share * 1.6)));
+                bonus *= o.grade == Grades.All.Length - 1 ? 4.0 : 2.2;
+            }
             o.amount = amount;
             o.baseline = Delivered(s);
-            o.reward = Math.Round(amount * eco.PricePerPebble * (0.6 + rng.NextDouble() * 0.4) + 0.5, 2);
+            o.reward = Math.Round(amount * eco.PricePerPebble * bonus + 0.5, 2);
             o.duration = o.timeLeft = minutes * 60f;
             o.active = true;
             o.cooldown = 0;
@@ -69,7 +79,14 @@ namespace KW.Core.Economy
             return (long)(Math.Round(v / p) * p);
         }
 
-        public static long Progress(GameState s) => s.order == null ? 0 : Math.Min(s.order.amount, Delivered(s) - s.order.baseline);
+        public static long Progress(GameState s)
+        {
+            var o = s.order;
+            if (o == null) return 0;
+            if (o.grade >= 0)
+                return Math.Min(o.amount, s.gradeStock != null && o.grade < s.gradeStock.Length ? s.gradeStock[o.grade] : 0);
+            return Math.Min(o.amount, Delivered(s) - o.baseline);
+        }
 
         /// <summary>Advances the order. Returns +1 when it was completed (reward paid), -1 when it ran out, 0 otherwise.</summary>
         public static int Tick(GameState s, EconomyRules eco, Machines m, Random rng, float dt)
@@ -84,6 +101,7 @@ namespace KW.Core.Economy
             }
             if (Progress(s) >= o.amount)
             {
+                if (o.grade >= 0) s.gradeStock[o.grade] -= o.amount;   // loaded from the stockpile
                 eco.Earn(o.reward);
                 s.stats.ordersDone++;
                 o.active = false;
