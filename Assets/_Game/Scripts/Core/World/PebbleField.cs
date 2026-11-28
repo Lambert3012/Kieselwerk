@@ -18,6 +18,8 @@ namespace KW.Core.World
         readonly bool[] _dirtyFlag;
         readonly List<int> _dirty = new List<int>();
         long _total;
+        int[] _region;        // cell -> region (sector) index, -1 = none
+        long[] _regionCounts; // live pebble count per region
 
         /// <summary>Raised when a cell that held pebbles becomes empty (finds, diamond).</summary>
         public event Action<int> CellEmptied;
@@ -75,6 +77,7 @@ namespace KW.Core.World
             if (got == 0) return 0;
             _counts[q] = had - got;
             _total -= got;
+            if (_region != null && _region[q] >= 0) _regionCounts[_region[q]] -= got;
             MarkDirty(q);
             if (_counts[q] == 0) CellEmptied?.Invoke(q);
             return got;
@@ -85,6 +88,7 @@ namespace KW.Core.World
             if (n <= 0) return;
             _counts[q] += n;
             _total += n;
+            if (_region != null && _region[q] >= 0) _regionCounts[_region[q]] += n;
             MarkDirty(q);
         }
 
@@ -95,6 +99,11 @@ namespace KW.Core.World
             if (got == 0) return 0;
             _counts[from] -= got;
             _counts[to] += got;
+            if (_region != null)
+            {
+                if (_region[from] >= 0) _regionCounts[_region[from]] -= got;
+                if (_region[to] >= 0) _regionCounts[_region[to]] += got;
+            }
             MarkDirty(from);
             MarkDirty(to);
             if (_counts[from] == 0) CellEmptied?.Invoke(from);
@@ -122,6 +131,26 @@ namespace KW.Core.World
             _dirty.Clear();
         }
 
+        // ---- regions (mountain sectors): live counts kept in step with every change ----
+        /// <summary>Assigns every cell to a region (-1 = none) and counts the pebbles per region.</summary>
+        public void SetRegions(int[] cellRegion, int regionCount)
+        {
+            if (cellRegion == null || cellRegion.Length != _counts.Length) throw new ArgumentException("region map size mismatch");
+            _region = cellRegion;
+            _regionCounts = new long[regionCount];
+            RecountRegions();
+        }
+
+        public long RegionCount(int r) => _regionCounts[r];
+
+        void RecountRegions()
+        {
+            if (_region == null) return;
+            Array.Clear(_regionCounts, 0, _regionCounts.Length);
+            for (int q = 0; q < _counts.Length; q++)
+                if (_region[q] >= 0) _regionCounts[_region[q]] += _counts[q];
+        }
+
         // ---- persistence helpers ----
         public int[] CopyCounts() => (int[])_counts.Clone();
 
@@ -136,12 +165,14 @@ namespace KW.Core.World
                 _total += counts[q];
                 MarkDirty(q);
             }
+            RecountRegions();
         }
 
         /// <summary>Sets a raw count during world generation (no events).</summary>
         internal void SetCountRaw(int q, int n)
         {
             _total += n - _counts[q];
+            if (_region != null && _region[q] >= 0) _regionCounts[_region[q]] += n - _counts[q];
             _counts[q] = n;
             MarkDirty(q);
         }

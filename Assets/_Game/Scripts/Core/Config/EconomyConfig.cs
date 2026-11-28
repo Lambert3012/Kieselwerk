@@ -132,6 +132,7 @@ namespace KW.Core.Config
         public MachineDef[] machines;
         public double machineCostFactor;
         public double offlineHoursPerLevel;
+        public double sectorRewardShare;     // clearing a field pays this share of its pebbles' base value
         public double prestigeBase;          // lifetime earnings for the first reputation star (stars = sqrt(earned / base))
         public double prestigeBonusPerStar;  // income bonus per star
         public int techMaxLevel;

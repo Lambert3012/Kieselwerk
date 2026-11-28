@@ -23,6 +23,7 @@ namespace KW.Core
         public readonly SlideSimulation Slide;
         public readonly EconomyRules Economy;
         public readonly Machines Machines;
+        public readonly Sectors Sectors;
         public GameState State => Economy.S;
         public readonly long StartTotal;
         public readonly Random Rng;
@@ -32,6 +33,8 @@ namespace KW.Core
         public event Action<FindRecord> Revealed;
         /// <summary>An achievement was unlocked.</summary>
         public event Action<AchievementDef> AchievementUnlocked;
+        /// <summary>A mountain field was cleared: field index, reward.</summary>
+        public event Action<int, double> SectorCleared;
         /// <summary>A mountain milestone was reached: index, reward.</summary>
         public event Action<int, double> MilestoneReached;
 
@@ -45,6 +48,7 @@ namespace KW.Core
             world.Repose = config.reposeHeight;
             Field = WorldGenerator.Generate(world, out Slide);
             StartTotal = Field.Total;
+            Sectors = new Sectors(Field);   // before any save is applied: fields remember the fresh mountain
             config.GenerateTechSkills();
             Economy = new EconomyRules(config, state ?? new GameState());
             Machines = new Machines(config, Economy, Field, Slide);
@@ -252,6 +256,7 @@ namespace KW.Core
 
         public void CheckMilestones()
         {
+            CheckSectors();
             var m = NextMilestone;
             while (m != null && Removed >= m.fraction - 1e-12)
             {
@@ -260,6 +265,24 @@ namespace KW.Core
                 Economy.Earn(m.reward);
                 MilestoneReached?.Invoke(idx, m.reward);
                 m = NextMilestone;
+            }
+        }
+
+        // ------------------------------------------------------------------ fields (sectors)
+        /// <summary>Reward for clearing a field: a share of what its pebbles were worth at the base price.</summary>
+        public double SectorReward(int s) =>
+            Math.Round(Sectors.Initial(s) * Config.basePrice * Config.sectorRewardShare * Economy.PrestigeMult, 2);
+
+        public void CheckSectors()
+        {
+            var done = State.sectorsDone;
+            for (int s = 0; s < Sectors.Count; s++)
+            {
+                if (!Sectors.IsClear(s) || done.Contains(s)) continue;
+                done.Add(s);
+                double r = SectorReward(s);
+                Economy.Earn(r);
+                SectorCleared?.Invoke(s, r);
             }
         }
 

@@ -559,6 +559,52 @@ def build_props():
     done("WheelLoader")
 
 
+
+def build_field_flag():
+    """Survey flag planted on every cleared mountain field. Pole + base are one mesh; the cloth is a separate
+    object ("Cloth", origin at the pole) so the game can let it wave."""
+    reset()
+    cyl("Pole", 0.022, 1.7, (0, 0, 0.85), "Metal_Grey", verts=12, bevel=0.0)
+    cyl("Tip", 0.035, 0.05, (0, 0, 1.72), "Paint_Orange", verts=12, bevel=0.0)
+    cyl("Stake", 0.07, 0.18, (0, 0, 0.09), "Metal_Dark", verts=12, r2=0.03, bevel=0.0)
+    join_all("FlagPole")
+    # cloth: subdivided strip with a baked wave, yellow with a black diagonal stripe (two materials)
+    w, h, nx, nz = 0.62, 0.4, 16, 6
+    verts, faces, mats_ = [], [], []
+    for j in range(nz + 1):
+        for i in range(nx + 1):
+            u, v = i / nx, j / nz
+            x = 0.025 + u * w
+            y = math.sin(u * math.pi * 1.6) * 0.045 * u
+            z = 1.62 - h + v * h - u * u * 0.04
+            verts.append((x, y, z))
+    for j in range(nz):
+        for i in range(nx):
+            a0 = j * (nx + 1) + i
+            faces.append((a0, a0 + 1, a0 + nx + 2, a0 + nx + 1))
+            u, v = (i + 0.5) / nx, (j + 0.5) / nz
+            mats_.append(1 if abs(u - v) < 0.22 else 0)
+    me = bpy.data.meshes.new("Cloth")
+    me.from_pydata(verts, [], faces)
+    me.materials.append(mat("Sign_Yellow"))
+    me.materials.append(mat("Sign_Black"))
+    for f, mi in zip(me.polygons, mats_):
+        f.material_index = mi
+        f.use_smooth = True
+    cloth = bpy.data.objects.new("Cloth", me)
+    bpy.context.scene.collection.objects.link(cloth)
+    sol = cloth.modifiers.new("Solid", "SOLIDIFY")
+    sol.thickness = 0.008
+    bpy.context.view_layer.objects.active = cloth
+    cloth.select_set(True)
+    bpy.ops.object.convert(target="MESH")
+    export("FieldFlag", sub=os.path.join("Yard", "Props"))
+
+
+if ONLY == "flag":
+    build_field_flag()
+    print("DONE build_yard")
+    sys.exit(0)
 if ONLY == "props":
     build_props()
     print("DONE build_yard")
@@ -575,4 +621,5 @@ if ONLY != "textures":
     build_sign()
     build_pebbles()
     build_props()
+    build_field_flag()
 print("DONE build_yard")

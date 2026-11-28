@@ -282,6 +282,7 @@ namespace KW.EditorTools
             root.MachinePrefabs = AssetDatabase.FindAssets("Machine_ t:Model", new[] { ModelDir + "/Machines" })
                 .Select(g => AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(g))).Where(g => g != null).ToArray();
             root.MachineMaterials = mats.Values.ToArray();
+            root.FlagPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ModelDir + "/Yard/Props/FieldFlag.fbx");
             root.GhostOk = GhostMat("M_Ghost_Ok", new Color(0.45f, 0.95f, 0.55f, 0.38f));
             root.GhostBad = GhostMat("M_Ghost_Bad", new Color(1f, 0.32f, 0.22f, 0.38f));
             root.RopeMat = mats["Metal_Dark"];

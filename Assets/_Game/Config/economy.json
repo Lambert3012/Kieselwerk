@@ -831,6 +831,7 @@
   ],
   "machineCostFactor": 1.25,
   "offlineHoursPerLevel": 2,
+  "sectorRewardShare": 0.25,
   "prestigeBase": 10000,
   "prestigeBonusPerStar": 0.1,
   "techMaxLevel": 15,

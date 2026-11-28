@@ -95,6 +95,22 @@ namespace KW.Presentation.UI
 
             // mountain
             var mountain = Panel("mountain");
+            _sector = new VisualElement();
+            _sector.AddToClassList("sector");
+            var sr = Row();
+            sr.Add(_sectorName = L("sector-name", ""));
+            sr.Add(_sectorPct = L("sector-pct", ""));
+            _sector.Add(sr);
+            var sb = new VisualElement();
+            sb.AddToClassList("bar");
+            sb.AddToClassList("sector-bar");
+            _sectorFill = new VisualElement();
+            _sectorFill.AddToClassList("bar-fill");
+            _sectorFill.AddToClassList("sector-fill");
+            sb.Add(_sectorFill);
+            _sector.Add(sb);
+            _sector.Add(_sectorsDone = L("sector-done", ""));
+            mountain.Add(_sector);
             var r3 = Row();
             r3.Add(new Icon(Icon.Kind.Mountain, 30));
             r3.Add(L("m-label", T("Kies im Berg", "Gravel left")));
@@ -239,10 +255,42 @@ namespace KW.Presentation.UI
 
         public void SetNextMilestone(string text) => _mNext.text = text ?? "";
 
+        VisualElement _sector, _sectorFill;
+        Label _sectorName, _sectorPct, _sectorsDone;
+
+        /// <summary>The mountain field the player works on (name null = not on a field).</summary>
+        public void SetSector(string name, double progress, bool clear, int done, int total)
+        {
+            _sector.style.display = name == null && done == 0 ? DisplayStyle.None : DisplayStyle.Flex;
+            _sectorName.text = name == null ? T("Kein Feld in Reichweite", "No field nearby") : T("Feld ", "Field ") + name;
+            _sectorPct.text = name == null ? "" : clear ? T("geräumt ✓", "cleared ✓") : Texts.Percent(progress, 0);
+            _sectorFill.style.width = Length.Percent(name == null ? 0 : (float)progress * 100f);
+            _sector.EnableInClassList("clear", clear);
+            _sectorsDone.text = T($"Felder geräumt: {done} von {total}", $"Fields cleared: {done} of {total}");
+        }
+
         public void SetTargeting(bool onGravel) => _cross.EnableInClassList("target", onGravel);
 
+        readonly Queue<(string text, float seconds)> _goldQueue = new Queue<(string, float)>();
+        bool _toastGold;
+
+        /// <summary>
+        /// Short message under the crosshair. Gold (important) messages are never cut off: while one shows,
+        /// further gold messages wait in line and ordinary ones are dropped.
+        /// </summary>
         public void Toast(string text, bool gold = false, float seconds = 1.8f)
         {
+            if (_toastGold && _toastTimer > 0.4f)
+            {
+                if (gold && _goldQueue.Count < 4) _goldQueue.Enqueue((text, seconds));
+                return;
+            }
+            ShowToast(text, gold, seconds);
+        }
+
+        void ShowToast(string text, bool gold, float seconds)
+        {
+            _toastGold = gold;
             _toast.text = text;
             _toastBox.EnableInClassList("gold", gold);
             _toastBox.AddToClassList("show");
@@ -277,7 +325,12 @@ namespace KW.Presentation.UI
             if (_toastTimer > 0)
             {
                 _toastTimer -= dt;
-                if (_toastTimer <= 0) _toastBox.RemoveFromClassList("show");
+                if (_toastTimer <= 0)
+                {
+                    _toastBox.RemoveFromClassList("show");
+                    _toastGold = false;
+                    if (_goldQueue.Count > 0) { var (t, s) = _goldQueue.Dequeue(); ShowToast(t, true, s); }
+                }
             }
             // rolling cash counter
             if (_shownMoney != _targetMoney)

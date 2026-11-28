@@ -187,5 +187,13 @@
 .det-fill { height: 8px; width: 0%; background-color: rgb(120, 200, 255); border-radius: 4px; }
 .det-fill.hot { background-color: rgb(255, 214, 77); }
 .m-next { font-size: 13px; color: rgba(246, 243, 236, 0.55); margin-top: 6px; }
+.sector { margin-bottom: 10px; padding-bottom: 10px; border-bottom-width: 1px; border-bottom-color: rgba(255, 240, 210, 0.08); }
+.sector-name { font-size: 16px; -unity-font-style: bold; }
+.sector-pct { font-size: 16px; -unity-font-style: bold; color: rgb(160, 214, 120); }
+.sector-bar { height: 8px; margin-top: 6px; }
+.sector-fill { height: 8px; background-color: rgb(160, 214, 120); }
+.sector.clear .sector-fill { background-color: rgb(242, 183, 5); }
+.sector.clear .sector-pct { color: rgb(255, 214, 77); }
+.sector-done { font-size: 13px; color: rgba(246, 243, 236, 0.6); margin-top: 6px; }
 .rush { position: absolute; left: 28px; top: 184px; border-left-width: 4px; border-left-color: rgb(255, 214, 77); padding: 8px 14px; }
 .rush-text { font-size: 18px; color: rgb(255, 214, 77); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); }

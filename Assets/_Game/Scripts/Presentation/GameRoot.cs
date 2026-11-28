@@ -45,6 +45,8 @@ namespace KW.Presentation
         public Material[] MachineMaterials;                          // M_<palette name>
         public Material GhostOk, GhostBad, LaserMat, RopeMat;
         public MachineViews Machines { get; private set; }
+        [Header("Fields")] public GameObject FlagPrefab;               // Models/Yard/Props/FieldFlag.fbx
+        public SectorFlags Flags { get; private set; }
 
         public static bool SavesDisabled;
         /// <summary>Tests and agent runs: no main menu on start (it pauses time), no saves.</summary>
@@ -104,10 +106,16 @@ namespace KW.Presentation
             _snd = SoundKit.Create(transform);
             _fx = Fx.Create(transform, PebbleMeshes, PebbleMat, CoinMat, DustMat);
             BuildMachines();
+            Flags = new GameObject("FieldFlags").AddComponent<SectorFlags>();
+            Flags.transform.SetParent(transform, false);
+            Flags.Prefab = FlagPrefab;
+            foreach (var m in MachineMaterials ?? new Material[0]) if (m != null) Flags.Materials[m.name.Replace("M_", "")] = m;
+            Flags.Init(Session);
             BuildUi();
             Session.Slide.Slid += OnSlid;
             Session.MilestoneReached += OnMilestone;
             Session.AchievementUnlocked += OnAchievement;
+            Session.SectorCleared += OnSectorCleared;
             BuildTreasures();
             ApplySettings();
             // the main menu greets the player over the live world (never in automated runs)
@@ -353,6 +361,11 @@ namespace KW.Presentation
             if (_moneyHold <= 0) Hud.SetMoney(State.money, perMin / 60.0);
             Hud.SetBag(Texts.Name(Session.Economy.Container), State.bag, Session.Economy.Capacity, Texts.Name(Session.Economy.Shovel));
             Hud.SetMountain(Session.Field.Total, Session.Removed);
+            int sec = aimHit ? Session.Sectors.At(hit.x, hit.z) : -1;
+            if (sec < 0) sec = Session.Sectors.At(pp.x, pp.z);
+            if (sec < 0) sec = Session.Sectors.Nearest(pp.x, pp.z, 25f);
+            Hud.SetSector(sec < 0 ? null : Session.Sectors.Name(sec), sec < 0 ? 0 : Session.Sectors.Progress(sec),
+                sec >= 0 && State.sectorsDone.Contains(sec), State.sectorsDone.Count, Session.Sectors.Count);
             Hud.SetJunk(Session.Economy.JunkCount, State.Level("pockets") > 0);
             float sig = Session.DetectorSignal(pp.x, pp.z);
             Hud.SetDetector(State.Level("det") > 0, sig);
@@ -823,6 +836,23 @@ namespace KW.Presentation
         {
             var p = new Vector3(x, Session.Field.SampleHeight(x, z), z);
             Machines.ShowGhost(type, p, yaw, PlacementOk(type, p, null), Session.Machines.Reach(type));
+        }
+
+        // ------------------------------------------------------------------ fields
+        void OnSectorCleared(int s, double reward)
+        {
+            var p = Flags.Plant(s, true);
+            _fx.PebbleBurst(p + Vector3.up * 0.3f, 24, 1.6f, new Color(0.82f, 0.74f, 0.6f));
+            _fx.CoinBurst(p + Vector3.up * 1.2f, 18);
+            _fx.Dust(p, 2.2f, new Color(0.88f, 0.8f, 0.66f, 0.55f), 8);
+            Hud.Toast(Texts.L($"Feld {Session.Sectors.Name(s)} geräumt! +", $"Field {Session.Sectors.Name(s)} cleared! +") + Texts.Money(reward), true, 3.5f);
+            Hud.PulseMoney();
+            // a small fanfare: three rising coin notes + the purchase chime
+            for (int i = 0; i < 3; i++) _snd.Play(_snd.Coin[i % _snd.Coin.Length], 0.5f, 1.0f + i * 0.12f, i * 0.11f);
+            _snd.Play(_snd.Buy, 0.55f, 1.18f, 0.36f);
+            if (Vector3.Distance(p, Player.transform.position) < 30f) Player.Shake = Mathf.Max(Player.Shake, 0.03f);
+            Debug.Log($"[KW] field {Session.Sectors.Name(s)} cleared, +{reward}");
+            Save();
         }
 
         // ------------------------------------------------------------------ prestige + achievements

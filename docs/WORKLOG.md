@@ -27,7 +27,8 @@
 - [x] 1. Nahsicht Kies: Poly-Haven-Scan „Ganges River Pebbles“ (CC0, via Blender-MCP) + Triplanar-Projektion + Rauheit/AO aus der Textur; Beleg `unity-31-wand-nah.jpg`.
 - [x] 1b. Dunkle eckige Bänder im Sand = FarGround-Platte stach bei y −0,04 durchs Gelände → auf −0,35; Frisch-gegraben-Rand verrauscht; dünner Kies als Höhen-Überblendung (einzelne Kiesel statt Tönung). Beleg `unity-32-grabflecken.jpg`.
 - [ ] 1c. Orange Linie am Horizont (Editor-Ansicht).
-- [ ] 2. Berg-Abschnitte (#81) mit eigenem Balken + Abschluss-Moment (Kies-Konfetti, Ton, Belohnung).
+- [x] 2. Berg-Felder (#81): 13×13-m-Raster (140 Felder, Name „L14“), live gezählt in PebbleField, geräumt bei ≤ 3 % Rest → Belohnung (25 % des Grundwerts × Ruf), Fahne aus Blender (weht, wächst aus dem Kies), Kies-/Münzregen, Fanfare, HUD-Block „Feld L14 · 73 %“ + „Felder geräumt“, 3 neue Erfolge; Hinweis-Warteschlange (Gold-Meldungen werden nicht mehr überschrieben). Beleg `unity-33-feld-geraeumt.jpg`.
+  - [ ] Offen: Übersichtskarte der Felder (Büro-Reiter oder Taste M), benannte Großbereiche (Westhang, Gipfel …) mit eigenem Abschluss, Fahnen-Stoff feiner (Treppenmuster).
 - [ ] 3. Hof-Modelle mit echten Materialien (Poly-Haven-PBR über Blender-MCP): Radlader, Container, Schild mit Aufschrift, Silo, Zaun.
 - [ ] 4. Sieb-Anlage + Körnungen (Sand/Feinkies/Grobkies/Zierkiesel) + Bänder (#24/#25).
 - [ ] 5. Diamant als „Nadel im Heuhaufen“ inszenieren.
