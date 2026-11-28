@@ -187,6 +187,12 @@
 .det-fill { height: 8px; width: 0%; background-color: rgb(120, 200, 255); border-radius: 4px; }
 .det-fill.hot { background-color: rgb(255, 214, 77); }
 .m-next { font-size: 13px; color: rgba(246, 243, 236, 0.55); margin-top: 6px; }
+.map-layer { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(10, 9, 8, 0.5); align-items: center; justify-content: center; }
+.map-card { width: 760px; background-color: rgba(34, 31, 27, 0.96); border-radius: 18px; padding: 20px 24px; border-width: 1px; border-color: rgba(255, 240, 210, 0.08); }
+.map-title { font-size: 26px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); }
+.map-diamond { font-size: 16px; color: rgb(140, 210, 255); -unity-font-style: bold; margin-top: 6px; white-space: normal; }
+.map-canvas { height: 560px; margin-top: 12px; }
+.map-legend { font-size: 13px; color: rgba(246, 243, 236, 0.6); margin-top: 10px; -unity-text-align: middle-center; }
 .sector { margin-bottom: 10px; padding-bottom: 10px; border-bottom-width: 1px; border-bottom-color: rgba(255, 240, 210, 0.08); }
 .sector-name { font-size: 16px; -unity-font-style: bold; }
 .sector-pct { font-size: 16px; -unity-font-style: bold; color: rgb(160, 214, 120); }

@@ -33,3 +33,22 @@ public static class FieldCheck
         return $"cleared {s.Sectors.Name(target)} initial={s.Sectors.Initial(target)} done={s.State.sectorsDone.Count}/{s.Sectors.Count}";
     }
 }
+
+public static class MapCheck
+{
+    public static string Open()
+    {
+        var g = GameRoot.Instance;
+        var s = g.Session;
+        var f = s.Field;
+        // clear a second field next to the first so the map shows a little progress
+        int t2 = System.Linq.Enumerable.First(System.Linq.Enumerable.OrderBy(System.Linq.Enumerable.Range(0, s.Sectors.Count),
+            i => UnityEngine.Mathf.Abs(s.Sectors.CenterX(i) - 13f) + UnityEngine.Mathf.Abs(s.Sectors.CenterZ(i) - 15f)));
+        for (int q = 0; q < f.CellCount; q++)
+            if (s.Sectors.At(f.CellX(q), f.CellZ(q)) == t2 && f.Count(q) > 0) f.Take(q, f.Count(q) / 2);
+        s.CheckSectors();
+        g.Map.Open();
+        g.Map.Refresh(new UnityEngine.Vector2(g.Player.transform.position.x, g.Player.transform.position.z), g.Player.Yaw);
+        return "map open, diamond field " + s.DiamondSector;
+    }
+}

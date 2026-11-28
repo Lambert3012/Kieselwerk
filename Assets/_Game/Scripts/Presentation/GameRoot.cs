@@ -59,6 +59,7 @@ namespace KW.Presentation
         public Hud Hud { get; private set; }
         public ShopPanel Shop { get; private set; }
         public MenuPanel Menu { get; private set; }
+        public FieldMap Map { get; private set; }
         public GameSettings Settings { get; private set; }
         public float WorldGenSeconds { get; private set; }
         public PebbleScatter Scatter { get; private set; }
@@ -141,6 +142,7 @@ namespace KW.Presentation
             Shop.Office.SellConfirmed += SellWorks;
             Shop.Clicked += OnShopClicked;
             Shop.MachineClicked += OnMachineClicked;
+            Map = new FieldMap(Ui.rootVisualElement, Session);
             Menu = new MenuPanel(Ui.rootVisualElement, Settings);
             Menu.Resume += CloseMenu;
             Menu.NewGame += NewGame;
@@ -255,11 +257,13 @@ namespace KW.Presentation
             // menus / cursor
             bool toggleShop = (kb != null && kb.tKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame);
             bool esc = (kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame);
-            if (toggleShop && !Menu.IsOpen) ToggleShop();
+            if (toggleShop && !Menu.IsOpen) { if (Map.IsOpen) Map.Close(); ToggleShop(); }
+            if (kb != null && kb.mKey.wasPressedThisFrame && !Menu.IsOpen && !Shop.IsOpen) { Map.Toggle(); _snd.Play(_snd.Click, 0.35f, Map.IsOpen ? 1.1f : 0.85f); }
             if (esc)
             {
                 if (Placing) EndPlacement(true);
                 else if (Shop.IsOpen) ToggleShop();
+                else if (Map.IsOpen) Map.Close();
                 else if (Menu.IsOpen) { if (Menu.Current != MenuPanel.Page.Main) Menu.Back(); }
                 else OpenMenu(MenuPanel.Page.Pause);
             }
@@ -280,7 +284,7 @@ namespace KW.Presentation
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
             }
-            bool playing = !Shop.IsOpen;
+            bool playing = !Shop.IsOpen && !Map.IsOpen;
             Player.InputEnabled = playing;
 
             // aim
@@ -378,6 +382,7 @@ namespace KW.Presentation
             UpdateHint();
             Hud.Tick(dt);
             if (Shop.IsOpen) Shop.Tick(Time.unscaledDeltaTime);
+            if (Map.IsOpen) Map.Refresh(new Vector2(pp.x, pp.z), Player.Yaw);
             _achTimer += dt;
             if (_achTimer >= 1f) { _achTimer = 0; Session.CheckAchievements(); }
 
@@ -846,6 +851,10 @@ namespace KW.Presentation
             _fx.CoinBurst(p + Vector3.up * 1.2f, 18);
             _fx.Dust(p, 2.2f, new Color(0.88f, 0.8f, 0.66f, 0.55f), 8);
             Hud.Toast(Texts.L($"Feld {Session.Sectors.Name(s)} geräumt! +", $"Field {Session.Sectors.Name(s)} cleared! +") + Texts.Money(reward), true, 3.5f);
+            // needle in a haystack: every cleared field rules one hiding place out
+            if (State.diamondState == 0 && Session.DiamondSector != s)
+                Hud.Toast(Texts.L($"Kein Diamant in {Session.Sectors.Name(s)} · noch {Session.Sectors.Count - State.sectorsDone.Count} Felder (M)",
+                                  $"No diamond in {Session.Sectors.Name(s)} · {Session.Sectors.Count - State.sectorsDone.Count} fields left (M)"), true, 3f);
             Hud.PulseMoney();
             // a small fanfare: three rising coin notes + the purchase chime
             for (int i = 0; i < 3; i++) _snd.Play(_snd.Coin[i % _snd.Coin.Length], 0.5f, 1.0f + i * 0.12f, i * 0.11f);

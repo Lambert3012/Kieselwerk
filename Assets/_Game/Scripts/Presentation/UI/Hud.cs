@@ -77,6 +77,7 @@ namespace KW.Presentation.UI
             keys.Add(Key(T("Maus", "Mouse"), T("graben", "dig")));
             keys.Add(Key("E", T("benutzen", "use")));
             keys.Add(Key("T", T("Skilltree", "Skill tree")));
+            keys.Add(Key("M", T("Karte", "Map")));
             keys.Add(Key("Esc", T("Menü", "Menu")));
             _junk = L("junk", "");
             _junk.style.display = DisplayStyle.None;

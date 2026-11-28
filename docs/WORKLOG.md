@@ -28,7 +28,8 @@
 - [x] 1b. Dunkle eckige Bänder im Sand = FarGround-Platte stach bei y −0,04 durchs Gelände → auf −0,35; Frisch-gegraben-Rand verrauscht; dünner Kies als Höhen-Überblendung (einzelne Kiesel statt Tönung). Beleg `unity-32-grabflecken.jpg`.
 - [ ] 1c. Orange Linie am Horizont (Editor-Ansicht).
 - [x] 2. Berg-Felder (#81): 13×13-m-Raster (140 Felder, Name „L14“), live gezählt in PebbleField, geräumt bei ≤ 3 % Rest → Belohnung (25 % des Grundwerts × Ruf), Fahne aus Blender (weht, wächst aus dem Kies), Kies-/Münzregen, Fanfare, HUD-Block „Feld L14 · 73 %“ + „Felder geräumt“, 3 neue Erfolge; Hinweis-Warteschlange (Gold-Meldungen werden nicht mehr überschrieben). Beleg `unity-33-feld-geraeumt.jpg`.
-  - [ ] Offen: Übersichtskarte der Felder (Büro-Reiter oder Taste M), benannte Großbereiche (Westhang, Gipfel …) mit eigenem Abschluss, Fahnen-Stoff feiner (Treppenmuster).
+  - [x] Feld-Karte (Taste M): Felder von oben (gold/grün/dunkel), Hof-Rahmen, Spieler mit Blickrichtung, Diamant-Zeile „in einem von N Feldern“; jedes geräumte Feld meldet „Kein Diamant in L14 · noch N Felder“ (Nadel-im-Heuhaufen-Spannung). Beleg `unity-36-feldkarte.jpg`.
+  - [ ] Offen: benannte Großbereiche (Westhang, Gipfel …) mit eigenem Abschluss, Fahnen-Stoff feiner (Treppenmuster), Karte mit Maschinen-Symbolen.
 - [~] 3. Hof-Modelle: Shader `KW/Prop` (Triplanar im Objektraum, Poly-Haven-Scans Lack/Beton/Holz, Palettenfarbe, Sandstaub-Rand unten) für alle Palettenmaterialien – Belege `unity-34/35`. Ehrliche Bewertung: Materialien besser, aber Formen bleiben klotzig.
   - [x] Radlader neu in Blender (`build_wheel_loader`, 15k Dreiecke): Profilreifen mit Stollen, Felgen mit Bolzen, Kotflügel, Haube mit Gittern, Gegengewicht, Kabine mit Rahmen/Glas/Arbeitsleuchten, Aufstieg, Hubarme mit Zylindern, Schaufel mit Zähnen. Lack-Shader mittelt jetzt am Scan-Durchschnitt (kein Braunstich).
   - [x] Torschild mit Aufschrift „KIESWERK · Kies · Sand · Splitt“ (beidseitig).
@@ -36,7 +37,7 @@
   - [ ] Poly-Haven-Kleinteile (CC0) für dichten Hof: old_military_compressor, hand_truck, wooden_ladder, sledgehammer_01, metal_detector – Place() muss dafür die importierten Materialien behalten.
   - [ ] Maschinen (Bagger, Greifarm …) gleich überarbeiten.
 - [ ] 4. Sieb-Anlage + Körnungen (Sand/Feinkies/Grobkies/Zierkiesel) + Bänder (#24/#25).
-- [ ] 5. Diamant als „Nadel im Heuhaufen“ inszenieren.
+- [~] 5. Diamant als „Nadel im Heuhaufen“: Suchgebiet schrumpft mit jedem Feld (Karte + Meldung). Offen: Fund-Moment (Zeitlupe, Lichtstrahl, eigene Musik), Wünschelrute (zeigt das Feld), Diamant-Modell aus Blender.
 - [ ] Spielstand-Testdateien `%USERPROFILE%\AppData\LocalLow\Kieselwerk\Kieselwerk\kieselwerk_save.json(.bak)` stammen aus einem Agent-Test (Löschen war gesperrt) → Nutzer löscht sie oder neues Spiel. Editor nutzt jetzt `kieselwerk_save_editor.json`.
 
 ### Sofort (Qualität Vertical Slice)

@@ -273,6 +273,9 @@ namespace KW.Core
         public double SectorReward(int s) =>
             Math.Round(Sectors.Initial(s) * Config.basePrice * Config.sectorRewardShare * Economy.PrestigeMult, 2);
 
+        /// <summary>The field the diamond is buried in (-1 = none / outside every field).</summary>
+        public int DiamondSector => State.diamondCell < 0 ? -1 : Sectors.At(Field.CellX(State.diamondCell), Field.CellZ(State.diamondCell));
+
         public void CheckSectors()
         {
             var done = State.sectorsDone;
