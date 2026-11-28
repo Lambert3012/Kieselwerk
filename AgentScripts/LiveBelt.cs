@@ -142,6 +142,21 @@ public static class LiveBelt
         return $"mini at z {foot - 2.2f:0.0}, stock {rig.Rec.stock}/{s.Machines.Capacity(rig.Rec)}";
     }
 
+    public static string CraneBuy()
+    {
+        var g = Prepare();
+        g.Session.State.money = 1e6;
+        var r = g.Session.Crane.Buy();
+        return $"crane {r}, level {g.Session.Crane.Level}, target {(g.Session.Crane.Target != null ? g.Session.Crane.Target.type : "-")}";
+    }
+
+    public static string CraneState()
+    {
+        var c = GameRoot.Instance.Session.Crane;
+        var grab = GameObject.Find("Grab");
+        return $"phase {c.Phase:0.00} target {(c.Target != null ? c.Target.type + " stock " + c.Target.stock : "-")} grab {(grab != null ? grab.transform.position.ToString("F1") : "-")}";
+    }
+
     public static string Shop(int tab)
     {
         var g = Prepare();

@@ -17,6 +17,7 @@ namespace KW.Presentation.UI
         readonly EconomyRules _eco;
         readonly Machines _machines;
         readonly Belts _belts;
+        readonly Crane _crane;
         readonly Func<string, bool> _hasModel;
         readonly Dictionary<string, FleetCard> _fleet = new Dictionary<string, FleetCard>();
         public bool IsOpen { get; private set; }
@@ -44,6 +45,7 @@ namespace KW.Presentation.UI
             _eco = session.Economy;
             _machines = session.Machines;
             _belts = session.Belts;
+            _crane = session.Crane;
             _hasModel = hasModel;
             _backdrop = new VisualElement();
             _backdrop.AddToClassList("shop-backdrop");
@@ -119,6 +121,7 @@ namespace KW.Presentation.UI
             grid.AddToClassList("fleet-grid");
             page.Add(grid);
             grid.Add(FleetCardFor(Belts.Type, Texts.L("Förderband", "Conveyor belt"), "hopper", true));
+            grid.Add(FleetCardFor("crane", Texts.L("Hallenkran", "Overhead crane"), "mR", false));
             if (_eco.Cfg.machines != null)
                 foreach (var m in _eco.Cfg.machines) grid.Add(FleetCardFor(m.id, Texts.Name(m), m.id, false));
             return page;
@@ -153,7 +156,8 @@ namespace KW.Presentation.UI
             c.Card.RegisterCallback<ClickEvent>(_ =>
             {
                 BuyResult r;
-                if (belt) r = _belts.CanBuy();
+                if (id == "crane") r = _crane.Buy();   // bought on the spot, it runs on the hall's runways
+                else if (belt) r = _belts.CanBuy();
                 else r = _hasModel(id) ? _machines.CanBuy(id) : BuyResult.Unknown;
                 MachineClicked?.Invoke(id, r);
             });
@@ -179,6 +183,17 @@ namespace KW.Presentation.UI
                     c.Note.text = Texts.L("E am Trichter: Eimer hier auskippen", "E at the hopper: tip your bucket here");
                     c.Cost.text = locked ? Texts.L("erst eine Maschine aufstellen", "place a machine first")
                         : n >= _eco.Cfg.beltMax ? Texts.L("alle Bänder gebaut", "all belts built") : Texts.Money(_belts.NextCost);
+                }
+                else if (kv.Key == "crane")
+                {
+                    int lv = _crane.Level;
+                    locked = !_crane.IsUnlocked;
+                    can = _crane.CanBuy() == BuyResult.Ok;
+                    c.Count.text = lv > 0 ? Texts.L($"Stufe {lv}", $"Level {lv}") : "";
+                    c.Stats.text = Texts.L($"Holt alle {_crane.Cycle:0} s bis {Texts.Count(lv > 0 ? _crane.Load : _eco.Cfg.craneLoad)} Steine aus der vollsten Mulde ohne Band und kippt sie ins Silo",
+                                           $"Every {_crane.Cycle:0} s grabs up to {Texts.Count(lv > 0 ? _crane.Load : _eco.Cfg.craneLoad)} stones from the fullest skip without a belt into the silo");
+                    c.Note.text = Texts.L("fährt über Hof und Bergfuß", "works over the yard and the mountain foot");
+                    c.Cost.text = locked ? Texts.L("ab 3 Maschinen", "from 3 machines") : lv >= _crane.MaxLevel ? Texts.L("voll ausgebaut", "fully upgraded") : Texts.Money(_crane.NextCost);
                 }
                 else
                 {

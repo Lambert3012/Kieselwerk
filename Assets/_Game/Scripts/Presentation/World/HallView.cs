@@ -13,6 +13,7 @@ namespace KW.Presentation.World
     {
         public const float X0 = -78f, X1 = 78f, Z0 = -34f, Z1 = 122f;   // inside faces of the walls
         public const float Eave = 19f, Ridge = 41f, Bay = 8f;
+        public const float RunwayY = Eave - 1.2f;   // crane runway on both long walls (CraneView runs on it)
 
         Dictionary<string, Material> _mats;
         Mesh _cube, _cyl;
@@ -180,7 +181,7 @@ namespace KW.Presentation.World
                 }
             // ---- a crane runway along the long walls (detail at height)
             foreach (float sx in new[] { -1f, 1f })
-                Box(accent, new Vector3(sx * (X1 - 0.4f), Eave - 4f, (Z0 + Z1) * 0.5f), new Vector3(0.5f, 0.8f, Z1 - Z0));
+                Box(accent, new Vector3(sx * (X1 - 0.4f), RunwayY, (Z0 + Z1) * 0.5f), new Vector3(0.6f, 0.8f, Z1 - Z0));
         }
 
         void Add(string mat, Mesh mesh, Vector3 pos, Quaternion rot, Vector3 scale, bool shadow = true)

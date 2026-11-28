@@ -14,6 +14,23 @@ namespace KW.Core.Tests
         }
 
         [Test]
+        public void TheCrane_EmptiesTheFullestSkipWithoutABelt_IntoTheSilo()
+        {
+            var s = NewSession(1e6);
+            s.State.milestone = 99;
+            var a = s.Machines.Buy("arm", -400, -400, 0);
+            var b = s.Machines.Buy("arm", -420, -400, 0);
+            var c = s.Machines.Buy("arm", -440, -400, 0);
+            a.stock = 50; b.stock = 200; c.stock = 10;
+            Assert.That(s.Crane.Buy(), Is.EqualTo(BuyResult.Ok));
+            double money0 = s.State.money;
+            for (int i = 0; i < (int)(s.Crane.Cycle / 0.1f) + 2; i++) s.Tick(0.1f);
+            Assert.That(b.stock, Is.EqualTo(0), "the fullest skip went first");
+            Assert.That(s.State.money - money0, Is.EqualTo(200 * s.Economy.PricePerPebble).Within(1e-6));
+            Assert.That(a.stock + c.stock, Is.EqualTo(60));
+        }
+
+        [Test]
         public void AnIdleMachine_DrivesAfterTheGravel_AndDigsAgain()
         {
             var s = NewSession(4);

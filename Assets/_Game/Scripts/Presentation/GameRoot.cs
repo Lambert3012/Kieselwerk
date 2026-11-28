@@ -50,6 +50,7 @@ namespace KW.Presentation
         public HallView Hall { get; private set; }
         public CustomerTruckView Customers { get; private set; }
         public PropUse Props { get; private set; }
+        public CraneView CraneView { get; private set; }
         [Header("Customers")] public GameObject CustomerTruckPrefab;   // Blender: Models/Yard/Props/CustomerTruck.fbx
         [Header("Fields")] public GameObject FlagPrefab;               // Models/Yard/Props/FieldFlag.fbx
         [Header("Sieve")] public Transform ScreenPlant;
@@ -953,6 +954,9 @@ namespace KW.Presentation
             Props.transform.SetParent(transform, false);
             var propRoot = GameObject.Find("Props");
             Props.Init(propRoot != null ? propRoot.transform : null, _snd, Player.transform);
+            CraneView = new GameObject("Crane").AddComponent<CraneView>();
+            CraneView.transform.SetParent(transform, false);
+            CraneView.Init(Session, _snd, Player.transform, Silo, beltMats);
             Belts.SetAudio(_snd, Player.transform);
             Belts.Init(Session, Silo, beltMats, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat }, GhostOk, GhostBad);
             CollectLadders();   // walkway ladders of saved belts
@@ -1003,6 +1007,25 @@ namespace KW.Presentation
 
         void OnMachineClicked(string type, BuyResult r)
         {
+            if (type == "crane")
+            {
+                if (r == BuyResult.Ok)
+                {
+                    _snd.Play(_snd.Buy, 0.6f);
+                    _snd.Play(_snd.SiloRumble, 0.4f, 0.7f);
+                    Hud.Toast(Texts.L($"Hallenkran Stufe {Session.Crane.Level} · holt volle Mulden ohne Band", $"Overhead crane level {Session.Crane.Level} · fetches full skips without a belt"), true, 3f);
+                    Hud.SetMoney(State.money, 0);
+                    Hud.SnapMoney();
+                    Save();
+                }
+                else
+                {
+                    _snd.Play(_snd.Denied, 0.4f);
+                    Hud.Toast(r == BuyResult.TooExpensive ? Texts.L("Noch zu teuer", "Not enough cash yet")
+                        : r == BuyResult.Locked ? Texts.L("Erst 3 Maschinen aufstellen", "Place 3 machines first") : Texts.L("Voll ausgebaut", "Fully upgraded"));
+                }
+                return;
+            }
             if (type == KW.Core.Economy.Belts.Type)
             {
                 if (r == BuyResult.Ok) { ToggleShop(); BeginPlacement(type, null); return; }

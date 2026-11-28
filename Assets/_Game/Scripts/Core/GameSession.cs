@@ -24,6 +24,7 @@ namespace KW.Core
         public readonly EconomyRules Economy;
         public readonly Machines Machines;
         public readonly Belts Belts;
+        public readonly Crane Crane;
         public readonly Sectors Sectors;
         public GameState State => Economy.S;
         public readonly long StartTotal;
@@ -59,6 +60,7 @@ namespace KW.Core
             Machines = new Machines(config, Economy, Field, Slide);
             Belts = new Belts(config, Economy);
             Machines.Belts = Belts;
+            Crane = new Crane(config, Economy);
             Rng = new Random(seed);
             Field.CellEmptied += OnCellEmptied;
             Economy.Sold += (n, v) =>
@@ -72,6 +74,7 @@ namespace KW.Core
         public long Tick(float dt)
         {
             long dug = Machines.Tick(dt);
+            Crane.Tick(dt, Machines);
             if (dug > 0) CheckMilestones();
             return dug;
         }

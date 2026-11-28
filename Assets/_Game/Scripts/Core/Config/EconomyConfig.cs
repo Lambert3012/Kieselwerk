@@ -177,6 +177,13 @@ namespace KW.Core.Config
         public float machineBinSeconds = 40f;
         public int machineBinMin = 12;
         public double binBonusPerLevel = 0.5;   // skill "truck" (big skips): +50 % bin per level
+        // overhead crane: empties the fullest skip without a belt every cycle into the silo
+        public double craneCost = 40000;
+        public double craneCostFactor = 4;
+        public int craneLoad = 300;             // stones per cycle at level 1, doubles per level
+        public float craneCycle = 16f;
+        public int craneMaxLevel = 5;
+        public float craneMaxZ = 38f;           // the bridge works over the yard and the mountain foot (higher up the pile is in the way)
 
         public MachineDef Machine(string id)
         {
