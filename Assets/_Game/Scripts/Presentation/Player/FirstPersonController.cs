@@ -185,6 +185,10 @@ namespace KW.Presentation.Player
             Head.localRotation = Quaternion.Euler(Pitch + shakeOff.y * 20f, 0, Mathf.Cos(_bobT * 0.5f) * bobAmp * 12f);
         }
 
+        /// <summary>Walking into a loose prop pushes it (barrels roll, cones tip over).</summary>
+        void OnControllerColliderHit(ControllerColliderHit hit) =>
+            KW.Presentation.World.PropUse.Push(hit, new Vector2(_vel.x, _vel.z).magnitude);
+
         public void Teleport(Vector3 pos, float yaw, float pitch)
         {
             _ladder = null;

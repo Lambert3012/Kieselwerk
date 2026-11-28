@@ -99,6 +99,20 @@ public static class LiveBelt
         return $"truck at {t.transform.position:F1} rot {t.transform.eulerAngles:F0} bounds {b.size:F1} renderers {r.Length}";
     }
 
+    /// <summary>Kicks the first barrel from 1.5 m and reports how far it went after a moment (async).</summary>
+    public static async System.Threading.Tasks.Task<string> KickTest()
+    {
+        var g = Prepare();
+        var u = g.Props.Items.Find(i => i.Kind == KW.Presentation.World.PropUse.Kind.Kick && i.T.name == "Barrel");
+        if (u == null) return "no barrel; usable " + g.Props.Items.Count;
+        var p0 = u.T.position;
+        var from = p0 + new Vector3(-1.5f, 0, 0);
+        Look(from.x, from.z, p0.x, 0.5f, p0.z);
+        g.Props.Kick(u, from);
+        await System.Threading.Tasks.Task.Delay(2500);
+        return $"usable {g.Props.Items.Count}; barrel moved {Vector3.Distance(p0, u.T.position):0.0} m, now {u.T.position:F1}";
+    }
+
     public static string Shop(int tab)
     {
         var g = Prepare();

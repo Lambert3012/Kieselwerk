@@ -49,6 +49,7 @@ namespace KW.Presentation
         public BeltView Belts { get; private set; }
         public HallView Hall { get; private set; }
         public CustomerTruckView Customers { get; private set; }
+        public PropUse Props { get; private set; }
         [Header("Customers")] public GameObject CustomerTruckPrefab;   // Blender: Models/Yard/Props/CustomerTruck.fbx
         [Header("Fields")] public GameObject FlagPrefab;               // Models/Yard/Props/FieldFlag.fbx
         [Header("Sieve")] public Transform ScreenPlant;
@@ -391,6 +392,46 @@ namespace KW.Presentation
                             Texts.L(KW.Core.Economy.Grades.All[g].de, KW.Core.Economy.Grades.All[g].en) + " " + Texts.Count(g < st.Length ? st[g] : 0))));
                 }
             }
+            else if (near == "prop")
+            {
+                var u = Props.Nearest(Player.transform.position, Player.transform.forward, 2.0f);
+                switch (u.Kind)
+                {
+                    case PropUse.Kind.Kick:
+                        Hud.SetPrompt(Texts.L("Wegkicken", "Kick it"), "");
+                        if (use)
+                        {
+                            Props.Kick(u, Player.transform.position);
+                            _snd.Play(_snd.Thud, 0.5f, 1.2f + UnityEngine.Random.value * 0.3f);
+                            _tool.Swing();
+                            Player.Shake = Mathf.Max(Player.Shake, 0.02f);
+                        }
+                        break;
+                    case PropUse.Kind.Toilet:
+                        Hud.SetPrompt(Texts.L("Dixi-Klo · anklopfen", "Portable toilet · knock"), "");
+                        if (use && u.Busy <= 0)
+                        {
+                            u.Busy = 1.5f;
+                            for (int i = 0; i < 3; i++) _snd.Play(_snd.Thud, 0.35f, 1.6f, i * 0.16f);
+                            var lines = new[]
+                            {
+                                Texts.L("Besetzt!", "Occupied!"), Texts.L("Moment noch …", "Just a moment …"),
+                                Texts.L("Hier drin ist auch nur Kies.", "Nothing in here but gravel."), Texts.L("Pause zählt nicht als Arbeitszeit!", "Breaks don't count as work time!"),
+                            };
+                            Hud.Toast(lines[UnityEngine.Random.Range(0, lines.Length)], false, 2f);
+                        }
+                        break;
+                    case PropUse.Kind.Compressor:
+                        Hud.SetPrompt(u.On ? Texts.L("Kompressor ausschalten", "Switch the compressor off") : Texts.L("Kompressor einschalten", "Switch the compressor on"), "");
+                        if (use)
+                        {
+                            u.On = !u.On;
+                            _snd.Play(_snd.Click, 0.5f, u.On ? 0.8f : 0.6f);
+                            if (u.On) _fx.Dust(u.T.position + Vector3.up * 0.8f, 0.6f, new Color(0.7f, 0.7f, 0.7f, 0.4f), 3);
+                        }
+                        break;
+                }
+            }
             else if (near == "sort")
             {
                 int jn = Session.Economy.JunkCount;
@@ -554,6 +595,7 @@ namespace KW.Presentation
             if (SortingTable != null && Flat(p, SortingTable.position) < 3.2f) return "sort";
             if (ScreenPlant != null && Flat(p, ScreenPlant.position) < 5.2f) return "plant";
             if (!Placing && Machines.Nearest(p, 2.6f) != null) return "machine";
+            if (Props != null && Props.Nearest(p, Player.transform.forward, 2.0f) != null) return "prop";
             return null;
         }
 
@@ -907,6 +949,10 @@ namespace KW.Presentation
             Customers = new GameObject("Customers").AddComponent<CustomerTruckView>();
             Customers.transform.SetParent(transform, false);
             Customers.Init(Session, _snd, Player.transform, CustomerTruckPrefab, beltMats);
+            Props = new GameObject("PropUse").AddComponent<PropUse>();
+            Props.transform.SetParent(transform, false);
+            var propRoot = GameObject.Find("Props");
+            Props.Init(propRoot != null ? propRoot.transform : null, _snd, Player.transform);
             Belts.Init(Session, Silo, beltMats, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat }, GhostOk, GhostBad);
         }
 
