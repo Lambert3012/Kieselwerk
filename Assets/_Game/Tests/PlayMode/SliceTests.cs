@@ -158,7 +158,8 @@ namespace KW.Presentation.Tests
             }
             Assert.That(moved, Is.True, "the claw must move towards the gravel");
             Assert.That(g.Session.State.stats.dugByMachines, Is.GreaterThanOrEqualTo(2));
-            Assert.That(g.Session.State.money, Is.GreaterThan(6));
+            Assert.That(rig.Rec.stock, Is.GreaterThanOrEqualTo(2), "machines fill their skip, nothing is sold by itself");
+            Assert.That(g.Session.State.money, Is.EqualTo(6).Within(1e-9));
             Assert.That(rig.Root.GetComponentInChildren<BoxCollider>(), Is.Not.Null, "machines must block the player");
         }
     }

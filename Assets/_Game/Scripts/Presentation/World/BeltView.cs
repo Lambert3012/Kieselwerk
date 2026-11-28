@@ -397,7 +397,7 @@ namespace KW.Presentation.World
             for (int i = 0; i < 48; i++)
             {
                 float a = i / 48f * Mathf.PI * 2f;
-                float x = p.x + Mathf.Cos(a) * FeedRadiusShown, z = p.z + Mathf.Sin(a) * FeedRadiusShown;
+                float rr = _s.Config.beltFeedRadius, x = p.x + Mathf.Cos(a) * rr, z = p.z + Mathf.Sin(a) * rr;
                 _ghostRing.SetPosition(i, new Vector3(x, _s.Field.SampleHeight(x, z) + 0.15f, z));
             }
         }

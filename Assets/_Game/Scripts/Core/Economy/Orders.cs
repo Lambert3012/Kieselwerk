@@ -37,7 +37,7 @@ namespace KW.Core.Economy
             ("Familie Schmidt", "The Schmidt family", "für die Einfahrt", "for the driveway"),
         };
 
-        public static long Delivered(GameState s) => s.stats.sold + s.stats.dugByMachines;
+        public static long Delivered(GameState s) => s.stats.sold + s.stats.machineSold;
 
         /// <summary>Pebbles per second the player can roughly manage right now (hand + machines).</summary>
         public static double Pace(EconomyRules eco, Machines m)

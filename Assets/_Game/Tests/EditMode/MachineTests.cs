@@ -57,17 +57,56 @@ namespace KW.Core.Tests
         }
 
         [Test]
-        public void Machine_DigsAtItsRate_AndTheTruckPaysHalfPrice()
+        public void Machine_DigsIntoItsBin_SellsNothingByItself_AndStopsWhenFull()
         {
             var s = NewSession(4);
             var m = s.Machines.Buy("arm", 0, 30, 0);     // at the mountain foot
             s.State.milestone = 99;                      // keep milestone rewards out of the sum
+            double money0 = s.State.money;
             long before = s.Field.Total;
-            for (int i = 0; i < 100; i++) s.Tick(0.1f);  // 10 s at 0.5 pebbles/s
-            long dug = before - s.Field.Total;
-            Assert.That(dug, Is.EqualTo(5));
-            Assert.That(m.dug, Is.EqualTo(5));
-            Assert.That(s.State.money, Is.EqualTo(5 * 0.05 * 0.5).Within(1e-9));
+            for (int i = 0; i < 100; i++) s.Tick(0.1f);  // 10 s at 0.5 stones/s
+            Assert.That(before - s.Field.Total, Is.EqualTo(5));
+            Assert.That(m.stock, Is.EqualTo(5), "the stones wait in the machine's bin");
+            Assert.That(s.State.money, Is.EqualTo(money0), "no money until unloaded");
+            for (int i = 0; i < 2000; i++) s.Tick(0.1f); // long enough to fill the bin
+            Assert.That(m.stock, Is.EqualTo(s.Machines.Capacity(m)));
+            Assert.That(s.Machines.IsFull(m), Is.True);
+            long dug = m.dug;
+            for (int i = 0; i < 100; i++) s.Tick(0.1f);
+            Assert.That(m.dug, Is.EqualTo(dug), "a full machine stops digging");
+        }
+
+        [Test]
+        public void UnloadingByHand_FillsTheBucket_AndSellingPays()
+        {
+            var s = NewSession(4);
+            var m = s.Machines.Buy("arm", 0, 30, 0);
+            s.State.milestone = 99;
+            for (int i = 0; i < 300; i++) s.Tick(0.1f);
+            long stock = m.stock;
+            Assert.That(stock, Is.GreaterThan(0));
+            int got = s.Machines.Unload(m, s.Economy.Room);
+            s.Economy.AddToBag(got);
+            Assert.That(m.stock, Is.EqualTo(stock - got));
+            Assert.That(s.State.bag, Is.EqualTo(got));
+            Assert.That(s.Economy.SellBag(), Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void AHopperNextToTheMachine_SellsAtTheFullPrice_AndEmptiesTheBin()
+        {
+            var s = NewSession(4);
+            var m = s.Machines.Buy("arm", 0, 30, 0);
+            s.State.milestone = 99;
+            for (int i = 0; i < 100; i++) s.Tick(0.1f);
+            Assert.That(m.stock, Is.GreaterThan(0));
+            s.State.money = 1000;
+            Assert.That(s.Belts.Buy(0, 26), Is.Not.Null);
+            double money0 = s.State.money;
+            for (int i = 0; i < 200; i++) s.Tick(0.1f);
+            Assert.That(m.stock, Is.EqualTo(0), "the belt took the bin");
+            Assert.That(s.State.money - money0, Is.EqualTo(s.State.stats.machineSold * s.Economy.PricePerPebble).Within(1e-6));
+            Assert.That(s.State.stats.machineSold, Is.GreaterThan(5));
         }
 
         [Test]
@@ -88,21 +127,30 @@ namespace KW.Core.Tests
             Assert.That(s.RunOffline(3600), Is.EqualTo(0), "no night shift skill");
             s.State.SetLevel("offl", 1);
             long before = s.Field.Total;
+            s.State.money = 1000;
+            s.Belts.Buy(0, 26);                                    // only belted machines earn while away
+            double money0 = s.State.money;
             double v = s.RunOffline(10 * 3600);                    // 10 h away, 2 h allowed
-            Assert.That(before - s.Field.Total, Is.EqualTo(3600).Within(2), "0.5 pebbles/s for 2 h");
-            Assert.That(v, Is.EqualTo((before - s.Field.Total) * s.Machines.TruckPrice).Within(1e-6));
+            Assert.That(before - s.Field.Total, Is.EqualTo(3600).Within(2), "0.5 stones/s for 2 h");
+            Assert.That(v, Is.EqualTo((before - s.Field.Total) * s.Economy.PricePerPebble).Within(1e-6));
         }
 
         [Test]
-        public void Tech_MaintenanceCrew_AndTruckPickup_RaiseIncome()
+        public void Tech_AndMaintenanceCrew_RaiseIncome_BigSkipsRaiseTheBin()
         {
             var s = NewSession();
-            s.Machines.Buy("arm", 0, 30, 0);
+            var m = s.Machines.Buy("arm", 0, 30, 0);
+            Assert.That(s.Machines.IncomePerSecond, Is.EqualTo(0), "no belt, no income");
+            s.State.money = 1000;
+            s.Belts.Buy(0, 26);
             double baseIncome = s.Machines.IncomePerSecond;
+            Assert.That(baseIncome, Is.GreaterThan(0));
             s.State.SetLevel("tech_arm", 2);
             s.State.SetLevel("crew", 1);
-            s.State.SetLevel("truck", 4);
-            Assert.That(s.Machines.IncomePerSecond, Is.EqualTo(baseIncome * 1.3 * 1.1 * (0.9 / 0.5)).Within(1e-9));
+            Assert.That(s.Machines.IncomePerSecond, Is.EqualTo(baseIncome * 1.3 * 1.1).Within(1e-9));
+            long cap = s.Machines.Capacity(m);
+            s.State.SetLevel("truck", 2);
+            Assert.That(s.Machines.Capacity(m), Is.GreaterThanOrEqualTo(cap * 2));
         }
     }
 }

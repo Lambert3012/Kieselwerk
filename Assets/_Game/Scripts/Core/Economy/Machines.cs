@@ -6,7 +6,9 @@ using KW.Core.World;
 namespace KW.Core.Economy
 {
     /// <summary>
-    /// Placed machines: buying, rates (tech, maintenance crew), reach (long booms), digging and truck pickup.
+    /// Placed machines: buying, rates (tech, maintenance crew), reach (long booms) and digging.
+    /// A machine digs into its own bin. Nothing is sold by itself: the player unloads the bin by hand (E) and sells
+    /// the bucket, or a belt hopper within reach takes the stones and sells them at the full price (user rule 2026-11-28).
     /// Each machine digs at the highest gravel cell within its reach; the target is cached and re-searched
     /// when it runs dry or every few seconds, so 200 machines stay cheap.
     /// </summary>
@@ -103,22 +105,36 @@ namespace KW.Core.Economy
             }
         }
 
-        /// <summary>Income per second of all machines if they never run dry.</summary>
+        /// <summary>Income per second of the machines on a belt (the others only fill their bins).</summary>
         public double IncomePerSecond
         {
             get
             {
-                double r = 0, truck = TruckPrice, belt = _eco.PricePerPebble;
-                foreach (var m in S.machines) r += Rate(m.type) * (OnBelt(m) ? belt : truck);
+                double r = 0, belt = _eco.PricePerPebble;
+                foreach (var m in S.machines) if (OnBelt(m)) r += Rate(m.type) * belt;
                 return r;
             }
+        }
+
+        /// <summary>Stones a machine's bin holds (about 40 s of work, more with "big skips").</summary>
+        public long Capacity(MachineRecord m) =>
+            Math.Max(_cfg.machineBinMin, (long)Math.Ceiling(Rate(m.type) * _cfg.machineBinSeconds * (1 + _cfg.binBonusPerLevel * S.Level("truck"))));
+
+        public bool IsFull(MachineRecord m) => m.stock >= Capacity(m) && !OnBelt(m);
+
+        /// <summary>Takes up to max stones out of a machine's bin (hand unloading). Returns how many.</summary>
+        public int Unload(MachineRecord m, int max)
+        {
+            int n = (int)Math.Min(m.stock, Math.Max(0, max));
+            m.stock -= n;
+            return n;
         }
 
         /// <summary>Machine stands next to a hopper: its gravel goes over the belt at the full price.</summary>
         public bool OnBelt(MachineRecord m) => Belts != null && Belts.Feeding(m.x, m.z) != null;
 
-        /// <summary>Money per pebble for this machine (belt = full price, else the truck share).</summary>
-        public double PriceFor(MachineRecord m) => OnBelt(m) ? _eco.PricePerPebble : TruckPrice;
+        /// <summary>Money per stone this machine earns right now (belt = full price, else 0 until unloaded).</summary>
+        public double PriceFor(MachineRecord m) => OnBelt(m) ? _eco.PricePerPebble : 0;
 
         /// <summary>The cell a machine digs at next, or -1 if no gravel is in reach.</summary>
         public int Target(MachineRecord m)
@@ -149,16 +165,37 @@ namespace KW.Core.Economy
             return best;
         }
 
+        void SellOverBelt(HopperRecord hopper, int n, double price)
+        {
+            hopper.carried += n;
+            double v = n * price;
+            S.money += v;
+            S.stats.earned += v;
+            S.stats.runEarned += v;
+            S.stats.machineEarned += v;
+            S.stats.machineSold += n;
+        }
+
         /// <summary>Advances all machines. Returns pebbles dug this tick.</summary>
         public long Tick(float dt)
         {
             long total = 0;
-            double truck = TruckPrice, beltPrice = _eco.PricePerPebble;
+            double beltPrice = _eco.PricePerPebble;
             foreach (var m in S.machines)
             {
                 if (_targets.TryGetValue(m, out var t)) _targets[m] = (t.cell, t.age + dt);
+                var hopper = Belts?.Feeding(m.x, m.z);
+                if (hopper != null && m.stock > 0)
+                {
+                    // the belt also empties what piled up before it was built
+                    int drain = (int)Math.Min(m.stock, Math.Max(1, Math.Ceiling(Rate(m.type) * 2 * dt)));
+                    m.stock -= drain;
+                    SellOverBelt(hopper, drain, beltPrice);
+                }
+                if (hopper == null && m.stock >= Capacity(m)) { m.acc = 0; continue; }   // full bin: waits for the player
                 m.acc += Rate(m.type) * dt;
                 int n = (int)Math.Floor(m.acc);
+                if (hopper == null) n = (int)Math.Min(n, Capacity(m) - m.stock);
                 if (n <= 0) continue;
                 int q = Target(m);
                 if (q < 0) { m.acc = Math.Min(m.acc, 1); continue; }   // idle: nothing in reach
@@ -167,14 +204,9 @@ namespace KW.Core.Economy
                 m.acc -= n;
                 if (got <= 0) { _targets.Remove(m); continue; }
                 m.dug += got;
-                var hopper = Belts?.Feeding(m.x, m.z);
-                if (hopper != null) hopper.carried += got;
-                double v = got * (hopper != null ? beltPrice : truck);
-                S.money += v;
-                S.stats.earned += v;
-                S.stats.runEarned += v;
-                S.stats.machineEarned += v;
                 S.stats.dugByMachines += got;
+                if (hopper != null) SellOverBelt(hopper, got, beltPrice);
+                else m.stock += got;
                 total += got;
                 Dug?.Invoke(m, got, tx, tz);
             }

@@ -21,6 +21,8 @@ namespace KW.Presentation.World
             public MachineRig Arm;
             public double PendingMoney;
             public int PendingPebbles;
+            public Transform FullMark;   // bouncing "!" while the bin is full
+            public float Top = -1;
         }
 
         public GameObject[] Prefabs;            // Machine_<id>, name decides the type
@@ -133,7 +135,7 @@ namespace KW.Presentation.World
         {
             if (!_byRec.TryGetValue(m, out var rig)) return;
             rig.PendingPebbles += got;
-            rig.PendingMoney += got * _s.Machines.TruckPrice;
+            rig.PendingMoney += got * _s.Machines.PriceFor(m);   // 0 unless a belt takes it
             _terrain.MarkDug(_s.Field.CellAt(tx, tz));
             if (_player != null && (new Vector2(tx - _player.position.x, tz - _player.position.z)).sqrMagnitude < 22 * 22) _scatter?.MarkDirty();
             rig.Arm?.OnCoreDig(new Vector3(tx, _s.Field.CellHeight(_s.Field.CellAt(tx, tz)), tz), got);
@@ -207,13 +209,54 @@ namespace KW.Presentation.World
             foreach (var r in _rigs)
             {
                 Place(r.Root, r.Rec.x, r.Rec.z, r.Rec.yaw, false);
-                if (r.Arm != null)
+                bool full = _s.Machines.IsFull(r.Rec);
+                if (r.Arm != null && !full)
                 {
-                    // more tech = a busier arm (the real digging rate lives in the core)
+                    // more tech = a busier arm (the real digging rate lives in the core); a full bin freezes it
                     var def = _s.Config.Machine(r.Rec.type);
                     r.Arm.Speed = Mathf.Clamp((float)(_s.Machines.Rate(r.Rec.type) / def.rate), 1f, 2.5f);
                     r.Arm.Tick(dt);
                 }
+                FullMarker(r, full);
+            }
+        }
+
+        /// <summary>Orange "!" that bobs above a machine whose bin is full: go and unload it (or build a belt).</summary>
+        void FullMarker(Rig r, bool full)
+        {
+            if (!full) { if (r.FullMark != null) r.FullMark.gameObject.SetActive(false); return; }
+            if (r.Top < 0)
+            {
+                float top = r.Root.position.y + 2f;
+                foreach (var rend in r.Root.GetComponentsInChildren<Renderer>()) top = Mathf.Max(top, rend.bounds.max.y);
+                r.Top = top - r.Root.position.y;
+            }
+            if (r.FullMark == null)
+            {
+                var go = new GameObject("FullMark");
+                go.transform.SetParent(r.Root, false);
+                _mats.TryGetValue("Paint_Orange", out var orange);
+                _mats.TryGetValue("Light_Emissive", out var glow);
+                foreach (var (pos, scale, m) in new[] { (new Vector3(0, 0.42f, 0), new Vector3(0.22f, 0.62f, 0.22f), orange), (new Vector3(0, -0.12f, 0), new Vector3(0.22f, 0.22f, 0.22f), orange), (new Vector3(0, 0.15f, 0), new Vector3(0.5f, 1.25f, 0.06f), glow) })
+                {
+                    var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    Destroy(part.GetComponent<Collider>());
+                    part.transform.SetParent(go.transform, false);
+                    part.transform.localPosition = pos;
+                    part.transform.localScale = scale;
+                    if (m != null) part.GetComponent<Renderer>().sharedMaterial = m;
+                    part.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+                r.FullMark = go.transform;
+            }
+            r.FullMark.gameObject.SetActive(true);
+            float t = Time.time * 3f;
+            r.FullMark.position = r.Root.position + Vector3.up * (r.Top + 0.9f + Mathf.Abs(Mathf.Sin(t)) * 0.35f);
+            if (_player != null)
+            {
+                var d = _player.position - r.FullMark.position;
+                d.y = 0;
+                if (d.sqrMagnitude > 0.01f) r.FullMark.rotation = Quaternion.LookRotation(d);
             }
         }
 

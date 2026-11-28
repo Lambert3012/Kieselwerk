@@ -20,6 +20,7 @@ namespace KW.Core.Tests
     public class BalanceSim
     {
         const float SiloDistance = 34f;    // silo (14,-15) to the mountain foot (~z 20)
+        const float HopperDistance = 9f;   // a belt hopper placed at the mountain foot
         // KW_BOT_HOURS=8 plays a whole works (the 5-million mountain runs out after a few hours)
         static readonly double Hours = double.TryParse(Environment.GetEnvironmentVariable("KW_BOT_HOURS"),
             System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var h) ? h : 2;
@@ -46,6 +47,18 @@ namespace KW.Core.Tests
                 int target = -1;
                 for (int f = 0; f < s.Sectors.Count; f++)
                     if (!st.sectorsDone.Contains(f) && s.Sectors.CenterZ(f) < 70 && (target < 0 || s.Sectors.Left(f) < s.Sectors.Left(target))) target = f;
+                // machines without a belt: walk past them and empty their skips into the bucket first
+                float unloadWalk = 0;
+                foreach (var m in st.machines)
+                {
+                    if (eco.BagFull || unloadWalk > 20f) break;
+                    if (m.stock <= 0 || s.Machines.OnBelt(m)) continue;
+                    eco.AddToBag(s.Machines.Unload(m, eco.Room));
+                    unloadWalk += 2.5f;
+                }
+                t += unloadWalk;
+                walkTime += unloadWalk;
+                Advance(s, unloadWalk, ref nextSlide, t);
                 int guard = 0, cell = -1;
                 while (!eco.BagFull && guard++ < 2000)
                 {
@@ -61,7 +74,8 @@ namespace KW.Core.Tests
                     digTime += eco.DigCooldown;
                     Advance(s, eco.DigCooldown, ref nextSlide, t);
                 }
-                float walk = st.Level("radio") > 0 ? 0 : 2 * SiloDistance / (eco.WalkSpeed * 1.3f);   // some sprinting
+                float sellDistance = s.Belts.Count > 0 ? HopperDistance : SiloDistance;   // a hopper at the foot saves the walk
+                float walk = st.Level("radio") > 0 ? 0 : 2 * sellDistance / (eco.WalkSpeed * 1.3f);   // some sprinting
                 t += walk;
                 walkTime += walk;
                 trips++;
@@ -77,11 +91,33 @@ namespace KW.Core.Tests
                         .Select(d => (id: d.id, cost: eco.NextCost(d.id))).OrderBy(x => x.cost).FirstOrDefault();
                     var machine = s.Config.machines.Where(m => s.Machines.CanBuy(m.id) == BuyResult.Ok)
                         .Select(m => (id: m.id, cost: s.Machines.NextCost(m.id))).OrderBy(x => x.cost).FirstOrDefault();
+                    // a belt hopper for every few machines that still need unloading by hand
+                    var unbelted = st.machines.FirstOrDefault(m => !s.Machines.OnBelt(m));
+                    if (unbelted != null && s.Belts.CanBuy() == BuyResult.Ok && (skill.id == null || s.Belts.NextCost <= skill.cost * 3))
+                    {
+                        double cost = s.Belts.NextCost;
+                        if (s.Belts.Buy(unbelted.x, unbelted.z - 3.5f) != null) { purchases.Add((t, "BELT", cost)); continue; }
+                    }
                     if (skill.id == null && machine.id == null) break;
                     if (machine.id != null && (skill.id == null || machine.cost <= skill.cost * 1.5))
                     {
                         // like the placement ghost: only where gravel is in reach (walk the foot line until a spot digs)
                         MachineRecord rec = null;
+                        // like a player who saw the feed circle: next to a hopper first, then along the foot
+                        if (st.hoppers != null)
+                            foreach (var h in st.hoppers)
+                            {
+                                for (float dz = 3; dz <= 9 && rec == null; dz += 2)
+                                    for (float dx = -9; dx <= 9 && rec == null; dx += 3)
+                                    {
+                                        float mx = h.x + dx, mz = h.z + dz;
+                                        if (dx * dx + dz * dz > s.Config.beltFeedRadius * s.Config.beltFeedRadius) continue;
+                                        if (st.machines.Any(m => (m.x - mx) * (m.x - mx) + (m.z - mz) * (m.z - mz) < 6.25f)) continue;
+                                        rec = s.Machines.Buy(machine.id, mx, mz, 0);
+                                        if (rec != null && s.Machines.Target(rec) < 0) { s.State.machines.Remove(rec); st.money += machine.cost; rec = null; }
+                                    }
+                                if (rec != null) break;
+                            }
                         for (int tries = 0; tries < 40 && rec == null; tries++)
                         {
                             float mx = -60 + (machineSlot % 25) * 5, mz = 17.5f + (machineSlot / 25) * 3;
@@ -104,7 +140,7 @@ namespace KW.Core.Tests
             log.AppendLine($"Balance bot, {Hours} h, eager buyer. Purchases: {purchases.Count}, money {st.money:0.00}, earned {st.stats.earned:0.00}");
             log.AppendLine($"Mountain removed: {s.Removed:P3}, fields cleared {st.sectorsDone.Count}/{s.Sectors.Count}, machines {st.machines.Count}");
             log.AppendLine($"Trips {trips}, scoops {scoops} ({failed} empty), dig {digTime / 60:0} min, walk {walkTime / 60:0} min, capacity {eco.Capacity}, per scoop {eco.Shovel.perScoop}, price/pebble {eco.PricePerPebble:0.0000}, truck {s.Machines.TruckPrice:0.0000}");
-            log.AppendLine($"By hand {st.stats.dugByHand}, by machines {st.stats.dugByMachines} (earned {st.stats.machineEarned:0.00}), machine rate {s.Machines.RatePerSecond:0.00}/s");
+            log.AppendLine($"By hand {st.stats.dugByHand}, by machines {st.stats.dugByMachines} (belt sold {st.stats.machineSold}, earned {st.stats.machineEarned:0.00}), machine rate {s.Machines.RatePerSecond:0.00}/s, belts {s.Belts.Count}, skips waiting {st.machines.Sum(m => m.stock)}");
             log.AppendLine("Skills: " + string.Join(", ", st.skills.Where(k => k.level > 0).Select(k => k.id + " " + k.level)));
             var firstField = st.sectorsDone.Count > 0 ? "yes" : "none";
             log.AppendLine($"Fields cleared over time: " + string.Join(", ", fieldTimes.Select(x => $"{x / 60:0.0} min")));

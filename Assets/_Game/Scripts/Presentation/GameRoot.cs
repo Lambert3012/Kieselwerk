@@ -352,9 +352,22 @@ namespace KW.Presentation
                 var r = Machines.Nearest(Player.transform.position, 2.6f);
                 var d = _cfg.Machine(r.Rec.type);
                 bool onBelt = Session.Machines.OnBelt(r.Rec);
-                Hud.SetPrompt(Texts.Name(d) + Texts.L(" umsetzen", " · move"), Texts.Count(r.Rec.dug) + Texts.L(" Steine gegraben", " stones dug")
-                    + (onBelt ? Texts.L(" · liefert übers Band", " · delivers by belt") : Texts.L(" · Lkw holt ab", " · truck pickup")));
-                if (use) BeginPlacement(r.Rec.type, r);
+                long cap = Session.Machines.Capacity(r.Rec);
+                if (!onBelt && r.Rec.stock > 0)
+                {
+                    // the machine's bin is emptied by hand into the bucket (sell it at the silo or a hopper)
+                    Hud.SetPrompt(Texts.L("Mulde leeren", "Empty the skip") + $" · {Texts.Count(r.Rec.stock)} / {Texts.Count(cap)}",
+                        Session.Economy.BagFull ? Texts.L("Eimer voll!", "Bucket full!") : Texts.Name(d) + Texts.L(" · R umsetzen", " · R to move"));
+                    if (use) UnloadMachine(r);
+                }
+                else
+                {
+                    Hud.SetPrompt(Texts.Name(d) + Texts.L(" umsetzen", " · move"),
+                        onBelt ? Texts.L("liefert übers Band · voller Preis", "delivers by belt · full price")
+                               : Texts.L($"Mulde {Texts.Count(r.Rec.stock)} / {Texts.Count(cap)} · Förderband baut sie automatisch ab", $"Skip {Texts.Count(r.Rec.stock)} / {Texts.Count(cap)} · a belt empties it automatically"));
+                    if (use) BeginPlacement(r.Rec.type, r);
+                }
+                if (playing && kb != null && kb.rKey.wasPressedThisFrame) BeginPlacement(r.Rec.type, r);
             }
             else if (near == "plant")
             {
@@ -533,6 +546,30 @@ namespace KW.Presentation
         }
 
         static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
+
+        /// <summary>E at a machine: its skip goes into the bucket, stone by stone in the air.</summary>
+        void UnloadMachine(MachineViews.Rig r)
+        {
+            var eco = Session.Economy;
+            if (eco.BagFull)
+            {
+                Hud.Toast(Texts.Name(eco.Container) + Texts.L(" ist voll · erst verkaufen", " is full · sell first"));
+                _snd.Play(_snd.Denied, 0.35f);
+                return;
+            }
+            int got = Session.Machines.Unload(r.Rec, eco.Room);
+            int added = eco.AddToBag(got);
+            if (added < got) r.Rec.stock += got - added;   // never lose stones
+            var bucket = _cam.transform.TransformPoint(new Vector3(-0.36f, -0.5f, 0.62f));
+            var from = r.Arm != null ? r.Arm.BinWorld : r.Root.position + Vector3.up * 1.2f;
+            int k = Mathf.Clamp(3 + Mathf.CeilToInt(Mathf.Log(1 + added, 2) * 2f), 3, 22);
+            for (int i = 0; i < k; i++)
+                _fx.Fly(from + UnityEngine.Random.insideUnitSphere * 0.25f, bucket, 0.45f + UnityEngine.Random.value * 0.1f, 1.0f, i * 0.025f, 0.55f);
+            _snd.Play(_snd.Pour, 0.55f, 1.1f);
+            _tool.Swing();
+            Hud.Popup("+" + Texts.Count(added), new Vector2(0.53f, 0.52f));
+            if (eco.BagFull) Hud.Toast(Texts.Name(eco.Container) + Texts.L(" voll · zum Silo oder Trichter", " full · to the silo or a hopper"), true, 2.2f);
+        }
 
         void Sell(BeltView.Line hopper = null)
         {

@@ -61,7 +61,7 @@ namespace KW.Core.Tests
         {
             var s = NewSession();
             s.TickOrders(0.1f);
-            s.State.stats.dugByMachines += 7;
+            s.State.stats.machineSold += 7;
             Assert.That(Orders.Progress(s.State), Is.EqualTo(System.Math.Min(7, s.State.order.amount)));
         }
 

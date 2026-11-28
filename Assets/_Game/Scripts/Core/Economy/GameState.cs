@@ -35,6 +35,7 @@ namespace KW.Core.Economy
         public float x, z, yaw;
         public double acc;
         public long dug;
+        public long stock;    // stones in the machine's own bin, waiting to be unloaded (hand or belt)
     }
 
     [Serializable]
@@ -51,6 +52,7 @@ namespace KW.Core.Economy
         public int glitterCaught;
         public long dugByMachines;
         public double machineEarned;
+        public long machineSold;   // machine stones that left over a belt (hand-unloaded ones count as sold)
         public int ordersDone;
     }
 

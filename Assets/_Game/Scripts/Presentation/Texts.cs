@@ -74,7 +74,7 @@ namespace KW.Presentation
                 case "magnet": return L($"Zieht alle {(cfg.magnetBaseInterval / (1 + 0.3 * n)).ToString("0.#", C)} s Kiesel in den Behälter", $"Pulls pebbles into your container every {(cfg.magnetBaseInterval / (1 + 0.3 * n)).ToString("0.#", C)} s");
                 case "pockets": return L("Kram braucht keinen Platz im Behälter", "Junk takes no space in the container");
                 case "radio": return L("Taste Q verkauft von überall", "Press Q to sell from anywhere");
-                case "truck": return L($"Lkw zahlt {Math.Min(cfg.truckMax, cfg.truckBase + cfg.truckPerLevel * n) * 100:0} % vom Grundpreis", $"Truck pays {Math.Min(cfg.truckMax, cfg.truckBase + cfg.truckPerLevel * n) * 100:0}% of the base price");
+                case "truck": return L($"Maschinen-Mulden fassen +{cfg.binBonusPerLevel * n * 100:0} %", $"Machine skips hold +{cfg.binBonusPerLevel * n * 100:0}%");
                 case "crew": return L($"Alle Maschinen +{cfg.crewBonusPerLevel * 100 * n:0} % schneller", $"All machines +{cfg.crewBonusPerLevel * 100 * n:0}% faster");
                 case "mR": return L($"Maschinen-Reichweite +{cfg.boomReachPerLevel * 100 * n:0} %", $"Machine reach +{cfg.boomReachPerLevel * 100 * n:0}%");
                 case "det": return L($"Piept bei Funden im Umkreis von {cfg.detectorRangeBase + cfg.detectorRangePerLevel * n:0} m", $"Beeps near finds within {cfg.detectorRangeBase + cfg.detectorRangePerLevel * n:0} m");

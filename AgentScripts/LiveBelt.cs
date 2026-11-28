@@ -6,6 +6,15 @@ using UnityEngine;
 /// <summary>Live checks in the open editor (Play Mode): belts, HUD v2, skill tree. Never saves, never plays sound.</summary>
 public static class LiveBelt
 {
+    /// <summary>What the player is doing right now (to avoid disturbing a human who plays).</summary>
+    public static string Activity()
+    {
+        var g = GameRoot.Instance;
+        if (g == null) return "no game";
+        var p = g.Player.transform.position;
+        return $"money {g.Session.State.money:0.00} bag {g.Session.State.bag} shop {g.Shop.IsOpen} menu {g.Menu.IsOpen} pos {p.x:0.0},{p.z:0.0} skills {g.Session.State.skills.Count}";
+    }
+
     public static string Info() =>
         UnityEngine.SceneManagement.SceneManager.GetActiveScene().path + " | playing " + Application.isPlaying + " | root " + (GameRoot.Instance != null);
 
