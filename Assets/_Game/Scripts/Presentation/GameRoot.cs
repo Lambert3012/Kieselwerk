@@ -953,6 +953,7 @@ namespace KW.Presentation
             Props.transform.SetParent(transform, false);
             var propRoot = GameObject.Find("Props");
             Props.Init(propRoot != null ? propRoot.transform : null, _snd, Player.transform);
+            Belts.SetAudio(_snd, Player.transform);
             Belts.Init(Session, Silo, beltMats, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat }, GhostOk, GhostBad);
         }
 

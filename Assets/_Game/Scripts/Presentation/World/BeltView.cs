@@ -42,6 +42,27 @@ namespace KW.Presentation.World
         LineRenderer _ghostLine, _ghostRing;
         Material _ghostOk, _ghostBad;
         readonly Matrix4x4[] _batch = new Matrix4x4[1023];
+        KW.Presentation.Audio.SoundKit _snd;
+        Transform _listener;
+        float _rollerT, _dropBudget;
+
+        /// <summary>Optional: belts rattle near the player and stones patter into the silo at the head.</summary>
+        public void SetAudio(KW.Presentation.Audio.SoundKit snd, Transform listener)
+        {
+            _snd = snd;
+            _listener = listener;
+        }
+
+        /// <summary>0..1 loudness of a point for the player (fades out over ~30 m).</summary>
+        float Near(Vector3 p) => _listener == null ? 0 : Mathf.Clamp01(1.15f - Vector3.Distance(p, _listener.position) / 30f);
+
+        /// <summary>Closest point on a belt to the listener.</summary>
+        Vector3 ClosestOnBelt(Line l)
+        {
+            var v = _listener.position - l.Tail;
+            float s = Mathf.Clamp(Vector3.Dot(v, l.F), 0, l.Len);
+            return l.Tail + l.F * s;
+        }
 
         public float Speed => _s.Config.beltSpeed;
 
@@ -303,6 +324,19 @@ namespace KW.Presentation.World
         {
             if (_s == null) return;
             float dt = Time.deltaTime, v = Speed;
+            _dropBudget = Mathf.Min(_dropBudget + dt * 6f, 6f);
+            if (_snd != null && _listener != null && Lines.Count > 0)
+            {
+                // idler rollers: a soft, quick rattle from the nearest belt
+                _rollerT -= dt;
+                if (_rollerT <= 0)
+                {
+                    _rollerT = 0.11f + Random.value * 0.05f;
+                    float best = 0;
+                    foreach (var l in Lines) best = Mathf.Max(best, Near(ClosestOnBelt(l)));
+                    if (best > 0.05f) _snd.Play(_snd.Click, 0.05f * best, 0.42f + Random.value * 0.12f);
+                }
+            }
             _beltOffset = (_beltOffset + v * dt) % 0.8f;
             foreach (var l in Lines)
             {
@@ -315,7 +349,17 @@ namespace KW.Presentation.World
                 {
                     var st = l.Stones[i];
                     st.x += v * dt;
-                    if (st.x > l.Len) { l.Stones.RemoveAt(i); continue; }
+                    if (st.x > l.Len)
+                    {
+                        l.Stones.RemoveAt(i);
+                        // stones drop off the head into the silo
+                        if (_snd != null && _dropBudget >= 1f)
+                        {
+                            float n = Near(l.Head);
+                            if (n > 0.02f) { _snd.PlayAny(_snd.Pebble, 0.16f * n, 0.25f); _dropBudget -= 1f; }
+                        }
+                        continue;
+                    }
                     l.Stones[i] = st;
                 }
             }
