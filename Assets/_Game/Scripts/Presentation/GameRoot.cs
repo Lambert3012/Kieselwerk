@@ -53,6 +53,9 @@ namespace KW.Presentation
         public MusicPlayer Music { get; private set; }
         public CraneView CraneView { get; private set; }
         public SiloRing Silos { get; private set; }
+        public VehicleDrive Drive { get; private set; }
+        int _scoopMult = 1;
+        float _scoopRadius = 1f;
         [Header("Customers")] public GameObject CustomerTruckPrefab;   // Blender: Models/Yard/Props/CustomerTruck.fbx
         [Header("Fields")] public GameObject FlagPrefab;               // Models/Yard/Props/FieldFlag.fbx
         [Header("Sieve")] public Transform ScreenPlant;
@@ -320,6 +323,16 @@ namespace KW.Presentation
             // aim
             var ray = new Ray(_cam.transform.position, _cam.transform.forward);
             bool aimHit = Terrain.Raycast(ray, Session.Economy.Reach, out var hit);
+            bool driving = Drive != null && Drive.Driving;
+            if (driving)
+            {
+                // in the wheel loader the big bucket digs in front of the machine
+                hit = Drive.BucketPoint();
+                aimHit = true;
+            }
+            if (_tool != null && _tool.gameObject.activeSelf == driving) _tool.gameObject.SetActive(!driving);   // no bucket in hand in the cab
+            _scoopMult = driving ? 5 : 1;
+            _scoopRadius = driving ? 2f : 1f;
             int aimCell = aimHit ? Session.Field.CellAt(hit.x, hit.z) : -1;
             bool onGravel = aimHit && HasGravelNear(hit);
             Hud.SetTargeting(onGravel && playing);
@@ -331,14 +344,38 @@ namespace KW.Presentation
                                        || (pad != null && pad.rightTrigger.isPressed));
             if (digHeld && _digCd <= 0)
             {
-                _digCd = Session.Economy.DigCooldown;
-                Dig(aimHit, hit, aimCell);
+                _digCd = Session.Economy.DigCooldown * (driving ? 1.8f : 1f);
+                Dig(aimHit, hit, driving ? Session.Field.CellAt(hit.x, hit.z) : aimCell);
             }
 
             // interact
             string near = NearInteractable();
             bool use = playing && ((kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.buttonWest.wasPressedThisFrame));
             if (Placing) Hud.SetPrompt(_placePrompt.text, _placePrompt.info);
+            else if (near == "driving")
+            {
+                var drivePos = Player.transform.position;
+                var line = Belts?.Nearest(drivePos, 6f);
+                bool atSilo = Silo != null && Flat(drivePos, Silo.position) < 9f;
+                if ((line != null || atSilo) && State.bag > 0)
+                {
+                    Hud.SetPrompt(line != null ? Texts.L("Schaufel in den Trichter leeren", "Tip the bucket into the hopper") : Texts.L("Am Silo verkaufen", "Sell at the silo"), Texts.Money(Session.Economy.BagValue));
+                    if (use) { if (line != null) Sell(line); else Sell(); }
+                }
+                else
+                {
+                    Hud.SetPrompt(Texts.L("Radlader · W/S fahren, A/D lenken, Linksklick schaufeln, E aussteigen", "Wheel loader · W/S drive, A/D steer, left click scoop, E get out"), "", "E");
+                    if (use) { Drive.Exit(); _snd.Play(_snd.Click, 0.4f, 0.7f); }
+                }
+            }
+            else if (near == "loader")
+            {
+                bool can = State.Level("tech_loader") > 0;
+                Hud.SetPrompt(can ? Texts.L("Radlader fahren", "Drive the wheel loader") : Texts.L("Radlader · braucht Radlader-Technik (Skilltree)", "Wheel loader · needs the wheel loader tech (skill tree)"),
+                    can ? Texts.L("5× Schaufel, doppelte Breite", "5x scoop, double width") : "");
+                if (use && can) { Drive.Enter(); _snd.Play(_snd.Thud, 0.5f, 0.6f); _snd.Play(_snd.SiloRumble, 0.3f, 1.4f, 0.1f); }
+                else if (use) _snd.Play(_snd.Denied, 0.35f);
+            }
             else if (near == "ladder")
             {
                 Player.LadderNearby(out bool top);
@@ -550,7 +587,7 @@ namespace KW.Presentation
             }
             _tool.Swing();
             if (Treasures.TryCatchAt(hit, RatePerSec())) return;
-            int got = Session.Scoop(hit.x, hit.z);
+            int got = Session.Scoop(hit.x, hit.z, _scoopMult, _scoopRadius);
             if (got <= 0)
             {
                 _snd.PlayAny(_snd.Pebble, 0.25f);
@@ -601,6 +638,7 @@ namespace KW.Presentation
         string NearInteractable()
         {
             var p = Player.transform.position;
+            if (Drive != null && Drive.Driving) return "driving";
             if (Player.Climbing) return "climbing";
             if (Player.LadderNearby(out _) != null) return "ladder";
             if (Belts != null && Belts.Nearest(p, 2.8f) != null) return "hopper";
@@ -609,6 +647,7 @@ namespace KW.Presentation
             if (SortingTable != null && Flat(p, SortingTable.position) < 3.2f) return "sort";
             if (ScreenPlant != null && Flat(p, ScreenPlant.position) < 5.2f) return "plant";
             if (!Placing && Machines.Nearest(p, 2.6f) != null) return "machine";
+            if (Drive != null && Drive.Vehicle != null && Drive.Near(p, 1.6f)) return "loader";
             if (Props != null && Props.Nearest(p, Player.transform.forward, 2.0f) != null) return "prop";
             return null;
         }
@@ -974,6 +1013,12 @@ namespace KW.Presentation
             Silos = new GameObject("SiloRing").AddComponent<SiloRing>();
             Silos.transform.SetParent(transform, false);
             Silos.Init(Session, Silo, _fx, _snd, Player.transform, beltMats);
+            Drive = new GameObject("Drive").AddComponent<VehicleDrive>();
+            Drive.transform.SetParent(transform, false);
+            var loaderProp = GameObject.Find("Props/WheelLoader");
+            Drive.Init(loaderProp != null ? loaderProp.transform : null, Session, Player);
+            Drive.FlipForward();   // the yard loader's bucket is on its -long-axis end (checked live)
+            Drive.Park(2f, -15.5f, 90f);   // free spot in the yard, bucket to the east (the original spot pinned it to the fence)
             Belts.SetAudio(_snd, Player.transform);
             Belts.Init(Session, Silo, beltMats, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat }, GhostOk, GhostBad);
             CollectLadders();   // walkway ladders of saved belts

@@ -40,6 +40,8 @@ namespace KW.Presentation.Player
         // ---------------------------------------------------------------- ladders
         public readonly System.Collections.Generic.List<Ladder> Ladders = new System.Collections.Generic.List<Ladder>();
         public bool Climbing => _ladder != null;
+        /// <summary>Seated in a vehicle: the body follows this point, the mouse still looks around.</summary>
+        public Transform Seat;
         /// <summary>A rung passed (sound).</summary>
         public event System.Action Rung;
         Ladder _ladder;
@@ -145,6 +147,18 @@ namespace KW.Presentation.Player
             Pitch = Mathf.Clamp(Pitch - (InvertY ? -look.y : look.y), -85f, 85f);
             transform.rotation = Quaternion.Euler(0, Yaw, 0);
 
+            if (Seat != null)
+            {
+                if (_cc.enabled) _cc.enabled = false;
+                transform.position = Seat.position - Vector3.up * 1.0f;
+                _vel = Vector3.zero;
+                float rumble = Shake > 0 ? (Mathf.PerlinNoise(Time.time * 20, 0) - 0.5f) * Shake : 0;
+                Head.localPosition = new Vector3(0, 1.0f + rumble, 0);
+                Head.localRotation = Quaternion.Euler(Pitch, 0, 0);
+                Shake = Mathf.MoveTowards(Shake, 0, dt * 0.6f);
+                IsMoving = false;
+                return;
+            }
             if (Climbing || TryStartClimb(move))
             {
                 Climb(move, sprint, jump, dt);

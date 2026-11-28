@@ -101,14 +101,14 @@ namespace KW.Core
         }
 
         // ------------------------------------------------------------------ digging
-        /// <summary>One scoop at (x, z) with the current shovel. Returns pebbles put into the bag.</summary>
-        public int Scoop(float x, float z)
+        /// <summary>One scoop at (x, z) with the current shovel (mult/radiusMul: the wheel loader's big bucket). Returns pebbles put into the bag.</summary>
+        public int Scoop(float x, float z, int mult = 1, float radiusMul = 1f)
         {
             var r = new ScoopResult();
             int room = Economy.Room;
             if (room <= 0) { LastScoop = r; return 0; }
-            int want = Math.Min(room, Economy.Shovel.perScoop);
-            int got = Digging.Dig(Field, Slide, x, z, Economy.DigRadius, want);
+            int want = Math.Min(room, Economy.Shovel.perScoop * Math.Max(1, mult));
+            int got = Digging.Dig(Field, Slide, x, z, Economy.DigRadius * radiusMul, want);
             int crit = State.Level("crit");
             if (got > 0 && crit > 0 && Rng.NextDouble() < Config.critChancePerLevel * crit)
             {

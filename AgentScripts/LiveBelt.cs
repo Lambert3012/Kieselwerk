@@ -182,6 +182,36 @@ public static class LiveBelt
         return "silo level " + s.State.Level("silo");
     }
 
+    /// <summary>Gets into the wheel loader and drives it (throttle/steer) for `seconds`; reports the distance.</summary>
+    public static async System.Threading.Tasks.Task<string> DriveTest(float throttle, float steer, float seconds)
+    {
+        var g = Prepare();
+        if (g.Session.State.Level("tech_loader") == 0) g.Session.State.SetLevel("tech_loader", 1);
+        if (g.Drive.Vehicle == null) return "no loader prop";
+        if (!g.Drive.Driving) g.Drive.Enter();
+        var p0 = g.Drive.Vehicle.position;
+        g.Drive.TestThrottle = throttle;
+        g.Drive.TestSteer = steer;
+        await System.Threading.Tasks.Task.Delay((int)(seconds * 1000));
+        g.Drive.TestThrottle = 0;
+        g.Drive.TestSteer = 0;
+        var p1 = g.Drive.Vehicle.position;
+        return $"drove {Vector3.Distance(p0, p1):0.0} m from {p0:F1} to {p1:F1}, speed {g.Drive.Speed:0.0}, forward {g.Drive.Forward:F2}, last block {g.Drive.LastBlock}";
+    }
+
+    /// <summary>Gets out and looks at the loader from its left side, with the forward arrow end on the right of the picture.</summary>
+    public static string LookAtLoader()
+    {
+        var g = Prepare();
+        if (g.Drive.Driving) g.Drive.Exit();
+        var v = g.Drive.Vehicle.position;
+        var f = g.Drive.Forward;
+        var side = Vector3.Cross(Vector3.up, f).normalized;
+        var stand = v - side * 9f;
+        Look(stand.x, stand.z, v.x, 1.5f, v.z);
+        return $"loader at {v:F1}, forward {f:F2}, bucket point {g.Drive.BucketPoint():F1}";
+    }
+
     public static string Floods()
     {
         var g = Prepare();
