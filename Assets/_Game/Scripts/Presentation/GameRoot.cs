@@ -438,7 +438,11 @@ namespace KW.Presentation
             var eco = Session.Economy;
             if (eco.BagFull)
             {
-                Hud.Toast(Texts.Name(eco.Container) + Texts.L(" ist voll · ab zum Silo (E)", " is full · off to the silo (E)"));
+                // junk takes room until it is sorted (no "junk pouch" yet): say so, or players think the bucket is tiny
+                if (State.Level("pockets") == 0 && eco.JunkCount * 3 >= eco.Capacity)
+                    Hud.Toast(Texts.L($"Eimer voller Kram ({eco.JunkCount}) · erst zum Sortiertisch", $"Bucket full of junk ({eco.JunkCount}) · sort it at the table first"), true, 2.6f);
+                else
+                    Hud.Toast(Texts.Name(eco.Container) + Texts.L(" ist voll · ab zum Silo (E)", " is full · off to the silo (E)"));
                 _snd.Play(_snd.Denied, 0.35f);
                 return;
             }

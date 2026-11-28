@@ -20,7 +20,7 @@
 ## TO-DO
 
 ### 🎯 GROSSES ZIEL (Nutzer, 2026-11-28)
-- Spieler-Falle aus dem Bot: ohne „Kramtasche“ füllt Kram den Eimer unbemerkt (nur ~7 Kiesel pro Fahrt) → im Spiel deutlicher machen (Eimer-Balken zeigt Kram-Anteil? Hinweis „Eimer voller Kram – zum Sortiertisch“).
+- [x] Spieler-Falle aus dem Bot (Kram füllt den Eimer unbemerkt) → eigene Meldung „Eimer voller Kram · erst zum Sortiertisch“. Offen: Kram-Anteil im Eimer-Balken farbig zeigen.
 > „arbeite autonom, bis mein Spiel auch so ausschaut und sich vom Spielen her auch so hochwertig anfühlt wie diese Spiele“ (Moon Sweepers, Potato Please, Find The Needle). Details beachten, Bewährtes übernehmen, MCP/Websuche nutzen, Schritt für Schritt.
 - Analyse + Reihenfolge: `docs/plan/10_VORBILDER.md` → „Lehren aus Spielerkritiken“.
 - Arbeitsweise: ab ~97 % Stundenlimit aufhören, alles Offene hier eintragen; nach dem Reset hier weitermachen.
