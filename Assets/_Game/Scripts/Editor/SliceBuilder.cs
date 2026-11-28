@@ -22,6 +22,7 @@ namespace KW.EditorTools
         const string ScenePath = "Assets/_Game/Scenes/Kieselwerk.unity";
         const string MatDir = "Assets/_Game/Materials";
         const string TexDir = "Assets/_Game/Textures/Generated";
+        const string PhDir = "Assets/_Game/Textures/PolyHaven";   // CC0 scans from polyhaven.com (imported via the Blender MCP)
         const string ModelDir = "Assets/_Game/Models";
 
         // Material contract with tools/blender/build_yard.py: name -> (colour, smoothness, metallic)
@@ -60,8 +61,12 @@ namespace KW.EditorTools
             emissive.SetColor("_EmissionColor", new Color(1f, 0.92f, 0.75f) * 2.5f);
 
             var gravel = ShaderMat("M_Gravel", "KW/Gravel");
-            gravel.SetTexture("_GravelMap", Tex("T_Gravel_Albedo"));
-            gravel.SetTexture("_GravelNormal", Tex("T_Gravel_Normal"));
+            gravel.SetTexture("_GravelMap", PhTex("T_Pebbles_Albedo"));
+            gravel.SetTexture("_GravelNormal", PhTex("T_Pebbles_Normal"));
+            gravel.SetTexture("_GravelRough", PhTex("T_Pebbles_Rough"));
+            gravel.SetFloat("_GravelTile", 2.6f);
+            gravel.SetFloat("_FarTile", 9.1f);
+            gravel.SetFloat("_AlbedoBoost", 1.25f);
             gravel.SetTexture("_SandMap", Tex("T_Yard_Albedo"));
             gravel.SetTexture("_SandNormal", Tex("T_Yard_Normal"));
             gravel.SetColor("_Tint", new Color(1.0f, 0.96f, 0.9f));
@@ -163,7 +168,7 @@ namespace KW.EditorTools
             var far = GameObject.CreatePrimitive(PrimitiveType.Plane);
             far.name = "FarGround";
             Object.DestroyImmediate(far.GetComponent<Collider>());
-            far.transform.position = new Vector3(0, -0.04f, 0);
+            far.transform.position = new Vector3(0, -0.35f, 0);   // well below bare terrain (-0.05), else it pokes through as dark bands
             far.transform.localScale = new Vector3(600, 1, 600);
             far.GetComponent<MeshRenderer>().sharedMaterial = ground;
             var walls = new GameObject("WorldBounds");   // invisible walls at the field edge
@@ -333,13 +338,14 @@ namespace KW.EditorTools
 
         static void ConfigureImports()
         {
-            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { TexDir }))
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { TexDir, PhDir }))
             {
                 var p = AssetDatabase.GUIDToAssetPath(guid);
                 var ti = (TextureImporter)AssetImporter.GetAtPath(p);
                 bool normal = p.Contains("_Normal");
+                bool data = normal || p.Contains("_Rough");
                 ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
-                ti.sRGBTexture = !normal;
+                ti.sRGBTexture = !data;
                 ti.wrapMode = TextureWrapMode.Repeat;
                 ti.anisoLevel = 8;
                 ti.mipmapEnabled = true;
@@ -399,6 +405,13 @@ namespace KW.EditorTools
             m.shader = sh;
             EditorUtility.SetDirty(m);
             return m;
+        }
+
+        static Texture2D PhTex(string name)
+        {
+            var t = AssetDatabase.LoadAssetAtPath<Texture2D>($"{PhDir}/{name}.jpg");
+            if (t == null) throw new FileNotFoundException(name);
+            return t;
         }
 
         static Texture2D Tex(string name)

@@ -24,8 +24,8 @@
 - Analyse + Reihenfolge: `docs/plan/10_VORBILDER.md` → „Lehren aus Spielerkritiken“.
 - Arbeitsweise: ab ~97 % Stundenlimit aufhören, alles Offene hier eintragen; nach dem Reset hier weitermachen.
 - [x] M4-Teil: Prestige (Ruf-Sterne, Werk verkaufen mit Halten), 28 Erfolge, Büro-Reiter im Baucontainer (Figma-Entwurf `docs/art/ui-buero.jpg`), Tests dotnet 48 / EditMode 48.
-- [ ] 1. Nahsicht Kies: Geländetextur wird aus der Nähe zu riesigen Flecken + harte Naht (Nutzer-Screenshot 4) → Detail-Schicht/Triplanar, echte Kieselgröße.
-- [ ] 1b. Eckige dunkle Grabflecken im Sand (Nutzer-Screenshot 3/4) → weiche Ränder.
+- [x] 1. Nahsicht Kies: Poly-Haven-Scan „Ganges River Pebbles“ (CC0, via Blender-MCP) + Triplanar-Projektion + Rauheit/AO aus der Textur; Beleg `unity-31-wand-nah.jpg`.
+- [x] 1b. Dunkle eckige Bänder im Sand = FarGround-Platte stach bei y −0,04 durchs Gelände → auf −0,35; Frisch-gegraben-Rand verrauscht; dünner Kies als Höhen-Überblendung (einzelne Kiesel statt Tönung). Beleg `unity-32-grabflecken.jpg`.
 - [ ] 1c. Orange Linie am Horizont (Editor-Ansicht).
 - [ ] 2. Berg-Abschnitte (#81) mit eigenem Balken + Abschluss-Moment (Kies-Konfetti, Ton, Belohnung).
 - [ ] 3. Hof-Modelle mit echten Materialien (Poly-Haven-PBR über Blender-MCP): Radlader, Container, Schild mit Aufschrift, Silo, Zaun.

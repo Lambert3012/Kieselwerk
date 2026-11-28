@@ -24,11 +24,15 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _GravelMap:
-        m_Texture: {fileID: 2800000, guid: 24eba09b2eeaf754890a64ca68cee439, type: 3}
+        m_Texture: {fileID: 2800000, guid: 7cd31047885cb3f4ca977c027f9b2452, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _GravelNormal:
-        m_Texture: {fileID: 2800000, guid: a78a2907bbe7cc14ba841cde220183b8, type: 3}
+        m_Texture: {fileID: 2800000, guid: 03a59010458ab6e4892bba74e9053c21, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GravelRough:
+        m_Texture: {fileID: 2800000, guid: 32a6882d83fe32b4fb434f5811679e4f, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _SandMap:
@@ -41,9 +45,10 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AlbedoBoost: 1.25
     - _DugDarken: 0.25
-    - _FarTile: 7.3
-    - _GravelTile: 2
+    - _FarTile: 9.1
+    - _GravelTile: 2.6
     - _MacroTint: 0.25
     - _NormalStrength: 1
     - _SandTile: 3

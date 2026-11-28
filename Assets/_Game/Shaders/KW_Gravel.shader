@@ -7,6 +7,8 @@ Shader "KW/Gravel"
     {
         _GravelMap("Gravel Albedo", 2D) = "white" {}
         [Normal] _GravelNormal("Gravel Normal", 2D) = "bump" {}
+        _GravelRough("Gravel Roughness", 2D) = "white" {}
+        _AlbedoBoost("Albedo boost", Range(0.5,2)) = 1.0
         _GravelTile("Gravel tile size (m)", Float) = 2.0
         _FarTile("Far tile size (m)", Float) = 7.3
         _NormalStrength("Normal strength", Range(0,2)) = 1.0
@@ -27,11 +29,12 @@ Shader "KW/Gravel"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float4 _GravelMap_ST;
-            float _GravelTile, _FarTile, _NormalStrength, _SandTile, _MacroTint, _Smoothness, _DugDarken;
+            float _GravelTile, _FarTile, _NormalStrength, _SandTile, _MacroTint, _Smoothness, _DugDarken, _AlbedoBoost;
             half4 _Tint;
         CBUFFER_END
         TEXTURE2D(_GravelMap);    SAMPLER(sampler_GravelMap);
         TEXTURE2D(_GravelNormal); SAMPLER(sampler_GravelNormal);
+        TEXTURE2D(_GravelRough);
         TEXTURE2D(_SandMap);      SAMPLER(sampler_SandMap);
         TEXTURE2D(_SandNormal);   SAMPLER(sampler_SandNormal);
 
@@ -104,11 +107,26 @@ Shader "KW/Gravel"
                 float dist = distance(i.positionWS, GetCameraPositionWS());
                 float farW = saturate((dist - 12.0) / 40.0) * 0.6;
 
-                half3 gA = SAMPLE_TEXTURE2D(_GravelMap, sampler_GravelMap, uvN).rgb;
+                // near layer: triplanar, so steep dig walls show pebbles instead of stretched smears
+                float3 bw = pow(abs(nW), 6.0);
+                bw /= (bw.x + bw.y + bw.z);
+                float3 pT = i.positionWS / _GravelTile;
+                half3 aY = SAMPLE_TEXTURE2D(_GravelMap, sampler_GravelMap, pT.xz).rgb;
+                half3 aX = SAMPLE_TEXTURE2D(_GravelMap, sampler_GravelMap, pT.zy + 0.37).rgb;
+                half3 aZ = SAMPLE_TEXTURE2D(_GravelMap, sampler_GravelMap, pT.xy + 0.71).rgb;
+                half3 gA = aX * bw.x + aY * bw.y + aZ * bw.z;
+                half rY = SAMPLE_TEXTURE2D(_GravelRough, sampler_GravelMap, pT.xz).r;
+                half rX = SAMPLE_TEXTURE2D(_GravelRough, sampler_GravelMap, pT.zy + 0.37).r;
+                half rZ = SAMPLE_TEXTURE2D(_GravelRough, sampler_GravelMap, pT.xy + 0.71).r;
+                half gRough = rX * bw.x + rY * bw.y + rZ * bw.z;
+                // normal: top projection dominates the tangent-space blend, side projections add relief on walls
+                half3 nY = UnpackNormalScale(SAMPLE_TEXTURE2D(_GravelNormal, sampler_GravelNormal, pT.xz), _NormalStrength);
+                half3 nX = UnpackNormalScale(SAMPLE_TEXTURE2D(_GravelNormal, sampler_GravelNormal, pT.zy + 0.37), _NormalStrength);
+                half3 nZ = UnpackNormalScale(SAMPLE_TEXTURE2D(_GravelNormal, sampler_GravelNormal, pT.xy + 0.71), _NormalStrength);
+                half3 gN = normalize(nX * bw.x + nY * bw.y + nZ * bw.z);
                 half3 gAF = SAMPLE_TEXTURE2D(_GravelMap, sampler_GravelMap, uvF).rgb;
-                half3 gN = UnpackNormalScale(SAMPLE_TEXTURE2D(_GravelNormal, sampler_GravelNormal, uvN), _NormalStrength);
-                half3 gNF = UnpackNormalScale(SAMPLE_TEXTURE2D(_GravelNormal, sampler_GravelNormal, uvF), _NormalStrength);
-                half3 gravel = lerp(gA, gAF, farW);
+                half3 gNF = UnpackNormalScale(SAMPLE_TEXTURE2D(_GravelNormal, sampler_GravelNormal, uvF), _NormalStrength * 0.7);
+                half3 gravel = lerp(gA, gAF, farW) * _AlbedoBoost;
                 half3 gravelN = normalize(lerp(gN, gNF, farW));
 
                 float2 uvS = i.positionWS.xz / _SandTile;
@@ -121,11 +139,19 @@ Shader "KW/Gravel"
                 gravel *= lerp(1.0.xxx, macro, _MacroTint) * _Tint.rgb;
 
                 // blend: noisy edge between sand and gravel so piles don't end on triangle edges
-                float edgeNoise = vnoise(i.positionWS.xz * 1.7) * 0.35;
-                float g = saturate((i.color.r - 0.25 + edgeNoise) * 2.2);
+                // height blend: a thin gravel layer shows single pebbles on sand (pebble tops = low roughness)
+                // instead of a uniformly darker tint that would follow the 1 m vertex grid
+                float edgeNoise = vnoise(i.positionWS.xz * 1.7) * 0.25 + vnoise(i.positionWS.xz * 0.31) * 0.25 - 0.12;
+                float cover = saturate(i.color.r + edgeNoise);
+                float pebbleTop = saturate(1.0 - gRough * 1.15);
+                float g = saturate((cover * 1.6 + pebbleTop * 0.9 - 1.05) * 5.0);
+                g = lerp(g, 1.0, saturate((i.color.r - 0.85) * 6.0));   // deep gravel: fully covered
                 half3 albedo = lerp(sA, gravel, g);
                 half3 nTS = normalize(lerp(sN, gravelN, g));
-                albedo *= 1.0 - _DugDarken * i.color.g;
+                // freshly dug: vertex colours sit on a 1 m grid → break the square edges with noise
+                float dugN = vnoise(i.positionWS.xz * 2.3) * 0.55 + vnoise(i.positionWS.xz * 6.1) * 0.25;
+                float dug = smoothstep(0.15, 0.85, i.color.g * 1.25 + (dugN - 0.4) * 0.9);
+                albedo *= 1.0 - _DugDarken * dug;
 
                 InputData input = (InputData)0;
                 input.positionWS = i.positionWS;
@@ -141,8 +167,8 @@ Shader "KW/Gravel"
                 s.albedo = albedo;
                 s.metallic = 0;
                 s.specular = 0;
-                s.smoothness = _Smoothness * (1.0 + i.color.g);
-                s.occlusion = 1;
+                s.smoothness = lerp(_Smoothness, _Smoothness * 0.6 + (1.0 - gRough) * 0.35, g) * (1.0 + dug * 0.8);
+                s.occlusion = lerp(1.0, saturate(0.55 + gRough * 0.6), g * 0.6);
                 s.alpha = 1;
                 s.normalTS = nTS;
 
