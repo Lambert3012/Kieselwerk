@@ -103,17 +103,17 @@ namespace KW.EditorTools
             // view model materials (names = tools/blender/build_viewmodel.py)
             var vm = new[]
             {
-                LitMat("M_VM_Glove_Leather", new Color(0.6f, 0.4f, 0.2f), 0.18f, 0),
-                LitMat("M_VM_Glove_Cuff", new Color(0.32f, 0.24f, 0.16f), 0.15f, 0),
-                LitMat("M_VM_Sleeve_HiVis", new Color(0.98f, 0.46f, 0.06f), 0.22f, 0),
-                LitMat("M_VM_Sleeve_Stripe", new Color(0.86f, 0.86f, 0.82f), 0.6f, 0),
-                LitMat("M_VM_Steel", new Color(0.72f, 0.73f, 0.75f), 0.7f, 0.85f),
-                LitMat("M_VM_ToolWood", new Color(0.66f, 0.47f, 0.28f), 0.35f, 0),
+                VmMat("M_VM_Glove_Leather", "Leather", new Color(0.6f, 0.4f, 0.2f), 0.3f, 0, 0.16f, 2.0f),
+                VmMat("M_VM_Glove_Cuff", "Leather", new Color(0.32f, 0.24f, 0.16f), 0.25f, 0, 0.14f, 1.8f),
+                VmMat("M_VM_Sleeve_HiVis", "Fabric", new Color(0.98f, 0.46f, 0.06f), 0.22f, 0, 0.2f, 2.0f),
+                VmMat("M_VM_Sleeve_Stripe", "Fabric", new Color(0.86f, 0.86f, 0.82f), 0.6f, 0, 0.2f, 0.8f),
+                VmMat("M_VM_Steel", "Paint", new Color(0.72f, 0.73f, 0.75f), 0.7f, 0.85f, 0.35f, 1.4f),
+                VmMat("M_VM_ToolWood", "Wood", new Color(0.66f, 0.47f, 0.28f), 0.35f, 0, 0.3f, 1.2f),
                 LitMat("M_VM_Plastic_Red", new Color(0.88f, 0.18f, 0.12f), 0.55f, 0),
                 LitMat("M_VM_Plastic_Black", new Color(0.06f, 0.06f, 0.06f), 0.4f, 0),
                 LitMat("M_VM_Paint_Yellow", new Color(0.96f, 0.68f, 0.04f), 0.5f, 0),
                 LitMat("M_VM_Gold", new Color(1f, 0.78f, 0.32f), 0.88f, 1f),
-                LitMat("M_VM_Bucket_Blue", new Color(0.16f, 0.4f, 0.72f), 0.45f, 0),
+                VmMat("M_VM_Bucket_Blue", "Paint", new Color(0.16f, 0.4f, 0.72f), 0.45f, 0, 0.3f, 0.8f),
                 LitMat("M_VM_Bucket_Grey", new Color(0.46f, 0.47f, 0.5f), 0.5f, 0.3f),
                 LitMat("M_VM_Metal_Dark", new Color(0.16f, 0.16f, 0.17f), 0.4f, 0.5f),
                 LitMat("M_VM_Rubber", new Color(0.07f, 0.07f, 0.07f), 0.2f, 0),
@@ -268,6 +268,11 @@ namespace KW.EditorTools
             root.ScatterMats = scatter;
             root.PebbleMeshes = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/Pebbles.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();
             root.PebbleMeshesLow = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/PebblesLow.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();
+            root.VolumeMat = ShaderMat("M_Volumetric", "KW/Volumetric");
+            root.VolumeMat.SetFloat("_Density", 0.0035f);
+            root.VolumeMat.SetFloat("_FloorBoost", 2.5f);
+            root.VolumeMat.SetFloat("_FloorHeight", 6f);
+            root.MoteMat = ShaderMat("M_Motes", "KW/Motes");
             root.RockMeshes = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/Rocks.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();   // build_yard.py --only rocks
             root.FindMeshes = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/Finds.fbx").OfType<Mesh>().ToArray();   // tools/blender/build_finds.py
             root.Ui = doc;
@@ -460,6 +465,28 @@ namespace KW.EditorTools
             m.SetFloat("_DetailContrast", key == "Rubber" ? 0.4f : key.StartsWith("Metal") ? 1.3f : 1f);
             m.SetFloat("_NormalStrength", set == "Paint" ? 0.8f : 1f);
             m.SetFloat("_DustStrength", key == "Silo_White" ? 0.45f : 0.6f);
+            m.enableInstancing = true;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>First-person arm/tool material: KW/Prop with a close-up scan (leather grain, fabric weave, wood, scuffed
+        /// paint) over the palette colour; a touch of dust on top faces.</summary>
+        static Material VmMat(string name, string set, Color c, float smooth, float metal, float tile, float contrast)
+        {
+            var m = ShaderMat(name, "KW/Prop");
+            m.SetTexture("_DetailMap", PhTex($"T_{set}_Albedo"));
+            m.SetTexture("_DetailNormal", PhTex($"T_{set}_Normal"));
+            m.SetTexture("_DetailRough", PhTex($"T_{set}_Rough"));
+            m.SetColor("_BaseColor", c);
+            m.SetFloat("_Smoothness", smooth);
+            m.SetFloat("_Metallic", metal);
+            m.SetFloat("_Tile", tile);
+            m.SetFloat("_AlbedoMix", set == "Wood" ? 0.7f : 0f);
+            m.SetFloat("_DetailContrast", contrast);
+            m.SetFloat("_NormalStrength", 1.5f);
+            m.SetFloat("_DustHeight", 0f);
+            m.SetFloat("_DustStrength", 0.15f);
             m.enableInstancing = true;
             EditorUtility.SetDirty(m);
             return m;

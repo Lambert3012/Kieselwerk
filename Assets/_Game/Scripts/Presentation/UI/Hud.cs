@@ -62,6 +62,8 @@ namespace KW.Presentation.UI
         readonly FillRing _bagRing;
         readonly VisualElement _keysPanel, _mFill;
         readonly List<(Label l, float age, Vector2 pos, float rise)> _popups = new List<(Label, float, Vector2, float)>();
+        sealed class FlyCoin { public VisualElement E; public float T, Delay, Dur; public Vector2 A, C, B; public int Index; public System.Action<int> Arrive; }
+        readonly List<FlyCoin> _flyCoins = new List<FlyCoin>();
         float _toastTimer, _pulseTimer;
         int _lastPopupCount;
         double _shownMoney, _targetMoney;
@@ -255,6 +257,80 @@ namespace KW.Presentation.UI
         }
 
         public void PulseMoney() => _pulseTimer = 0.35f;
+
+        /// <summary>Gold coins fly in an arc from a screen point (0..1, y up) into the cash counter; each one that
+        /// lands pulses the counter and calls `arrive(index)` (the view plays a rising clink).</summary>
+        public void CoinsToCounter(Vector2 fromScreen01, int n, System.Action<int> arrive)
+        {
+            var size = Root.layout.size;
+            if (size.x <= 0) return;
+            var mb = _money.worldBound;
+            var rb = Root.worldBound;
+            var b = new Vector2(mb.xMin - rb.xMin - 4, mb.center.y - rb.yMin - 9);
+            var a = new Vector2(fromScreen01.x * size.x, (1 - fromScreen01.y) * size.y);
+            for (int i = 0; i < n; i++)
+            {
+                var e = new VisualElement();
+                e.AddToClassList("fly-coin");
+                e.pickingMode = PickingMode.Ignore;
+                e.style.position = Position.Absolute;
+                e.style.width = 18; e.style.height = 18;
+                e.style.borderTopLeftRadius = 9; e.style.borderTopRightRadius = 9;
+                e.style.borderBottomLeftRadius = 9; e.style.borderBottomRightRadius = 9;
+                e.style.backgroundColor = new Color(1f, 0.8f, 0.22f);
+                var rim = new Color(0.78f, 0.52f, 0.08f);
+                e.style.borderTopColor = rim; e.style.borderBottomColor = rim; e.style.borderLeftColor = rim; e.style.borderRightColor = rim;
+                e.style.borderTopWidth = 2; e.style.borderBottomWidth = 2; e.style.borderLeftWidth = 2; e.style.borderRightWidth = 2;
+                e.style.opacity = 0;
+                // inner ring + glint: reads as a minted coin, not a dot
+                var inner = new VisualElement { pickingMode = PickingMode.Ignore };
+                inner.style.position = Position.Absolute;
+                inner.style.left = 2; inner.style.top = 2; inner.style.width = 10; inner.style.height = 10;
+                inner.style.borderTopLeftRadius = 5; inner.style.borderTopRightRadius = 5;
+                inner.style.borderBottomLeftRadius = 5; inner.style.borderBottomRightRadius = 5;
+                var ring = new Color(0.9f, 0.62f, 0.12f);
+                inner.style.borderTopColor = ring; inner.style.borderBottomColor = ring; inner.style.borderLeftColor = ring; inner.style.borderRightColor = ring;
+                inner.style.borderTopWidth = 1; inner.style.borderBottomWidth = 1; inner.style.borderLeftWidth = 1; inner.style.borderRightWidth = 1;
+                e.Add(inner);
+                var glint = new VisualElement { pickingMode = PickingMode.Ignore };
+                glint.style.position = Position.Absolute;
+                glint.style.left = 3; glint.style.top = 2; glint.style.width = 5; glint.style.height = 3;
+                glint.style.borderTopLeftRadius = 2; glint.style.borderTopRightRadius = 2;
+                glint.style.borderBottomLeftRadius = 2; glint.style.borderBottomRightRadius = 2;
+                glint.style.backgroundColor = new Color(1f, 0.97f, 0.8f, 0.9f);
+                e.Add(glint);
+                Root.Add(e);
+                var start = a + Random.insideUnitCircle * 26f;
+                // arc: up and out first, then a fast swoop into the counter
+                var ctrl = new Vector2(Mathf.Lerp(start.x, b.x, 0.25f) + Random.Range(-140f, 140f), Mathf.Min(start.y, b.y) - Random.Range(60f, 200f));
+                _flyCoins.Add(new FlyCoin { E = e, A = start, C = ctrl, B = b, Delay = i * 0.045f, Dur = Random.Range(0.55f, 0.75f), Index = i, Arrive = arrive });
+            }
+        }
+
+        void TickCoins(float dt)
+        {
+            for (int i = _flyCoins.Count - 1; i >= 0; i--)
+            {
+                var c = _flyCoins[i];
+                if (c.Delay > 0) { c.Delay -= dt; continue; }
+                c.T += dt / c.Dur;
+                float t = Mathf.Clamp01(c.T);
+                float e = t * t * (2.2f - 1.2f * t);                 // slow start, fast arrival
+                var p = (1 - e) * (1 - e) * c.A + 2 * (1 - e) * e * c.C + e * e * c.B;
+                float sc = t < 0.15f ? Mathf.Lerp(0.3f, 1.25f, t / 0.15f) : Mathf.Lerp(1.25f, 0.7f, (t - 0.15f) / 0.85f);
+                c.E.style.left = p.x - 9;
+                c.E.style.top = p.y - 9;
+                c.E.style.opacity = Mathf.Clamp01(t * 8f);
+                c.E.style.scale = new Scale(new Vector3(sc * (0.55f + 0.45f * Mathf.Abs(Mathf.Cos(c.T * 14f))), sc, 1));   // spinning coin
+                if (c.T >= 1f)
+                {
+                    c.E.RemoveFromHierarchy();
+                    _flyCoins.RemoveAt(i);
+                    _pulseTimer = Mathf.Max(_pulseTimer, 0.3f);
+                    c.Arrive?.Invoke(c.Index);
+                }
+            }
+        }
         public void SnapMoney() => _shownMoney = _targetMoney;
 
         public void SetBag(string containerName, int bag, int cap, string tool)
@@ -412,6 +488,11 @@ namespace KW.Presentation.UI
             _money.text = Texts.Money(_shownMoney);
             _pulseTimer -= dt;
             _money.EnableInClassList("pulse", _pulseTimer > 0);
+            TickCoins(dt);
+            // cash counter swells while money comes in
+            float mk = Mathf.Clamp01(_pulseTimer / 0.5f);
+            float ms = 1f + 0.22f * mk * mk;
+            _money.style.scale = new Scale(new Vector3(ms, ms, 1));
 
             var size = Root.layout.size;
             for (int i = _popups.Count - 1; i >= 0; i--)
@@ -422,6 +503,10 @@ namespace KW.Presentation.UI
                 l.style.left = pos.x * size.x - 30;
                 l.style.top = (1 - pos.y) * size.y - 20 - rise * Mathf.Sqrt(u);
                 l.style.opacity = 1 - Mathf.Clamp01((u - 0.6f) / 0.4f);
+                // elastic pop: starts small, overshoots, settles (every merged "+N" pops again)
+                float s = 1f - 0.7f * Mathf.Exp(-age * 10f) * Mathf.Cos(age * 21f);
+                l.style.scale = new Scale(new Vector3(s, s, 1));
+                l.style.rotate = new Rotate(new Angle((Mathf.Repeat(pos.x * 997f, 1f) - 0.5f) * 10f * Mathf.Exp(-age * 4f)));
                 if (u >= 1) { l.RemoveFromHierarchy(); _popups.RemoveAt(i); }
                 else _popups[i] = (l, age, pos, rise);
             }

@@ -28,6 +28,7 @@ namespace KW.Presentation
         [Header("Data")] public TextAsset EconomyJson;
         [Header("Materials")] public Material GravelMat;
         public Material PebbleMat, CoinMat, DustMat;
+        public Material VolumeMat, MoteMat;                          // hall air: sun shafts + dust motes (HallAtmosphere)
         [Header("View model")] public GameObject ArmPrefab;
         public GameObject FillPrefab;
         public GameObject[] ShovelPrefabs, BucketPrefabs;
@@ -51,6 +52,7 @@ namespace KW.Presentation
         public MachineViews Machines { get; private set; }
         public BeltView Belts { get; private set; }
         public HallView Hall { get; private set; }
+        public HallAtmosphere Atmosphere { get; private set; }
         public CustomerTruckView Customers { get; private set; }
         public PropUse Props { get; private set; }
         public MusicPlayer Music { get; private set; }
@@ -233,7 +235,7 @@ namespace KW.Presentation
             _snd.Effects = s.effects;
             _snd.Ambience = s.ambience;
             int q = Mathf.Clamp(s.quality, 0, 2);
-            if (Scatter != null) { Scatter.Radius = new[] { 14f, 18f, 22f }[q]; Scatter.NearRadius = new[] { 6f, 7.5f, 9f }[q]; Scatter.PerCell = new[] { 4, 6, 9 }[q]; Scatter.MarkDirty(); }
+            if (Scatter != null) { Scatter.Radius = new[] { 14f, 18f, 22f }[q]; Scatter.FarRadius = new[] { 26f, 38f, 48f }[q]; Atmosphere?.SetQuality(q); Scatter.NearRadius = new[] { 6f, 7.5f, 9f }[q]; Scatter.PerCell = new[] { 4, 6, 9 }[q]; Scatter.MarkDirty(); }
             // the URP asset is a project file: only change it in a player build, never in the editor
             if (!Application.isEditor && UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset urp)
             {
@@ -316,6 +318,13 @@ namespace KW.Presentation
             {
                 _slowmo -= Time.unscaledDeltaTime;
                 Time.timeScale = _slowmo > 0 ? Mathf.Lerp(1f, 0.3f, Mathf.Clamp01(_slowmo / 0.6f)) : 1f;
+            }
+            // FOV punch: a spring kicked by digs and sales (negative = zoom in), settles back to the setting
+            {
+                float udt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+                _fovVel += (-_fovKick * 260f - _fovVel * 22f) * udt;
+                _fovKick += _fovVel * udt;
+                _cam.fieldOfView = Settings.fov + _fovKick;
             }
             // machines work on their own (also while the shop is open)
             Session.Tick(dt);
@@ -661,6 +670,7 @@ namespace KW.Presentation
                     _fx.Fly(hit + UnityEngine.Random.insideUnitSphere * 0.2f, bucket, 0.32f + i * 0.03f, 0.5f, i * 0.03f, 0.55f);
             }
             Player.Shake = Mathf.Max(Player.Shake, 0.015f + big * 0.012f);
+            FovPunch(-0.9f - big * 0.6f);
             Hud.Popup("+" + Texts.Count(got), new Vector2(0.53f, 0.52f));
             var ls = Session.LastScoop;
             if (ls.Lucky) { Hud.Toast(Texts.L("Glücksgriff! Doppelte Ladung", "Lucky scoop! Double load"), true); _snd.Play(_snd.Coin[0], 0.4f, 1.4f); }
@@ -849,10 +859,15 @@ namespace KW.Presentation
             for (int i = 0; i < 6; i++) _snd.Play(_snd.Coin[i % _snd.Coin.Length], 0.45f, 1f + i * 0.04f, i * 0.05f);
             _snd.Play(_snd.Buy, 0.25f, 1f, 0.12f);
             var sp = _cam.WorldToViewportPoint(at + Vector3.up * 1.5f);
-            Hud.Popup("+" + Texts.Money(v), sp.z > 0 ? new Vector2(sp.x, sp.y) : new Vector2(0.5f, 0.6f), true);
+            var from = sp.z > 0 ? new Vector2(sp.x, sp.y) : new Vector2(0.5f, 0.6f);
+            Hud.Popup("+" + Texts.Money(v), from, true);
             Hud.SetMoney(State.money, 0);
             Hud.PulseMoney();
+            // coins fly into the cash counter, each one clinks a little higher
+            int fly = Mathf.Clamp(4 + Mathf.RoundToInt(Mathf.Log(1 + (float)v * 10, 2) * 1.6f), 4, 22);
+            Hud.CoinsToCounter(from, fly, i => _snd.Play(_snd.Coin[i % _snd.Coin.Length], 0.28f, 1.05f + i * 0.035f));
             Player.Shake = Mathf.Max(Player.Shake, 0.03f);
+            FovPunch(1.2f);
             _moneyHold = 0;
         }
 
@@ -968,6 +983,9 @@ namespace KW.Presentation
 
         long _orderSeen;
         float _slowmo;   // seconds of slow motion left (diamond moment)
+        float _fovKick, _fovVel;   // FOV punch spring (degrees)
+        /// <summary>Kicks the camera FOV: negative zooms in for a moment (impact), positive opens up (release).</summary>
+        public void FovPunch(float deg) { if (Settings.shake) _fovVel += deg * 28f; }
 
         void OnOrderFinished(int result, KW.Core.Economy.OrderRecord o)
         {
@@ -1137,6 +1155,10 @@ namespace KW.Presentation
             Hall = new GameObject("Hall").AddComponent<HallView>();
             Hall.transform.SetParent(transform, false);
             Hall.Init(beltMats);
+            Atmosphere = new GameObject("HallAir").AddComponent<HallAtmosphere>();
+            Atmosphere.transform.SetParent(transform, false);
+            Atmosphere.Init(_cam, Player.transform, VolumeMat, MoteMat);
+            Atmosphere.SetQuality(Mathf.Clamp(Settings.quality, 0, 2));
             Customers = new GameObject("Customers").AddComponent<CustomerTruckView>();
             Customers.transform.SetParent(transform, false);
             Customers.Init(Session, _snd, Player.transform, CustomerTruckPrefab, beltMats);

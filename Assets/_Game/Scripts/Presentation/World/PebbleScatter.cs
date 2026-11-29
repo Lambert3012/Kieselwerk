@@ -12,7 +12,7 @@ namespace KW.Presentation.World
     /// (many tilted or on edge). Inside the bed radius the terrain shader turns the ground into the dark gaps
     /// between stones (_KW_BedCenter), so no textured surface shows through.
     /// Rings: close (full-detail mesh, shadows), middle (80-triangle mesh, shadows), outer (80 triangles, fewer,
-    /// no shadows), beyond that the texture. Built in 4 m chunks; digging rebuilds only the touched chunks.
+    /// no shadows), distant (bigger, sparse stones up to FarRadius, so the whole visible heap reads as stones). Built in 4 m chunks; digging rebuilds only the touched chunks.
     /// Positions are a hash of the cell, so stones do not flicker when chunks are rebuilt.
     /// </summary>
     public sealed class PebbleScatter : MonoBehaviour
@@ -29,9 +29,12 @@ namespace KW.Presentation.World
         public float CloseRadius = 4.5f;
         public float NearDensity = 125f;  // stones per square metre in the dense pile (three layers)
         public float FarDensity = 24f;
+        /// <summary>Distant ring: bigger, sparse stones without shadows, so the whole visible heap is single stones.</summary>
+        public float FarRadius = 48f;
+        public float DistantDensity = 7f;
 
         const int Chunk = 4;
-        const int Rings = 3;              // 0 close, 1 middle, 2 outer
+        const int Rings = 4;              // 0 close, 1 middle, 2 outer, 3 distant
         static readonly int BedCenterId = Shader.PropertyToID("_KW_BedCenter"), BedStrengthId = Shader.PropertyToID("_KW_BedStrength");
         PebbleField _field;
         Transform _viewer;
@@ -72,7 +75,7 @@ namespace KW.Presentation.World
                     _rp[r][i] = new RenderParams(Materials[i % _nc])
                     {
                         shadowCastingMode = r < 2 ? ShadowCastingMode.On : ShadowCastingMode.Off,
-                        receiveShadows = true,
+                        receiveShadows = r < 3,
                         worldBounds = new Bounds(Vector3.zero, Vector3.one * 2000),
                     };
                 }
@@ -114,12 +117,13 @@ namespace KW.Presentation.World
 
         void OnDisable() => Shader.SetGlobalFloat(BedStrengthId, 0f);
 
-        int RingAt(float d) => d < CloseRadius ? 0 : d < NearRadius ? 1 : 2;
+        int RingAt(float d) => d < CloseRadius ? 0 : d < NearRadius ? 1 : d < Radius ? 2 : 3;
+        float Outer => Mathf.Max(Radius, FarRadius);
 
         /// <summary>Adds/removes chunks around the viewer and rebuilds dirty ones (at most `budget` per call).</summary>
         void UpdateChunks(Vector3 p, int budget)
         {
-            int r = Mathf.CeilToInt(Radius / Chunk) + 1;
+            int r = Mathf.CeilToInt(Outer / Chunk) + 1;
             int pcx = Mathf.FloorToInt(p.x / Chunk), pcz = Mathf.FloorToInt(p.z / Chunk);
             if (_allDirty)
             {
@@ -129,7 +133,7 @@ namespace KW.Presentation.World
             // drop chunks that left the radius
             _tmpKeys.Clear();
             foreach (var kv in _chunks)
-                if (ChunkDist(kv.Value.X, kv.Value.Z, p) > Radius + Chunk) _tmpKeys.Add(kv.Key);
+                if (ChunkDist(kv.Value.X, kv.Value.Z, p) > Outer + Chunk) _tmpKeys.Add(kv.Key);
             foreach (var k in _tmpKeys) { _chunks.Remove(k); _dirtyChunks.Remove(k); _drawDirty = true; }
             // add / refresh chunks inside the radius, nearest ring first
             for (int ring = 0; ring <= r && budget > 0; ring++)
@@ -139,7 +143,7 @@ namespace KW.Presentation.World
                         if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dz)) != ring) continue;
                         int cx = pcx + dx, cz = pcz + dz;
                         float d = ChunkDist(cx, cz, p);
-                        if (d > Radius) continue;
+                        if (d > Outer) continue;
                         long key = Key(cx, cz);
                         int lod = RingAt(d);
                         if (!_chunks.TryGetValue(key, out var c))
@@ -182,7 +186,7 @@ namespace KW.Presentation.World
             foreach (var l in c.Lists) l.Clear();
             float per = _field.PerMeter;
             float quality = Mathf.Clamp01(PerCell / 9f);
-            float density = (ring < 2 ? NearDensity : FarDensity) * Mathf.Lerp(0.35f, 1f, quality);
+            float density = (ring < 2 ? NearDensity : ring == 2 ? FarDensity : DistantDensity) * Mathf.Lerp(0.35f, 1f, quality);
             for (int z = c.Z * Chunk; z < (c.Z + 1) * Chunk; z++)
                 for (int x = c.X * Chunk; x < (c.X + 1) * Chunk; x++)
                 {
@@ -206,6 +210,7 @@ namespace KW.Presentation.World
                         float t = U(h, 20);
                         float s = layer == 0 ? Mathf.Lerp(0.75f, 1.35f, t) : layer == 1 ? Mathf.Lerp(0.4f, 0.95f, t * t) : Mathf.Lerp(0.25f, 0.55f, t);
                         if (ring == 2) s *= 1.2f;
+                        if (ring == 3) { s *= 1.9f; if (layer == 0) layer = 1; }
                         // every stone its own shape: long, round, flat, chunky
                         var scale = new Vector3(s * Mathf.Lerp(0.75f, 1.35f, U(h3, 10)), s * Mathf.Lerp(0.7f, 1.5f, U(h3, 20)), s * Mathf.Lerp(0.75f, 1.3f, U(h3, 15)));
                         // how deep it sits (pebble meshes are ~0.12 m high at scale 1, pivot at the bottom)
