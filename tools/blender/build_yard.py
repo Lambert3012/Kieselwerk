@@ -556,13 +556,14 @@ def build_sign():
     export("WarnSign")
 
 
-def build_pebbles():
+def build_pebbles(subdiv=3, name="Pebbles", prefix="Pebble"):
+    """16 pebble shapes. subdiv 3 = 320 triangles (close up), subdiv 2 = 80 triangles (same shapes, far stone bed)."""
     reset()
     rng = random.Random(5)
     for k in range(16):
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=0.12, location=(k * 0.4, 0, 0))
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=subdiv, radius=0.12, location=(k * 0.4, 0, 0))
         o = bpy.context.active_object
-        o.name = f"Pebble_{k:02d}"
+        o.name = f"{prefix}_{k:02d}"
         sx, sy, sz = rng.uniform(0.9, 1.35), rng.uniform(0.75, 1.1), rng.uniform(0.45, 0.8)
         bm = bmesh.new()
         bm.from_mesh(o.data)
@@ -578,7 +579,7 @@ def build_pebbles():
             p.use_smooth = True
         o.data.materials.append(mat("Stone"))
         o.location = (0, 0, 0)
-    export("Pebbles", sub=None)
+    export(name, sub=None)
 
 
 def sign_text(text, loc, size, facing, material):
@@ -931,6 +932,11 @@ def split_loader_arms():
     return a
 
 
+if ONLY == "pebbles":
+    build_pebbles()
+    build_pebbles(2, "PebblesLow", "PebbleLow")
+    print("DONE build_yard")
+    sys.exit(0)
 if ONLY == "loader":
     reset()
     build_wheel_loader()
@@ -976,6 +982,7 @@ if ONLY != "textures":
     build_truck()
     build_sign()
     build_pebbles()
+    build_pebbles(2, "PebblesLow", "PebbleLow")
     build_props()
     build_field_flag()
     reset()

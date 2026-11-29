@@ -33,6 +33,7 @@ namespace KW.Presentation
         public GameObject[] ShovelPrefabs, BucketPrefabs;
         public Material[] ViewMaterials;     // matched by name to the Blender material names (prefix "M_VM_" stripped)
         [Header("Meshes")] public Mesh[] PebbleMeshes;
+        public Mesh[] PebbleMeshesLow;                               // same shapes, 80 triangles (PebblesLow.fbx)
         public Material[] ScatterMats;
         [Header("UI")] public UIDocument Ui;
         public StyleSheet HudSheet;
@@ -78,6 +79,7 @@ namespace KW.Presentation
         public GameSettings Settings { get; private set; }
         public float WorldGenSeconds { get; private set; }
         public PebbleScatter Scatter { get; private set; }
+        public LooseStones Loose { get; private set; }
 
         EconomyConfig _cfg;
         ToolView _tool;
@@ -115,9 +117,20 @@ namespace KW.Presentation
             {
                 Scatter = new GameObject("PebbleScatter").AddComponent<PebbleScatter>();
                 Scatter.transform.SetParent(transform, false);
-                Scatter.Meshes = PebbleMeshes.Length > 6 ? new[] { PebbleMeshes[0], PebbleMeshes[2], PebbleMeshes[5], PebbleMeshes[9], PebbleMeshes[12], PebbleMeshes[15] } : PebbleMeshes;
+                int[] pick = { 0, 2, 4, 5, 7, 9, 12, 15 };
+                Scatter.Meshes = PebbleMeshes.Length >= 16 ? System.Array.ConvertAll(pick, i => PebbleMeshes[i]) : PebbleMeshes;
+                Scatter.MeshesLow = PebbleMeshesLow != null && PebbleMeshesLow.Length >= 16 && PebbleMeshes.Length >= 16 ? System.Array.ConvertAll(pick, i => PebbleMeshesLow[i]) : null;
                 Scatter.Materials = ScatterMats;
                 Scatter.Init(Session.Field, Player.transform);
+                Terrain.CellsChanged += Scatter.CellsChanged;
+                Loose = new GameObject("LooseStones").AddComponent<LooseStones>();
+                Loose.transform.SetParent(transform, false);
+                Loose.Init(Scatter.Meshes, ScatterMats, Player.transform);
+                Loose.Clicked += (at, v) =>
+                {
+                    float dd = Vector3.Distance(at, Player.transform.position);
+                    if (dd < 18f) _snd.PlayAny(_snd.Pebble, Mathf.Clamp01(v / 6f) * 0.3f * (1f - dd / 18f), 0.25f);
+                };
             }
             _snd = SoundKit.Create(transform);
             Music = MusicPlayer.Create(transform, _snd);   // calm generative music (ambience slider)
@@ -219,7 +232,7 @@ namespace KW.Presentation
             _snd.Effects = s.effects;
             _snd.Ambience = s.ambience;
             int q = Mathf.Clamp(s.quality, 0, 2);
-            if (Scatter != null) { Scatter.Radius = new[] { 11f, 16f, 20f }[q]; Scatter.PerCell = new[] { 4, 6, 9 }[q]; Scatter.MarkDirty(); }
+            if (Scatter != null) { Scatter.Radius = new[] { 14f, 18f, 22f }[q]; Scatter.NearRadius = new[] { 6f, 7f, 8.5f }[q]; Scatter.PerCell = new[] { 4, 6, 9 }[q]; Scatter.MarkDirty(); }
             // the URP asset is a project file: only change it in a player build, never in the editor
             if (!Application.isEditor && UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset urp)
             {
@@ -523,7 +536,6 @@ namespace KW.Presentation
                 for (int i = 0; i < Mathf.Min(3, mag); i++)
                     _fx.Fly(pp + UnityEngine.Random.insideUnitSphere * 1.2f + Vector3.up * 0.1f, bucketPos, 0.4f, 0.3f, i * 0.05f, 0.5f);
                 _snd.PlayAny(_snd.Pebble, 0.2f);
-                Scatter?.MarkDirty();
             }
 
             // slides: budget per frame keeps the frame time flat even during big avalanches
@@ -615,7 +627,8 @@ namespace KW.Presentation
                 return;
             }
             Terrain.MarkDug(cell);
-            Scatter?.MarkDirty();
+            // a few stones break loose at the dig spot and roll down the heap
+            Loose?.Burst(hit, Downhill(hit), Mathf.Clamp(1 + got / 3, 1, 5), 1.6f);
             float big = Mathf.Log10(1 + got);
             _snd.PlayAny(_snd.Crunch, 0.55f + 0.15f * big);
             _snd.PlayAny(_snd.Pebble, 0.35f);
@@ -729,6 +742,15 @@ namespace KW.Presentation
             Save();
         }
 
+        /// <summary>Downhill direction of the heap at p (from the field's height gradient).</summary>
+        Vector3 Downhill(Vector3 p)
+        {
+            var f = Session.Field;
+            float gx = f.SampleHeight(p.x + 0.6f, p.z) - f.SampleHeight(p.x - 0.6f, p.z);
+            float gz = f.SampleHeight(p.x, p.z + 0.6f) - f.SampleHeight(p.x, p.z - 0.6f);
+            return new Vector3(-gx, 0, -gz);
+        }
+
         void BuyLoader()
         {
             if (Session.Loader.Buy() != BuyResult.Ok) { _snd.Play(_snd.Denied, 0.35f); return; }
@@ -769,7 +791,13 @@ namespace KW.Presentation
             Drive.Resist(0.9f + push * 1.6f);                                    // gravel pushes back
             Player.Shake = Mathf.Max(Player.Shake, 0.02f + push * 0.03f);
             _loaderCrunch -= dt;
-            if (_loaderCrunch <= 0) { _loaderCrunch = 0.11f; _snd.PlayAny(_snd.Crunch, 0.45f + push * 0.3f, 0.15f); }
+            if (_loaderCrunch <= 0)
+            {
+                _loaderCrunch = 0.11f;
+                _snd.PlayAny(_snd.Crunch, 0.45f + push * 0.3f, 0.15f);
+                var side = Vector3.Cross(Vector3.up, Drive.Forward) * (UnityEngine.Random.value < 0.5f ? -1.3f : 1.3f);
+                Loose?.Burst(bp + side + Vector3.up * 0.5f, side - Drive.Forward * 0.3f, 2, 1.8f);
+            }
             _loaderDust -= dt;
             if (_loaderDust <= 0) { _loaderDust = 0.18f; _fx.Dust(bp + Vector3.up * 0.4f, 1.4f, new Color(0.85f, 0.78f, 0.66f, 0.55f), 4); }
             Session.CheckMilestones();
@@ -866,10 +894,15 @@ namespace KW.Presentation
             _slideNear += n * Mathf.Clamp01(1.3f - d / 40f);
             if (_slideFxBudget <= 0) return;
             _slideFxBudget -= 1;
-            if (d < 22) Scatter?.MarkDirty();
             var b = new Vector3(f.CellX(to), f.CellHeight(to), f.CellZ(to));
-            // rolling pebbles: emitted with velocity down the slope
-            _fx.PebbleBurst(a + Vector3.up * 0.1f, Mathf.Min(3, 1 + n / 8), 0.6f, new Color(0.78f, 0.72f, 0.64f));
+            // rolling stones: real ones close by, particles further away
+            if (Loose != null && d < 30)
+            {
+                var dir = (b - a);
+                dir.y = 0;
+                Loose.Burst(a, dir, Mathf.Min(2, 1 + n / 12), 2.2f);
+            }
+            else _fx.PebbleBurst(a + Vector3.up * 0.1f, Mathf.Min(3, 1 + n / 8), 0.6f, new Color(0.78f, 0.72f, 0.64f));
             if (UnityEngine.Random.value < 0.25f) _fx.Dust((a + b) * 0.5f + Vector3.up * 0.2f, 0.9f, new Color(0.88f, 0.8f, 0.66f, 0.45f), 1);
         }
 

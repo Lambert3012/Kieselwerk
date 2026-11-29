@@ -123,11 +123,15 @@ namespace KW.Presentation.World
             else if (c.ColliderDueAt < 0) c.ColliderDueAt = Time.time + 0.25f;
         }
 
+        /// <summary>Field cells whose height changed this frame (the stone bed rebuilds their chunks).</summary>
+        public event System.Action<List<int>> CellsChanged;
+
         void LateUpdate()
         {
             if (_field == null) return;
             _dirty.Clear();
             _field.DrainDirty(_dirty);
+            if (_dirty.Count > 0) CellsChanged?.Invoke(_dirty);
             foreach (var q in _dirty)
             {
                 int i = q % _field.N, j = q / _field.N;
