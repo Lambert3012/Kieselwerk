@@ -148,6 +148,7 @@ namespace KW.Presentation
             _fx.UseStones(RockMeshes, ScatterMats);   // flying stones = the same stones as the heap (KW/Stone, real shapes)
             _fx.StoneScale = 1.06f;
             BuildMachines();
+            Decals.DressYard();   // signs and stickers from the Figma art direction file
             Flags = new GameObject("FieldFlags").AddComponent<SectorFlags>();
             Flags.transform.SetParent(transform, false);
             Flags.Prefab = FlagPrefab;

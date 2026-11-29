@@ -91,6 +91,7 @@ namespace KW.Presentation.World
             if (!HasModel(rec.type)) return null;
             var go = Build(rec.type, false);
             var rig = new Rig { Rec = rec, Root = go.transform };
+            Decals.DressMachine(go.transform, rec.type);
             Place(rig.Root, rec.x, rec.z, rec.yaw, true);
             // the base blocks the player (all physical things collide)
             var b = MachineRig.Find(go.transform, "Base");
