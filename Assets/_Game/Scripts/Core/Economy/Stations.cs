@@ -139,14 +139,14 @@ namespace KW.Core.Economy
         }
 
         // ------------------------------------------------------------------ flow
-        /// <summary>Refills the station budgets (a station can bank up to one second of work).</summary>
+        /// <summary>Refills the station budgets (its feed bunker banks up to stationBufferSeconds of work).</summary>
         public void Tick(float dt)
         {
             foreach (var st in S.stations)
             {
                 double rate = Throughput(st);
                 _budget.TryGetValue(st, out var b);
-                _budget[st] = Math.Min(rate, b + rate * dt);
+                _budget[st] = Math.Min(rate * _cfg.stationBufferSeconds, b + rate * dt);
                 _load.TryGetValue(st, out var l);
                 _load[st] = l * Math.Exp(-dt / 2.0);   // decays; Deliver adds the arrivals
             }

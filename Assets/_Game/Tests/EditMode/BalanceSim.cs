@@ -113,10 +113,12 @@ namespace KW.Core.Tests
                 trips++;
                 Advance(s, walk, ref nextSlide, t);
                 eco.SortJunk();   // the sorting table is on the way to the silo
-                eco.SellBag();
+                if (st.hoppers.Count > 0) s.SellBagInto(st.hoppers[0]);   // tipped into the hopper: through the chain
+                else eco.SellBag();
                 s.CheckSectors();
 
                 // ---- shopping: cheapest affordable skill or machine, as often as money allows
+                bool lineBought = false;   // at most one new processing line per visit (the load needs time to spread)
                 for (int k = 0; k < 20; k++)
                 {
                     var skill = s.Config.skills.Where(d => eco.CanBuy(d.id) == BuyResult.Ok)
@@ -131,6 +133,29 @@ namespace KW.Core.Tests
                     {
                         double cost = s.Belts.NextCost;
                         if (s.Belts.Buy(unbelted.x, unbelted.z - 3.5f) != null) { purchases.Add((t, "BELT", cost)); continue; }
+                    }
+                    // processing chain: each new station type as soon as it is sensible, then upgrades where it jams
+                    var station = s.Config.stations.Where(d => s.Stations.CanBuy(d.id) == BuyResult.Ok && s.Stations.Count(d.id) == 0)
+                        .Select(d => (id: d.id, cost: s.Stations.NextCost(d.id))).FirstOrDefault();
+                    if (station.id != null && (skill.id == null || station.cost <= skill.cost * 4))
+                    {
+                        var rec2 = s.Stations.Buy(station.id, 6 + st.stations.Count * 6, -8, 0);
+                        if (rec2 != null) { purchases.Add((t, "S:" + station.id, station.cost)); LinkChain(s); continue; }
+                    }
+                    var jam = st.stations.Where(x => s.Stations.Load(x) > s.Stations.Throughput(x) * 1.1)
+                        .OrderBy(x => s.Stations.UpgradeCost(x)).FirstOrDefault();
+                    var maxed = st.stations.FirstOrDefault(x => s.Stations.Load(x) > s.Stations.Throughput(x) * 1.1 && double.IsInfinity(s.Stations.UpgradeCost(x)));
+                    if (maxed != null && !lineBought && s.Stations.Count(maxed.type) < st.hoppers.Count && s.Stations.CanBuy(maxed.type) == BuyResult.Ok
+                        && (skill.id == null || s.Stations.NextCost(maxed.type) <= skill.cost * 3))
+                    {
+                        lineBought = true;
+                        double nc = s.Stations.NextCost(maxed.type);
+                        if (s.Stations.Buy(maxed.type, 6 + st.stations.Count * 6, -8, 0) != null) { purchases.Add((t, "S:" + maxed.type, nc)); LinkChain(s); continue; }
+                    }
+                    if (jam != null && (skill.id == null || s.Stations.UpgradeCost(jam) <= skill.cost * 2))
+                    {
+                        double uc = s.Stations.UpgradeCost(jam);
+                        if (s.Stations.Upgrade(jam)) { purchases.Add((t, "S+" + jam.type, uc)); continue; }
                     }
                     if (skill.id == null && machine.id == null) break;
                     if (machine.id != null && (skill.id == null || newType || machine.cost <= skill.cost * 1.5))
@@ -166,6 +191,8 @@ namespace KW.Core.Tests
             }
 
             // ---- report
+            if (st.stations.Count > 0)
+                log.AppendLine("Stations: " + string.Join(", ", st.stations.Select(x => $"{x.type} L{x.level} processed {x.processed} passed {x.passed}")));
             var gaps = new List<(double from, double gap)>();
             double prev = 0;
             foreach (var p in purchases) { gaps.Add((prev, p.t - prev)); prev = p.t; }
@@ -221,6 +248,25 @@ namespace KW.Core.Tests
         {
             s.Tick(dt);
             if (t >= nextSlide) { s.Slide.Step(1500); nextSlide = t + 1; }
+        }
+
+        /// <summary>Like a player who read the hints: every hopper into the chain crusher -> washer -> polisher -> silo.</summary>
+        static void LinkChain(GameSession s)
+        {
+            var order = s.Config.stations.Select(d => d.id).ToList();
+            var byType = order.Select(id => s.State.stations.Where(x => x.type == id).ToList()).Where(l => l.Count > 0).ToList();
+            if (byType.Count == 0) return;
+            int lanes = byType.Max(l => l.Count);
+            // lane i uses the i-th station of every type (or the last one there is)
+            for (int lane = 0; lane < lanes; lane++)
+                for (int k = 0; k < byType.Count; k++)
+                {
+                    var cur = byType[k][Math.Min(lane, byType[k].Count - 1)];
+                    int next = k + 1 < byType.Count ? s.Stations.IndexOf(byType[k + 1][Math.Min(lane, byType[k + 1].Count - 1)]) + 1 : 0;
+                    s.Stations.Link(cur, next);
+                }
+            for (int i = 0; i < s.State.hoppers.Count; i++)
+                s.Stations.Link(s.State.hoppers[i], s.Stations.IndexOf(byType[0][i % byType[0].Count]) + 1);
         }
     }
 }

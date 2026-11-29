@@ -54,7 +54,7 @@ namespace KW.Core.Tests
             var w = s.Stations.Buy("washer", 9, 0, 0);
             Assert.That(s.Stations.Link(h, s.Stations.IndexOf(c) + 1), Is.True);
             Assert.That(s.Stations.Link(c, s.Stations.IndexOf(w) + 1), Is.True);
-            Assert.That(s.Stations.ChainFactor(h.target), Is.EqualTo(1.5 * 1.4).Within(1e-9));
+            Assert.That(s.Stations.ChainFactor(h.target), Is.EqualTo(1.3 * 1.3).Within(1e-9));
         }
 
         [Test]
@@ -78,9 +78,11 @@ namespace KW.Core.Tests
             s.Stations.Link(h, 1);
             s.Stations.Tick(1f);                          // one second of work banked: 6 stones
             double eq = s.Stations.Deliver(h.target, 10);
-            Assert.That(eq, Is.EqualTo(6 * 1.5 + 4).Within(1e-9));
+            Assert.That(eq, Is.EqualTo(6 * 1.3 + 4).Within(1e-9));
             Assert.That(c.processed, Is.EqualTo(6));
             Assert.That(c.passed, Is.EqualTo(4));
+            for (int i = 0; i < 100; i++) s.Stations.Tick(1f);   // the feed bunker fills up to 20 s of work
+            Assert.That(s.Stations.Deliver(h.target, 1000), Is.EqualTo(120 * 1.3 + 880).Within(1e-9));
         }
 
         [Test]
@@ -106,7 +108,7 @@ namespace KW.Core.Tests
             s.Economy.AddToBag(4);
             double plain = s.Economy.BagValue;
             double got = s.SellBagInto(h);
-            Assert.That(got, Is.EqualTo(plain * 1.5).Within(1e-9));
+            Assert.That(got, Is.EqualTo(plain * 1.3).Within(1e-9));
         }
 
         [Test]
@@ -120,7 +122,7 @@ namespace KW.Core.Tests
             a.State.milestone = b.State.milestone = 99;
             for (int i = 0; i < 600; i++) { a.Tick(0.1f); b.Tick(0.1f); }
             Assert.That(a.State.stats.machineSold, Is.GreaterThan(10));
-            Assert.That(b.State.money, Is.GreaterThan(a.State.money * 1.3));
+            Assert.That(b.State.money, Is.GreaterThan(a.State.money * 1.2));
         }
     }
 }

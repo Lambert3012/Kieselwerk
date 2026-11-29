@@ -194,6 +194,7 @@ namespace KW.Core.Config
         public double stationUpgradeFactor = 2.2;
         public double stationRateFactor = 1.6;
         public int stationMaxLevel = 8;
+        public double stationBufferSeconds = 20;   // a station's feed bunker holds this many seconds of work
         // machine bins: a machine digs into its own bin; full = it stops until unloaded (E) or a belt takes it
         public float machineBinSeconds = 40f;
         public int machineBinMin = 12;

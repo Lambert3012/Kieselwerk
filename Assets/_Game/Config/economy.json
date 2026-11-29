@@ -1026,7 +1026,7 @@
       "id": "crusher",
       "nameDe": "Backenbrecher",
       "nameEn": "Jaw crusher",
-      "factor": 1.5,
+      "factor": 1.3,
       "rate": 6,
       "cost": 120,
       "requires": "belt"
@@ -1035,7 +1035,7 @@
       "id": "washer",
       "nameDe": "Waschanlage",
       "nameEn": "Washing plant",
-      "factor": 1.4,
+      "factor": 1.3,
       "rate": 10,
       "cost": 900,
       "requires": "crusher"
@@ -1044,10 +1044,11 @@
       "id": "polisher",
       "nameDe": "Polieranlage",
       "nameEn": "Polishing drum",
-      "factor": 1.8,
+      "factor": 1.5,
       "rate": 8,
       "cost": 6000,
       "requires": "washer"
     }
-  ]
+  ],
+  "stationBufferSeconds": 20
 }

@@ -35,6 +35,12 @@ Nutzer-Auftrag (Dauer): „mach immer wieder autonom 100x cooler – Animationen
   - **Wand-Striche behoben**: war Kanten-Aliasing dünner Rippen → 4× MSAA (niedrig 1×/mittel 2×, −4 % FPS) + Specular-AA im `KW/Prop`.
   - Tests: EditMode 75/75, PlayMode 13/13.
 
+- [x] 29.11. spät – Nutzer: „Fortschritt wie bei berühmten Spielen“, „anfangs nur einen Stein, direkt verkaufen, später Eimer“, „jeden Stein einzeln, Steine lose“, „mehr Förderbänder, Maschinen verbinden → Steine weiterverarbeiten, mehr wert“, „autonom abarbeiten, auf Sinn prüfen“:
+  - (49f5554) Start: Hand fasst 1 Stein (genau der unter dem Fadenkreuz, leuchtet), Hosentaschen 3 (0,10 €), Eimer 10 (0,40 €); gegriffene Steine verschwinden aus dem Bett, Nachbarn rollen los; erste Maschine erst nach dem Spaten. Bot: erster Kauf 24 s, Maschine 7,3 min, Band 11,4 min.
+  - (731022b + Folge) Verarbeitungskette Kern: Backenbrecher ×1,3, Waschanlage ×1,3, Polieranlage ×1,5, Durchsatz + 20-s-Bunker, Engpass → Rest unverarbeitet, Ausbau, Kreise verboten; Bot baut Ketten + zweite Linien (Stationen nach 25/57/76 min). Spec `docs/plan/11_VERARBEITUNG.md`.
+  - [ ] **WEITER HIER**: Darstellung der Stationen – Blender-Modelle (Brecher, Waschtrommel, Polierer mit Empties In/Out), Kauf + Platzieren im Fuhrpark (wie Trichter), Bänder zwischen beliebigen Punkten in `BeltView`, E am Trichter/an Station „Band umlenken“, Engpass-Anzeige, Effekte/Ton, Belege.
+  - Sinn-Hinweis aus dem Bot: Handarbeit bleibt nach 2 h stärker als Maschinen (1,25 Mio. vs. 0,78 Mio.) – späte Handwerkzeuge/Behälter abschwächen oder Maschinen stärken (alter offener Punkt).
+
 **Offen aus dieser Sitzung:**
 - [ ] Ton SELBST anhören (alles in Tests stumm): Mix-Lautstärken (Schritte 0,16–0,34, Motoren, Hall-Anteil `AudioMaster.BuildReverb` room −1300), ggf. nachregeln. WAVs liegen in `Screenshots/audio`.
 - [~] Aufkleber: Greifarm + Minibagger fertig; Bagger/Großbagger (build_excavator, skaliert) noch ohne.
