@@ -65,6 +65,18 @@ namespace KW.Core.Config
     }
 
     [Serializable]
+    public class StationDef
+    {
+        public string id;
+        public string nameDe;
+        public string nameEn;
+        public double factor;          // value multiplier for every stone it processes
+        public double rate;            // stones per second at level 0
+        public double cost;
+        public string requires;        // "belt" = the first hopper, else the station type that must stand first
+    }
+
+    [Serializable]
     public class MachineDef
     {
         public string id;
@@ -175,6 +187,13 @@ namespace KW.Core.Config
         public float beltMaxLength = 75f;
         public float beltSpeed = 1.6f;          // m/s, also how long sold stones take to reach the silo
         public int beltMax = 24;
+        // processing chain (docs/plan/11_VERARBEITUNG.md)
+        public StationDef[] stations = new StationDef[0];
+        public double stationCostFactor = 1.35;
+        public double stationUpgradeShare = 0.6;
+        public double stationUpgradeFactor = 2.2;
+        public double stationRateFactor = 1.6;
+        public int stationMaxLevel = 8;
         // machine bins: a machine digs into its own bin; full = it stops until unloaded (E) or a belt takes it
         public float machineBinSeconds = 40f;
         public int machineBinMin = 12;
@@ -191,6 +210,12 @@ namespace KW.Core.Config
         public int loaderBucketPerBin = 12;     // ... or this many hand buckets, whatever is bigger
         public float loaderDigRate = 420f;      // stones per second while pushing into gravel at full speed
         public float craneMaxZ = 38f;           // the bridge works over the yard and the mountain foot (higher up the pile is in the way)
+
+        public StationDef Station(string id)
+        {
+            if (stations != null) foreach (var s in stations) if (s.id == id) return s;
+            return null;
+        }
 
         public MachineDef Machine(string id)
         {

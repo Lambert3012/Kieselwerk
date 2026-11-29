@@ -173,12 +173,15 @@ namespace KW.Core.Economy
         }
 
         /// <summary>Sells the whole bag. Returns the money earned (0 if the bag was empty).</summary>
-        public double SellBag()
+        public double SellBag() => SellBag(1.0);
+
+        /// <summary>Sells the whole bag, its value scaled by the processing chain it went through (see Stations).</summary>
+        public double SellBag(double chainFactor)
         {
             if (S.Level("sorter") > 0) SortJunk();
             if (S.bag <= 0) return 0;
             int n = S.bag;
-            double v = BagValue;
+            double v = BagValue * chainFactor;
             S.bag = 0;
             S.money += v;
             S.stats.sold += n;

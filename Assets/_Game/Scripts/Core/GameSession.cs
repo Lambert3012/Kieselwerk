@@ -24,6 +24,7 @@ namespace KW.Core
         public readonly EconomyRules Economy;
         public readonly Machines Machines;
         public readonly Belts Belts;
+        public readonly Stations Stations;
         public readonly Crane Crane;
         public readonly WheelLoader Loader;
         public readonly Sectors Sectors;
@@ -61,6 +62,9 @@ namespace KW.Core
             Machines = new Machines(config, Economy, Field, Slide);
             Belts = new Belts(config, Economy);
             Machines.Belts = Belts;
+            Stations = new Stations(config, Economy);
+            Machines.Stations = Stations;
+            if (State.stations == null) State.stations = new System.Collections.Generic.List<StationRecord>();
             Crane = new Crane(config, Economy);
             Loader = new WheelLoader(config, Economy, Field, Slide);
             Rng = new Random(seed);
@@ -73,8 +77,18 @@ namespace KW.Core
         }
 
         /// <summary>Advances everything that runs on its own (machines). Returns pebbles dug by machines.</summary>
+        /// <summary>The player tips the bag into a hopper: the stones ride its belt through the stations.</summary>
+        public double SellBagInto(HopperRecord h)
+        {
+            int n = State.bag;
+            if (n <= 0 || h == null) return Economy.SellBag();
+            double eq = Stations.Deliver(h.target, n);
+            return Economy.SellBag(eq / n);
+        }
+
         public long Tick(float dt)
         {
+            Stations.Tick(dt);
             long dug = Machines.Tick(dt);
             Crane.Tick(dt, Machines);
             if (dug > 0) CheckMilestones();

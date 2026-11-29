@@ -19,6 +19,7 @@ namespace KW.Core.Economy
         readonly PebbleField _field;
         readonly SlideSimulation _slide;
         public Belts Belts;   // set by the session; null = trucks only
+        public Stations Stations;   // processing chain behind the hoppers (null = straight to the silo)
         readonly Dictionary<MachineRecord, (int cell, float age)> _targets = new Dictionary<MachineRecord, (int, float)>();
         readonly Dictionary<MachineRecord, (float x, float z, float age)> _goals = new Dictionary<MachineRecord, (float, float, float)>();
         public const float CreepRange = 20f, CreepSpeed = 0.9f;
@@ -219,7 +220,7 @@ namespace KW.Core.Economy
         void SellOverBelt(HopperRecord hopper, int n, double price)
         {
             hopper.carried += n;
-            double v = n * price;
+            double v = (Stations != null ? Stations.Deliver(hopper.target, n) : n) * price;
             S.money += v;
             S.stats.earned += v;
             S.stats.runEarned += v;

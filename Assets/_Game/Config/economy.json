@@ -1020,5 +1020,34 @@
   "truckPerLevel": 0.1,
   "truckMax": 0.9,
   "crewBonusPerLevel": 0.1,
-  "boomReachPerLevel": 0.1
+  "boomReachPerLevel": 0.1,
+  "stations": [
+    {
+      "id": "crusher",
+      "nameDe": "Backenbrecher",
+      "nameEn": "Jaw crusher",
+      "factor": 1.5,
+      "rate": 6,
+      "cost": 120,
+      "requires": "belt"
+    },
+    {
+      "id": "washer",
+      "nameDe": "Waschanlage",
+      "nameEn": "Washing plant",
+      "factor": 1.4,
+      "rate": 10,
+      "cost": 900,
+      "requires": "crusher"
+    },
+    {
+      "id": "polisher",
+      "nameDe": "Polieranlage",
+      "nameEn": "Polishing drum",
+      "factor": 1.8,
+      "rate": 8,
+      "cost": 6000,
+      "requires": "washer"
+    }
+  ]
 }

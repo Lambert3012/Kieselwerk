@@ -25,6 +25,19 @@ namespace KW.Core.Economy
     {
         public float x, z;
         public long carried;
+        public int target;        // where its belt leads: 0 = silo, k + 1 = station k (Stations)
+    }
+
+    /// <summary>A placed processing station (crusher, washer, sorter) - see Stations.</summary>
+    [Serializable]
+    public class StationRecord
+    {
+        public string type;
+        public float x, z, yaw;
+        public int level;
+        public int target;        // 0 = silo, k + 1 = station k
+        public long processed;    // stones it refined
+        public long passed;       // stones that rode through unprocessed (bottleneck)
     }
 
     /// <summary>A placed machine. acc = fractional pebbles carried over between ticks.</summary>
@@ -76,6 +89,7 @@ namespace KW.Core.Economy
         public int milestone;             // index of the next mountain milestone
         public List<MachineRecord> machines = new List<MachineRecord>();
         public List<HopperRecord> hoppers = new List<HopperRecord>();
+        public List<StationRecord> stations = new List<StationRecord>();
         public int craneLevel;                                   // overhead crane in the hall (0 = not bought)
         public bool loaderParked;                                // the drivable wheel loader was moved by the player
         public float loaderX, loaderZ, loaderYaw;               // its parking spot
