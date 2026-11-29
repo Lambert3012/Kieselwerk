@@ -22,7 +22,10 @@
 ### ▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-11-29 abends, alles committet + gepusht)
 Zustand: Git sauber (main = origin/main). Unity-Editor offen im Play Mode (Nutzer spielt evtl. selbst → nicht teleportieren, vorher `LiveBelt.Activity` 2× im Abstand prüfen). Blender offen, nichts Ungespeichertes (alle Modelle kommen aus `tools/blender/*.py` → FBX). Vor Editor-Tests: `GameRoot.SavesDisabled = true` + `EditorUtility.audioMasterMute = true` (nach jedem Play-Start neu, Domain-Reload).
 
+- [x] 29.11. abends (Nutzer: „steine rollen zu sehr, neue Gravitivität und Design“, f775da8): lose Steine mit 1,9-facher Schwerkraft, Reibung, Rollwiderstand, konvexen Kollidern in Steinform (nach ~2 s still, Ø 0,9 m Weg); 12 neue Formen `Rocks.fbx` (Flusskiesel + Bruchsteine); Shader `KW/Stone` für Steinbett und alle Einzelsteine (Körnung, Tönung je Stein, Adern, Poren, Staub). Test: `AgentScripts/StoneDrop.cs` (Drop/Resume, friert Zeit für Bilder ein).
+
 **Halb angefangen / ungeprüft (zuerst):**
+- [ ] Lose Steine im echten Spiel anfühlen (graben am Hang, Lawine) – Schwerkraft/Rollwiderstand ggf. nachstellen (`LooseStones` Konstanten).
 - [ ] Radlader im Balance-Bot: Bot kennt den Radlader nicht. 2.500 € + 1.200 Steine/Schaufel könnten Hand-Phase und Maschinen überspringen → Bot-Strategie „kauft Radlader“, dann `loaderCost`/`loaderBucket`/`loaderDigRate` (EconomyConfig) nachziehen.
 - [ ] Radlader-Gefühl live anspielen: Schaufel-Füllung, Kippen am Silo/Trichter (Steinstrom), Gegendruck/Wackeln, Prompts. Kabinen-Sitz (`PlaceSeat`) bei großen Steigungen prüfen.
 - [ ] Steinbett-Leistung bei Grafikstufe „niedrig“/„mittel“ messen (bei „hoch“ 47k Instanzen, ~106 FPS im Editor) und im Windows-Build gegenprüfen.
