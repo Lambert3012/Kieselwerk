@@ -212,6 +212,44 @@ public static class LiveBelt
         return $"loader at {v:F1}, forward {f:F2}, bucket point {g.Drive.BucketPoint():F1}";
     }
 
+    /// <summary>Drive to the mountain foot, scoop a few times, report the arm rotation and the bag.</summary>
+    public static async System.Threading.Tasks.Task<string> LoaderScoop()
+    {
+        var g = Prepare();
+        if (g.Session.State.Level("tech_loader") == 0) g.Session.State.SetLevel("tech_loader", 1);
+        if (!g.Drive.Driving) g.Drive.Enter();
+        g.Drive.Park(0f, 15.5f, 0f);   // bucket at the mountain foot
+        Transform arms = null;
+        foreach (var t in g.Drive.Vehicle.GetComponentsInChildren<Transform>()) if (t.name == "Arms") arms = t;
+        int bag0 = g.Session.State.bag;
+        g.Drive.ScoopAnim();
+        g.TestScoopAt(g.Drive.BucketPoint());
+        await System.Threading.Tasks.Task.Delay(250);
+        float yMid = arms != null ? arms.GetComponent<Renderer>().bounds.min.y : 0;
+        string mid = arms != null ? arms.localEulerAngles.ToString("F0") : "none";
+        await System.Threading.Tasks.Task.Delay(400);
+        float yAfter = arms != null ? arms.GetComponent<Renderer>().bounds.min.y : 0;
+        string after = arms != null ? arms.localEulerAngles.ToString("F0") + $" bucket bottom {yMid:0.00} -> {yAfter:0.00} m" : "none";
+        // look at the loader from the side
+        var v = g.Drive.Vehicle.position;
+        var side = Vector3.Cross(Vector3.up, g.Drive.Forward).normalized;
+        return $"arms {(arms != null)} rot mid {mid} after {after}; bag {bag0} -> {g.Session.State.bag}";
+    }
+
+    /// <summary>Side view of the parked loader with the arms held at `angle` degrees.</summary>
+    public static async System.Threading.Tasks.Task<string> ArmsAt(float angle)
+    {
+        var g = Prepare();
+        if (g.Drive.Driving) g.Drive.Exit();
+        g.Drive.TestArmAngle = angle;
+        var v = g.Drive.Vehicle.position;
+        var right = Vector3.Cross(Vector3.up, g.Drive.Forward).normalized;
+        var stand = v + right * 10f;
+        Look(stand.x, stand.z, v.x, 1.8f, v.z);
+        await System.Threading.Tasks.Task.Delay(900);
+        return "arms held at " + angle;
+    }
+
     public static string Floods()
     {
         var g = Prepare();

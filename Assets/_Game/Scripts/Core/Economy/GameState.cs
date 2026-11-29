@@ -77,6 +77,8 @@ namespace KW.Core.Economy
         public List<MachineRecord> machines = new List<MachineRecord>();
         public List<HopperRecord> hoppers = new List<HopperRecord>();
         public int craneLevel;                                   // overhead crane in the hall (0 = not bought)
+        public bool loaderParked;                                // the drivable wheel loader was moved by the player
+        public float loaderX, loaderZ, loaderYaw;               // its parking spot
         public List<int> sectorsDone = new List<int>();   // cleared mountain fields of this run
         public OrderRecord order;                          // current delivery order (after the tutorial)
         public long[] gradeStock;                          // screened stock per grain size (Grades.All), this run

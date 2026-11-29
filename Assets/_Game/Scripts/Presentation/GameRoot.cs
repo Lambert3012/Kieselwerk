@@ -588,6 +588,7 @@ namespace KW.Presentation
             _tool.Swing();
             if (Treasures.TryCatchAt(hit, RatePerSec())) return;
             int got = Session.Scoop(hit.x, hit.z, _scoopMult, _scoopRadius);
+            if (Drive != null && Drive.Driving) Drive.ScoopAnim();
             if (got <= 0)
             {
                 _snd.PlayAny(_snd.Pebble, 0.25f);
@@ -1017,8 +1018,8 @@ namespace KW.Presentation
             Drive.transform.SetParent(transform, false);
             var loaderProp = GameObject.Find("Props/WheelLoader");
             Drive.Init(loaderProp != null ? loaderProp.transform : null, Session, Player);
-            Drive.FlipForward();   // the yard loader's bucket is on its -long-axis end (checked live)
             Drive.Park(2f, -15.5f, 90f);   // free spot in the yard, bucket to the east (the original spot pinned it to the fence)
+            if (State.loaderParked) Drive.Park(State.loaderX, State.loaderZ, State.loaderYaw);   // where the player left it
             Belts.SetAudio(_snd, Player.transform);
             Belts.Init(Session, Silo, beltMats, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat }, GhostOk, GhostBad);
             CollectLadders();   // walkway ladders of saved belts
@@ -1420,6 +1421,11 @@ namespace KW.Presentation
             var p = Player.transform.position;
             State.playerX = p.x; State.playerY = p.y; State.playerZ = p.z;
             State.playerYaw = Player.Yaw; State.playerPitch = Player.Pitch;
+            if (Drive != null && Drive.Vehicle != null)
+            {
+                State.loaderParked = true;
+                State.loaderX = Drive.Vehicle.position.x; State.loaderZ = Drive.Vehicle.position.z; State.loaderYaw = Drive.Yaw;
+            }
             var json = JsonUtility.ToJson(SaveSystem.Capture(State, Session.Field, DateTime.UtcNow));
             var tmp = SavePath + ".tmp";
             File.WriteAllText(tmp, json);

@@ -19,14 +19,21 @@ namespace KW.Presentation.World
         FirstPersonController _player;
         Vector3 _fwdLocal;
         float _speed, _yaw, _halfLen, _halfWidth, _height;
-        Transform _seat;
+        Transform _seat, _arms;
+        Quaternion _armsRest;
+        float _armAngle, _scoopT = -1;
         Collider[] _own;
+        /// <summary>Arm angle that lifts the bucket (sign checked live against the model).</summary>
+        public float LiftSign = -1f;
+        /// <summary>Live check: hold the arms at this angle (NaN = normal).</summary>
+        public float TestArmAngle = float.NaN;
         public bool Driving { get; private set; }
         /// <summary>Test/agent input added to the keyboard (live checks without key presses).</summary>
         public float TestThrottle, TestSteer;
         public string LastBlock = "";
         public Transform Vehicle => _veh;
         public float Speed => _speed;
+        public float Yaw => _yaw;
 
         public void Init(Transform vehicle, GameSession s, FirstPersonController player)
         {
@@ -42,6 +49,8 @@ namespace KW.Presentation.World
             _halfWidth = Mathf.Min(Mathf.Abs(local.x), Mathf.Abs(local.z)) * 0.5f;
             _height = b.size.y;
             _own = _veh.GetComponentsInChildren<Collider>();
+            foreach (var t in _veh.GetComponentsInChildren<Transform>()) if (t.name == "Arms") _arms = t;
+            if (_arms != null) _armsRest = _arms.localRotation;
             _seat = new GameObject("Seat").transform;
             _seat.SetParent(_veh, false);
             PlaceSeat();
@@ -71,7 +80,8 @@ namespace KW.Presentation.World
         {
             if (_seat == null) return;
             var b = Bounds();
-            var p = new Vector3(b.center.x, b.min.y + Mathf.Min(2.85f, _height * 0.82f), b.center.z) + Forward * (_halfLen * 0.08f);
+            // eye in the middle of the cab (behind the articulation joint), high enough to see the bucket over the arms
+            var p = new Vector3(b.center.x, b.min.y + Mathf.Min(2.8f, _height * 0.8f), b.center.z) - Forward * (_halfLen * 0.22f);
             _seat.position = p;
         }
 
@@ -157,8 +167,29 @@ namespace KW.Presentation.World
             _player.Teleport(p, _player.Yaw, _player.Pitch);
         }
 
+        /// <summary>A scoop: the bucket dips, fills and lifts back to the carry position.</summary>
+        public void ScoopAnim() => _scoopT = 0f;
+
+        void AnimateArms(float dt)
+        {
+            if (_arms == null) return;
+            float target = Driving ? 12f : 0f;                     // carry position while driving, down when parked
+            if (_scoopT >= 0)
+            {
+                _scoopT += dt / 0.7f;
+                target = _scoopT < 0.35f ? -4f : 22f;              // down into the gravel, then a lift
+                if (_scoopT >= 1f) _scoopT = -1f;
+            }
+            if (!float.IsNaN(TestArmAngle)) target = TestArmAngle;
+            _armAngle = Mathf.MoveTowards(_armAngle, target, dt * 90f);
+            // lateral axis of the machine expressed in the arms' parent space (the FBX import reorders axes)
+            var axis = _arms.parent.InverseTransformDirection(Vector3.Cross(Vector3.up, Forward)).normalized;
+            _arms.localRotation = Quaternion.AngleAxis(_armAngle * LiftSign, axis) * _armsRest;
+        }
+
         void Update()
         {
+            AnimateArms(Time.deltaTime);
             if (!Driving || _veh == null) return;
             float dt = Time.deltaTime;
             var kb = Keyboard.current;
@@ -178,7 +209,9 @@ namespace KW.Presentation.World
             throttle = Mathf.Clamp(throttle, -1, 1);
             float target = throttle > 0 ? throttle * MaxSpeed : throttle * ReverseSpeed;
             _speed = Mathf.MoveTowards(_speed, target, (Mathf.Abs(target) > Mathf.Abs(_speed) ? 4f : 7f) * dt);
-            _yaw += Mathf.Clamp(steer, -1, 1) * TurnRate * dt * Mathf.Clamp(_speed / 2.5f, -1f, 1f);
+            float dYaw = Mathf.Clamp(steer, -1, 1) * TurnRate * dt * Mathf.Clamp(_speed / 2.5f, -1f, 1f);
+            _yaw += dYaw;
+            _player.Yaw += dYaw;   // the view turns with the machine
             var fwd = Quaternion.Euler(0, _yaw, 0) * Vector3.forward;
             var next = _veh.position + fwd * _speed * dt;
             // stop at obstacles (anything solid that is not the loader itself) and inside the hall
@@ -208,6 +241,7 @@ namespace KW.Presentation.World
         public void Park(float x, float z, float yawDeg)
         {
             if (_veh == null) return;
+            if (Driving) _player.Yaw += Mathf.DeltaAngle(_yaw, yawDeg);
             _yaw = yawDeg;
             Pose(new Vector3(x, 0, z), Quaternion.Euler(0, yawDeg, 0) * Vector3.forward);
             PlaceSeat();

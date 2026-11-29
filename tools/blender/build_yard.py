@@ -678,9 +678,13 @@ def build_props():
         sign_text("KIES  ·  SAND  ·  SPLITT", (0, side * 0.045, 2.38), 0.16, side, "Sign_Black")
     done("GateSign")
 
-    reset()  # parked wheel loader (static teaser of the machines)
+    reset()  # wheel loader: drivable in the game, arms + bucket as their own child "Arms"
     build_wheel_loader()
-    done("WheelLoader")
+    arms = split_loader_arms()
+    join_all("WheelLoader")
+    bpy.context.scene.collection.objects.link(arms)
+    arms.parent = bpy.context.scene.objects["WheelLoader"]
+    export("WheelLoader", sub=os.path.join("Yard", "Props"))
 
 
 
@@ -900,10 +904,41 @@ def build_field_flag():
     export("FieldFlag", sub=os.path.join("Yard", "Props"))
 
 
+def split_loader_arms():
+    """Lift arms + bucket become their own object "Arms" (pivot at the arm hinge on the front frame) so the game
+    can lift and tilt the bucket; everything else is joined into the body."""
+    prefixes = ("ArmA", "ArmB", "LiftRod", "TiltCyl", "TiltRod", "ZBar", "Pivot", "Bucket", "CuttingEdge", "Tooth")
+    arms = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name.split(".")[0].startswith(prefixes)]
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in arms:
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.convert(target="MESH")
+    for o in arms:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = arms[0]
+    bpy.ops.object.join()
+    a = bpy.context.active_object
+    a.name = "Arms"
+    a.data.transform(a.matrix_world)
+    a.matrix_world = Matrix.Identity(4)
+    hinge = Vector((0, -0.4, 1.55))
+    a.data.transform(Matrix.Translation(-hinge))
+    a.location = hinge
+    # park it out of the way of join_all (joins every mesh), then bring it back as a child of the body
+    a.hide_set(False)
+    bpy.context.scene.collection.objects.unlink(a)
+    return a
+
+
 if ONLY == "loader":
     reset()
     build_wheel_loader()
+    arms = split_loader_arms()
     join_all("WheelLoader")
+    body = bpy.context.scene.objects["WheelLoader"]
+    bpy.context.scene.collection.objects.link(arms)
+    arms.parent = body
     export("WheelLoader", sub=os.path.join("Yard", "Props"))
     print("DONE build_yard")
     sys.exit(0)
