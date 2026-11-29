@@ -24,6 +24,7 @@ Shader "KW/Stone"
         _DustStrength("Dust strength", Range(0,1)) = 0.45
         _Underside("Underside darkening", Range(0,1)) = 0.45
         [HideInInspector] _SeedOverride("Fixed seed (w=1: use xyz, for moving stones)", Vector) = (0,0,0,0)
+        [HideInInspector] _SeedFromRotation("Seed from the stone's rotation (instanced moving stones)", Float) = 0
     }
 
     SubShader
@@ -35,6 +36,7 @@ Shader "KW/Stone"
         CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor, _VeinColor, _DustColor;
             float4 _SeedOverride;
+            float _SeedFromRotation;
             float _Tile, _NormalStrength, _Smoothness, _Grain, _Speckle, _Variation, _VeinChance, _DustStrength, _Underside;
         CBUFFER_END
         TEXTURE2D(_DetailMap);    SAMPLER(sampler_DetailMap);
@@ -100,6 +102,12 @@ Shader "KW/Stone"
                 o.seed.xyz = float3(hash13(origin * 7.13), hash13(origin * 3.71 + 11.3), hash13(origin * 5.37 + 4.1));
                 // rolling / flying stones carry a fixed seed, otherwise their tint would flicker as they move
                 if (_SeedOverride.w > 0.5) o.seed.xyz = _SeedOverride.xyz;
+                // instanced stones riding a belt keep their rotation: hash that instead of the moving position
+                if (_SeedFromRotation > 0.5)
+                {
+                    float3 c0 = normalize(UNITY_MATRIX_M._m00_m10_m20), c1 = normalize(UNITY_MATRIX_M._m01_m11_m21);
+                    o.seed.xyz = float3(hash13(c0 * 13.1 + c1 * 7.7), hash13(c1 * 9.3 + 3.1), hash13(c0 * 5.7 - c1 * 2.9 + 1.7));
+                }
                 o.seed.w = ComputeFogFactor(p.positionCS.z);
                 return o;
             }

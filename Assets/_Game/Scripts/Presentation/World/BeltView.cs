@@ -19,6 +19,7 @@ namespace KW.Presentation.World
         {
             public HopperRecord Rec;           // hopper belt (null for a station's outgoing belt)
             public StationRecord Station;      // station belt: from its discharge chute to the next station / silo
+            public int Look;                   // 0 raw gravel, 1 crushed (chippings), 2 washed, 3 polished
             public GameObject Root;
             public Vector3 Tail, Head, F, R, N;
             public float Len;
@@ -37,6 +38,7 @@ namespace KW.Presentation.World
         Transform _silo;
         Dictionary<string, Material> _mats;
         Mesh[] _pebbles;
+        Material[][] _lookMats;
         Material[] _stoneMats;
         Material _cleatMat;
         Mesh _cube, _cyl;
@@ -85,6 +87,23 @@ namespace KW.Presentation.World
             // the scatter colours (same stones as on the mountain), instanced copies
             _stoneMats = new Material[stoneMats.Length];
             for (int i = 0; i < stoneMats.Length; i++) _stoneMats[i] = new Material(stoneMats[i]) { enableInstancing = true, name = "M_BeltStones" + i };
+            // the same stones after each processing step: crushed = pale fresh fractures, washed = dark and wet,
+            // polished = warm and glossy
+            _lookMats = new Material[4][];
+            for (int k = 0; k < 4; k++)
+            {
+                _lookMats[k] = new Material[_stoneMats.Length];
+                for (int i = 0; i < _stoneMats.Length; i++)
+                {
+                    var m = new Material(_stoneMats[i]) { enableInstancing = true, name = "M_BeltStones" + i + "_" + k };
+                    m.SetFloat("_SeedFromRotation", 1f);
+                    var c = m.GetColor("_BaseColor");
+                    if (k == 1) { m.SetColor("_BaseColor", Color.Lerp(c, new Color(0.8f, 0.79f, 0.76f), 0.55f)); m.SetFloat("_Variation", 0.08f); m.SetFloat("_DustStrength", 0.7f); }
+                    if (k == 2) { m.SetColor("_BaseColor", c * 0.72f); m.SetFloat("_Smoothness", 0.78f); m.SetFloat("_DustStrength", 0f); m.SetFloat("_Underside", 0.2f); }
+                    if (k == 3) { m.SetColor("_BaseColor", Color.Lerp(c, new Color(0.86f, 0.66f, 0.45f), 0.35f)); m.SetFloat("_Smoothness", 0.92f); m.SetFloat("_DustStrength", 0f); m.SetFloat("_Variation", 0.32f); }
+                    _lookMats[k][i] = m;
+                }
+            }
             _cleatMat = new Material(Mat("Rubber")) { enableInstancing = true, name = "M_BeltCleats" };
             var tmp = GameObject.CreatePrimitive(PrimitiveType.Cube);
             _cube = tmp.GetComponent<MeshFilter>().sharedMesh;
@@ -150,7 +169,8 @@ namespace KW.Presentation.World
         /// <summary>A station's outgoing belt: from its discharge chute up into the next station (or the silo).</summary>
         public Line BuildStation(StationRecord st, Vector3 outlet)
         {
-            var line = new Line { Station = st, Seed = (uint)(Lines.Count * 7919 + 101), CarriedSeen = st.processed + st.passed };
+            var line = new Line { Station = st, Seed = (uint)(Lines.Count * 7919 + 101), CarriedSeen = st.processed + st.passed,
+                                  Look = st.type == "crusher" ? 1 : st.type == "washer" ? 2 : st.type == "polisher" ? 3 : 0 };
             line.Root = new GameObject("StationBelt");
             line.Root.transform.SetParent(transform, false);
             line.Head = HeadOf(st.target, outlet.x, outlet.z);
@@ -477,13 +497,15 @@ namespace KW.Presentation.World
             if (_pebbles == null || _pebbles.Length == 0 || _stoneMats == null || _stoneMats.Length == 0) return;
             // one batch per (colour, shape) pair: every stone keeps its colour and shape while it rides up
             int C = _stoneMats.Length, S = Mathf.Min(4, _pebbles.Length);
+            for (int look = 0; look < 4; look++)
             for (int c = 0; c < C; c++)
                 for (int sh = 0; sh < S; sh++)
                 {
-                    var rpS = new RenderParams(_stoneMats[c]) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On };
+                    var rpS = new RenderParams(_lookMats[look][c]) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On };
                     n = 0;
                     foreach (var l in Lines)
                     {
+                        if (l.Look != look) continue;
                         for (int i = 0; i < l.Stones.Count; i++)
                         {
                             float s = l.Stones[i].x;
@@ -493,7 +515,9 @@ namespace KW.Presentation.World
                             float side = (((h >> 6) & 255) / 255f - 0.5f) * 0.46f;
                             var rot = Quaternion.Euler((h >> 8) % 360, (h >> 12) % 360, (h >> 16) % 360);
                             float size = 0.36f + ((h >> 20) & 15) / 15f * 0.22f;
-                            _batch[n++] = Matrix4x4.TRS(l.Tail + l.F * s + l.R * side + l.N * 0.2f, rot, Vector3.one * size);
+                            // chippings are smaller and flatter, polished stones a bit smaller and rounder
+                            var scl = look == 1 ? new Vector3(0.8f, 0.5f, 0.68f) * size : look == 3 ? Vector3.one * size * 0.82f : Vector3.one * size;
+                            _batch[n++] = Matrix4x4.TRS(l.Tail + l.F * s + l.R * side + l.N * 0.2f, rot, scl);
                             if (n == _batch.Length) { Graphics.RenderMeshInstanced(rpS, _pebbles[sh], 0, _batch, n); n = 0; }
                         }
                     }
