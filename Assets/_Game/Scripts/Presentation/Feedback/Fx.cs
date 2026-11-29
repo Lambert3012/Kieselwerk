@@ -7,7 +7,7 @@ namespace KW.Presentation.Feedback
     /// <summary>Particles and flying objects: pebble bursts, dust, coins, pebbles flying into the bucket / silo.</summary>
     public sealed class Fx : MonoBehaviour
     {
-        ParticleSystem _pebbles, _dust, _coins, _sparkle;
+        ParticleSystem _pebbles, _dust, _coins, _sparkle, _sand, _sparks;
         Mesh[] _pebbleMeshes, _stoneMeshes;
         Material _pebbleMat, _coinMat;
         Material[] _stoneMats;
@@ -36,6 +36,8 @@ namespace KW.Presentation.Feedback
             fx._coins = fx.MakeMeshSystem("Coins", coinMat, new[] { MakeCoinMesh() }, 0.9f, 9.81f);
             fx._dust = fx.MakeDust(dustMat);
             fx._sparkle = fx.MakeSparkle(coinMat);
+            fx._sand = fx.MakeGrains("Sand", dustMat, false);
+            fx._sparks = fx.MakeGrains("Sparks", dustMat, true);
             return fx;
         }
 
@@ -112,6 +114,89 @@ namespace KW.Presentation.Feedback
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             r.enableGPUInstancing = true;
             return ps;
+        }
+
+        /// <summary>Tiny falling grains (sand trickling off the blade) or additive streaks (sparks off a steel blade).</summary>
+        ParticleSystem MakeGrains(string name, Material baseMat, bool sparks)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = false;
+            main.playOnAwake = false;
+            main.startLifetime = sparks ? new ParticleSystem.MinMaxCurve(0.12f, 0.32f) : new ParticleSystem.MinMaxCurve(0.45f, 0.8f);
+            main.startSpeed = 0;
+            main.startSize = sparks ? new ParticleSystem.MinMaxCurve(0.012f, 0.022f) : new ParticleSystem.MinMaxCurve(0.014f, 0.03f);
+            main.gravityModifier = sparks ? 0.7f : 1f;
+            main.maxParticles = sparks ? 200 : 900;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var em = ps.emission;
+            em.enabled = false;
+            var shape = ps.shape;
+            shape.enabled = false;
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var g = new Gradient();
+            if (sparks)
+                g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.95f, 0.8f), 0), new GradientColorKey(new Color(1f, 0.55f, 0.15f), 0.4f), new GradientColorKey(new Color(0.8f, 0.2f, 0.05f), 1) },
+                    new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(0.9f, 0.5f), new GradientAlphaKey(0, 1) });
+            else
+                g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
+                    new[] { new GradientAlphaKey(0.95f, 0), new GradientAlphaKey(0.8f, 0.7f), new GradientAlphaKey(0, 1) });
+            col.color = g;
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            var m = new Material(baseMat) { name = "M_" + name };
+            if (sparks)
+            {
+                // additive + over-bright colour: the bloom turns each streak into a glowing spark
+                m.SetFloat("_Blend", 2f);
+                m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+                m.SetFloat("_ZWrite", 0f);
+                m.SetColor("_BaseColor", new Color(4f, 2.6f, 1.2f, 1f));
+                r.renderMode = ParticleSystemRenderMode.Stretch;
+                r.velocityScale = 0.035f;
+                r.lengthScale = 1.5f;
+            }
+            else
+            {
+                m.SetColor("_BaseColor", new Color(0.86f, 0.76f, 0.6f, 1f));
+                r.renderMode = ParticleSystemRenderMode.Billboard;
+            }
+            r.sharedMaterial = m;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            return ps;
+        }
+
+        /// <summary>Sand and fine grit trickling off a lifted blade (call every frame while it carries a load).</summary>
+        public void SandTrickle(Vector3 at, float spread, int count)
+        {
+            var ep = new ParticleSystem.EmitParams();
+            for (int i = 0; i < count; i++)
+            {
+                // grains slip off the rim of the blade, not out of its middle (that is hidden under the blade)
+                var rim = UnityEngine.Random.insideUnitCircle.normalized * spread * UnityEngine.Random.Range(0.75f, 1.1f);
+                ep.position = at + new Vector3(rim.x, 0, rim.y);
+                ep.velocity = new Vector3(UnityEngine.Random.Range(-0.08f, 0.08f), UnityEngine.Random.Range(-0.3f, 0.05f), UnityEngine.Random.Range(-0.08f, 0.08f));
+                ep.startColor = Color.Lerp(new Color(0.95f, 0.88f, 0.74f), new Color(0.62f, 0.55f, 0.46f), UnityEngine.Random.value);
+                _sand.Emit(ep, 1);
+            }
+        }
+
+        /// <summary>A steel blade strikes stone: a few short sparks fly off along the surface.</summary>
+        public void Sparks(Vector3 at, Vector3 normal, Vector3 away, int count)
+        {
+            var ep = new ParticleSystem.EmitParams();
+            for (int i = 0; i < count; i++)
+            {
+                var dir = (normal * UnityEngine.Random.Range(0.4f, 1f) + away * UnityEngine.Random.Range(0.2f, 1f) + UnityEngine.Random.insideUnitSphere * 0.6f).normalized;
+                ep.position = at + normal * 0.03f;
+                ep.velocity = dir * UnityEngine.Random.Range(2.5f, 6f);
+                _sparks.Emit(ep, 1);
+            }
         }
 
         ParticleSystem MakeDust(Material mat)

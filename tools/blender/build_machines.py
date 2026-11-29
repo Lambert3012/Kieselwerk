@@ -97,6 +97,66 @@ def stripes(x0, x1, y, z, h, n, depth=0.012):
         box((w, depth, h), (x0 + w * (i + 0.5), y, z), "Sign_Black" if i % 2 else "Sign_Yellow", bevel=0)
 
 
+def taper_beam(a, b, w0, h0, w1, h1, material, arch=0.0, segs=6, bevel=0.012):
+    """Box-section beam from a to b, cross-section w0 x h0 at a to w1 x h1 at b,
+    bowed upwards by `arch` in the middle (like a real excavator boom)."""
+    import bmesh
+    a, b = Vector(a), Vector(b)
+    d = b - a
+    fwd = d.normalized()
+    side = fwd.cross(Vector((0, 0, 1)))
+    if side.length < 1e-4:
+        side = Vector((1, 0, 0))
+    side.normalize()
+    up = side.cross(fwd).normalized()
+    bm = bmesh.new()
+    rings = []
+    for i in range(segs + 1):
+        t = i / segs
+        c = a + d * t + up * arch * math.sin(math.pi * t)
+        w, h = w0 + (w1 - w0) * t, h0 + (h1 - h0) * t
+        rings.append([bm.verts.new(c + side * sx * w / 2 + up * sz * h / 2) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    for i in range(segs):
+        r0, r1 = rings[i], rings[i + 1]
+        for k in range(4):
+            bm.faces.new((r0[k], r0[(k + 1) % 4], r1[(k + 1) % 4], r1[k]))
+    bm.faces.new(list(reversed(rings[0])))
+    bm.faces.new(rings[-1])
+    me = bpy.data.meshes.new("taper")
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new("taper", me)
+    bpy.context.scene.collection.objects.link(o)
+    bpy.context.view_layer.objects.active = o
+    o.data.materials.append(mat(material))
+    return finish(o, bevel)
+
+
+def hydraulic(a, b, r, rod_share=0.42, paint="Metal_Dark"):
+    """Hydraulic cylinder from a (barrel end) to b (rod end): barrel, gland ring, chrome rod, clevis eyes."""
+    a, b = Vector(a), Vector(b)
+    m = a + (b - a) * (1 - rod_share)
+    beam(a, m, r * 2, paint, round_=True)
+    beam(m - (m - a).normalized() * 0.02, m + (b - a).normalized() * 0.015, r * 2.3, "Metal_Grey", round_=True)
+    beam(m, b, r * 0.9, "Metal_Grey", round_=True)
+    for e in (a, b):
+        cyl(r * 1.15, r * 2.2, tuple(e), "Metal_Dark", verts=12, rot=(0, math.pi / 2, 0), bevel=0.003)
+
+
+def hose(points, r, material="Rubber"):
+    """A hose through several points (round segments with a ball at every bend)."""
+    pts = [Vector(p) for p in points]
+    for p0, p1 in zip(pts, pts[1:]):
+        beam(p0, p1, r * 2, material, round_=True, bevel=0)
+    for p in pts[1:-1]:
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=r, location=p)
+        o = bpy.context.active_object
+        o.data.materials.append(mat(material))
+        for f in o.data.polygons:
+            f.use_smooth = True
+
+
 def part(name, pivot):
     """Joins every mesh that is not yet a part into one object whose origin is the joint `pivot`."""
     objs = [o for o in bpy.context.scene.objects if o.type == "MESH" and "part" not in o]
@@ -264,22 +324,41 @@ def build_arm():
 
     # ---- boom (shoulder -> elbow)
     pin_x(0.05, 0.36, SH)
-    box((0.16, L1 - 0.04, 0.13), (0, SH.y - L1 / 2, SH.z), "Paint_Yellow", bevel=0.025)
-    box((0.12, 0.3, 0.06), (0, SH.y - 0.25, SH.z + 0.09), "Paint_Yellow", bevel=0.02)          # reinforcement
-    beam((0, SH.y - 0.12, SH.z - 0.12), (0, SH.y - 0.62, SH.z - 0.1), 0.07, "Metal_Dark", round_=True)   # hydraulic body
-    beam((0, SH.y - 0.6, SH.z - 0.1), (0, EL.y + 0.12, SH.z - 0.08), 0.03, "Metal_Grey", round_=True)    # piston rod
-    beam((0.09, SH.y - 0.05, SH.z + 0.02), (0.09, EL.y + 0.1, SH.z + 0.03), 0.022, "Rubber", round_=True)  # hose
-    for y in (SH.y - 0.3, SH.y - 0.6):
-        box((0.17, 0.02, 0.135), (0, y, SH.z), "Metal_Dark", bevel=0)
+    for s in (-1, 1):
+        cyl(0.075, 0.03, (s * 0.115, SH.y, SH.z), "Metal_Grey", verts=20, rot=(0, math.pi / 2, 0), bevel=0.004)   # pin bosses
+        cyl(0.06, 0.03, (s * 0.095, EL.y, EL.z), "Metal_Grey", verts=20, rot=(0, math.pi / 2, 0), bevel=0.004)
+    # tapered, slightly bowed box beam: deep at the shoulder, slim at the elbow
+    taper_beam(SH + Vector((0, 0.06, 0)), EL + Vector((0, -0.04, 0)), 0.17, 0.24, 0.13, 0.12, "Paint_Yellow", arch=0.07)
+    # dark lightening holes on the side plates and a stiffener rib on top
+    for s in (-1, 1):
+        for t, rr, w in ((0.32, 0.045, 0.16), (0.62, 0.035, 0.145)):
+            c = SH + (EL - SH) * t + Vector((s * (w / 2 + 0.003), 0, 0.07 * math.sin(math.pi * t)))
+            cyl(rr, 0.008, tuple(c), "Metal_Dark", verts=20, rot=(0, math.pi / 2, 0), bevel=0)
+    taper_beam(SH + Vector((0, -0.08, 0.14)), SH + Vector((0, -0.6, 0.14)), 0.05, 0.03, 0.04, 0.025, "Paint_Yellow", segs=2, bevel=0.006)
+    # lift cylinder under the boom and the elbow cylinder on top (both ride with the boom)
+    hydraulic(SH + Vector((0, -0.1, -0.15)), SH + Vector((0, -0.66, -0.06)), 0.032)
+    box((0.07, 0.06, 0.08), tuple(SH + Vector((0, -0.66, -0.03))), "Paint_Yellow", bevel=0.01)           # cylinder lug
+    hydraulic(SH + Vector((0, -0.22, 0.19)), EL + Vector((0, 0.1, 0.1)), 0.026)
+    box((0.06, 0.06, 0.07), tuple(SH + Vector((0, -0.22, 0.16))), "Paint_Yellow", bevel=0.01)
+    # two hoses along the sides, clipped to the beam
+    for s in (-1, 1):
+        x = s * 0.1
+        hose([(x, SH.y + 0.02, SH.z + 0.05), (x, SH.y - 0.3, SH.z + 0.1), (x, EL.y + 0.3, EL.z + 0.07), (x, EL.y + 0.02, EL.z + 0.05)], 0.011)
+        for t in (0.3, 0.7):
+            c = SH + (EL - SH) * t + Vector((x, 0, 0.06 + 0.04 * math.sin(math.pi * t)))
+            box((0.03, 0.02, 0.05), tuple(c), "Metal_Dark", bevel=0)
     part("Boom", tuple(SH))
 
     # ---- stick (elbow -> wrist)
     pin_x(0.045, 0.3, EL)
     for s in (-1, 1):
-        box((0.04, 0.2, 0.17), (s * 0.1, EL.y + 0.02, EL.z), "Paint_Yellow", bevel=0.012)      # elbow cheeks
-    box((0.12, L2 - 0.04, 0.1), (0, EL.y - L2 / 2, EL.z), "Paint_Orange", bevel=0.02)
-    beam((0.07, EL.y - 0.05, EL.z + 0.02), (0.07, WR.y + 0.08, EL.z + 0.02), 0.02, "Rubber", round_=True)
-    pin_x(0.04, 0.22, WR)
+        box((0.035, 0.22, 0.18), (s * 0.075, EL.y + 0.02, EL.z), "Paint_Orange", bevel=0.012)    # elbow cheeks
+        cyl(0.03, 0.008, tuple(EL + (WR - EL) * 0.45 + Vector((s * 0.058, 0, 0))), "Metal_Dark", verts=16, rot=(0, math.pi / 2, 0), bevel=0)
+        box((0.025, 0.12, 0.12), (s * 0.055, WR.y + 0.02, WR.z), "Paint_Orange", bevel=0.008)   # wrist cheeks
+    taper_beam(EL + Vector((0, 0.08, 0)), WR + Vector((0, 0.03, 0)), 0.12, 0.15, 0.08, 0.08, "Paint_Orange", arch=-0.02)
+    hydraulic(EL + Vector((0, -0.12, 0.1)), WR + Vector((0, 0.16, 0.07)), 0.018)                  # claw cylinder
+    hose([(0.055, EL.y + 0.02, EL.z + 0.06), (0.055, EL.y - 0.3, EL.z + 0.05), (0.055, WR.y + 0.08, WR.z + 0.03)], 0.009)
+    pin_x(0.04, 0.16, WR)
     part("Stick", tuple(EL))
 
     # ---- head: swivel hub hanging from the wrist, palm plate for the fingers
@@ -294,13 +373,16 @@ def build_arm():
         a = math.radians(90 + k * 120)
         rad = Vector((math.cos(a), math.sin(a), 0))
         hinge = PALM + rad * FINGER_R
-        mid = hinge + rad * 0.07 + Vector((0, 0, -0.13))
-        tip = PALM + rad * 0.03 + Vector((0, 0, -0.27))
         tangent = Vector((-math.sin(a), math.cos(a), 0))
-        beam(hinge - tangent * 0.03, hinge + tangent * 0.03, 0.036, "Metal_Dark", round_=True)
-        beam(hinge, mid, 0.045, "Metal_Grey")
-        beam(mid, tip, 0.04, "Metal_Grey")
-        beam(tip - (tip - mid).normalized() * 0.05, tip + (tip - mid).normalized() * 0.01, 0.05, "Metal_Dark")
+        beam(hinge - tangent * 0.035, hinge + tangent * 0.035, 0.04, "Metal_Dark", round_=True)
+        # a curved talon: four tapering segments bending in towards the centre, hardened tip
+        pts = [hinge + rad * (0.075 * math.sin(math.pi * t * 0.8)) + Vector((0, 0, -0.27 * t)) - rad * 0.05 * t * t
+               for t in (0, 0.3, 0.6, 0.85, 1.0)]
+        for i in range(4):
+            w = 0.05 - i * 0.008
+            taper_beam(pts[i], pts[i + 1], w, w * 0.8, w - 0.008, (w - 0.008) * 0.8, "Metal_Grey", segs=1, bevel=0.004)
+        beam(pts[3], pts[4] + (pts[4] - pts[3]).normalized() * 0.015, 0.03, "Metal_Dark")
+        box((0.012, 0.03, 0.06), tuple(hinge + rad * 0.045 + Vector((0, 0, -0.07))), "Metal_Dark", bevel=0.003)   # rib
         part(f"Finger{k}", tuple(hinge))
     empty("ClawTip", tuple(PALM + Vector((0, 0, -0.26))))
     export("Machine_arm")

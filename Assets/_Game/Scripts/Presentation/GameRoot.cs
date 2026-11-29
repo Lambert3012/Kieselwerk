@@ -616,6 +616,14 @@ namespace KW.Presentation
             _tool.SetTools(State.Level("shov"), State.Level("bin"));
             _tool.SetFill(Session.Economy.Capacity > 0 ? State.bag / (float)Session.Economy.Capacity : 0);
             _tool.Tick(dt, Player.BobPhase, Player.IsMoving);
+            // sand trickles off the blade while it carries a load (a little more from bigger shovels)
+            if (_tool.BladeLoaded)
+            {
+                _sandAcc += dt * (60f + 15f * State.Level("shov"));
+                int n = (int)_sandAcc;
+                _sandAcc -= n;
+                if (n > 0) _fx.SandTrickle(_tool.BladeLoadPosition - Vector3.up * 0.015f, 0.07f + 0.012f * State.Level("shov"), n);
+            }
 
             _saveTimer += dt;
             if (_saveTimer > 30) Save();
@@ -666,6 +674,13 @@ namespace KW.Presentation
             float big = Mathf.Log10(1 + got);
             _snd.PlayAny(_snd.Crunch, 0.55f + 0.15f * big);
             _snd.PlayAny(_snd.Pebble, 0.35f);
+            // a steel blade (from the big shovel on) now and then strikes a spark off a stone
+            if (State.Level("shov") >= 2 && UnityEngine.Random.value < 0.3f)
+            {
+                var away = hit - Player.transform.position; away.y = 0;
+                _fx.Sparks(hit, Vector3.up, -away.normalized, 3 + UnityEngine.Random.Range(0, 4));
+                _snd.Play(_snd.Coin[2], 0.07f, 2.3f + UnityEngine.Random.value * 0.3f);
+            }
             var bucket = _cam.transform.TransformPoint(new Vector3(-0.36f, -0.5f, 0.62f));
             if (got <= SinglePickMax)
             {
@@ -1011,6 +1026,7 @@ namespace KW.Presentation
         long _orderSeen;
         float _slowmo;   // seconds of slow motion left (diamond moment)
         float _hitStop;  // seconds of hit-stop left (big scoop)
+        float _sandAcc;  // sand grains still to emit from the blade
 
         /// <summary>What the player stands on: 0 gravel/sand (terrain), 1 concrete/wood, 2 steel.</summary>
         int Surface()

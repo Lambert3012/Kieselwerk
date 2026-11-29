@@ -73,6 +73,10 @@ namespace KW.Presentation.Player
 
         /// <summary>Beats of the dig cycle for sound: 0 = wind-up (swing starts), 1 = toss towards the bucket.</summary>
         public event System.Action<int> Beat;
+        /// <summary>Stones ride on the blade right now (between thrust and toss).</summary>
+        public bool BladeLoaded => _bladeLoad != null && _bladeLoad.gameObject.activeSelf;
+        /// <summary>Where the load on the blade is, in world space.</summary>
+        public Vector3 BladeLoadPosition => _bladeLoad != null ? _bladeLoad.position : transform.position;
         /// <summary>How full the bucket looks (0..1, smoothed).</summary>
         public float FillShown => _fillShown;
 
