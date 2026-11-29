@@ -90,7 +90,7 @@ namespace KW.EditorTools
             var clouds = ShaderMat("M_Clouds", "KW/Clouds");
             var scatter = new[]
             {
-                StoneMat("M_Stone_Light", new Color(0.8f, 0.76f, 0.68f), 0.25f),
+                StoneMat("M_Stone_Light", new Color(0.7f, 0.66f, 0.59f), 0.22f),
                 StoneMat("M_Stone_Mid", new Color(0.62f, 0.59f, 0.55f), 0.22f),
                 StoneMat("M_Stone_Warm", new Color(0.72f, 0.6f, 0.46f), 0.2f),
                 StoneMat("M_Stone_Dark", new Color(0.46f, 0.44f, 0.42f), 0.2f),
@@ -422,6 +422,7 @@ namespace KW.EditorTools
                 {
                     urp.shadowDistance = 220f;
                     urp.shadowCascadeCount = 4;
+                    urp.mainLightShadowmapResolution = 4096;   // sharper shadows, no sun leaking through thin walls
                     urp.cascade4Split = new Vector3(0.04f, 0.13f, 0.38f);
                     urp.supportsHDR = true;
                     EditorUtility.SetDirty(urp);

@@ -128,9 +128,14 @@ namespace KW.Presentation.World
                 float x = sx * (X1 + 0.9f);
                 float len = Z1 - Z0;
                 Box(concrete, new Vector3(x, 1.6f, (Z0 + Z1) * 0.5f), new Vector3(0.5f, 3.2f, len));
-                Box(clad, new Vector3(x, 7.6f, (Z0 + Z1) * 0.5f), new Vector3(0.18f, 8.8f, len));
+                // cladding 0.8 m thick (inner face unchanged): thinner than the shadow bias of the far cascades and the
+                // sun tunnels through it as streaks on the ribs
+                float cx = x + sx * 0.31f;
+                Box(clad, new Vector3(cx, 7.6f, (Z0 + Z1) * 0.5f), new Vector3(0.8f, 8.8f, len));
                 Box("Glass", new Vector3(x, 13.5f, (Z0 + Z1) * 0.5f), new Vector3(0.1f, 3f, len), Quaternion.identity, false);
-                Box(clad, new Vector3(x, 17.0f, (Z0 + Z1) * 0.5f), new Vector3(0.18f, 4f, len));
+                Box(clad, new Vector3(cx, 17.3f, (Z0 + Z1) * 0.5f), new Vector3(0.8f, 4.6f, len));
+                // eave closure: roof sheets end at the inner wall line, close the gap up to the cladding
+                Box(clad, new Vector3(sx * (X1 + 0.45f), Eave + 0.35f, (Z0 + Z1) * 0.5f), new Vector3(1.0f, 0.12f, len));
                 Box(accent, new Vector3(x - sx * 0.12f, 3.35f, (Z0 + Z1) * 0.5f), new Vector3(0.06f, 0.3f, len));
                 // real ribs as geometry (strong shadow lines at distance); the scan adds the fine corrugation up close
                     for (float z = Z0; z < Z1; z += 0.9f)
@@ -148,12 +153,14 @@ namespace KW.Presentation.World
                 for (float x = X0; x < X1; x += 1.5f)
                 {
                     float xm = x + 0.75f;
-                    float h = RoofY(xm);
+                    // up past the sloped roof line: flat strip tops under a pitched roof left tiny gaps, and the
+                    // sun leaked through them as rain-like streaks on the wall
+                    float h = Mathf.Max(RoofY(x), RoofY(x + 1.5f)) + 0.6f;
                     bool door = south && Mathf.Abs(xm) < 9f;   // 18 m wide, 13 m high opening
                     float y0 = door ? 13f : 0f;
                     if (y0 < 3.2f) Box(concrete, new Vector3(xm, 1.6f, z), new Vector3(1.5f, 3.2f, 0.5f));
                     float c0 = Mathf.Max(3.2f, y0);
-                    Box(clad, new Vector3(xm, (c0 + h) * 0.5f, z), new Vector3(1.5f, h - c0, 0.18f));
+                    Box(clad, new Vector3(xm, (c0 + h) * 0.5f, z + (south ? -0.31f : 0.31f)), new Vector3(1.5f, h - c0, 0.8f));   // thick: no sun leaking (see long walls)
                     Box(clad, new Vector3(xm, (c0 + h) * 0.5f, z + (south ? 0.14f : -0.14f)), new Vector3(0.16f, h - c0, 0.12f));
                 }
                 if (south)

@@ -682,7 +682,15 @@ namespace KW.Presentation
                 Hud.Popup(string.Join(" · ", parts), new Vector2(0.53f, 0.47f));
                 _snd.Play(_snd.Click, 0.3f, 1.6f);
             }
-            if (eco.BagFull) Hud.Toast(Texts.Name(eco.Container) + Texts.L(" voll! Am Silo mit E verkaufen", " full! Sell at the silo with E"), true, 2.4f);
+            if (eco.BagFull)
+            {
+                Hud.Toast(Texts.Name(eco.Container) + Texts.L(" voll! Am Silo mit E verkaufen", " full! Sell at the silo with E"), true, 2.4f);
+                // the last stone makes it heavy: a big dip and a deep clunk
+                _tool.Catch(2.6f);
+                Hud.PulseBag(1.5f);
+                FovPunch(-1.6f);
+                _snd.Play(_snd.Crunch[0], 0.5f, 0.7f, 0.25f);
+            }
         }
 
         string NearInteractable()
