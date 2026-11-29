@@ -141,6 +141,16 @@ Shader "KW/Prop"
                 sd.albedo = albedo;
                 sd.metallic = _Metallic * (1.0 - dust);
                 sd.smoothness = saturate(_Smoothness * (1.25 - dR * 0.7)) * (1.0 - dust * 0.8);
+                // specular anti-aliasing (Kaplanyan/Tokuyoshi): where the detail normal changes faster than a pixel
+                // (corrugated sheet far away) widen the highlight, else the sky glints off single ridges as sparkling dashes
+                {
+                    float3 dnx = ddx(nW), dny = ddy(nW);
+                    float variance = 0.5 * (dot(dnx, dnx) + dot(dny, dny));
+                    float kernel = min(2.0 * variance, 0.25);
+                    float r = 1.0 - sd.smoothness;
+                    float a2 = saturate(r * r * r * r + kernel);
+                    sd.smoothness = 1.0 - sqrt(sqrt(a2));
+                }
                 sd.occlusion = 1;
                 sd.emission = _EmissionColor.rgb;
                 sd.alpha = 1;

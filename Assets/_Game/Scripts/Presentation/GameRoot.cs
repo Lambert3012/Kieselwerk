@@ -251,6 +251,7 @@ namespace KW.Presentation
             {
                 urp.shadowDistance = new[] { 90f, 150f, 220f }[q];
                 urp.renderScale = new[] { 0.8f, 1f, 1f }[q];
+                urp.msaaSampleCount = new[] { 1, 2, 4 }[q];   // thin ribs, fences and stone edges stop sparkling (-4 % FPS at 4x)
             }
         }
 
