@@ -27,6 +27,8 @@ namespace KW.Presentation.Audio
         AudioSource _ambience, _slide, _room;
         public AudioClip[] Crunch, Pebble, Coin, StepGravel, StepHard, StepMetal, Creak;
         public AudioClip Pour, SiloRumble, Click, Buy, Denied, Wind, SlideLoop, Thud, Ring, Land, RoomTone, Whoosh;
+        /// <summary>Machine engine loops (played by each machine from its own 3D source).</summary>
+        public AudioClip DieselLoop, ServoLoop, VacuumLoop;
         float _slideTarget, _duck = 1f, _duckHold, _creakT = 6f;
         public float Effects = 1f, Ambience = 0.7f;
         /// <summary>Pitch of world sounds (follows the slow motion: 1 = normal).</summary>
@@ -77,6 +79,9 @@ namespace KW.Presentation.Audio
             Creak = new AudioClip[4];
             for (int i = 0; i < Creak.Length; i++) Creak[i] = MakeCreak("creak" + i, rng, i);
             Whoosh = MakeWhoosh("whoosh", rng);
+            DieselLoop = MakeDiesel("diesel", rng);
+            ServoLoop = MakeServo("servo", rng);
+            VacuumLoop = MakeNoiseLoop("vacuum", rng, 2.5f, 0.09f, 0.35f);
             _dry.Add(Click); _dry.Add(Denied); _dry.Add(Buy);
 
             _voices = new Voice[32];
@@ -110,14 +115,14 @@ namespace KW.Presentation.Audio
             return s;
         }
 
-        public void Play(AudioClip clip, float volume = 1f, float pitch = 1f, float delay = 0f) => Start(clip, volume, pitch, delay, null, 0, false);
+        public void Play(AudioClip clip, float volume = 1f, float pitch = 1f, float delay = 0f) => StartVoice(clip, volume, pitch, delay, null, 0, false);
 
         /// <summary>An interface sound: dry (no hall), not slowed by the slow motion.</summary>
-        public void PlayUi(AudioClip clip, float volume = 1f, float pitch = 1f, float delay = 0f) => Start(clip, volume, pitch, delay, null, 0, true);
+        public void PlayUi(AudioClip clip, float volume = 1f, float pitch = 1f, float delay = 0f) => StartVoice(clip, volume, pitch, delay, null, 0, true);
 
         /// <summary>A sound at a place in the world: heard from its side and softer with distance (maxDistance metres).</summary>
         public void PlayAt(AudioClip clip, Vector3 at, float volume = 1f, float pitch = 1f, float maxDistance = 40f, float delay = 0f) =>
-            Start(clip, volume, pitch, delay, at, maxDistance, false);
+            StartVoice(clip, volume, pitch, delay, at, maxDistance, false);
 
         public void PlayAny(AudioClip[] clips, float volume = 1f, float pitchJitter = 0.08f)
         {
@@ -129,7 +134,7 @@ namespace KW.Presentation.Audio
             PlayAt(clips[Random.Range(0, clips.Length)], at, volume * Random.Range(0.9f, 1.05f), 1f + Random.Range(-pitchJitter, pitchJitter), maxDistance);
         }
 
-        void Start(AudioClip clip, float volume, float pitch, float delay, Vector3? at, float maxDist, bool dry)
+        void StartVoice(AudioClip clip, float volume, float pitch, float delay, Vector3? at, float maxDist, bool dry)
         {
             if (clip == null || BatchMute.Active || volume <= 0.001f) return;   // automated runs stay silent
             float now = Time.unscaledTime;
@@ -586,6 +591,49 @@ namespace KW.Presentation.Audio
             }
             Normalize(d, 0.5f);
             return Clip(name, d);
+        }
+
+        /// <summary>Diesel engine: 28 firing pulses per second (a low knock with a rough exhaust breath), a whine above.
+        /// The length is a whole number of pulses, so the loop seam falls between two strokes.</summary>
+        static AudioClip MakeDiesel(string name, System.Random rng)
+        {
+            const int per = Rate / 28;                     // 1575 samples per stroke
+            int n = per * 56;
+            var d = new float[n];
+            for (int k = 0; k < 56; k++)
+            {
+                float amp = (k % 4 == 0 ? 1f : 0.75f) * (0.85f + 0.3f * (float)rng.NextDouble());   // uneven cylinders
+                int s0 = k * per + rng.Next(40);
+                Thump(d, s0, 70f + (float)rng.NextDouble() * 8f, 0.018f, amp);
+                Grain(d, rng, s0, 700, 0.35f * amp, 0.08f);
+            }
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                d[i] += Mathf.Sin(2 * Mathf.PI * 112f * t) * 0.05f + Mathf.Sin(2 * Mathf.PI * 840f * t) * 0.012f;   // turbo whine
+            }
+            Smooth(d, 0.35f);
+            Normalize(d, 0.7f);
+            return LoopClip(name, d);
+        }
+
+        /// <summary>Electric servo + gearbox: a hum with harmonics, a faint gear whine and a little air.</summary>
+        static AudioClip MakeServo(string name, System.Random rng)
+        {
+            int n = Rate * 2;
+            var d = new float[n];
+            float y = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                float x = (float)(rng.NextDouble() * 2 - 1);
+                y += 0.05f * (x - y);
+                float wob = 1f + 0.04f * Mathf.Sin(2 * Mathf.PI * 3f * t);
+                d[i] = (Mathf.Sin(2 * Mathf.PI * 150f * t) * 0.5f + Mathf.Sin(2 * Mathf.PI * 300f * t) * 0.22f
+                        + Mathf.Sin(2 * Mathf.PI * 450f * t) * 0.08f + Mathf.Sin(2 * Mathf.PI * 1350f * t) * 0.035f) * wob + y * 1.5f;
+            }
+            Normalize(d, 0.6f);
+            return LoopClip(name, d);
         }
 
         static void Thump(float[] d, int start, float f, float decay, float amp)

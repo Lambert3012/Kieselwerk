@@ -24,6 +24,9 @@ namespace KW.Presentation.World
             public Transform FullMark;   // bouncing "!" while the bin is full
             public Transform Pile;       // gravel heap in the machine's skip, grows with the stock
             public float Top = -1;
+            public AudioSource Engine;   // motor loop at the machine (3D)
+            public Vector3 LastTip;
+            public float Effort;         // 0..1 smoothed: how hard it works right now
         }
 
         public GameObject[] Prefabs;            // Machine_<id>, name decides the type
@@ -105,10 +108,52 @@ namespace KW.Presentation.World
                 rig.Arm.Drilling += p => OnDrill(rig, p);
                 rig.Arm.Grabbed += p => OnGrab(rig, p);
                 rig.Arm.Dropped += p => OnDrop(rig, p);
+                rig.Engine = MakeEngine(rig, rec.type);
+                rig.LastTip = rig.Arm.TipWorld;
             }
             _rigs.Add(rig);
             _byRec[rec] = rig;
             return rig;
+        }
+
+        /// <summary>Each machine hums at its own place: diesel for the excavators and big diggers, an electric servo
+        /// for the grabber arm, a fan roar for the suction pipe. Loudness and pitch follow how fast it moves.</summary>
+        AudioSource MakeEngine(Rig rig, string type)
+        {
+            if (_snd == null || BatchMute.Active) return null;
+            var clip = type == "arm" ? _snd.ServoLoop : type == "vac" ? _snd.VacuumLoop : type == "laser" || type == "blast" ? null : _snd.DieselLoop;
+            if (clip == null) return null;
+            var src = rig.Root.gameObject.AddComponent<AudioSource>();
+            src.clip = clip;
+            src.loop = true;
+            src.spatialBlend = 1f;
+            src.rolloffMode = AudioRolloffMode.Logarithmic;
+            src.minDistance = 2.5f * Mathf.Sqrt(Mathf.Max(1f, rig.Arm.FxScale));
+            src.maxDistance = 60f;
+            src.dopplerLevel = 0f;
+            src.reverbZoneMix = 1f;
+            src.spread = 60f;
+            src.volume = 0f;
+            src.time = UnityEngine.Random.value * clip.length * 0.9f;   // two machines never pulse in step
+            src.Play();
+            return src;
+        }
+
+        void EngineSound(Rig r, bool full, float dt)
+        {
+            if (r.Engine == null || r.Arm == null) return;
+            var tip = r.Arm.TipWorld;
+            float speed = dt > 0 ? Vector3.Distance(tip, r.LastTip) / dt : 0f;
+            r.LastTip = tip;
+            float target = full ? 0f : Mathf.Clamp01(speed / (1.2f * Mathf.Max(1f, r.Arm.FxScale)));
+            r.Effort = Mathf.Lerp(r.Effort, target, 1f - Mathf.Exp(-dt * 4f));
+            bool servo = r.Engine.clip == _snd.ServoLoop;
+            // diesel idles when the bin is full, the servo goes quiet; both rise in pitch with the effort
+            float idle = servo ? (full ? 0f : 0.05f) : 0.22f;
+            float vol = (idle + (servo ? 0.3f : 0.38f) * r.Effort) * _snd.Effects;
+            float pitch = (servo ? 0.8f + 0.55f * r.Effort : 0.82f + 0.3f * r.Effort) * _snd.WorldPitch;
+            r.Engine.volume = Mathf.MoveTowards(r.Engine.volume, vol, dt * 0.8f);
+            r.Engine.pitch = Mathf.Lerp(r.Engine.pitch, pitch, 1f - Mathf.Exp(-dt * 5f));
         }
 
         void Place(Transform t, float x, float z, float yaw, bool snap)
@@ -152,7 +197,7 @@ namespace KW.Presentation.World
             float n = Near(p);
             if (n <= 0) return;
             _fx.Dust(p, 0.6f, new Color(0.85f, 0.8f, 0.7f, 0.45f), 1);
-            _snd.Play(_snd.Click, 0.12f * n, 0.6f + UnityEngine.Random.value * 0.2f);
+            _snd.PlayAt(_snd.Click, p, 0.14f, 0.6f + UnityEngine.Random.value * 0.2f, 30f);
         }
 
         void OnGrab(Rig rig, Vector3 p)
@@ -180,13 +225,13 @@ namespace KW.Presentation.World
                 for (int i = 0; i < 2; i++)
                     _fx.Fly(p + UnityEngine.Random.insideUnitSphere * 0.15f, bin, 0.35f, 0.6f, i * 0.08f, 0.4f);
                 _fx.Dust(p + Vector3.up * 0.05f, 0.35f, new Color(0.88f, 0.8f, 0.66f, 0.45f), 1);
-                _snd.PlayAny(_snd.Pebble, 0.18f * n);
+                _snd.PlayAnyAt(_snd.Pebble, p, 0.2f, 0.1f, 28f);
                 return;
             }
             float fs = rig.Arm.FxScale;
             _fx.Dust(p + Vector3.up * 0.1f, (rig.Arm.Curl ? 0.9f : 0.5f) * Mathf.Sqrt(fs), new Color(0.88f, 0.8f, 0.66f, 0.5f), Mathf.RoundToInt((rig.Arm.Curl ? 4 : 2) * fs));
             _fx.PebbleBurst(p, Mathf.RoundToInt((rig.Arm.Curl ? 6 : 3) * fs), (rig.Arm.Curl ? 0.5f : 0.25f) * fs, new Color(0.78f, 0.72f, 0.64f));
-            _snd.PlayAny(_snd.Crunch, Mathf.Min(0.8f, (rig.Arm.Curl ? 0.4f : 0.25f) * Mathf.Sqrt(fs)) * n);
+            _snd.PlayAnyAt(_snd.Crunch, p, Mathf.Min(0.8f, (rig.Arm.Curl ? 0.45f : 0.3f) * Mathf.Sqrt(fs)), 0.1f, 30f * Mathf.Sqrt(fs));
         }
 
         void OnDrop(Rig rig, Vector3 p)
@@ -197,7 +242,7 @@ namespace KW.Presentation.World
                 var tip = rig.Arm.TipWorld;
                 for (int i = 0; i < 3; i++)
                     _fx.Fly(tip + UnityEngine.Random.insideUnitSphere * 0.06f, p + UnityEngine.Random.insideUnitSphere * 0.15f, 0.28f, 0.05f, i * 0.04f, 0.45f);
-                _snd.PlayAny(_snd.Pebble, 0.3f * n);
+                _snd.PlayAnyAt(_snd.Pebble, p, 0.32f, 0.1f, 28f);
             }
             double v = rig.PendingMoney;
             rig.PendingMoney = 0;
@@ -220,6 +265,7 @@ namespace KW.Presentation.World
                 }
                 FullMarker(r, full);
                 SkipPile(r);
+                EngineSound(r, full, dt);
             }
         }
 
