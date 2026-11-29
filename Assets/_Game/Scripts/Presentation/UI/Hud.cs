@@ -257,6 +257,9 @@ namespace KW.Presentation.UI
         }
 
         public void PulseMoney() => _pulseTimer = 0.35f;
+        float _bagPulse;
+        /// <summary>A stone landed in the bucket: the bucket ring and count pump once.</summary>
+        public void PulseBag(float k = 1f) => _bagPulse = Mathf.Max(_bagPulse, 0.22f * Mathf.Clamp(k, 0.3f, 1.5f));
 
         /// <summary>Gold coins fly in an arc from a screen point (0..1, y up) into the cash counter; each one that
         /// lands pulses the counter and calls `arrive(index)` (the view plays a rising clink).</summary>
@@ -489,6 +492,10 @@ namespace KW.Presentation.UI
             _pulseTimer -= dt;
             _money.EnableInClassList("pulse", _pulseTimer > 0);
             TickCoins(dt);
+            _bagPulse = Mathf.Max(0, _bagPulse - dt);
+            float bp = 1f + _bagPulse * 0.9f;
+            _bagRing.style.scale = new Scale(new Vector3(bp, bp, 1));
+            _bagCount.style.scale = new Scale(new Vector3(1f + _bagPulse * 0.7f, 1f + _bagPulse * 0.7f, 1));
             // cash counter swells while money comes in
             float mk = Mathf.Clamp01(_pulseTimer / 0.5f);
             float ms = 1f + 0.22f * mk * mk;

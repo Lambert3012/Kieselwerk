@@ -79,6 +79,14 @@ namespace KW.Presentation.Player
         }
 
         public void Pour() => _sellPour = 1f;
+        /// <summary>A stone lands in the bucket: it dips, tips a little and wobbles (weight 1 = one hand-sized stone).</summary>
+        public void Catch(float weight)
+        {
+            weight = Mathf.Clamp(weight, 0.2f, 3f);
+            _vL += new Vector3(Random.Range(-0.04f, 0.04f), -0.22f, 0.03f) * weight;
+            _avL += new Vector3(-26f, 0, Random.Range(-14f, 14f)) * weight;
+            _bucketSwingV += Random.Range(-0.5f, 0.5f) * weight;
+        }
         public void SetFill(float frac) => _fillTarget = Mathf.Clamp01(frac);
 
         public void SetTools(int shovelLevel, int binLevel)

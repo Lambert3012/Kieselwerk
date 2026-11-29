@@ -658,7 +658,7 @@ namespace KW.Presentation
                     var spot = hit + (i == 0 ? Vector3.zero : Vector3.ProjectOnPlane(UnityEngine.Random.insideUnitSphere, Vector3.up) * Mathf.Min(0.45f, Session.Economy.DigRadius));
                     spot.y = Session.Field.SampleHeight(spot.x, spot.z) + 0.04f;
                     _fx.Pick(spot, bucket + UnityEngine.Random.insideUnitSphere * 0.05f, i * 0.05f, 0.62f + UnityEngine.Random.value * 0.2f,
-                        () => _snd.PlayAny(_snd.Pebble, 0.22f, 0.2f));   // each stone clacks into the bucket
+                        () => { _snd.PlayAny(_snd.Pebble, 0.22f, 0.2f); _tool.Catch(1f); Hud.PulseBag(); });   // each stone clacks into the bucket and weighs it down
                 }
             }
             else
@@ -667,7 +667,7 @@ namespace KW.Presentation
                 _fx.Dust(hit + Vector3.up * 0.2f, 0.7f + Session.Economy.DigRadius * 0.6f, new Color(0.88f, 0.8f, 0.66f, 0.55f), 3 + Mathf.RoundToInt(big * 2));
                 // a few pebbles fly into the bucket
                 for (int i = 0; i < Mathf.Min(8, got); i++)
-                    _fx.Fly(hit + UnityEngine.Random.insideUnitSphere * 0.2f, bucket, 0.32f + i * 0.03f, 0.5f, i * 0.03f, 0.55f);
+                    _fx.Fly(hit + UnityEngine.Random.insideUnitSphere * 0.2f, bucket, 0.32f + i * 0.03f, 0.5f, i * 0.03f, 0.55f, () => { _tool.Catch(0.7f); Hud.PulseBag(0.6f); });
             }
             Player.Shake = Mathf.Max(Player.Shake, 0.015f + big * 0.012f);
             FovPunch(-0.9f - big * 0.6f);
