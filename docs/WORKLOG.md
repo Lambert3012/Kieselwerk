@@ -19,20 +19,26 @@
 
 ## TO-DO
 
-### ▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-11-29 abends, alles committet + gepusht)
-Zustand: Git sauber (main = origin/main). Unity-Editor offen im Play Mode (Nutzer spielt evtl. selbst → nicht teleportieren, vorher `LiveBelt.Activity` 2× im Abstand prüfen). Blender offen, nichts Ungespeichertes (alle Modelle kommen aus `tools/blender/*.py` → FBX). Vor Editor-Tests: `GameRoot.SavesDisabled = true` + `EditorUtility.audioMasterMute = true` (nach jedem Play-Start neu, Domain-Reload).
+### ▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-11-29 spät, alles committet + gepusht, letzter Commit ca925d3)
+Zustand: Git sauber (main = origin/main). Unity-Editor offen im Play Mode (Nutzer spielt evtl. selbst → nicht teleportieren, vorher `LiveBelt.Activity` 2× im Abstand prüfen). **Blender ist abgestürzt und geschlossen** (MCP-exec großer Repo-Skripte → lieber headless `blender -b --factory-startup -P tools/blender/build_yard.py -- . --only rocks`). Vor Editor-Tests: `GameRoot.SavesDisabled = true` + `EditorUtility.audioMasterMute = true` (nach jedem Play-Start neu). Achtung: `AssetDatabase.Refresh()` im Play Mode kompiliert → Spiel weg; erst Play stoppen.
+Nutzer-Auftrag (Dauer): „mach immer wieder autonom 100x cooler – Animationen, Effekte, satisfying, Texturen“.
 
-- [x] 29.11. abends (Nutzer: „steine rollen zu sehr, neue Gravitivität und Design“, f775da8): lose Steine mit 1,9-facher Schwerkraft, Reibung, Rollwiderstand, konvexen Kollidern in Steinform (nach ~2 s still, Ø 0,9 m Weg); 12 neue Formen `Rocks.fbx` (Flusskiesel + Bruchsteine); Shader `KW/Stone` für Steinbett und alle Einzelsteine (Körnung, Tönung je Stein, Adern, Poren, Staub). Test: `AgentScripts/StoneDrop.cs` (Drop/Resume, friert Zeit für Bilder ein).
+- [x] 29.11. abends (f775da8): lose Steine – 1,9× Schwerkraft, Reibung, Rollwiderstand, konvexe Kollider (nach ~2 s still, Ø 0,9 m Weg); 12 Formen `Rocks.fbx`; Shader `KW/Stone` (Körnung, Tönung je Stein, Adern, Poren, Staub). Test `AgentScripts/StoneDrop.cs`.
+- [x] 29.11. spät (e9aac79, ac43d32, ca925d3): ganzer Berg aus Einzelsteinen (4. Ring bis 48 m) · volumetrisches Sonnenlicht `KW/Volumetric` (Raymarch Schattenkarte, `HallAtmosphere`) · Schwebstaub `KW/Motes` (leuchtet nur im Licht) · Münzen fliegen in den Geldzähler, +N elastischer Pop, Zähler schwillt · FOV-Feder (Graben rein, Verkauf raus) · Eimer taucht bei jedem Stein ab + HUD-Eimer pumpt, voller Eimer = großer Ruck · Arme mit Leder-/Stoff-Scans (Poly Haven brown_leather/stretch_poplin) · Schattenkarte 4096 · Hallenwände dick. Test `AgentScripts/Juice.cs` (Dig, Sell mit Zeitlupe, Normal).
 
 **Halb angefangen / ungeprüft (zuerst):**
-- [ ] Lose Steine im echten Spiel anfühlen (graben am Hang, Lawine) – Schwerkraft/Rollwiderstand ggf. nachstellen (`LooseStones` Konstanten).
-- [ ] Radlader im Balance-Bot: Bot kennt den Radlader nicht. 2.500 € + 1.200 Steine/Schaufel könnten Hand-Phase und Maschinen überspringen → Bot-Strategie „kauft Radlader“, dann `loaderCost`/`loaderBucket`/`loaderDigRate` (EconomyConfig) nachziehen.
-- [ ] Radlader-Gefühl live anspielen: Schaufel-Füllung, Kippen am Silo/Trichter (Steinstrom), Gegendruck/Wackeln, Prompts. Kabinen-Sitz (`PlaceSeat`) bei großen Steigungen prüfen.
-- [ ] Steinbett-Leistung bei Grafikstufe „niedrig“/„mittel“ messen (bei „hoch“ 47k Instanzen, ~106 FPS im Editor) und im Windows-Build gegenprüfen.
-- [ ] Fernbereich des Bergs (> ~22 m) ist noch Textur → Übergang verstecken oder 4. Ring mit sehr groben Steinen.
-- [ ] Ego-Posen: Sandschaufel (Startwerkzeug) und „nur Hände“ prüfen (Seitenkamera `AgentScripts/SideCam.cs`, `ToolPose.cs`); Grabzyklus mit allen 7 Schaufeln einmal ansehen.
-- [ ] Lose Physik-Steine (`LooseStones`, Pool 180): bei Lawinen am Gipfel auf Leistung + Klack-Lautstärke prüfen.
-- [ ] Windows-Build neu bauen (`AgentScripts/BuildGame.cs`) – letzter Build ist vor Radlader-Kauf/Einzelsteinen.
+- [ ] Alles Neue einmal SELBST spielen und anhören (Ton war in Tests stumm): Münz-Klingeln steigend, Eimer-Ruck, voller-Eimer-Klang (`Crunch[0]` Pitch 0,7), Kamera-Punch (nur mit „Kamerawackeln“ an).
+- [ ] Wand-Striche: an der Südgiebelwand innen noch feine helle senkrechte Striche (vorher stark, jetzt schwach). Nicht Glanz/Normalmap, nicht Volumetrie – vermutlich Schatten-Bias an den dünnen Rippen (`HallView` Rippen-Boxen 0,16 × 0,12). Idee: Rippen schattenlos oder dicker, Licht-Bias je Kaskade.
+- [ ] Volumetrie feinjustieren: Gegenlicht Richtung Sonne leicht milchig, Blick durchs Tor wäscht den Himmel aus; ggf. `_MaxDist`, Höhenabfall unter dem Dach, Rauschen (Jitter) bei Bewegung prüfen; Grafikstufe „niedrig“ schaltet sie ab – testen.
+- [ ] Leistung messen: Fernring (bis 48 m) + Volumetrie + Schattenkarte 4096 auf „niedrig/mittel“ und im Windows-Build (Editor „hoch“: 150–226 FPS je Ort).
+- [ ] Arm-Texturen: Warnjacken-Stoff von Natur aus glatt → Wirkung dezent; nächster Schritt Abnutzung/Schmutz (objektfest, nicht Welt-Rauschen, sonst wandert der Dreck), Falten-Normalmap.
+- [ ] Fly-Steine (Graben → Eimer) und Partikel-Kiesel nutzen noch `M_Pebble` (einfarbig) statt `KW/Stone`; Partikel-Instancing braucht eigene Shader-Variante.
+- [ ] Lose Steine im echten Spiel anfühlen (graben am Hang, Lawine) – `LooseStones` Konstanten ggf. nachstellen; bei Lawinen am Gipfel Leistung + Klack-Lautstärke prüfen.
+- [ ] Radlader im Balance-Bot: Bot kennt den Radlader nicht. 2.500 € + 1.200 Steine/Schaufel könnten Hand-Phase und Maschinen überspringen → Bot-Strategie „kauft Radlader“, dann `loaderCost`/`loaderBucket`/`loaderDigRate` nachziehen.
+- [ ] Radlader-Gefühl live anspielen: Schaufel-Füllung, Kippen am Silo/Trichter, Gegendruck, Prompts, Kabinen-Sitz bei großen Steigungen.
+- [ ] Ego-Posen: Sandschaufel und „nur Hände“ prüfen (`AgentScripts/SideCam.cs`, `ToolPose.cs`); Grabzyklus mit allen 7 Schaufeln ansehen.
+- [ ] Windows-Build neu bauen (`AgentScripts/BuildGame.cs`) – letzter Build ist vor Radlader-Kauf/Einzelsteinen/Licht.
+- [ ] Weitere „satisfying“-Ideen: Fund-/Feld-Moment mit Münzen zum Zähler koppeln, Verkauf am Trichter ebenso, Hit-Stop (2–3 Frames) bei großen Griffen, Schaufelblatt-Abdruck im Kies, Funken beim Graben mit Metallschaufel.
 
 **Offen (Look & Feel, Ziel Moon Sweepers / Potato Please / Find The Needle):**
 - [ ] Figma live nutzen (diese Sitzung nicht geschafft): Radlader-HUD/Schaufel-Anzeige, Kauf-Karte Radlader im Fuhrpark.
