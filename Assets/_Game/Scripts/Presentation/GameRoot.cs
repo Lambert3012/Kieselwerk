@@ -274,6 +274,8 @@ namespace KW.Presentation
             _tool = new GameObject("ToolView").AddComponent<ToolView>();
             _tool.ArmPrefab = ArmPrefab; _tool.FillPrefab = FillPrefab;
             _tool.ShovelPrefabs = ShovelPrefabs; _tool.BucketPrefabs = BucketPrefabs;
+            _tool.StoneMeshes = PebbleMeshes;
+            _tool.StoneMats = ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat };
             foreach (var m in ViewMaterials) if (m != null) _tool.Materials[m.name.Replace("M_VM_", "")] = m;
             _tool.Init(_cam.transform);
             _tool.SetTools(State.Level("shov"), State.Level("bin"));
@@ -554,8 +556,12 @@ namespace KW.Presentation
             if (_moneyHold <= 0) Hud.SetMoney(State.money, perMin / 60.0);
             Hud.ShowKeys(State.stats.sales < 3);   // key help only for new players
             int per = Session.Economy.Shovel.perScoop;
-            Hud.SetBag(Texts.Name(Session.Economy.Container), State.bag, Session.Economy.Capacity,
-                Texts.Name(Session.Economy.Shovel) + " · " + (per == 1 ? Texts.L("1 Stein pro Griff", "1 stone per grab") : per + Texts.L(" Steine pro Griff", " stones per grab")));
+            if (Drive != null && Drive.Driving)
+                Hud.SetBag(Texts.L("Radlader-Schaufel", "Loader bucket"), Session.Loader.Load, Session.Loader.Capacity,
+                    Texts.L("Linksklick runter · Rechtsklick hoch", "Left click down · right click up"));
+            else
+                Hud.SetBag(Texts.Name(Session.Economy.Container), State.bag, Session.Economy.Capacity,
+                    Texts.Name(Session.Economy.Shovel) + " · " + (per == 1 ? Texts.L("1 Stein pro Griff", "1 stone per grab") : per + Texts.L(" Steine pro Griff", " stones per grab")));
             Hud.SetMountain(Session.Field.Total, Session.Removed);
             int sec = aimHit ? Session.Sectors.At(hit.x, hit.z) : -1;
             if (sec < 0) sec = Session.Sectors.At(pp.x, pp.z);

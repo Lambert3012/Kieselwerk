@@ -23,6 +23,10 @@ namespace KW.Presentation.Player
         public GameObject[] ShovelPrefabs;     // index 0 = shovel level 1
         public GameObject[] BucketPrefabs;     // index 0..2
         public Dictionary<string, Material> Materials = new Dictionary<string, Material>();
+        /// <summary>Pebble meshes/materials of the heap: the bucket fill is topped with single stones.</summary>
+        public Mesh[] StoneMeshes;
+        public Material[] StoneMats;
+        Transform _fillStones;
 
         Transform _right, _left, _shovel, _bucket, _fill, _bladeLoad;
         float _sellPour;
@@ -173,6 +177,37 @@ namespace KW.Presentation.Player
             _fillCenter *= grow; _fillTop *= grow; _fillBottom *= grow; _fillRadius *= grow;
             if (_fill != null) Destroy(_fill.gameObject);
             _fill = Spawn(FillPrefab, _left);
+            if (_fillStones != null) Destroy(_fillStones.gameObject);
+            _fillStones = BuildFillStones(_left, _fillRadius);
+        }
+
+        /// <summary>Single stones on top of the fill disc: the bucket looks filled with loose stones.</summary>
+        Transform BuildFillStones(Transform parent, float radius)
+        {
+            if (StoneMeshes == null || StoneMeshes.Length == 0 || StoneMats == null || StoneMats.Length == 0) return null;
+            var root = new GameObject("FillStones").transform;
+            root.SetParent(parent, false);
+            var rng = new System.Random(21);
+            int n = 28;
+            for (int i = 0; i < n; i++)
+            {
+                // sunflower spread over the disc, a little jitter, smaller towards the rim
+                float a = i * 2.39996f, d = Mathf.Sqrt((i + 0.5f) / n) * radius * 0.82f;
+                var go = new GameObject("S");
+                go.layer = gameObject.layer;
+                go.AddComponent<MeshFilter>().sharedMesh = StoneMeshes[rng.Next(StoneMeshes.Length)];
+                var r = go.AddComponent<MeshRenderer>();
+                r.sharedMaterial = StoneMats[rng.Next(StoneMats.Length)];
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                go.transform.SetParent(root, false);
+                go.transform.localPosition = new Vector3(Mathf.Cos(a) * d, (float)rng.NextDouble() * 0.012f, Mathf.Sin(a) * d);
+                go.transform.localRotation = Quaternion.Euler(rng.Next(-40, 40), rng.Next(360), rng.Next(-40, 40));
+                float s = radius * 1.8f * (1.3f - 0.5f * d / radius) * (0.7f + 0.5f * (float)rng.NextDouble());
+                go.transform.localScale = new Vector3(s * (0.8f + 0.4f * (float)rng.NextDouble()), s, s * (0.8f + 0.4f * (float)rng.NextDouble()));
+            }
+            root.gameObject.SetActive(false);
+            return root;
         }
 
         static float Ease(float t) => t * t * (3f - 2f * t);
@@ -275,6 +310,12 @@ namespace KW.Presentation.Player
                 float r = _fillRadius * Mathf.Lerp(0.82f, 1f, _fillShown);
                 _fill.localPosition = _fillCenter + new Vector3(0, y, 0);
                 _fill.localScale = new Vector3(r, r * 0.6f, r);
+                if (_fillStones != null)
+                {
+                    _fillStones.gameObject.SetActive(_fillShown > 0.01f);
+                    _fillStones.localPosition = _fillCenter + new Vector3(0, y + r * 0.04f, 0);
+                    _fillStones.localScale = Vector3.one * (r / Mathf.Max(0.001f, _fillRadius));
+                }
             }
         }
     }
