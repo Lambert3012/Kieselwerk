@@ -17,7 +17,8 @@ namespace KW.Presentation.World
 
         public sealed class Line
         {
-            public HopperRecord Rec;
+            public HopperRecord Rec;           // hopper belt (null for a station's outgoing belt)
+            public StationRecord Station;      // station belt: from its discharge chute to the next station / silo
             public GameObject Root;
             public Vector3 Tail, Head, F, R, N;
             public float Len;
@@ -28,7 +29,7 @@ namespace KW.Presentation.World
             public uint Seed;
             public float WalkFrom;
             public KW.Presentation.Player.Ladder Access;   // ladder up to the walkway (walkable, user: "everything usable")
-            public Vector3 Intake => new Vector3(Rec.x, Root.transform.position.y + HopperTop + 0.1f, Rec.z);
+            public Vector3 Intake => Rec != null ? new Vector3(Rec.x, Root.transform.position.y + HopperTop + 0.1f, Rec.z) : Tail;
         }
 
         public readonly List<Line> Lines = new List<Line>();
@@ -67,6 +68,10 @@ namespace KW.Presentation.World
         }
 
         public float Speed => _s.Config.beltSpeed;
+        /// <summary>World intake of a belt target (k + 1 = station k); null = the silo (set by StationViews).</summary>
+        public System.Func<int, Vector3?> TargetIntake;
+        /// <summary>A belt was rebuilt (ladders must be collected again).</summary>
+        public event System.Action Rebuilt;
 
         public void Init(GameSession s, Transform silo, Dictionary<string, Material> mats, Mesh[] pebbles, Material[] stoneMats,
                          Material ghostOk, Material ghostBad)
@@ -102,9 +107,10 @@ namespace KW.Presentation.World
             return c + d * 2.0f + Vector3.up * 13.6f;   // at the roof edge: the roof stays free to stand on (ladder)
         }
 
-        public Vector3 TailFor(float x, float z, float ground)
+        public Vector3 TailFor(float x, float z, float ground) => TailFor(x, z, ground, HeadFor(x, z));
+
+        public Vector3 TailFor(float x, float z, float ground, Vector3 head)
         {
-            var head = HeadFor(x, z);
             var d = new Vector3(head.x - x, 0, head.z - z).normalized;
             return new Vector3(x, ground + TailHeight, z) + d * 0.2f;
         }
@@ -116,8 +122,8 @@ namespace KW.Presentation.World
             line.Root = new GameObject("Belt");
             line.Root.transform.SetParent(transform, false);
             line.Root.transform.position = new Vector3(0, 0, 0);
-            line.Tail = TailFor(h.x, h.z, g);
-            line.Head = HeadFor(h.x, h.z);
+            line.Head = HeadOf(h.target, h.x, h.z);
+            line.Tail = TailFor(h.x, h.z, g, line.Head);
             var v = line.Head - line.Tail;
             line.Len = v.magnitude;
             line.F = v / line.Len;
@@ -132,6 +138,57 @@ namespace KW.Presentation.World
             Colliders(line, new Vector3(h.x, g, h.z));
             Lines.Add(line);
             return line;
+        }
+
+        /// <summary>Where a belt with this target ends: a station's feed funnel, else above the silo roof.</summary>
+        Vector3 HeadOf(int target, float x, float z)
+        {
+            if (target > 0 && TargetIntake != null && TargetIntake(target) is Vector3 v) return v;
+            return HeadFor(x, z);
+        }
+
+        /// <summary>A station's outgoing belt: from its discharge chute up into the next station (or the silo).</summary>
+        public Line BuildStation(StationRecord st, Vector3 outlet)
+        {
+            var line = new Line { Station = st, Seed = (uint)(Lines.Count * 7919 + 101), CarriedSeen = st.processed + st.passed };
+            line.Root = new GameObject("StationBelt");
+            line.Root.transform.SetParent(transform, false);
+            line.Head = HeadOf(st.target, outlet.x, outlet.z);
+            var dir = line.Head - outlet; dir.y = 0;
+            line.Tail = outlet + dir.normalized * 0.3f + Vector3.up * 0.05f;
+            var v = line.Head - line.Tail;
+            line.Len = v.magnitude;
+            line.F = v / line.Len;
+            var fh = new Vector3(line.F.x, 0, line.F.z).normalized;
+            line.R = Vector3.Cross(Vector3.up, fh).normalized;
+            line.N = Vector3.Cross(line.F, line.R).normalized;
+            var parts = new Dictionary<Material, List<CombineInstance>>();
+            BuildBelt(parts, line);
+            Merge(line.Root, parts);
+            var body = new GameObject("BeltCollider");
+            body.transform.SetParent(line.Root.transform, false);
+            body.transform.SetPositionAndRotation(line.Tail + line.F * (line.Len * 0.5f), Quaternion.LookRotation(line.F, line.N));
+            body.AddComponent<BoxCollider>().size = new Vector3(1.3f, 0.5f, line.Len);
+            Lines.Add(line);
+            return line;
+        }
+
+        /// <summary>The belt of a hopper or station was turned to another target: rebuild it in place.</summary>
+        public Line Rebuild(Line l, Vector3 outlet = default)
+        {
+            if (l == null) return null;
+            Lines.Remove(l);
+            if (l.Root != null) Destroy(l.Root);
+            var n = l.Rec != null ? Build(l.Rec) : BuildStation(l.Station, outlet);
+            n.Stones.AddRange(l.Stones.FindAll(st => st.x < n.Len));
+            Rebuilt?.Invoke();
+            return n;
+        }
+
+        public Line LineOf(StationRecord st)
+        {
+            foreach (var l in Lines) if (l.Station == st) return l;
+            return null;
         }
 
         void Add(Dictionary<Material, List<CombineInstance>> parts, string mat, Mesh mesh, Vector3 pos, Quaternion rot, Vector3 scale)
@@ -334,6 +391,7 @@ namespace KW.Presentation.World
             float bd = maxDist * maxDist;
             foreach (var l in Lines)
             {
+                if (l.Rec == null) continue;
                 float dx = l.Rec.x - p.x, dz = l.Rec.z - p.z, d = dx * dx + dz * dz;
                 if (d < bd) { bd = d; best = l; }
             }
@@ -374,8 +432,9 @@ namespace KW.Presentation.World
             foreach (var l in Lines)
             {
                 // machines feeding this hopper: one visible stone per few real ones
-                long delta = l.Rec.carried - l.CarriedSeen;
-                l.CarriedSeen = l.Rec.carried;
+                long carried = l.Rec != null ? l.Rec.carried : l.Station.processed + l.Station.passed;
+                long delta = carried - l.CarriedSeen;
+                l.CarriedSeen = carried;
                 if (delta > 0) l.VisualAcc = Mathf.Min(l.VisualAcc + delta * 0.35f, 12f);
                 while (l.VisualAcc >= 1f) { l.Stones.Add(new Vector2(-Random.value * 0.3f, l.NextId++)); l.VisualAcc -= 1f; }
                 for (int i = l.Stones.Count - 1; i >= 0; i--)

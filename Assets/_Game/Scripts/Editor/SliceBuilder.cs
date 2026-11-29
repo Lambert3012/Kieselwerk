@@ -303,6 +303,8 @@ namespace KW.EditorTools
             // machines (tools/blender/build_machines.py): rigs of separate parts, coloured by the same palette
             root.MachinePrefabs = AssetDatabase.FindAssets("Machine_ t:Model", new[] { ModelDir + "/Machines" })
                 .Select(g => AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(g))).Where(g => g != null).ToArray();
+            root.StationPrefabs = AssetDatabase.FindAssets("Station_ t:Model", new[] { ModelDir + "/Machines" })
+                .Select(g => AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(g))).Where(g => g != null).ToArray();
             root.MachineMaterials = mats.Values.ToArray();
             root.FlagPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ModelDir + "/Yard/Props/FieldFlag.fbx");
             root.ScreenPlant = screenPlant;

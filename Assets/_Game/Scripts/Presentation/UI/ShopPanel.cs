@@ -15,6 +15,7 @@ namespace KW.Presentation.UI
         readonly VisualElement _backdrop;
         readonly Label _money;
         readonly EconomyRules _eco;
+        readonly KW.Core.Economy.Stations _stations;
         readonly Machines _machines;
         readonly Belts _belts;
         readonly Crane _crane;
@@ -43,6 +44,7 @@ namespace KW.Presentation.UI
         public ShopPanel(VisualElement root, KW.Core.GameSession session, Func<string, bool> hasModel)
         {
             _eco = session.Economy;
+            _stations = session.Stations;
             _machines = session.Machines;
             _belts = session.Belts;
             _crane = session.Crane;
@@ -122,6 +124,10 @@ namespace KW.Presentation.UI
             page.Add(grid);
             grid.Add(FleetCardFor(Belts.Type, Texts.L("Förderband", "Conveyor belt"), "hopper", true));
             grid.Add(FleetCardFor("crane", Texts.L("Hallenkran", "Overhead crane"), "mR", false));
+            if (_eco.Cfg.stations != null)
+                foreach (var st in _eco.Cfg.stations)
+                    grid.Add(FleetCardFor(GameRoot.StationPrefix + st.id, Texts.English ? st.nameEn : st.nameDe,
+                                          st.id == "crusher" ? "press" : st.id == "washer" ? "wash" : "polish", true));
             if (_eco.Cfg.machines != null)
                 foreach (var m in _eco.Cfg.machines) grid.Add(FleetCardFor(m.id, Texts.Name(m), m.id, false));
             return page;
@@ -157,6 +163,7 @@ namespace KW.Presentation.UI
             {
                 BuyResult r;
                 if (id == "crane") r = _crane.Buy();   // bought on the spot, it runs on the hall's runways
+                else if (id.StartsWith(GameRoot.StationPrefix)) r = _stations.CanBuy(id.Substring(GameRoot.StationPrefix.Length));
                 else if (belt) r = _belts.CanBuy();
                 else r = _hasModel(id) ? _machines.CanBuy(id) : BuyResult.Unknown;
                 MachineClicked?.Invoke(id, r);
@@ -172,7 +179,22 @@ namespace KW.Presentation.UI
             {
                 var c = kv.Value;
                 bool locked, can, soon = false;
-                if (kv.Key == Belts.Type)
+                if (kv.Key.StartsWith(GameRoot.StationPrefix))
+                {
+                    var sd = _eco.Cfg.Station(kv.Key.Substring(GameRoot.StationPrefix.Length));
+                    int n = _stations.Count(sd.id);
+                    locked = !_stations.IsUnlocked(sd.id);
+                    can = _stations.CanBuy(sd.id) == BuyResult.Ok;
+                    c.Count.text = n > 0 ? "× " + n : "";
+                    c.Stats.text = Texts.L($"Verarbeitung: jeder Stein ×{sd.factor:0.0#} wert · {Texts.Rate(sd.rate)} Steine/s",
+                                           $"Processing: every stone ×{sd.factor:0.0#} value · {Texts.Rate(sd.rate)} stones/s");
+                    c.Note.text = Texts.L("Trichter → Station → Silo · am Trichter B: Band umlenken · E an der Station: ausbauen",
+                                          "Hopper → plant → silo · B at a hopper turns its belt · E at the plant upgrades it");
+                    c.Cost.text = locked ? (sd.requires == "belt" ? Texts.L("erst ein Förderband", "build a belt first")
+                                                                  : Texts.L("braucht ", "needs ") + (Texts.English ? _eco.Cfg.Station(sd.requires)?.nameEn : _eco.Cfg.Station(sd.requires)?.nameDe))
+                                         : Texts.Money(_stations.NextCost(sd.id));
+                }
+                else if (kv.Key == Belts.Type)
                 {
                     int n = _belts.Count;
                     locked = !_belts.IsUnlocked;
