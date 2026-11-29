@@ -37,7 +37,7 @@ Nutzer-Auftrag (Dauer): „mach immer wieder autonom 100x cooler – Animationen
 
 **Offen aus dieser Sitzung:**
 - [ ] Ton SELBST anhören (alles in Tests stumm): Mix-Lautstärken (Schritte 0,16–0,34, Motoren, Hall-Anteil `AudioMaster.BuildReverb` room −1300), ggf. nachregeln. WAVs liegen in `Screenshots/audio`.
-- [ ] Aufkleber an weitere Maschinen (Minibagger/Bagger: Typenschild an Kabine, Schwenk-Warnung am Heck) – `Decals.DressMachine` kennt bisher nur „arm“.
+- [~] Aufkleber: Greifarm + Minibagger fertig; Bagger/Großbagger (build_excavator, skaliert) noch ohne.
 - [ ] Bandsteine (instanziert, `BeltView`) flackern evtl. noch in der Tönung (Positions-Hash) – Instanz-Property oder feste Seeds je Instanz.
 - [ ] Partikel-Kiesel (`Fx.PebbleBurst`) noch mit `M_Pebble`.
 - [ ] Saugrohr/Seilbagger/Schaufelrad ebenfalls in Blender verfeinern (Greifarm ist das Muster: `taper_beam`, `hydraulic`, `hose` in `build_machines.py`).

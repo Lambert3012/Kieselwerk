@@ -77,9 +77,16 @@ namespace KW.Presentation.World
         /// <summary>Type plate on the back of the turret's counterweight and a swing-area warning on the skip.</summary>
         public static void DressMachine(Transform root, string type)
         {
-            if (type != "arm") return;
             var turret = MachineRig.Find(root, "Turret");
             var bas = MachineRig.Find(root, "Base");
+            if (type == "mini")
+            {
+                // warning on both sides of the engine hood (turns with the upper structure), type plate on the trailer
+                if (turret != null) foreach (var s in new[] { -1f, 1f }) Stick(turret, "schwenk", new Vector3(s * 0.6f, 0.45f, -0.5f), new Vector3(s, 0, 0), 0.22f);
+                if (bas != null) Stick(bas, "typ", new Vector3(0.578f, 0.7f, -1.75f), Vector3.right, 0.3f);
+                return;
+            }
+            if (type != "arm") return;
             // positions from tools/blender/build_machines.py (Blender (x, y, z) -> Unity (x, z, -y)), relative to each part's pivot
             if (turret != null) Stick(turret, "typ", new Vector3(0f, 0.8f - 0.62f, -0.48f), Vector3.back, 0.3f);
             if (bas != null) foreach (var s in new[] { -1f, 1f }) Stick(bas, "schwenk", new Vector3(s * 0.41f, 0.38f, -0.9f), new Vector3(s, 0, 0), 0.2f);
