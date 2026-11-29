@@ -232,7 +232,7 @@ namespace KW.Presentation
             _snd.Effects = s.effects;
             _snd.Ambience = s.ambience;
             int q = Mathf.Clamp(s.quality, 0, 2);
-            if (Scatter != null) { Scatter.Radius = new[] { 14f, 18f, 22f }[q]; Scatter.NearRadius = new[] { 6f, 7f, 8.5f }[q]; Scatter.PerCell = new[] { 4, 6, 9 }[q]; Scatter.MarkDirty(); }
+            if (Scatter != null) { Scatter.Radius = new[] { 14f, 18f, 22f }[q]; Scatter.NearRadius = new[] { 6f, 7.5f, 9f }[q]; Scatter.PerCell = new[] { 4, 6, 9 }[q]; Scatter.MarkDirty(); }
             // the URP asset is a project file: only change it in a player build, never in the editor
             if (!Application.isEditor && UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset urp)
             {

@@ -32,6 +32,10 @@ Shader "KW/Gravel"
             float _GravelTile, _FarTile, _NormalStrength, _SandTile, _MacroTint, _Smoothness, _DugDarken, _AlbedoBoost;
             half4 _Tint;
         CBUFFER_END
+        // stone bed (PebbleScatter): xyz = centre, w = radius; inside it the ground only shows as the dark gaps
+        // between single instanced stones, so the heap reads as loose stones, not a textured surface
+        float4 _KW_BedCenter;
+        float _KW_BedStrength;
         TEXTURE2D(_GravelMap);    SAMPLER(sampler_GravelMap);
         TEXTURE2D(_GravelNormal); SAMPLER(sampler_GravelNormal);
         TEXTURE2D(_GravelRough);
@@ -163,6 +167,9 @@ Shader "KW/Gravel"
                 float dugN = vnoise(i.positionWS.xz * 2.3) * 0.55 + vnoise(i.positionWS.xz * 6.1) * 0.25;
                 float dug = smoothstep(0.15, 0.85, i.color.g * 1.25 + (dugN - 0.4) * 0.9);
                 albedo *= 1.0 - _DugDarken * dug;
+                float bedD = distance(i.positionWS.xz, _KW_BedCenter.xz);
+                float bed = g * _KW_BedStrength * saturate((_KW_BedCenter.w - bedD) / max(0.01, _KW_BedCenter.w * 0.3));
+                albedo = lerp(albedo, albedo * 0.28 + half3(0.035, 0.03, 0.026), bed);
 
                 InputData input = (InputData)0;
                 input.positionWS = i.positionWS;
@@ -178,8 +185,8 @@ Shader "KW/Gravel"
                 s.albedo = albedo;
                 s.metallic = 0;
                 s.specular = 0;
-                s.smoothness = lerp(_Smoothness, _Smoothness * 0.6 + (1.0 - gRough) * 0.35, g) * (1.0 + dug * 0.8);
-                s.occlusion = lerp(1.0, saturate(0.55 + gRough * 0.6), g * 0.6);
+                s.smoothness = lerp(_Smoothness, _Smoothness * 0.6 + (1.0 - gRough) * 0.35, g) * (1.0 + dug * 0.8) * (1.0 - bed * 0.7);
+                s.occlusion = lerp(1.0, saturate(0.55 + gRough * 0.6), g * 0.6) * (1.0 - bed * 0.6);
                 s.alpha = 1;
                 s.normalTS = nTS;
 
