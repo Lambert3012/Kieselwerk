@@ -32,10 +32,18 @@ namespace KW.Presentation.Player
 
         CharacterController _cc;
         Vector3 _vel;
-        float _bobT, _landDip, _prevVy;
+        float _bobT, _landDip, _dipVel, _prevVy, _bobAmpS, _lean, _smoothY, _sprintS;
+        int _stepIdx;
         bool _wasGrounded;
         public bool IsMoving { get; private set; }
         public float BobPhase => _bobT;
+        /// <summary>0..1, smoothed: how much the player is sprinting (FOV widens a little).</summary>
+        public float SprintAmount => _sprintS;
+        /// <summary>A foot touched the ground (horizontal speed in m/s) – footstep sound.</summary>
+        public event System.Action<float> Step;
+        /// <summary>Landed after a jump or fall (downward speed in m/s).</summary>
+        public event System.Action<float> Landed;
+        public event System.Action Jumped;
 
         // ---------------------------------------------------------------- ladders
         public readonly System.Collections.Generic.List<Ladder> Ladders = new System.Collections.Generic.List<Ladder>();
@@ -178,25 +186,46 @@ namespace KW.Presentation.Player
             if (grounded)
             {
                 if (_vel.y < 0) _vel.y = -2f;
-                if (jump) _vel.y = JumpVelocity();
+                if (jump) { _vel.y = JumpVelocity(); Jumped?.Invoke(); }
             }
             _vel.y += Physics.gravity.y * 1.25f * dt;
             _cc.Move(_vel * dt);
 
-            if (!_wasGrounded && _cc.isGrounded && _prevVy < -4f) _landDip = Mathf.Clamp(-_prevVy * 0.012f, 0, 0.12f);
+            if (!_wasGrounded && _cc.isGrounded && _prevVy < -2.5f)
+            {
+                // landing: the knees give, then spring back (a damped spring, not a linear slide)
+                _dipVel += Mathf.Clamp(-_prevVy, 0, 16f) * 0.16f;
+                Landed?.Invoke(-_prevVy);
+            }
             _wasGrounded = _cc.isGrounded;
             _prevVy = _vel.y;
 
             float horiz = new Vector2(_vel.x, _vel.z).magnitude;
             IsMoving = horiz > 0.5f && _cc.isGrounded;
-            if (IsMoving) _bobT += dt * (6.5f + horiz * 0.9f);
-            float bobAmp = IsMoving ? Mathf.Clamp01(horiz / 6f) * 0.045f : 0;
-            _landDip = Mathf.MoveTowards(_landDip, 0, dt * 0.5f);
+            if (IsMoving)
+            {
+                _bobT += dt * (6.5f + horiz * 0.9f);
+                int idx = Mathf.FloorToInt((_bobT + Mathf.PI * 0.5f) / Mathf.PI);   // one footfall at each low point of the bob
+                if (idx != _stepIdx) { _stepIdx = idx; Step?.Invoke(horiz); }
+            }
+            // bob fades in and out instead of snapping to zero when you stop
+            _bobAmpS = Mathf.MoveTowards(_bobAmpS, IsMoving ? Mathf.Clamp01(horiz / 6f) * 0.045f : 0f, dt * 0.25f);
+            float bobAmp = _bobAmpS;
+            _dipVel += (-_landDip * 170f - _dipVel * 17f) * dt;
+            _landDip = Mathf.Clamp(_landDip + _dipVel * dt, -0.04f, 0.16f);
+            // strafing leans the view a touch, sprinting widens it (smoothed)
+            _lean = Mathf.Lerp(_lean, -move.x * (_cc.isGrounded ? 1.1f : 0.4f), 1f - Mathf.Exp(-dt * 7f));
+            _sprintS = Mathf.Lerp(_sprintS, sprint && horiz > WalkSpeed() * 0.9f ? 1f : 0f, 1f - Mathf.Exp(-dt * 5f));
+            // the character controller pops up kerbs/stones in one frame: the eyes follow smoothly
+            float y = transform.position.y;
+            if (_cc.isGrounded && y > _smoothY) _smoothY = Mathf.Lerp(_smoothY, y, 1f - Mathf.Exp(-dt * 14f));
+            else _smoothY = y;
+            _smoothY = Mathf.Clamp(_smoothY, y - 0.45f, y);
             Shake = Mathf.MoveTowards(Shake, 0, dt * 0.6f);
             if (!ShakeEnabled) Shake = 0;
             var shakeOff = Shake > 0 ? new Vector3(Mathf.PerlinNoise(Time.time * 25, 0) - 0.5f, Mathf.PerlinNoise(0, Time.time * 25) - 0.5f, 0) * Shake : Vector3.zero;
-            Head.localPosition = new Vector3(Mathf.Cos(_bobT * 0.5f) * bobAmp * 0.6f, 1.62f + Mathf.Sin(_bobT) * bobAmp - _landDip, 0) + shakeOff;
-            Head.localRotation = Quaternion.Euler(Pitch + shakeOff.y * 20f, 0, Mathf.Cos(_bobT * 0.5f) * bobAmp * 12f);
+            Head.localPosition = new Vector3(Mathf.Cos(_bobT * 0.5f) * bobAmp * 0.6f, 1.62f + Mathf.Sin(_bobT) * bobAmp - _landDip + (_smoothY - y), 0) + shakeOff;
+            Head.localRotation = Quaternion.Euler(Pitch + shakeOff.y * 20f + _landDip * 18f, 0, Mathf.Cos(_bobT * 0.5f) * bobAmp * 12f + _lean);
         }
 
         /// <summary>Walking into a loose prop pushes it (barrels roll, cones tip over).</summary>
@@ -213,6 +242,7 @@ namespace KW.Presentation.Player
             Yaw = yaw;
             Pitch = pitch;
             _vel = Vector3.zero;
+            _smoothY = pos.y;
         }
     }
 }

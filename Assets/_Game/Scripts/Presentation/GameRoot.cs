@@ -132,12 +132,21 @@ namespace KW.Presentation
                 Loose.Clicked += (at, v) =>
                 {
                     float dd = Vector3.Distance(at, Player.transform.position);
-                    if (dd < 18f) _snd.PlayAny(_snd.Pebble, Mathf.Clamp01(v / 6f) * 0.3f * (1f - dd / 18f), 0.25f);
+                    if (dd < 22f) _snd.PlayAnyAt(_snd.Pebble, at, Mathf.Clamp01(v / 6f) * 0.32f, 0.25f, 22f);
                 };
             }
             _snd = SoundKit.Create(transform);
             Music = MusicPlayer.Create(transform, _snd);   // calm generative music (ambience slider)
+            AudioMaster.Attach(_cam.gameObject);           // master compressor/limiter + hall reverb
+            _snd.HallRoof = new Bounds(new Vector3(0, HallView.Eave + 6f, (HallView.Z0 + HallView.Z1) * 0.5f),
+                                       new Vector3(HallView.X1 - HallView.X0 - 10f, 2f, HallView.Z1 - HallView.Z0 - 10f));
+            Player.Step += OnStep;
+            _tool.Beat += b => _snd.Play(_snd.Whoosh, b == 0 ? 0.1f : 0.15f, (b == 0 ? 1.25f : 0.95f) + UnityEngine.Random.Range(-0.06f, 0.06f));
+            Player.Landed += impact => { var f = Surface(); _snd.Play(f == 0 ? _snd.Land : f == 2 ? _snd.StepMetal[0] : _snd.StepHard[0], Mathf.Clamp01(impact / 9f) * 0.6f, f == 0 ? 1f : 0.8f); };
+            Player.Jumped += () => _snd.PlayAny(_snd.StepGravel, 0.18f, 0.15f);
             _fx = Fx.Create(transform, PebbleMeshes, PebbleMat, CoinMat, DustMat);
+            _fx.UseStones(RockMeshes, ScatterMats);   // flying stones = the same stones as the heap (KW/Stone, real shapes)
+            _fx.StoneScale = 1.06f;
             BuildMachines();
             Flags = new GameObject("FieldFlags").AddComponent<SectorFlags>();
             Flags.transform.SetParent(transform, false);
@@ -324,8 +333,16 @@ namespace KW.Presentation
                 float udt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
                 _fovVel += (-_fovKick * 260f - _fovVel * 22f) * udt;
                 _fovKick += _fovVel * udt;
-                _cam.fieldOfView = Settings.fov + _fovKick;
+                _cam.fieldOfView = Settings.fov + _fovKick + Player.SprintAmount * 4f;
             }
+            // hit-stop: a big scoop freezes the world for a few frames, then lets go
+            if (_hitStop > 0)
+            {
+                _hitStop -= Time.unscaledDeltaTime;
+                if (_slowmo <= 0) Time.timeScale = _hitStop > 0 ? 0.06f : 1f;
+            }
+            // world sounds slow down with the slow motion (smoothly), the interface does not
+            _snd.WorldPitch = Mathf.MoveTowards(_snd.WorldPitch, Mathf.Lerp(0.62f, 1f, Mathf.InverseLerp(0.3f, 1f, Mathf.Max(Time.timeScale, _hitStop > 0 ? 1f : 0f))), Time.unscaledDeltaTime * 2.5f);
             // machines work on their own (also while the shop is open)
             Session.Tick(dt);
             Machines.Tick(dt);
@@ -372,6 +389,7 @@ namespace KW.Presentation
             if (digHeld && _digCd <= 0)
             {
                 _digCd = Session.Economy.DigCooldown * (driving ? 1.8f : 1f);
+                _tool.CyclePeriod = Mathf.Clamp(_digCd, 0.34f, 0.6f);   // one arm cycle per dig while it is not too fast to read
                 Dig(aimHit, hit, driving ? Session.Field.CellAt(hit.x, hit.z) : aimCell);
             }
 
@@ -671,6 +689,7 @@ namespace KW.Presentation
             }
             Player.Shake = Mathf.Max(Player.Shake, 0.015f + big * 0.012f);
             FovPunch(-0.9f - big * 0.6f);
+            if (big >= 2f && Settings.shake) _hitStop = Mathf.Max(_hitStop, 0.03f + (big - 2f) * 0.012f);   // 100+ stones: 2-4 frames
             Hud.Popup("+" + Texts.Count(got), new Vector2(0.53f, 0.52f));
             var ls = Session.LastScoop;
             if (ls.Lucky) { Hud.Toast(Texts.L("Glücksgriff! Doppelte Ladung", "Lucky scoop! Double load"), true); _snd.Play(_snd.Coin[0], 0.4f, 1.4f); }
@@ -860,11 +879,11 @@ namespace KW.Presentation
 
         void SellLanded(Vector3 at, double v)
         {
-            _snd.Play(_snd.SiloRumble, 0.5f);
+            _snd.PlayAt(_snd.SiloRumble, at, 0.6f, 1f, 45f);
             int coins = Mathf.Clamp(6 + Mathf.RoundToInt(Mathf.Log(1 + (float)v * 20, 2) * 3), 6, 60);
             _fx.CoinBurst(at + Vector3.up * 0.4f, coins);
             _fx.Dust(at, 1.6f, new Color(0.85f, 0.8f, 0.7f, 0.6f), 6);
-            for (int i = 0; i < 6; i++) _snd.Play(_snd.Coin[i % _snd.Coin.Length], 0.45f, 1f + i * 0.04f, i * 0.05f);
+            for (int i = 0; i < 6; i++) _snd.PlayAt(_snd.Coin[i % _snd.Coin.Length], at, 0.5f, 1f + i * 0.04f, 45f, i * 0.05f);
             _snd.Play(_snd.Buy, 0.25f, 1f, 0.12f);
             var sp = _cam.WorldToViewportPoint(at + Vector3.up * 1.5f);
             var from = sp.z > 0 ? new Vector2(sp.x, sp.y) : new Vector2(0.5f, 0.6f);
@@ -873,7 +892,7 @@ namespace KW.Presentation
             Hud.PulseMoney();
             // coins fly into the cash counter, each one clinks a little higher
             int fly = Mathf.Clamp(4 + Mathf.RoundToInt(Mathf.Log(1 + (float)v * 10, 2) * 1.6f), 4, 22);
-            Hud.CoinsToCounter(from, fly, i => _snd.Play(_snd.Coin[i % _snd.Coin.Length], 0.28f, 1.05f + i * 0.035f));
+            Hud.CoinsToCounter(from, fly, i => _snd.PlayUi(_snd.Coin[i % _snd.Coin.Length], 0.26f, 1.05f + i * 0.035f));
             Player.Shake = Mathf.Max(Player.Shake, 0.03f);
             FovPunch(1.2f);
             _moneyHold = 0;
@@ -991,6 +1010,42 @@ namespace KW.Presentation
 
         long _orderSeen;
         float _slowmo;   // seconds of slow motion left (diamond moment)
+        float _hitStop;  // seconds of hit-stop left (big scoop)
+
+        /// <summary>What the player stands on: 0 gravel/sand (terrain), 1 concrete/wood, 2 steel.</summary>
+        int Surface()
+        {
+            var p = Player.transform.position;
+            if (!Physics.Raycast(p + Vector3.up * 0.4f, Vector3.down, out var hit, 1.2f, ~0, QueryTriggerInteraction.Ignore)) return 0;
+            var t = hit.collider.transform;
+            if (t.name.StartsWith("Chunk_")) return 0;
+            for (int i = 0; i < 3 && t != null; i++, t = t.parent)
+            {
+                var n = t.name;
+                if (n.Contains("Walkway") || n.Contains("Silo") || n.Contains("Screen") || n.Contains("Ladder") || n.Contains("Belt")
+                    || n.Contains("Hopper") || n.Contains("Crane") || n.Contains("Loader") || n.Contains("Truck") || n.Contains("Steel")) return 2;
+            }
+            return 1;
+        }
+
+        void OnStep(float speed)
+        {
+            int f = Surface();
+            float v = Mathf.Lerp(0.16f, 0.34f, Mathf.InverseLerp(2f, 8f, speed));
+            if (f == 0)
+            {
+                // thin sand in the yard is quieter and brighter than deep gravel on the heap
+                var p = Player.transform.position;
+                float depth = Mathf.Clamp01(Session.Field.SampleHeight(p.x, p.z) / 0.6f);
+                _snd.PlayAny(_snd.StepGravel, v * Mathf.Lerp(0.7f, 1.1f, depth), 0.12f);
+                if (depth > 0.5f && UnityEngine.Random.value < 0.25f) _snd.PlayAny(_snd.Pebble, v * 0.35f, 0.3f);   // a stone rolls away
+            }
+            else if (f == 2) _snd.PlayAny(_snd.StepMetal, v * 0.8f, 0.06f);
+            else _snd.PlayAny(_snd.StepHard, v * 0.9f, 0.1f);
+            // a full bucket rattles with every step: the stones in it shift
+            if (_tool.FillShown > 0.25f && UnityEngine.Random.value < 0.55f)
+                _snd.PlayAny(_snd.Pebble, 0.05f + 0.07f * _tool.FillShown, 0.3f);
+        }
         float _fovKick, _fovVel;   // FOV punch spring (degrees)
         /// <summary>Kicks the camera FOV: negative zooms in for a moment (impact), positive opens up (release).</summary>
         public void FovPunch(float deg) { if (Settings.shake) _fovVel += deg * 28f; }
@@ -1053,6 +1108,7 @@ namespace KW.Presentation
                     _snd.Play(_snd.Buy, 0.6f, 2.0f, 0.35f);
                     _snd.Play(_snd.Ring, 0.25f, 1.6f, 0.7f);
                     _slowmo = 1.8f;
+                    _snd.DuckFor(4f, 0.3f);
                     Player.Shake = Mathf.Max(Player.Shake, 0.06f);
                 }
                 else { Hud.Toast(Texts.L("Da glänzt etwas im Kies!", "Something is glinting in the gravel!"), true); _snd.Play(_snd.Coin[1], 0.5f, 1.2f); }
@@ -1514,6 +1570,7 @@ namespace KW.Presentation
             // a small fanfare: three rising coin notes + the purchase chime
             for (int i = 0; i < 3; i++) _snd.Play(_snd.Coin[i % _snd.Coin.Length], 0.5f, 1.0f + i * 0.12f, i * 0.11f);
             _snd.Play(_snd.Buy, 0.55f, 1.18f, 0.36f);
+            _snd.DuckFor(2.5f, 0.55f);
             if (Vector3.Distance(p, Player.transform.position) < 30f) Player.Shake = Mathf.Max(Player.Shake, 0.03f);
             Debug.Log($"[KW] field {Session.Sectors.Name(s)} cleared, +{reward}");
             Save();

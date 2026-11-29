@@ -58,10 +58,11 @@ namespace KW.Presentation.Audio
             var s = gameObject.AddComponent<AudioSource>();
             s.playOnAwake = false;
             s.spatialBlend = 0;
+            s.reverbZoneMix = 0.12f;   // a breath of the hall, the music stays in front
             return s;
         }
 
-        float Level => Volume * (_kit != null ? _kit.Ambience : 0.7f);
+        float Level => Volume * (_kit != null ? _kit.Ambience * Mathf.Lerp(0.55f, 1f, _kit.Duck) : 0.7f);
 
         void Update()
         {
@@ -85,7 +86,7 @@ namespace KW.Presentation.Audio
                 PlayNote(0f);
                 if (_rng.NextDouble() < 0.25) PlayNote(0.3f);
             }
-            foreach (var s in _padSources) if (s.isPlaying) s.volume = 0.32f * Level;
+            foreach (var s in _padSources) if (s.isPlaying) s.volume = Mathf.Lerp(s.volume, 0.32f * Level, dt * 2f);
         }
 
         void PlayNote(float delay)

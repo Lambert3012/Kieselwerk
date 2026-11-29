@@ -49,7 +49,9 @@ namespace KW.Presentation.World
                 go.transform.SetParent(transform, false);
                 var mesh = meshes[rng.Next(meshes.Length)];
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                go.AddComponent<MeshRenderer>().sharedMaterial = mats[rng.Next(mats.Length)];
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = mats[rng.Next(mats.Length)];
+                KW.Presentation.Feedback.StoneSeed.Apply(mr);   // keeps its tint while it rolls
                 // the stone's own shape as a convex collider: flat sides lie still, edges stop the roll
                 var col = go.AddComponent<MeshCollider>();
                 col.sharedMesh = mesh;

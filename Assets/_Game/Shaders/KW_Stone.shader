@@ -23,6 +23,7 @@ Shader "KW/Stone"
         _DustColor("Dust colour", Color) = (0.8,0.71,0.56,1)
         _DustStrength("Dust strength", Range(0,1)) = 0.45
         _Underside("Underside darkening", Range(0,1)) = 0.45
+        [HideInInspector] _SeedOverride("Fixed seed (w=1: use xyz, for moving stones)", Vector) = (0,0,0,0)
     }
 
     SubShader
@@ -33,6 +34,7 @@ Shader "KW/Stone"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor, _VeinColor, _DustColor;
+            float4 _SeedOverride;
             float _Tile, _NormalStrength, _Smoothness, _Grain, _Speckle, _Variation, _VeinChance, _DustStrength, _Underside;
         CBUFFER_END
         TEXTURE2D(_DetailMap);    SAMPLER(sampler_DetailMap);
@@ -96,6 +98,8 @@ Shader "KW/Stone"
                 o.normalOS = v.normalOS;
                 float3 origin = TransformObjectToWorld(float3(0, 0, 0));
                 o.seed.xyz = float3(hash13(origin * 7.13), hash13(origin * 3.71 + 11.3), hash13(origin * 5.37 + 4.1));
+                // rolling / flying stones carry a fixed seed, otherwise their tint would flicker as they move
+                if (_SeedOverride.w > 0.5) o.seed.xyz = _SeedOverride.xyz;
                 o.seed.w = ComputeFogFactor(p.positionCS.z);
                 return o;
             }

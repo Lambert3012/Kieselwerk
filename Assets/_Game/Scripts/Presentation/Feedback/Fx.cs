@@ -8,8 +8,9 @@ namespace KW.Presentation.Feedback
     public sealed class Fx : MonoBehaviour
     {
         ParticleSystem _pebbles, _dust, _coins, _sparkle;
-        Mesh[] _pebbleMeshes;
+        Mesh[] _pebbleMeshes, _stoneMeshes;
         Material _pebbleMat, _coinMat;
+        Material[] _stoneMats;
         readonly List<Flyer> _flyers = new List<Flyer>();
         readonly Stack<Transform> _pool = new Stack<Transform>();
 
@@ -37,6 +38,31 @@ namespace KW.Presentation.Feedback
             fx._sparkle = fx.MakeSparkle(coinMat);
             return fx;
         }
+
+        /// <summary>Flying stones use the real stone shapes and the KW/Stone materials of the heap.</summary>
+        public void UseStones(Mesh[] meshes, Material[] mats)
+        {
+            if (meshes != null && meshes.Length > 0) _stoneMeshes = meshes;
+            if (mats != null && mats.Length > 0 && mats[0] != null) _stoneMats = mats;
+        }
+
+        void Dress(Transform t, float size)
+        {
+            var meshes = _stoneMeshes ?? _pebbleMeshes;
+            t.GetComponent<MeshFilter>().sharedMesh = meshes[UnityEngine.Random.Range(0, meshes.Length)];
+            // stones are never perfect: a little uneven per axis
+            t.localScale = new Vector3(UnityEngine.Random.Range(0.85f, 1.15f), UnityEngine.Random.Range(0.75f, 1f), UnityEngine.Random.Range(0.85f, 1.15f))
+                           * size * (_stoneMeshes != null ? StoneScale : 1f);
+            if (_stoneMats != null)
+            {
+                var mr = t.GetComponent<MeshRenderer>();
+                mr.sharedMaterial = _stoneMats[UnityEngine.Random.Range(0, _stoneMats.Length)];
+                StoneSeed.Apply(mr);
+            }
+        }
+
+        /// <summary>Rock meshes are modelled at a different size than the old pebbles: factor so a flyer keeps its size.</summary>
+        public float StoneScale = 1f;
 
         ParticleSystem MakeMeshSystem(string name, Material mat, Mesh[] meshes, float size, float gravity)
         {
@@ -212,8 +238,7 @@ namespace KW.Presentation.Feedback
             var t = _pool.Count > 0 ? _pool.Pop() : NewFlyer();
             t.gameObject.SetActive(false);
             t.position = a;
-            t.localScale = Vector3.one * size;
-            t.GetComponent<MeshFilter>().sharedMesh = _pebbleMeshes[UnityEngine.Random.Range(0, _pebbleMeshes.Length)];
+            Dress(t, size);
             _flyers.Add(new Flyer
             {
                 T = t, From = a, To = b, Ctrl = (a + b) * 0.5f + Vector3.up * arc,
@@ -231,9 +256,8 @@ namespace KW.Presentation.Feedback
             t.gameObject.SetActive(false);
             var from = surface - Vector3.up * size * 0.08f;   // half sunk into the gravel at first
             t.position = from;
-            t.localScale = Vector3.one * size;
+            Dress(t, size);
             t.rotation = UnityEngine.Random.rotation;
-            t.GetComponent<MeshFilter>().sharedMesh = _pebbleMeshes[UnityEngine.Random.Range(0, _pebbleMeshes.Length)];
             _flyers.Add(new Flyer
             {
                 T = t, From = from, To = bucket, Ctrl = from + Vector3.up * 1.1f + (bucket - from) * 0.15f,

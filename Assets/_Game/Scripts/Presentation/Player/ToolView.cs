@@ -48,7 +48,10 @@ namespace KW.Presentation.Player
         float _breath;
 
         // dig cycle
-        const float CyclePeriod = 0.52f;
+        /// <summary>Length of one dig cycle; the game sets it from the dig cooldown so every thrust is a dig.</summary>
+        public float CyclePeriod = 0.52f;
+        const float ThrustPhase = 0.27f;   // where the blade meets the gravel
+        float _phaseFix;                   // phase still to be caught up (spread over a few frames)
         float _cycle = -1f;            // 0..1 while a cycle plays, -1 = resting
         float _digHold;                // > 0: the player is still digging, loop the cycle
         // springs (position offset + euler offset) for both hands
@@ -68,11 +71,24 @@ namespace KW.Presentation.Player
             Spawn(ArmPrefab, _left);
         }
 
+        /// <summary>Beats of the dig cycle for sound: 0 = wind-up (swing starts), 1 = toss towards the bucket.</summary>
+        public event System.Action<int> Beat;
+        /// <summary>How full the bucket looks (0..1, smoothed).</summary>
+        public float FillShown => _fillShown;
+
         /// <summary>A dig happened: start / keep the dig cycle and kick the arm.</summary>
         public void Swing()
         {
-            _digHold = 0.42f;
-            if (_cycle < 0) _cycle = 0f;
+            _digHold = Mathf.Max(0.42f, CyclePeriod * 1.2f);
+            // the dig happens now, so the blade must hit now: a fresh cycle starts just before the thrust,
+            // a running one is pulled softly into step (the pose springs hide the correction)
+            if (_cycle < 0) { _cycle = ThrustPhase - 0.07f; _phaseFix = 0; }
+            else
+            {
+                float err = ThrustPhase - _cycle;
+                err -= Mathf.Round(err);           // shortest way round the cycle
+                _phaseFix = err;
+            }
             // impact: forward-down shove with a twist (adds to whatever the cycle does)
             _vR += new Vector3(-0.08f, -0.3f, 0.55f);
             _avR += new Vector3(55f, -14f, 10f);
@@ -206,6 +222,7 @@ namespace KW.Presentation.Player
                 go.AddComponent<MeshFilter>().sharedMesh = StoneMeshes[rng.Next(StoneMeshes.Length)];
                 var r = go.AddComponent<MeshRenderer>();
                 r.sharedMaterial = StoneMats[rng.Next(StoneMats.Length)];
+                KW.Presentation.Feedback.StoneSeed.Apply(r);    // the bucket moves with the camera: fixed tint
                 r.shadowCastingMode = ShadowCastingMode.Off;
                 r.receiveShadows = false;
                 go.transform.SetParent(root, false);
@@ -280,7 +297,13 @@ namespace KW.Presentation.Player
             _digHold -= dt;
             if (_cycle >= 0)
             {
-                _cycle += dt / CyclePeriod;
+                float before = _cycle;
+                float fix = _phaseFix * Mathf.Min(1f, dt * 14f);
+                _phaseFix -= fix;
+                _cycle += dt / CyclePeriod + fix;
+                if (_cycle < 0) _cycle += 1f;
+                if (before < 0.17f && _cycle >= 0.17f) Beat?.Invoke(0);
+                if (before < 0.6f && _cycle >= 0.6f) Beat?.Invoke(1);
                 if (_cycle >= 1f) _cycle = _digHold > 0 ? _cycle - 1f : -1f;
             }
             Vector3 digPos = Vector3.zero, digRot = Vector3.zero;
