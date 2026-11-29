@@ -462,7 +462,7 @@ namespace KW.Presentation
                     Hud.SetPrompt(State.bag > 0 ? Texts.L("In den Trichter kippen", "Tip into the hopper") : Texts.L("Förderband · Eimer ist leer", "Conveyor belt · bucket is empty"),
                         (State.bag > 0 ? Texts.Money(Session.Economy.BagValue * Session.Stations.ChainFactor(line.Rec.target)) : Texts.Count(line.Rec.carried) + Texts.L(" Steine von Maschinen", " stones from machines"))
                         + Texts.L("  ·  B Band → ", "  ·  B belt → ") + Stations.TargetName(line.Rec.target));
-                    if (playing && kb != null && kb.bKey.wasPressedThisFrame)
+                    if (playing && ((kb != null && kb.bKey.wasPressedThisFrame) || (pad != null && pad.dpad.up.wasPressedThisFrame)))
                     {
                         int t = Stations.NextTarget(null, new Vector3(line.Rec.x, 0, line.Rec.z), line.Rec.target);
                         if (Stations.Relink(line.Rec, t)) { _snd.Play(_snd.Click, 0.5f, 1.1f); _snd.Play(_snd.Thud, 0.3f, 1.4f, 0.05f); Hud.Toast(Texts.L("Band läuft jetzt zu: ", "Belt now runs to: ") + Stations.TargetName(t)); Save(); }
@@ -484,7 +484,7 @@ namespace KW.Presentation
                     if (Session.Stations.Upgrade(v.Rec)) { _snd.Play(_snd.Buy, 0.6f); Hud.SetMoney(State.money, 0); Hud.SnapMoney(); _fx.Dust(v.Root.position + Vector3.up, 2f, new Color(0.88f, 0.8f, 0.66f, 0.5f), 6); Save(); }
                     else _snd.Play(_snd.Denied, 0.35f);
                 }
-                if (playing && kb != null && kb.bKey.wasPressedThisFrame)
+                if (playing && ((kb != null && kb.bKey.wasPressedThisFrame) || (pad != null && pad.dpad.up.wasPressedThisFrame)))
                 {
                     int t = Stations.NextTarget(v.Rec, v.Root.position, v.Rec.target);
                     if (Stations.Relink(v, t)) { _snd.Play(_snd.Click, 0.5f, 1.1f); Hud.Toast(Texts.L("Band läuft jetzt zu: ", "Belt now runs to: ") + Stations.TargetName(t)); Save(); }
@@ -1562,7 +1562,7 @@ namespace KW.Presentation
             && (SiteContainer == null || Flat(p, SiteContainer.position) > 6f)
             && (ScreenPlant == null || Flat(p, ScreenPlant.position) > 6f)
             && !Machines.TooClose(p, "arm", null)
-            && (Belts == null || Belts.Nearest(p, 4f) == null)
+            && (Belts == null || (Belts.Nearest(p, 4f) == null && Belts.DistanceToBelts(p) > 2.6f))
             && (Stations == null || Stations.Nearest(p, 5f) == null)
             && Flat(p, Player.transform.position) > 2.5f
             && SlopeAt(p.x, p.z, 1.6f) < 0.5f;

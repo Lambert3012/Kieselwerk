@@ -205,6 +205,20 @@ namespace KW.Presentation.World
             return n;
         }
 
+        /// <summary>Flat distance from p to the nearest belt (for placement: nothing stands across a belt).</summary>
+        public float DistanceToBelts(Vector3 p)
+        {
+            float best = float.MaxValue;
+            foreach (var l in Lines)
+            {
+                var a = new Vector2(l.Tail.x, l.Tail.z); var b = new Vector2(l.Head.x, l.Head.z); var q = new Vector2(p.x, p.z);
+                var ab = b - a;
+                float t = ab.sqrMagnitude > 1e-4f ? Mathf.Clamp01(Vector2.Dot(q - a, ab) / ab.sqrMagnitude) : 0f;
+                best = Mathf.Min(best, Vector2.Distance(q, a + ab * t));
+            }
+            return best;
+        }
+
         public Line LineOf(StationRecord st)
         {
             foreach (var l in Lines) if (l.Station == st) return l;
