@@ -19,6 +19,30 @@
 
 ## TO-DO
 
+### ▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-11-29 abends, alles committet + gepusht)
+Zustand: Git sauber (main = origin/main). Unity-Editor offen im Play Mode (Nutzer spielt evtl. selbst → nicht teleportieren, vorher `LiveBelt.Activity` 2× im Abstand prüfen). Blender offen, nichts Ungespeichertes (alle Modelle kommen aus `tools/blender/*.py` → FBX). Vor Editor-Tests: `GameRoot.SavesDisabled = true` + `EditorUtility.audioMasterMute = true` (nach jedem Play-Start neu, Domain-Reload).
+
+**Halb angefangen / ungeprüft (zuerst):**
+- [ ] Radlader im Balance-Bot: Bot kennt den Radlader nicht. 2.500 € + 1.200 Steine/Schaufel könnten Hand-Phase und Maschinen überspringen → Bot-Strategie „kauft Radlader“, dann `loaderCost`/`loaderBucket`/`loaderDigRate` (EconomyConfig) nachziehen.
+- [ ] Radlader-Gefühl live anspielen: Schaufel-Füllung, Kippen am Silo/Trichter (Steinstrom), Gegendruck/Wackeln, Prompts. Kabinen-Sitz (`PlaceSeat`) bei großen Steigungen prüfen.
+- [ ] Steinbett-Leistung bei Grafikstufe „niedrig“/„mittel“ messen (bei „hoch“ 47k Instanzen, ~106 FPS im Editor) und im Windows-Build gegenprüfen.
+- [ ] Fernbereich des Bergs (> ~22 m) ist noch Textur → Übergang verstecken oder 4. Ring mit sehr groben Steinen.
+- [ ] Ego-Posen: Sandschaufel (Startwerkzeug) und „nur Hände“ prüfen (Seitenkamera `AgentScripts/SideCam.cs`, `ToolPose.cs`); Grabzyklus mit allen 7 Schaufeln einmal ansehen.
+- [ ] Lose Physik-Steine (`LooseStones`, Pool 180): bei Lawinen am Gipfel auf Leistung + Klack-Lautstärke prüfen.
+- [ ] Windows-Build neu bauen (`AgentScripts/BuildGame.cs`) – letzter Build ist vor Radlader-Kauf/Einzelsteinen.
+
+**Offen (Look & Feel, Ziel Moon Sweepers / Potato Please / Find The Needle):**
+- [ ] Figma live nutzen (diese Sitzung nicht geschafft): Radlader-HUD/Schaufel-Anzeige, Kauf-Karte Radlader im Fuhrpark.
+- [ ] Musik von einem Menschen anhören lassen (generative Musik e8d3297).
+- [ ] Maschinen-Modelle Greifarm/Saugrohr/Seilbagger/Schaufelrad überarbeiten (Formen klotzig); Maschinen-Geräusche (Hydraulik, Diesel), Kran-Geräusch/Warnhupe.
+- [ ] Benannte Großbereiche (Westhang, Gipfel …) mit eigenem Abschluss; Karte mit Maschinen-Symbolen; Fahnenstoff feiner.
+- [ ] Kunden-Lkw holt an Halden ab, Serien-Bonus, Halden-Schilder.
+- [ ] Prompt-Tastenkappe je Aktion (Leiter zeigt noch „E“); Kram-Anteil im Eimer-Balken farbig.
+- [ ] Wünschelrute / Fund-Drohne; eigene Diamant-Musik.
+- [ ] Balance: Laser erst Werk 4, Spätmaschinen-Kosten mit 5 Mio. Steinen, Goldschaufel spät zu stark; Bot kennt Förderbänder nicht.
+- [ ] Kleinkram: orange Linie am Horizont (Editor), Büsche/Bäume am Horizont, Dixi-Tür, Werkzeug aufheben, Schaufelrad-Abspannseil, Radlader-Maschine fährt durch andere Maschinen.
+- [ ] Alte Spielstand-Testdateien in `%USERPROFILE%\AppData\LocalLow\Kieselwerk\Kieselwerk\` löschen (Nutzer).
+
 ### 🎯 GROSSES ZIEL (Nutzer, 2026-11-28)
 - [x] Spieler-Falle aus dem Bot (Kram füllt den Eimer unbemerkt) → eigene Meldung „Eimer voller Kram · erst zum Sortiertisch“. Offen: Kram-Anteil im Eimer-Balken farbig zeigen.
 > „arbeite autonom, bis mein Spiel auch so ausschaut und sich vom Spielen her auch so hochwertig anfühlt wie diese Spiele“ (Moon Sweepers, Potato Please, Find The Needle). Details beachten, Bewährtes übernehmen, MCP/Websuche nutzen, Schritt für Schritt.
