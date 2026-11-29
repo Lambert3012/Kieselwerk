@@ -116,7 +116,7 @@ namespace KW.EditorTools
                 VmMat("M_VM_Bucket_Blue", "Paint", new Color(0.16f, 0.4f, 0.72f), 0.45f, 0, 0.3f, 0.8f),
                 LitMat("M_VM_Bucket_Grey", new Color(0.46f, 0.47f, 0.5f), 0.5f, 0.3f),
                 LitMat("M_VM_Metal_Dark", new Color(0.16f, 0.16f, 0.17f), 0.4f, 0.5f),
-                LitMat("M_VM_Rubber", new Color(0.07f, 0.07f, 0.07f), 0.2f, 0),
+                RubberMat(VmMat("M_VM_Rubber", "Paint", new Color(0.085f, 0.085f, 0.09f), 0.12f, 0, 0.45f, 0.75f)),
                 LitMat("M_VM_Stone", new Color(0.66f, 0.62f, 0.56f), 0.2f, 0),
             };
 
@@ -489,6 +489,15 @@ namespace KW.EditorTools
             m.SetFloat("_DustHeight", 0f);
             m.SetFloat("_DustStrength", 0.15f);
             m.enableInstancing = true;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>Moulded rubber (tub, grips): scuffed, a sandy film of dust on everything that faces up.</summary>
+        static Material RubberMat(Material m)
+        {
+            m.SetFloat("_DustStrength", 0.4f);
+            m.SetFloat("_NormalStrength", 1.1f);
             EditorUtility.SetDirty(m);
             return m;
         }

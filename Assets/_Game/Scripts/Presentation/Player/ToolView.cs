@@ -32,7 +32,7 @@ namespace KW.Presentation.Player
         float _sellPour;
         int _builtShovel = -1, _builtBin = -1;
         float _fillTarget, _fillShown;
-        float _fillBottom, _fillTop, _fillRadius;
+        float _fillBottom, _fillTop, _fillRadius, _fillTaper = 0.82f, _fillSquash = 1f;   // tub: narrower bottom, oval
         Vector3 _fillCenter;
         /// <summary>Rest pose of the shovel hand (tuned live; position in head space, euler degrees).</summary>
         public Vector3 RestPosR = new Vector3(0.22f, -0.26f, 0.36f), RestRotR = new Vector3(12, 5, 4);
@@ -196,11 +196,13 @@ namespace KW.Presentation.Player
                 float r = idx == 0 ? 0.11f : 0.14f, h = idx == 0 ? 0.24f : 0.3f;
                 _fillCenter = Vector3.zero;
                 _fillTop = -0.135f; _fillBottom = -0.12f - h + 0.02f; _fillRadius = r * 0.92f;
+                _fillTaper = 0.82f; _fillSquash = 1f;
             }
             else
             {
                 _fillCenter = new Vector3(0.23f, 0, 0);
-                _fillTop = -0.045f; _fillBottom = -0.23f; _fillRadius = 0.19f;
+                _fillTop = -0.045f; _fillBottom = -0.23f; _fillRadius = 0.185f;
+                _fillTaper = 0.74f; _fillSquash = 0.78f;   // matches the tapered oval tub (build_viewmodel.py)
             }
             _fillCenter *= grow; _fillTop *= grow; _fillBottom *= grow; _fillRadius *= grow;
             if (_fill != null) Destroy(_fill.gameObject);
@@ -342,14 +344,15 @@ namespace KW.Presentation.Player
             {
                 _fill.gameObject.SetActive(_fillShown > 0.01f);
                 float y = Mathf.Lerp(_fillBottom, _fillTop, _fillShown);
-                float r = _fillRadius * Mathf.Lerp(0.82f, 1f, _fillShown);
+                float r = _fillRadius * Mathf.Lerp(_fillTaper, 1f, _fillShown);
                 _fill.localPosition = _fillCenter + new Vector3(0, y, 0);
-                _fill.localScale = new Vector3(r, r * 0.6f, r);
+                _fill.localScale = new Vector3(r, r * 0.6f, r * _fillSquash);
                 if (_fillStones != null)
                 {
                     _fillStones.gameObject.SetActive(_fillShown > 0.01f);
                     _fillStones.localPosition = _fillCenter + new Vector3(0, y + r * 0.04f, 0);
-                    _fillStones.localScale = Vector3.one * (r / Mathf.Max(0.001f, _fillRadius));
+                    float k = r / Mathf.Max(0.001f, _fillRadius);
+                    _fillStones.localScale = new Vector3(k, k, k * _fillSquash);
                 }
             }
         }

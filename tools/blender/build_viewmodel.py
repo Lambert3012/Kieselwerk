@@ -443,8 +443,10 @@ def build_buckets():
             torus("Bail", r + 0.01, 0.004, (0, 0, top), "Steel", rot=(math.pi / 2, 0, 0), arc=(0, math.pi))
             cyl("BailGrip", 0.012, 0.09, (0, 0, 0), "Plastic_Black", rot=(math.pi / 2, 0, 0), verts=12)
         else:
-            # tub with two side handles; carried by one handle (at the origin)
-            bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=r, depth=h, location=(0, 0, 0))
+            # builder's rubber tub: tapered oval body, thick rolled rim, two moulded ribs, a foot ring and two
+            # grips formed into the rim; carried by one grip (at the origin)
+            cx, sq = -r - 0.03, 0.8
+            bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=r * 0.8, radius2=r, depth=h, location=(0, 0, 0))
             o = bpy.context.active_object
             bm = bmesh.new()
             bm.from_mesh(o.data)
@@ -453,11 +455,19 @@ def build_buckets():
             bm.to_mesh(o.data)
             bm.free()
             sol = o.modifiers.new("Solid", "SOLIDIFY")
-            sol.thickness = 0.008
-            place(o, (-r - 0.03, 0, -0.03 - h / 2), None, (1, 0.8, 1))
+            sol.thickness = 0.009
+            place(o, (cx, 0, -0.03 - h / 2), None, (1, sq, 1))
             o.data.materials.append(mat("Rubber"))
             smooth(o)
-            cube("Handle", (0.05, 0.11, 0.025), (-0.015, 0, -0.03), "Rubber", bevel=0.01)
+            rings = [(0.0, r + 0.004, 0.012), (0.3, r * 0.94 + 0.002, 0.005), (0.62, r * 0.875 + 0.002, 0.005), (1.0, r * 0.8, 0.008)]
+            for k, (t, rr, th) in enumerate(rings):
+                ring = torus(f"TubRing{k}", rr, th, (0, 0, 0), "Rubber")
+                place(ring, (cx, 0, -0.03 - h * t), None, (1, sq, 1))
+            for side, gx in (("A", -0.015), ("B", 2 * cx + 0.015)):
+                # grip bar along Y under the rim, joined to the rim by two webs
+                cyl(f"Grip{side}", 0.013, 0.12, (gx, 0, -0.03), "Rubber", rot=(math.pi / 2, 0, 0), verts=14)
+                for y in (-0.055, 0.055):
+                    cube(f"Web{side}{y}", (abs(gx - cx) - r + 0.02, 0.014, 0.03), ((gx + cx + (r if gx > cx else -r)) / 2 + (0.0 if gx > cx else 0.0), y, -0.03), "Rubber", bevel=0.005)
         join(f"Bucket_{level}")
         export(f"Bucket_{level}")
 
