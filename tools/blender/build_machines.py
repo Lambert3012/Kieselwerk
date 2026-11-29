@@ -931,8 +931,182 @@ def build_laser():
     export("Machine_laser")
 
 
+# ----------------------------------------------------------------------------------------------- processing stations
+# docs/plan/11_VERARBEITUNG.md. Each is one FBX (Station_<id>.fbx) with a static "Base", moving parts with their pivot
+# on the axis, and empties "In" (where the belt drops stones in) and "Out" (where the processed stones leave).
+# Blender -Y = Unity +Z (front = the side the player usually sees, belt comes in from the back = +Y).
+
+def legs(w, d, h, paint, inset=0.1):
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box((0.16, 0.16, h), (sx * (w / 2 - inset), sy * (d / 2 - inset), h / 2), paint, bevel=0.02)
+            box((0.4, 0.4, 0.06), (sx * (w / 2 - inset), sy * (d / 2 - inset), 0.03), "Concrete", bevel=0.01)   # footing
+    for sy in (-1, 1):
+        beam((-(w / 2 - inset), sy * (d / 2 - inset), h * 0.35), ((w / 2 - inset), sy * (d / 2 - inset), h * 0.35), 0.08, paint)
+    for sx in (-1, 1):
+        beam((sx * (w / 2 - inset), -(d / 2 - inset), h * 0.35), (sx * (w / 2 - inset), (d / 2 - inset), h * 0.35), 0.08, paint)
+
+
+def feed_hopper(cx, cy, z, top_w, bot_w, h, paint):
+    """Open funnel on top of a machine (four sloped plates)."""
+    import bmesh
+    bm = bmesh.new()
+    t, b = top_w / 2, bot_w / 2
+    vs = [bm.verts.new(v) for v in ((-t, -t, h), (t, -t, h), (t, t, h), (-t, t, h), (-b, -b, 0), (b, -b, 0), (b, b, 0), (-b, b, 0))]
+    for i in range(4):
+        bm.faces.new((vs[i], vs[(i + 1) % 4], vs[4 + (i + 1) % 4], vs[4 + i]))
+    me = bpy.data.meshes.new("funnel")
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new("funnel", me)
+    bpy.context.scene.collection.objects.link(o)
+    o.location = (cx, cy, z)
+    o.data.materials.append(mat(paint))
+    sol = o.modifiers.new("Solid", "SOLIDIFY")
+    sol.thickness = 0.04
+    finish(o, 0.01)
+    box((top_w + 0.1, 0.08, 0.08), (cx, cy - t, z + h), "Metal_Dark", bevel=0.01)
+    box((top_w + 0.1, 0.08, 0.08), (cx, cy + t, z + h), "Metal_Dark", bevel=0.01)
+
+
+def chute(a, b, w, paint="Metal_Grey"):
+    """Discharge chute: a U-channel from a to b (thin floor plate, two side walls)."""
+    taper_beam(a, b, w, 0.04, w, 0.04, paint, segs=1, bevel=0.005)
+    a, b = Vector(a), Vector(b)
+    for s in (-1, 1):
+        off = Vector((s * w / 2, 0, 0.09))
+        taper_beam(a + off, b + off, 0.03, 0.18, 0.03, 0.18, paint, segs=1, bevel=0.003)
+
+
+def build_crusher():
+    """Backenbrecher: steel frame on legs, feed funnel, a fixed and a swinging jaw, two big flywheels on the side
+    driven by a motor with a belt guard, discharge chute at the front."""
+    reset()
+    legs(2.4, 2.6, 1.1, "Paint_Orange")
+    box((2.2, 2.2, 0.16), (0, 0.1, 1.15), "Metal_Dark", bevel=0.03)                          # bed plate
+    box((1.5, 1.6, 1.2), (0, 0.2, 1.83), "Paint_Orange", bevel=0.06)                          # crusher body
+    box((1.56, 0.12, 1.26), (0, -0.62, 1.83), "Metal_Dark", bevel=0.03)                       # front armour
+    for z in (1.4, 1.83, 2.26):
+        box((1.6, 1.66, 0.06), (0, 0.2, z), "Metal_Dark", bevel=0.01)                         # rib bands
+    stripes(-0.75, 0.75, -0.69, 1.32, 0.1, 8)
+    feed_hopper(0, 0.3, 2.43, 1.7, 0.9, 0.7, "Paint_Orange")
+    for sx in (-1, 1):                                                                          # main bearings
+        cyl(0.18, 0.3, (sx * 0.9, 0.35, 1.9), "Metal_Dark", verts=20, rot=(0, math.pi / 2, 0))
+    # motor + belt guard on the right
+    box((0.55, 0.7, 0.5), (1.45, 0.6, 1.48), "Paint_Yellow", bevel=0.05)
+    cyl(0.22, 0.75, (1.45, 0.6, 1.48), "Metal_Grey", verts=24, rot=(math.pi / 2, 0, 0))
+    for k in range(6):
+        box((0.6, 0.02, 0.36), (1.45, 0.3 + k * 0.1, 1.48), "Metal_Dark", bevel=0)           # cooling fins
+    box((0.12, 1.5, 0.9), (1.25, 0.45, 1.95), "Sign_Yellow", bevel=0.04)                       # belt guard
+    chute((0, -0.75, 1.3), (0, -1.55, 0.75), 0.7)
+    cyl(0.06, 0.5, (0.55, -0.45, 2.75), "Light_Emissive", verts=12, bevel=0)                    # beacon post
+    cyl(0.07, 0.1, (0.55, -0.45, 3.04), "Light_Emissive", verts=12, bevel=0)
+    empty("In", (0, 0.3, 3.2))
+    empty("Out", (0, -1.55, 0.75))
+    part("Base", (0, 0, 0))
+    for sx, name in ((-1, "FlywheelL"), (1, "FlywheelR")):
+        x = sx * 1.08
+        cyl(0.62, 0.14, (x, 0.35, 1.9), "Metal_Dark", verts=36, rot=(0, math.pi / 2, 0))
+        cyl(0.5, 0.16, (x, 0.35, 1.9), "Paint_Yellow", verts=36, rot=(0, math.pi / 2, 0))
+        for k in range(6):                                                                     # spokes
+            a = k / 6 * math.tau
+            beam((x, 0.35, 1.9), (x, 0.35 + 0.48 * math.cos(a), 1.9 + 0.48 * math.sin(a)), 0.07, "Metal_Dark")
+        cyl(0.12, 0.2, (x, 0.35, 1.9), "Metal_Grey", verts=16, rot=(0, math.pi / 2, 0))
+        part(name, (x, 0.35, 1.9))
+    # the swinging jaw, seen through the feed opening (pivot at the top, eccentric shaft)
+    box((1.1, 0.25, 1.0), (0, 0.55, 1.95), "Metal_Grey", bevel=0.03)
+    for k in range(5):
+        box((1.1, 0.06, 0.05), (0, 0.41, 1.6 + k * 0.17), "Metal_Dark", bevel=0)              # tooth ridges
+    part("Jaw", (0, 0.55, 2.45))
+    export("Station_crusher")
+
+
+def build_washer():
+    """Waschanlage: a long inclined trommel drum on rollers, spray bar with nozzles over it, water tank with pump,
+    stones enter at the high end and leave washed at the low end."""
+    reset()
+    legs(1.8, 3.6, 0.9, "Paint_Yellow", inset=0.15)
+    box((1.6, 3.4, 0.12), (0, 0, 0.95), "Metal_Dark", bevel=0.02)
+    for y in (-1.2, 1.2):                                                                       # roller stations
+        for sx in (-1, 1):
+            cyl(0.12, 0.2, (sx * 0.42, y, 1.18), "Rubber", verts=16, rot=(0, math.pi / 2, 0))
+            box((0.12, 0.2, 0.3), (sx * 0.42, y, 1.04), "Metal_Dark", bevel=0.01)
+    box((0.7, 0.9, 0.8), (-1.25, 0.6, 0.4), "Glass", bevel=0.04)                                # water tank
+    box((0.76, 0.96, 0.08), (-1.25, 0.6, 0.82), "Metal_Dark", bevel=0.01)
+    cyl(0.15, 0.3, (-1.25, -0.1, 0.25), "Paint_Orange", verts=16)                               # pump
+    hose([(-1.25, -0.1, 0.4), (-0.9, -0.1, 1.2), (0, -1.6, 2.05)], 0.035)
+    beam((0, -1.6, 2.05), (0, 1.6, 2.05), 0.06, "Metal_Grey", round_=True)                      # spray bar
+    for k in range(9):
+        cyl(0.025, 0.08, (0, -1.4 + k * 0.35, 1.99), "Metal_Dark", verts=8, bevel=0)
+    for y in (-1.6, 1.6):
+        beam((0, y, 2.05), (0, y, 0.95), 0.06, "Metal_Grey", round_=True)
+    feed_hopper(0, 1.95, 1.55, 0.9, 0.45, 0.45, "Paint_Yellow")
+    chute((0, -1.85, 1.15), (0, -2.45, 0.7), 0.5)
+    empty("In", (0, 1.95, 2.3))
+    empty("Out", (0, -2.45, 0.7))
+    empty("Spray", (0, 0, 1.95))
+    part("Base", (0, 0, 0))
+    # the drum: a perforated cylinder along Y (rings + rods), slightly tilted down towards the exit
+    for k in range(7):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.5, minor_radius=0.04, major_segments=32, minor_segments=8, location=(0, 0, 0))
+        o = bpy.context.active_object
+        o.data.transform(Euler((math.pi / 2, 0, 0)).to_matrix().to_4x4())   # rotate the data, never the object (join)
+        o.location = (0, -1.5 + k * 0.5, 1.45)
+        o.data.materials.append(mat("Metal_Dark" if k % 3 == 0 else "Metal_Grey"))
+    for k in range(12):
+        a = k / 12 * math.tau
+        beam((0.5 * math.cos(a), -1.55, 1.45 + 0.5 * math.sin(a)), (0.5 * math.cos(a), 1.55, 1.45 + 0.5 * math.sin(a)), 0.035, "Metal_Grey", round_=True)
+    cyl(0.46, 3.0, (0, 0, 1.45), "Stone", verts=24, rot=(math.pi / 2, 0, 0))                    # stones tumbling inside
+    part("Drum", (0, 0, 1.45))
+    export("Station_washer")
+
+
+def build_polisher():
+    """Polieranlage: a hexagonal polishing drum on a frame and a vibrating screen deck below it that grades the
+    polished decorative gravel into the exit chute."""
+    reset()
+    legs(2.2, 2.6, 1.5, "Paint_Orange")
+    box((2.0, 2.4, 0.12), (0, 0, 1.55), "Metal_Dark", bevel=0.02)
+    for sx in (-1, 1):
+        box((0.18, 0.4, 1.0), (sx * 0.95, 0.2, 2.05), "Paint_Orange", bevel=0.03)               # drum bearing posts
+        cyl(0.13, 0.22, (sx * 0.95, 0.2, 2.45), "Metal_Dark", verts=16, rot=(0, math.pi / 2, 0))
+    box((0.6, 0.5, 0.45), (1.35, -0.6, 1.85), "Paint_Yellow", bevel=0.05)                        # gear motor
+    cyl(0.18, 0.5, (1.35, -0.6, 1.85), "Metal_Grey", verts=20, rot=(math.pi / 2, 0, 0))
+    feed_hopper(0, 1.25, 2.6, 0.8, 0.4, 0.4, "Paint_Orange")
+    empty("In", (0, 1.25, 3.2))
+    empty("Out", (0, -1.95, 0.6))
+    part("Base", (0, 0, 0))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.62, depth=1.7, location=(0, 0, 0))
+    o = bpy.context.active_object
+    o.data.transform(Euler((0, math.pi / 2, 0)).to_matrix().to_4x4())
+    o.location = (0, 0.2, 2.45)
+    o.data.materials.append(mat("Paint_Yellow"))
+    finish(o, 0.03)
+    for k in range(6):
+        a = k / 6 * math.tau + math.pi / 6
+        beam((-0.86, 0.2 + 0.6 * math.cos(a), 2.45 + 0.6 * math.sin(a)), (0.86, 0.2 + 0.6 * math.cos(a), 2.45 + 0.6 * math.sin(a)), 0.05, "Metal_Dark")
+    for sx in (-1, 1):
+        cyl(0.66, 0.06, (sx * 0.85, 0.2, 2.45), "Metal_Dark", verts=6, rot=(0, math.pi / 2, 0))
+    part("Drum", (0, 0.2, 2.45))
+    # vibrating screen deck under the drum, slightly sloped to the front, on springs
+    box((1.5, 1.8, 0.06), (0, -0.4, 1.8), "Metal_Grey", bevel=0.01)
+    for k in range(10):
+        box((1.5, 0.02, 0.04), (0, -1.2 + k * 0.18, 1.84), "Metal_Dark", bevel=0)
+    for sx in (-1, 1):
+        box((0.05, 1.8, 0.2), (sx * 0.75, -0.4, 1.9), "Paint_Orange", bevel=0.01)
+    chute((0, -1.3, 1.78), (0, -1.95, 0.6), 0.55)
+    part("Deck", (0, -0.4, 1.8))
+    export("Station_polisher")
+
+
 ONLY = ARGS[ARGS.index("--only") + 1] if "--only" in ARGS else None
-if ONLY == "excavators":
+if ONLY == "stations":
+    build_crusher()
+    build_washer()
+    build_polisher()
+    print("DONE build_machines")
+    sys.exit(0)
+elif ONLY == "excavators":
     build_excavator("Machine_bag", 1.35, "Paint_Orange")
     build_excavator("Machine_big", 2.05, "Paint_Yellow", heavy=True)
     print("DONE build_machines")
@@ -947,4 +1121,7 @@ build_drag()
 build_wheel()
 build_blast()
 build_laser()
+build_crusher()
+build_washer()
+build_polisher()
 print("DONE build_machines")
