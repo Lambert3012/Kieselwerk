@@ -13,7 +13,7 @@ namespace KW.Core.Save
     [Serializable]
     public class SaveFile
     {
-        public const int CurrentVersion = 2;   // 2 = the 5-million mountain (1 = old 25-million world, not loadable)
+        public const int CurrentVersion = 3;   // 3 = carry by hand first (hand, pockets, then the bucket); 2 = the 5-million mountain
         public int version = CurrentVersion;
         public string savedAtUtc;
         public int fieldSize;
@@ -46,6 +46,8 @@ namespace KW.Core.Save
             if (file.version < 1 || file.version > SaveFile.CurrentVersion)
                 throw new InvalidDataException("unsupported save version " + file.version);
             if (file.state == null) throw new InvalidDataException("save without state");
+            if (file.version == 2 && file.state.Level("bin") >= 0)
+                file.state.SetLevel("bin", file.state.Level("bin") + 2);   // the old bucket (level 0) is level 2 now
             if (file.fieldSize == field.N && !string.IsNullOrEmpty(file.countsGzipBase64))
             {
                 var counts = UnpackCounts(file.countsGzipBase64, field.CellCount);

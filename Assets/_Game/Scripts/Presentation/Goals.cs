@@ -15,14 +15,16 @@ namespace KW.Presentation
 
         public static readonly Goal[] All =
         {
-            new Goal { Title = "Heb 10 Steine auf", TitleEn = "Pick up 10 pebbles", HintEn = "Hold the left mouse button while looking at the gravel", Hint = "Linke Maustaste gedrückt halten, Blick auf den Kies", Reward = 0.5,
-                       Progress = s => s.stats.dugByHand / 10f },
-            new Goal { Title = "Verkauf deinen Eimer am Silo", TitleEn = "Sell your bucket at the silo", HintEn = "The white silo on the right · press E there", Hint = "Das weiße Silo rechts im Hof · dort E drücken", Reward = 1,
+            new Goal { Title = "Heb einen Stein auf", TitleEn = "Pick up a stone", HintEn = "Look at a stone and click it", Hint = "Einen Stein anschauen und anklicken", Reward = 0,
+                       Progress = s => s.stats.dugByHand },
+            new Goal { Title = "Verkauf ihn am Silo", TitleEn = "Sell it at the silo", HintEn = "The white silo on the right · press E there", Hint = "Das weiße Silo rechts im Hof · dort E drücken", Reward = 0.05,
                        Progress = s => s.stats.sales },
-            new Goal { Title = "Kauf die Sandschaufel", TitleEn = "Buy the sand shovel", HintEn = "In the yellow site office on the left (E) or anywhere with T", Hint = "Im gelben Baucontainer links (E) oder überall mit T", Reward = 1,
-                       Progress = s => s.Level("shov") },
-            new Goal { Title = "Kauf einen größeren Eimer", TitleEn = "Buy a bigger bucket", HintEn = "Skill tree · Body · Container", Hint = "Skilltree · Körper · Behälter", Reward = 2,
+            new Goal { Title = "Kauf Hosentaschen", TitleEn = "Buy trouser pockets", HintEn = "T opens the skill tree · Body · Container", Hint = "T öffnet den Skilltree · Körper · Behälter", Reward = 0.1,
                        Progress = s => s.Level("bin") },
+            new Goal { Title = "Kauf einen Eimer", TitleEn = "Buy a bucket", HintEn = "Ten stones per trip", Hint = "Zehn Steine pro Weg", Reward = 0.25,
+                       Progress = s => s.Level("bin") / 2f },
+            new Goal { Title = "Kauf die Sandschaufel", TitleEn = "Buy the sand shovel", HintEn = "Three stones per scoop", Hint = "Drei Steine pro Griff", Reward = 1,
+                       Progress = s => s.Level("shov") },
             new Goal { Title = "Verdiene insgesamt 10 €", TitleEn = "Earn 10 € in total", HintEn = "Dig, sell, repeat", Hint = "Graben, verkaufen, wiederholen", Reward = 3,
                        Progress = s => (float)(s.stats.earned / 10) },
             new Goal { Title = "Kauf den Spaten", TitleEn = "Buy the spade", HintEn = "More pebbles per scoop", Hint = "Mehr Steine pro Griff", Reward = 5,

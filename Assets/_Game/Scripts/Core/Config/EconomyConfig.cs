@@ -23,6 +23,7 @@ namespace KW.Core.Config
     {
         public string nameDe;
         public string nameEn;
+        public int capacity;        // stones it holds (0 = from containerBaseCapacity * factor^level)
     }
 
     [Serializable]
@@ -73,6 +74,7 @@ namespace KW.Core.Config
         public float reach;
         public double cost;
         public string techRequires;    // machine id whose tech must be level 1 first ("" = none)
+        public int shovelRequires;     // shovel level needed first (the first machine comes after the spade)
         public string TechSkillId => "tech_" + id;
     }
 
@@ -234,6 +236,14 @@ namespace KW.Core.Config
         }
 
         /// <summary>Checks the data for contradictions. Returns a list of problems (empty = ok).</summary>
+        /// <summary>Stones the container of a given level holds (explicit capacity, else the old growth formula).</summary>
+        public int ContainerCapacity(int level)
+        {
+            level = Math.Max(0, Math.Min(level, containers.Length - 1));
+            if (containers[level].capacity > 0) return containers[level].capacity;
+            return (int)Math.Round(containerBaseCapacity * Math.Pow(containerCapacityFactor, level));
+        }
+
         public List<string> Validate()
         {
             var problems = new List<string>();
@@ -261,6 +271,8 @@ namespace KW.Core.Config
                 for (int i = 0; i < shov.costs.Length && i + 1 < shovels.Length; i++)
                     if (Math.Abs(shov.costs[i] - shovels[i + 1].cost) > 1e-9)
                         problems.Add($"skill shov cost {i} differs from shovel {shovels[i + 1].id}");
+            for (int i = 1; i < containers.Length; i++)
+                if (ContainerCapacity(i) <= ContainerCapacity(i - 1)) problems.Add($"container {i} must hold more than container {i - 1}");
             var bin = Skill("bin");
             if (bin != null && bin.max != containers.Length - 1) problems.Add("skill bin max must equal containers-1");
             return problems;

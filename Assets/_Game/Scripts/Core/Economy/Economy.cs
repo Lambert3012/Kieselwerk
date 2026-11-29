@@ -24,8 +24,7 @@ namespace KW.Core.Economy
         public ShovelDef Shovel => Cfg.shovels[Math.Min(S.Level("shov"), Cfg.shovels.Length - 1)];
         public ContainerDef Container => Cfg.containers[Math.Min(S.Level("bin"), Cfg.containers.Length - 1)];
 
-        public int CapacityAt(int binLevel) =>
-            (int)Math.Round(Cfg.containerBaseCapacity * Math.Pow(Cfg.containerCapacityFactor, binLevel));
+        public int CapacityAt(int binLevel) => Cfg.ContainerCapacity(binLevel);
 
         public int Capacity => CapacityAt(S.Level("bin"));
         public int JunkCount { get { int n = 0; if (S.junk != null) foreach (var j in S.junk) n += j; return n; } }

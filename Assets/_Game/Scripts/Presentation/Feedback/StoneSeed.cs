@@ -11,6 +11,16 @@ namespace KW.Presentation.Feedback
         static readonly int Id = Shader.PropertyToID("_SeedOverride");
         static MaterialPropertyBlock _mpb;
 
+        /// <summary>A given seed (e.g. the one the stone had in the bed).</summary>
+        public static void Apply(Renderer r, Vector3 seed)
+        {
+            if (r == null) return;
+            _mpb ??= new MaterialPropertyBlock();
+            r.GetPropertyBlock(_mpb);
+            _mpb.SetVector(Id, new Vector4(seed.x, seed.y, seed.z, 1f));
+            r.SetPropertyBlock(_mpb);
+        }
+
         public static void Apply(Renderer r)
         {
             if (r == null) return;

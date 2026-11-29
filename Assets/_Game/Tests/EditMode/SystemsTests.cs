@@ -104,6 +104,7 @@ namespace KW.Core.Tests
             var s = new GameSession(TestData.Config(), TestData.SmallWorld());
             s.State.SetLevel("sorter", 1);
             s.State.junk[3] = 2;    // two fossil shards
+            s.State.SetLevel("bin", 2);   // a bucket (the hand holds only one stone)
             s.Economy.AddToBag(4);
             s.Economy.SellBag();
             Assert.That(s.Economy.JunkCount, Is.EqualTo(0));

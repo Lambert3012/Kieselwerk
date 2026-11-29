@@ -208,6 +208,8 @@ namespace KW.Presentation.UI
                                            $"{Texts.Rate(_machines.Rate(kv.Key))} stones/s · reach {Texts.Meters(_machines.Reach(kv.Key))}");
                     c.Note.text = "";
                     if (soon) c.Cost.text = Texts.L("kommt bald", "coming soon");
+                    else if (locked && _eco.S.Level("shov") < d.shovelRequires)
+                        c.Cost.text = Texts.L("braucht ", "needs ") + Texts.Name(_eco.Cfg.shovels[System.Math.Min(d.shovelRequires, _eco.Cfg.shovels.Length - 1)]);
                     else if (locked) c.Cost.text = Texts.L("braucht ", "needs ") + Texts.Name(_eco.Cfg.Skill("tech_" + d.techRequires));
                     else c.Cost.text = Texts.Money(_machines.NextCost(kv.Key));
                 }

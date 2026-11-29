@@ -76,52 +76,74 @@
   "containerCapacityFactor": 1.9,
   "containers": [
     {
+      "nameDe": "Hand",
+      "nameEn": "Hand",
+      "capacity": 1
+    },
+    {
+      "nameDe": "Hosentaschen",
+      "nameEn": "Trouser pockets",
+      "capacity": 3
+    },
+    {
       "nameDe": "Eimer",
-      "nameEn": "Bucket"
+      "nameEn": "Bucket",
+      "capacity": 10
     },
     {
       "nameDe": "Großer Eimer",
-      "nameEn": "Big bucket"
+      "nameEn": "Big bucket",
+      "capacity": 19
     },
     {
       "nameDe": "Wanne",
-      "nameEn": "Tub"
+      "nameEn": "Tub",
+      "capacity": 36
     },
     {
       "nameDe": "Schubkarre",
-      "nameEn": "Wheelbarrow"
+      "nameEn": "Wheelbarrow",
+      "capacity": 69
     },
     {
       "nameDe": "Doppelkarre",
-      "nameEn": "Twin barrow"
+      "nameEn": "Twin barrow",
+      "capacity": 130
     },
     {
       "nameDe": "Kipplore",
-      "nameEn": "Tipping cart"
+      "nameEn": "Tipping cart",
+      "capacity": 248
     },
     {
       "nameDe": "Dumper",
-      "nameEn": "Dumper"
+      "nameEn": "Dumper",
+      "capacity": 470
     },
     {
       "nameDe": "Container",
-      "nameEn": "Container"
+      "nameEn": "Container",
+      "capacity": 894
     },
     {
       "nameDe": "Großcontainer",
-      "nameEn": "Big container"
+      "nameEn": "Big container",
+      "capacity": 1698
     },
     {
       "nameDe": "Muldenkipper",
-      "nameEn": "Dump truck"
+      "nameEn": "Dump truck",
+      "capacity": 3227
     },
     {
       "nameDe": "Kiesbunker",
-      "nameEn": "Gravel bunker"
+      "nameEn": "Gravel bunker",
+      "capacity": 6131
     },
     {
       "nameDe": "Goldbunker",
-      "nameEn": "Golden bunker"
+      "nameEn": "Golden bunker",
+      "capacity": 11649
     }
   ],
   "branches": [
@@ -265,10 +287,24 @@
       "col": 0,
       "nameDe": "Behälter",
       "nameEn": "Container",
-      "max": 11,
+      "max": 13,
       "baseCost": 0.75,
       "factor": 2.6,
-      "costs": [],
+      "costs": [
+        0.1,
+        0.4,
+        0.75,
+        1.95,
+        5.07,
+        13.18,
+        34.27,
+        89.11,
+        231.69,
+        602.39,
+        1566.2,
+        4072.13,
+        10587.53
+      ],
       "requires": []
     },
     {
@@ -744,8 +780,9 @@
       "nameEn": "Grabber arm",
       "rate": 0.5,
       "reach": 1.6,
-      "cost": 4,
-      "techRequires": ""
+      "cost": 10,
+      "techRequires": "",
+      "shovelRequires": 2
     },
     {
       "id": "vac",

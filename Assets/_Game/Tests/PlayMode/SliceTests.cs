@@ -42,6 +42,12 @@ namespace KW.Presentation.Tests
             yield return SliceScene.Load();
             var g = GameRoot.Instance;
             var foot = new Vector3(0, g.Session.Field.SampleHeight(0, 30), 30);
+            g.TestScoopAt(foot);
+            yield return null;
+            Assert.That(g.Session.State.bag, Is.EqualTo(1), "bare hands hold exactly one stone");
+            g.TestScoopAt(foot);
+            Assert.That(g.Session.State.bag, Is.EqualTo(1), "a second stone does not fit - off to the silo");
+            g.Session.State.SetLevel("bin", 2);   // with a bucket: ten stones
             for (int i = 0; i < 12; i++) { g.TestScoopAt(foot); yield return null; }
             Assert.That(g.Session.State.bag, Is.EqualTo(10), "bucket holds 10 with bare hands");
             Assert.That(g.Session.Field.Total, Is.EqualTo(5_000_000L - 10));
@@ -139,8 +145,9 @@ namespace KW.Presentation.Tests
         {
             yield return SliceScene.Load();
             var g = GameRoot.Instance;
-            g.Session.State.money = 10;
+            g.Session.State.money = 16;
             g.Session.State.milestone = 99;
+            g.Session.State.SetLevel("shov", 2);   // the first machine comes after the spade
             // stand just in front of the mountain foot (found, not hard-coded: the mountain size is a design value)
             float footZ = 12f;
             while (g.Session.Field.SampleHeight(0.5f, footZ) < 0.3f && footZ < 80f) footZ += 0.25f;
@@ -265,6 +272,7 @@ namespace KW.Presentation.Tests
             yield return SliceScene.Load();
             var g = GameRoot.Instance;
             g.Session.State.money = 1000;
+            g.Session.State.SetLevel("shov", 2);
             g.Session.State.SetLevel("tech_arm", 3);
             foreach (var (type, x, z, yaw) in new[] { ("arm", -3.5f, 19.0f, 10f), ("arm", 0.5f, 19.2f, -5f), ("arm", 4.5f, 18.9f, 20f),
                                                      ("vac", -8.5f, 18.6f, 0f), ("mini", 10.5f, 18.6f, -10f) })

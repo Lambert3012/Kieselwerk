@@ -617,7 +617,9 @@ namespace KW.Presentation
 
             _tool.SetTools(State.Level("shov"), State.Level("bin"));
             _tool.SetFill(Session.Economy.Capacity > 0 ? State.bag / (float)Session.Economy.Capacity : 0);
+            _tool.Held = State.bag;
             _tool.Tick(dt, Player.BobPhase, Player.IsMoving);
+            HoverStone(aimHit, hit);
             // sand trickles off the blade while it carries a load (a little more from bigger shovels)
             if (_tool.BladeLoaded)
             {
@@ -672,7 +674,8 @@ namespace KW.Presentation
             }
             Terrain.MarkDug(cell);
             // a few stones break loose at the dig spot and roll down the heap
-            Loose?.Burst(hit, Downhill(hit), Mathf.Clamp(1 + got / 3, 1, 5), 1.6f);
+            // few stones: these exact stones are lifted out of the bed (below); bigger scoops break a few loose
+            if (got > SinglePickMax || Scatter == null) Loose?.Burst(hit, Downhill(hit), Mathf.Clamp(1 + got / 3, 1, 5), 1.6f);
             float big = Mathf.Log10(1 + got);
             _snd.PlayAny(_snd.Crunch, 0.55f + 0.15f * big);
             _snd.PlayAny(_snd.Pebble, 0.35f);
@@ -688,7 +691,28 @@ namespace KW.Presentation
             {
                 // few stones: exactly that many real stones come loose and go into the bucket - "+1" is one stone
                 _fx.Dust(hit + Vector3.up * 0.05f, 0.3f, new Color(0.88f, 0.8f, 0.66f, 0.35f), 1 + got / 4);
-                for (int i = 0; i < got; i++)
+                // the stone under the crosshair (and its nearest neighbours for a bigger scoop) leaves the bed itself
+                int exact = Scatter != null ? Scatter.TakeNear(hit, Mathf.Max(0.3f, Session.Economy.DigRadius), got, _picked) : 0;
+                for (int i = 0; i < exact; i++)
+                {
+                    var t = _picked[i];
+                    _fx.PickExact(t.M, t.Mesh, t.Mat, t.Seed, bucket + UnityEngine.Random.insideUnitSphere * 0.04f, i * 0.05f,
+                        () => { _snd.PlayAny(_snd.Pebble, 0.22f, 0.2f); _tool.Catch(1f); Hud.PulseBag(); });
+                }
+                // the stones around it lose their hold: one or two come loose and roll into the gap / down the slope
+                if (Scatter != null && Loose != null)
+                {
+                    int n = Scatter.TakeNear(hit, 0.42f, UnityEngine.Random.value < 0.5f ? 1 : 2, _picked);
+                    var down = Downhill(hit); down.y = 0;
+                    for (int i = 0; i < n; i++)
+                    {
+                        var t = _picked[i];
+                        var at = new Vector3(t.M.m03, t.M.m13, t.M.m23);
+                        var toGap = hit - at; toGap.y = 0;
+                        Loose.Release(t.M, t.Mesh, t.Mat, t.Seed, toGap * 1.6f + down.normalized * 0.5f + Vector3.up * 0.4f);
+                    }
+                }
+                for (int i = exact; i < got; i++)
                 {
                     var spot = hit + (i == 0 ? Vector3.zero : Vector3.ProjectOnPlane(UnityEngine.Random.insideUnitSphere, Vector3.up) * Mathf.Min(0.45f, Session.Economy.DigRadius));
                     spot.y = Session.Field.SampleHeight(spot.x, spot.z) + 0.04f;
@@ -1029,6 +1053,33 @@ namespace KW.Presentation
         float _slowmo;   // seconds of slow motion left (diamond moment)
         float _hitStop;  // seconds of hit-stop left (big scoop)
         float _sandAcc;  // sand grains still to emit from the blade
+        Material _hoverMat;
+        float _hoverPulse;
+
+        /// <summary>
+        /// Bare hands: the stone you would pick glows softly (a slightly bigger additive copy of it), so it is clear
+        /// that you take this one stone. Gone once a tool takes several stones per scoop.
+        /// </summary>
+        void HoverStone(bool aimHit, Vector3 hit)
+        {
+            if (!aimHit || Scatter == null || Session.Economy.Shovel.perScoop > 1 || Session.Economy.BagFull || Menu.IsOpen || Shop.IsOpen) return;
+            if (!Scatter.Peek(hit, 0.3f, out var m, out var mesh)) return;
+            if (_hoverMat == null)
+            {
+                _hoverMat = new Material(DustMat) { name = "M_StoneHover" };
+                _hoverMat.SetFloat("_Blend", 2f);
+                _hoverMat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                _hoverMat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+                _hoverMat.SetFloat("_ZWrite", 0f);
+                _hoverMat.SetTexture("_BaseMap", Texture2D.whiteTexture);
+            }
+            _hoverPulse += Time.unscaledDeltaTime * 4f;
+            float a = 0.16f + 0.07f * Mathf.Sin(_hoverPulse);
+            _hoverMat.SetColor("_BaseColor", new Color(1f, 0.85f, 0.55f, a));
+            var grown = m * Matrix4x4.Scale(Vector3.one * 1.07f);
+            Graphics.RenderMesh(new RenderParams(_hoverMat) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off }, mesh, 0, grown);
+        }
+        readonly List<PebbleScatter.Taken> _picked = new List<PebbleScatter.Taken>();
 
         /// <summary>What the player stands on: 0 gravel/sand (terrain), 1 concrete/wood, 2 steel.</summary>
         int Surface()

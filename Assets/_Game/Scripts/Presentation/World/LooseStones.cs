@@ -98,6 +98,32 @@ namespace KW.Presentation.World
             s.Body.angularVelocity = tip * 1.5f + UnityEngine.Random.insideUnitSphere * 2f;
         }
 
+        /// <summary>A stone of the bed comes loose where it lay (same pose, size, tint) and starts to roll.</summary>
+        public void Release(Matrix4x4 m, Mesh mesh, Material mat, Vector3 seed, Vector3 push)
+        {
+            if (_stones[0] == null) return;
+            var s = _stones[_next];
+            _next = (_next + 1) % Pool;
+            s.Active = true;
+            s.Age = 0;
+            s.Grounded = 0;
+            var scale = m.lossyScale;
+            s.Scale = (scale.x + scale.y + scale.z) / 3f;
+            var t = s.Go.transform;
+            t.SetPositionAndRotation(new Vector3(m.m03, m.m13, m.m23) + Vector3.up * 0.02f, m.rotation);
+            t.localScale = scale;
+            if (mesh != null) s.Go.GetComponent<MeshFilter>().sharedMesh = mesh;   // the collider keeps its rock shape
+            var mr = s.Go.GetComponent<MeshRenderer>();
+            if (mat != null) mr.sharedMaterial = mat;
+            KW.Presentation.Feedback.StoneSeed.Apply(mr, seed);
+            s.Go.SetActive(true);
+            s.Body.linearDamping = AirLinearDamping;
+            s.Body.angularDamping = AirAngularDamping;
+            s.Body.linearVelocity = push;
+            s.Body.angularVelocity = Vector3.Cross(Vector3.up, push) * 2f + UnityEngine.Random.insideUnitSphere;
+            s.Body.WakeUp();
+        }
+
         /// <summary>Several stones break off a dig spot and slide down the slope `downhill`.</summary>
         public void Burst(Vector3 at, Vector3 downhill, int n, float speed = 2.5f)
         {

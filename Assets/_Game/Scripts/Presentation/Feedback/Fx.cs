@@ -351,6 +351,30 @@ namespace KW.Presentation.Feedback
             });
         }
 
+        /// <summary>
+        /// Exactly this stone (lifted from the bed): same shape, size, pose and tint; it wiggles loose, lifts and
+        /// flies into the hand or bucket.
+        /// </summary>
+        public void PickExact(Matrix4x4 m, Mesh mesh, Material mat, Vector3 seed, Vector3 bucket, float delay, Action landed = null)
+        {
+            var t = _pool.Count > 0 ? _pool.Pop() : NewFlyer();
+            t.gameObject.SetActive(false);
+            var from = new Vector3(m.m03, m.m13, m.m23);
+            t.position = from;
+            t.rotation = m.rotation;
+            t.localScale = m.lossyScale;
+            t.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = t.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            StoneSeed.Apply(mr, seed);
+            _flyers.Add(new Flyer
+            {
+                T = t, From = from, To = bucket, Ctrl = from + Vector3.up * 0.9f + (bucket - from) * 0.2f,
+                Dur = 0.38f, Delay = delay, Spin = UnityEngine.Random.Range(60f, 160f), Axis = UnityEngine.Random.onUnitSphere,
+                Done = landed, Loosen = 0.1f,
+            });
+        }
+
         Transform NewFlyer()
         {
             var go = new GameObject("Flyer");

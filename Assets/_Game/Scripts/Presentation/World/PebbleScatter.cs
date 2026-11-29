@@ -45,10 +45,118 @@ namespace KW.Presentation.World
             public int X, Z;          // chunk coordinates
             public int Ring;
             public readonly List<Matrix4x4>[] Lists;
-            public ChunkData(int n) { Lists = new List<Matrix4x4>[n]; for (int i = 0; i < n; i++) Lists[i] = new List<Matrix4x4>(); }
+            public readonly List<long>[] Keys;        // which stone (cell x, z, index) each matrix is
+            public ChunkData(int n)
+            {
+                Lists = new List<Matrix4x4>[n]; Keys = new List<long>[n];
+                for (int i = 0; i < n; i++) { Lists[i] = new List<Matrix4x4>(); Keys[i] = new List<long>(); }
+            }
         }
 
         readonly Dictionary<long, ChunkData> _chunks = new Dictionary<long, ChunkData>();
+        /// <summary>Stones picked out of the bed (key -> cell count when taken). They stay gone until the cell has
+        /// sunk by a few stones; then the stones below have taken their place.</summary>
+        readonly Dictionary<long, int> _taken = new Dictionary<long, int>();
+        const int RefillAfter = 6;
+
+        /// <summary>One stone lifted out of the bed: exactly where and how it lay, which shape and colour.</summary>
+        public struct Taken
+        {
+            public Matrix4x4 M;
+            public Mesh Mesh;
+            public Material Mat;
+            public Vector3 Seed;     // the tint KW/Stone gave it in the bed (so it does not change colour when lifted)
+        }
+
+        static long StoneKey(int x, int z, int k) => ((long)(x + 4096) << 40) | ((long)(z + 4096) << 20) | (uint)k;
+
+        /// <summary>
+        /// Lifts the `max` stones nearest to `p` (within `radius`) out of the close stone bed. Each is removed from
+        /// the bed for good and returned with its exact pose, so it can fly off (or roll away) as the same stone.
+        /// </summary>
+        public int TakeNear(Vector3 p, float radius, int max, List<Taken> into)
+        {
+            into.Clear();
+            if (_field == null || max <= 0) return 0;
+            var best = new List<(float d, ChunkData c, int list, int i)>();
+            int cx0 = Mathf.FloorToInt((p.x - radius) / Chunk), cx1 = Mathf.FloorToInt((p.x + radius) / Chunk);
+            int cz0 = Mathf.FloorToInt((p.z - radius) / Chunk), cz1 = Mathf.FloorToInt((p.z + radius) / Chunk);
+            for (int cz = cz0; cz <= cz1; cz++)
+                for (int cx = cx0; cx <= cx1; cx++)
+                {
+                    if (!_chunks.TryGetValue(Key(cx, cz), out var c) || c.Ring > 1) continue;
+                    for (int l = 0; l < c.Lists.Length; l++)
+                    {
+                        var list = c.Lists[l];
+                        for (int i = 0; i < list.Count; i++)
+                        {
+                            var m = list[i];
+                            var pos = new Vector3(m.m03, m.m13, m.m23);
+                            // the top of the stone counts, buried ones are hard to grab
+                            float d = Vector3.Distance(pos + Vector3.up * 0.03f, p);
+                            if (d <= radius) best.Add((d, c, l, i));
+                        }
+                    }
+                }
+            best.Sort((a, b) => a.d.CompareTo(b.d));
+            var removed = new List<(ChunkData c, int list, int i)>();
+            foreach (var b in best)
+            {
+                if (into.Count >= max) break;
+                var m = b.c.Lists[b.list][b.i];
+                long key = b.c.Keys[b.list][b.i];
+                var origin = new Vector3(m.m03, m.m13, m.m23);
+                into.Add(new Taken { M = m, Mesh = Meshes[b.list / _nc], Mat = Materials[b.list % _nc], Seed = StoneSeedOf(origin) });
+                int q = _field.CellAt(Mathf.RoundToInt((float)(key >> 40) - 4096), Mathf.RoundToInt((float)((key >> 20) & 0xFFFFF) - 4096));
+                _taken[key] = q >= 0 ? _field.Count(q) : 0;
+                removed.Add((b.c, b.list, b.i));
+            }
+            // remove from the lists back to front so the indices stay valid
+            removed.Sort((a, b) => b.i.CompareTo(a.i));
+            foreach (var r in removed) { r.c.Lists[r.list].RemoveAt(r.i); r.c.Keys[r.list].RemoveAt(r.i); }
+            if (removed.Count > 0) _drawDirty = true;
+            return into.Count;
+        }
+
+        /// <summary>The stone that a pick at `p` would take (nothing is removed). False if none is near.</summary>
+        public bool Peek(Vector3 p, float radius, out Matrix4x4 m, out Mesh mesh)
+        {
+            m = default; mesh = null;
+            if (_field == null) return false;
+            float best = radius;
+            int cx0 = Mathf.FloorToInt((p.x - radius) / Chunk), cx1 = Mathf.FloorToInt((p.x + radius) / Chunk);
+            int cz0 = Mathf.FloorToInt((p.z - radius) / Chunk), cz1 = Mathf.FloorToInt((p.z + radius) / Chunk);
+            for (int cz = cz0; cz <= cz1; cz++)
+                for (int cx = cx0; cx <= cx1; cx++)
+                {
+                    if (!_chunks.TryGetValue(Key(cx, cz), out var c) || c.Ring > 1) continue;
+                    for (int l = 0; l < c.Lists.Length; l++)
+                    {
+                        var list = c.Lists[l];
+                        for (int i = 0; i < list.Count; i++)
+                        {
+                            var mm = list[i];
+                            float d = Vector3.Distance(new Vector3(mm.m03, mm.m13 + 0.03f, mm.m23), p);
+                            if (d < best) { best = d; m = mm; mesh = Meshes[l / _nc]; }
+                        }
+                    }
+                }
+            return mesh != null;
+        }
+
+        /// <summary>The per-stone tint seed of KW/Stone (same hash as the shader's vertex stage).</summary>
+        public static Vector3 StoneSeedOf(Vector3 o)
+        {
+            static float Frac(float v) => v - Mathf.Floor(v);
+            static float Hash13(Vector3 q)
+            {
+                q = new Vector3(Frac(q.x * 0.1031f), Frac(q.y * 0.1031f), Frac(q.z * 0.1031f));
+                float d = Vector3.Dot(q, new Vector3(q.z, q.y, q.x) + Vector3.one * 31.32f);
+                q += Vector3.one * d;
+                return Frac((q.x + q.y) * q.z);
+            }
+            return new Vector3(Hash13(o * 7.13f), Hash13(o * 3.71f + Vector3.one * 11.3f), Hash13(o * 5.37f + Vector3.one * 4.1f));
+        }
         readonly HashSet<long> _dirtyChunks = new HashSet<long>();
         readonly List<long> _tmpKeys = new List<long>();
         int _nm, _nc;
@@ -184,6 +292,7 @@ namespace KW.Presentation.World
         {
             c.Ring = ring;
             foreach (var l in c.Lists) l.Clear();
+            foreach (var l in c.Keys) l.Clear();
             float per = _field.PerMeter;
             float quality = Mathf.Clamp01(PerCell / 9f);
             float density = (ring < 2 ? NearDensity : ring == 2 ? FarDensity : DistantDensity) * Mathf.Lerp(0.35f, 1f, quality);
@@ -199,6 +308,12 @@ namespace KW.Presentation.World
                     int n = Mathf.RoundToInt(density * amount);
                     for (int k = 0; k < n; k++)
                     {
+                        long skey = StoneKey(x, z, k);
+                        if (_taken.TryGetValue(skey, out int takenAt))
+                        {
+                            if (count > takenAt - RefillAfter) continue;   // still a gap where it was picked
+                            _taken.Remove(skey);                            // the heap sank: stones from below fill in
+                        }
                         uint h = Hash(x, z, k);
                         uint h2 = Hash(z, x, k + 7919);
                         uint h3 = Hash(x + 31, z - 17, k * 3 + 1);
@@ -226,6 +341,7 @@ namespace KW.Presentation.World
                         var m = Matrix4x4.TRS(new Vector3(px, py - sink * hgt, pz), rot, scale);
                         int idx = (int)(h % (uint)_nm) * _nc + (int)((h2 >> 3) % (uint)_nc);
                         c.Lists[idx].Add(m);
+                        c.Keys[idx].Add(skey);
                     }
                 }
         }

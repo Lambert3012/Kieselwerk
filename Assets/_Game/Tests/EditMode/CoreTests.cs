@@ -157,10 +157,11 @@ namespace KW.Core.Tests
         public void StartValues_MatchTheDesign()
         {
             var e = Fresh();
-            Assert.That(e.Capacity, Is.EqualTo(10));
+            Assert.That(e.Capacity, Is.EqualTo(1), "one stone in the hand, then off to the silo");
             Assert.That(e.Shovel.perScoop, Is.EqualTo(1));
             Assert.That(e.PricePerPebble, Is.EqualTo(0.05).Within(1e-12));
-            Assert.That(e.Container.nameDe, Is.EqualTo("Eimer"));
+            Assert.That(e.Container.nameDe, Is.EqualTo("Hand"));
+            Assert.That(e.NextCost("bin"), Is.EqualTo(0.1).Within(1e-9), "pockets after two stones");
         }
 
         [Test]
@@ -202,6 +203,7 @@ namespace KW.Core.Tests
         public void Selling_PaysPricePerPebbleAndEmptiesTheBag()
         {
             var e = Fresh();
+            e.S.SetLevel("bin", 2);
             Assert.That(e.AddToBag(25), Is.EqualTo(10), "bucket holds 10");
             Assert.That(e.SellBag(), Is.EqualTo(0.5).Within(1e-9));
             Assert.That(e.S.bag, Is.EqualTo(0));
@@ -218,11 +220,14 @@ namespace KW.Core.Tests
         }
 
         [Test]
-        public void ContainerCapacity_GrowsBy1Point9()
+        public void Carrying_StartsWithOneStoneInTheHand_ThenPockets_ThenTheBucket()
         {
             var e = Fresh();
-            Assert.That(e.CapacityAt(1), Is.EqualTo(19));
-            Assert.That(e.CapacityAt(3), Is.EqualTo(69));
+            Assert.That(e.Capacity, Is.EqualTo(1));
+            Assert.That(e.CapacityAt(1), Is.EqualTo(3));
+            Assert.That(e.CapacityAt(2), Is.EqualTo(10));
+            Assert.That(e.CapacityAt(3), Is.EqualTo(19));
+            Assert.That(e.CapacityAt(5), Is.EqualTo(69));
         }
 
         [Test]
@@ -276,7 +281,7 @@ namespace KW.Core.Tests
         {
             var a = new GameSession(TestData.Config(), TestData.SmallWorld());
             var file = SaveSystem.Capture(a.State, a.Field, DateTime.UtcNow);
-            Assert.That(file.version, Is.EqualTo(2));
+            Assert.That(file.version, Is.EqualTo(3));
             file.version = 1;
             var e = Assert.Throws<InvalidDataException>(() => SaveSystem.Restore(file, a.Field));
             Assert.That(e.Message, Does.Contain("25-million"));

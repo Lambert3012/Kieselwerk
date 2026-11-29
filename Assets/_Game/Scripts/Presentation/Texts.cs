@@ -61,7 +61,7 @@ namespace KW.Presentation
                     return L($"{Name(s)}: {s.perScoop} Steine pro Griff", $"{Name(s)}: {s.perScoop} pebbles per scoop");
                 case "bin":
                     if (n >= cfg.containers.Length) return L("Größter Behälter", "Biggest container");
-                    int cap = (int)Math.Round(cfg.containerBaseCapacity * Math.Pow(cfg.containerCapacityFactor, n));
+                    int cap = cfg.ContainerCapacity(n);
                     return L($"{Name(cfg.containers[n])}: fasst {Count(cap)}", $"{Name(cfg.containers[n])}: holds {Count(cap)}");
                 case "pow": { var v = Math.Round(100 / Math.Pow(0.85, n) - 100); return L($"Graben {v} % schneller", $"Dig {v}% faster"); }
                 case "reach": { var v = (cfg.baseReach + n).ToString("0.#", C); return L($"Reichweite {v} m", $"Reach {v} m"); }

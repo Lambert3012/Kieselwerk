@@ -10,6 +10,7 @@ namespace KW.Core.Tests
         {
             var s = new GameSession(TestData.Config(), TestData.SmallWorld());
             s.State.money = money;
+            s.State.SetLevel("shov", 2);   // the first machine comes after the spade
             return s;
         }
 
@@ -33,7 +34,7 @@ namespace KW.Core.Tests
         [Test]
         public void AnIdleMachine_DrivesAfterTheGravel_AndDigsAgain()
         {
-            var s = NewSession(4);
+            var s = NewSession(10);
             s.State.milestone = 99;
             // find the mountain foot on x = 0 and stand 6 m in front of it: nothing in reach (1.6 m)
             float foot = 0;
@@ -56,18 +57,29 @@ namespace KW.Core.Tests
             Assert.That(tech.Length, Is.EqualTo(cfg.machines.Length));
             Assert.That(cfg.Skill("tech_arm").requires, Is.Empty);
             Assert.That(cfg.Skill("tech_mini").requires, Is.EqualTo(new[] { "tech_arm" }));
-            Assert.That(cfg.Skill("tech_arm").CostForLevel(0), Is.EqualTo(24).Within(1e-9), "6 x 4 EUR");
+            Assert.That(cfg.Skill("tech_arm").CostForLevel(0), Is.EqualTo(60).Within(1e-9), "6 x 10 EUR");
             Assert.That(cfg.Validate(), Is.Empty);
+        }
+
+        [Test]
+        public void TheFirstMachine_NeedsTheSpade()
+        {
+            var s = new GameSession(TestData.Config(), TestData.SmallWorld());
+            s.State.money = 1e6;
+            s.State.SetLevel("shov", 1);
+            Assert.That(s.Machines.CanBuy("arm"), Is.EqualTo(BuyResult.Locked));
+            s.State.SetLevel("shov", 2);
+            Assert.That(s.Machines.CanBuy("arm"), Is.EqualTo(BuyResult.Ok));
         }
 
         [Test]
         public void EachFurtherMachine_Costs25PercentMore()
         {
             var s = NewSession();
-            Assert.That(s.Machines.NextCost("arm"), Is.EqualTo(4).Within(1e-9));
+            Assert.That(s.Machines.NextCost("arm"), Is.EqualTo(10).Within(1e-9));
             s.Machines.Buy("arm", 0, 30, 0);
-            Assert.That(s.Machines.NextCost("arm"), Is.EqualTo(5).Within(1e-9));
-            Assert.That(s.State.money, Is.EqualTo(1e6 - 4).Within(1e-6));
+            Assert.That(s.Machines.NextCost("arm"), Is.EqualTo(12.5).Within(1e-9));
+            Assert.That(s.State.money, Is.EqualTo(1e6 - 10).Within(1e-6));
         }
 
         [Test]
@@ -92,7 +104,7 @@ namespace KW.Core.Tests
         [Test]
         public void Machine_DigsIntoItsBin_SellsNothingByItself_AndStopsWhenFull()
         {
-            var s = NewSession(4);
+            var s = NewSession(10);
             var m = s.Machines.Buy("arm", 0, 30, 0);     // at the mountain foot
             s.State.milestone = 99;                      // keep milestone rewards out of the sum
             double money0 = s.State.money;
@@ -112,7 +124,7 @@ namespace KW.Core.Tests
         [Test]
         public void UnloadingByHand_FillsTheBucket_AndSellingPays()
         {
-            var s = NewSession(4);
+            var s = NewSession(10);
             var m = s.Machines.Buy("arm", 0, 30, 0);
             s.State.milestone = 99;
             for (int i = 0; i < 300; i++) s.Tick(0.1f);
@@ -128,7 +140,7 @@ namespace KW.Core.Tests
         [Test]
         public void AHopperNextToTheMachine_SellsAtTheFullPrice_AndEmptiesTheBin()
         {
-            var s = NewSession(4);
+            var s = NewSession(10);
             var m = s.Machines.Buy("arm", 0, 30, 0);
             s.State.milestone = 99;
             for (int i = 0; i < 100; i++) s.Tick(0.1f);
@@ -154,7 +166,7 @@ namespace KW.Core.Tests
         [Test]
         public void NightShift_DigsWhileAway_OnlyWithTheSkill_AndCapped()
         {
-            var s = NewSession(4);
+            var s = NewSession(10);
             s.Machines.Buy("arm", 0, 30, 0);
             s.State.milestone = 99;
             Assert.That(s.RunOffline(3600), Is.EqualTo(0), "no night shift skill");

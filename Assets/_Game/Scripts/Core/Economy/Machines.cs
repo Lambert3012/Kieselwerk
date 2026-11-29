@@ -56,7 +56,8 @@ namespace KW.Core.Economy
         public bool IsUnlocked(string type)
         {
             var d = _cfg.Machine(type);
-            return d != null && (string.IsNullOrEmpty(d.techRequires) || S.Level("tech_" + d.techRequires) > 0);
+            return d != null && S.Level("shov") >= d.shovelRequires
+                   && (string.IsNullOrEmpty(d.techRequires) || S.Level("tech_" + d.techRequires) > 0);
         }
 
         public BuyResult CanBuy(string type)

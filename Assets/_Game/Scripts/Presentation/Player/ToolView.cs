@@ -108,6 +108,12 @@ namespace KW.Presentation.Player
             _bucketSwingV += Random.Range(-0.5f, 0.5f) * weight;
         }
         public void SetFill(float frac) => _fillTarget = Mathf.Clamp01(frac);
+        /// <summary>Stones carried without a bucket (hand / pockets): the first one sits in the left fist.</summary>
+        public int Held;
+        /// <summary>Container levels below this are carried by hand (Hand, trouser pockets) - no bucket in view.</summary>
+        public const int FirstBucketLevel = 2;
+        Transform[] _held;
+        float[] _heldPop;
 
         public void SetTools(int shovelLevel, int binLevel)
         {
@@ -185,6 +191,18 @@ namespace KW.Presentation.Player
         void BuildBucket(int level)
         {
             if (_bucket != null) Destroy(_bucket.gameObject);
+            _bucket = null;
+            if (level < FirstBucketLevel)
+            {
+                // no container yet: the stone is held in the left hand (pockets: the others are in the trousers)
+                if (_fill != null) Destroy(_fill.gameObject);
+                if (_fillStones != null) Destroy(_fillStones.gameObject);
+                _fill = null; _fillStones = null;
+                BuildHeldStones();
+                return;
+            }
+            if (_held != null) { foreach (var h in _held) if (h != null) Destroy(h.gameObject); _held = null; }
+            level -= FirstBucketLevel;
             int idx = Mathf.Clamp(level, 0, BucketPrefabs.Length - 1);
             _bucket = Spawn(BucketPrefabs[idx], _left);
             // bigger containers than the tub are not carried by hand yet: grow the tub a little per level (#64 follow-up)
@@ -210,6 +228,33 @@ namespace KW.Presentation.Player
             if (_fillStones != null) Destroy(_fillStones.gameObject);
             _fillStones = BuildFillStones(_left, _fillRadius);
         }
+
+        /// <summary>A stone in the left fist (shown while Held > 0), springing in when it is picked up.</summary>
+        void BuildHeldStones()
+        {
+            if (_held != null) return;
+            if (StoneMeshes == null || StoneMeshes.Length == 0 || StoneMats == null || StoneMats.Length == 0) return;
+            _held = new Transform[1];
+            _heldPop = new float[1];
+            var go = new GameObject("HeldStone");
+            go.layer = gameObject.layer;
+            go.AddComponent<MeshFilter>().sharedMesh = StoneMeshes[3 % StoneMeshes.Length];
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = StoneMats[0];
+            KW.Presentation.Feedback.StoneSeed.Apply(r);
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            go.transform.SetParent(_left, false);
+            go.transform.localPosition = HeldPos;
+            go.transform.localRotation = Quaternion.Euler(20, 40, 10);
+            go.transform.localScale = Vector3.one * 0.3f;
+            go.SetActive(false);
+            _held[0] = go.transform;
+        }
+
+        /// <summary>Where the carried stone sits relative to the left fist (checked in the ego view).</summary>
+        public Vector3 HeldPos = new Vector3(0.0f, 0.005f, 0.012f);
+        int _heldShown;
 
         /// <summary>Single stones on top of the fill disc: the bucket looks filled with loose stones.</summary>
         Transform BuildFillStones(Transform parent, float radius)
@@ -339,6 +384,17 @@ namespace KW.Presentation.Player
             _left.localPosition = _restL + _pL + new Vector3(-bobX + _sway.x, bob * 1.25f + _sway.y, 0);
             _left.localRotation = Quaternion.Euler(-14 + _aL.x - weight * 120f, 24 + _sway.x * 40f, -8 + _aL.z + _bucketSwing * 25f - bobRoll);
 
+            if (_held != null && _held[0] != null)
+            {
+                bool show = Held > 0;
+                if (show && _heldShown == 0) _heldPop[0] = 1f;      // just picked up: springs into the fist
+                _heldShown = show ? 1 : 0;
+                _held[0].gameObject.SetActive(show);
+                _heldPop[0] = Mathf.MoveTowards(_heldPop[0], 0f, dt * 4f);
+                float pop = 1f + Mathf.Sin(_heldPop[0] * Mathf.PI) * 0.25f;
+                _held[0].localPosition = HeldPos;
+                _held[0].localScale = Vector3.one * 0.3f * pop;
+            }
             _fillShown = Mathf.MoveTowards(_fillShown, _fillTarget, dt * 1.8f);
             if (_fill != null)
             {
