@@ -188,8 +188,7 @@ namespace KW.Presentation.UI
                     c.Count.text = n > 0 ? "× " + n : "";
                     c.Stats.text = Texts.L($"Verarbeitung: jeder Stein ×{sd.factor:0.0#} wert · {Texts.Rate(sd.rate)} Steine/s",
                                            $"Processing: every stone ×{sd.factor:0.0#} value · {Texts.Rate(sd.rate)} stones/s");
-                    c.Note.text = Texts.L("Trichter → Station → Silo · am Trichter B: Band umlenken · E an der Station: ausbauen",
-                                          "Hopper → plant → silo · B at a hopper turns its belt · E at the plant upgrades it");
+                    c.Note.text = Texts.L("B am Trichter: Band hierher", "B at a hopper: belt to here");
                     c.Cost.text = locked ? (sd.requires == "belt" ? Texts.L("erst ein Förderband", "build a belt first")
                                                                   : Texts.L("braucht ", "needs ") + (Texts.English ? _eco.Cfg.Station(sd.requires)?.nameEn : _eco.Cfg.Station(sd.requires)?.nameDe))
                                          : Texts.Money(_stations.NextCost(sd.id));
@@ -202,7 +201,7 @@ namespace KW.Presentation.UI
                     c.Count.text = n > 0 ? "× " + n : "";
                     c.Stats.text = Texts.L($"Trichter + Band zum Silo · Maschinen im Umkreis {_eco.Cfg.beltFeedRadius:0} m liefern zum vollen Preis",
                                            $"Hopper + belt to the silo · machines within {_eco.Cfg.beltFeedRadius:0} m earn the full price");
-                    c.Note.text = Texts.L("E am Trichter: Eimer hier auskippen", "E at the hopper: tip your bucket here");
+                    c.Note.text = Texts.L("E am Trichter: Eimer auskippen", "E at the hopper: tip the bucket");
                     c.Cost.text = locked ? Texts.L("erst eine Maschine aufstellen", "place a machine first")
                         : n >= _eco.Cfg.beltMax ? Texts.L("alle Bänder gebaut", "all belts built") : Texts.Money(_belts.NextCost);
                 }
