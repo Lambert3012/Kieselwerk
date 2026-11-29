@@ -8,7 +8,14 @@ namespace KW.Presentation.Player
     /// First-person view model built from the Blender models (tools/blender/build_viewmodel.py):
     /// right arm with the current shovel, left arm carrying the container with a visible pebble fill.
     /// The arm FBX is a left arm after the axis conversion (Unity X = -Blender X), so the right side is mirrored.
-    /// Swing, pour and sway are procedural.
+    ///
+    /// Animation (all procedural, spring driven so nothing snaps):
+    /// - digging plays a full cycle: wind-up, thrust into the gravel (impact kick), wrist roll with the load on the
+    ///   blade, lift with weight, toss towards the bucket, back. Holding the button loops the cycle; every dig event
+    ///   adds a kick on top, so fast cooldowns still feel punchy.
+    /// - walking: figure-eight bob, stronger when sprinting; idle breathing; look sway with lag.
+    /// - the bucket hangs heavier the fuller it is and swings like a pendulum when you turn.
+    /// - selling: the bucket arcs up and tips out.
     /// </summary>
     public sealed class ToolView : MonoBehaviour
     {
@@ -17,15 +24,32 @@ namespace KW.Presentation.Player
         public GameObject[] BucketPrefabs;     // index 0..2
         public Dictionary<string, Material> Materials = new Dictionary<string, Material>();
 
-        Transform _right, _left, _shovel, _bucket, _fill;
-        float _swing, _sellPour;
+        Transform _right, _left, _shovel, _bucket, _fill, _bladeLoad;
+        float _sellPour;
         int _builtShovel = -1, _builtBin = -1;
         float _fillTarget, _fillShown;
         float _fillBottom, _fillTop, _fillRadius;
         Vector3 _fillCenter;
-        readonly Vector3 _restR = new Vector3(0.24f, -0.25f, 0.4f), _restL = new Vector3(-0.4f, -0.17f, 0.56f);
+        /// <summary>Rest pose of the shovel hand (tuned live; position in head space, euler degrees).</summary>
+        public Vector3 RestPosR = new Vector3(0.22f, -0.26f, 0.36f), RestRotR = new Vector3(12, 5, 4);
+        readonly Vector3 _restL = new Vector3(-0.4f, -0.17f, 0.56f);
+        /// <summary>Live checks: hold the dig cycle at this phase (0..1), negative = normal.</summary>
+        public float TestCycle = -1f;
+        /// <summary>Slides the shovel in the fist (the hand grips mid-shaft, so the blade is close and in view).</summary>
+        public Vector3 ShovelOffset = Vector3.zero;
+        // how far the fist sits down the shaft per shovel level (the short sand shovel is held at its end)
+        static readonly float[] GripSlide = { 0f, 0.24f, 0.32f, 0.36f, 0.36f, 0.38f, 0.38f };
         Quaternion _lastHead;
         Vector2 _sway;
+        float _breath;
+
+        // dig cycle
+        const float CyclePeriod = 0.52f;
+        float _cycle = -1f;            // 0..1 while a cycle plays, -1 = resting
+        float _digHold;                // > 0: the player is still digging, loop the cycle
+        // springs (position offset + euler offset) for both hands
+        Vector3 _pR, _vR, _aR, _avR, _pL, _vL, _aL, _avL;
+        float _bucketSwing, _bucketSwingV;
 
         public void Init(Transform head)
         {
@@ -40,7 +64,16 @@ namespace KW.Presentation.Player
             Spawn(ArmPrefab, _left);
         }
 
-        public void Swing() => _swing = 1f;
+        /// <summary>A dig happened: start / keep the dig cycle and kick the arm.</summary>
+        public void Swing()
+        {
+            _digHold = 0.42f;
+            if (_cycle < 0) _cycle = 0f;
+            // impact: forward-down shove with a twist (adds to whatever the cycle does)
+            _vR += new Vector3(-0.08f, -0.3f, 0.55f);
+            _avR += new Vector3(55f, -14f, 10f);
+        }
+
         public void Pour() => _sellPour = 1f;
         public void SetFill(float frac) => _fillTarget = Mathf.Clamp01(frac);
 
@@ -73,9 +106,48 @@ namespace KW.Presentation.Player
         {
             if (_shovel != null) Destroy(_shovel.gameObject);
             _shovel = null;
+            _bladeLoad = null;
             if (level <= 0 || ShovelPrefabs == null || ShovelPrefabs.Length == 0) return;
             _shovel = Spawn(ShovelPrefabs[Mathf.Clamp(level - 1, 0, ShovelPrefabs.Length - 1)], _right);
             _shovel.localScale = new Vector3(-1, 1, 1);
+            ShovelOffset = new Vector3(0, 0, -GripSlide[Mathf.Clamp(level - 1, 0, GripSlide.Length - 1)]);   // checked from a side camera
+            // a small heap of stones that rides on the blade between thrust and toss
+            if (FillPrefab != null && BladeCentre(_shovel, out var centre, out float width))
+            {
+                _bladeLoad = Spawn(FillPrefab, _shovel);
+                _bladeLoad.localPosition = centre + new Vector3(0, 0.012f, 0);
+                _bladeLoad.localRotation = Quaternion.identity;
+                _bladeLoad.localScale = new Vector3(width * 0.32f, width * 0.22f, width * 0.32f);
+                _bladeLoad.gameObject.SetActive(false);
+            }
+        }
+
+        /// <summary>Centre and width of the blade: the vertices farthest from the grip (the origin).</summary>
+        static bool BladeCentre(Transform shovel, out Vector3 centre, out float width)
+        {
+            centre = Vector3.zero;
+            width = 0.2f;
+            var mf = shovel.GetComponentInChildren<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null || !mf.sharedMesh.isReadable) return false;
+            var vs = mf.sharedMesh.vertices;
+            float max = 0;
+            foreach (var v in vs) max = Mathf.Max(max, v.sqrMagnitude);
+            float lim = max * 0.78f * 0.78f;
+            Vector3 sum = Vector3.zero, mn = Vector3.one * 1e9f, mx = -Vector3.one * 1e9f;
+            int n = 0;
+            foreach (var v in vs)
+            {
+                if (v.sqrMagnitude < lim) continue;
+                sum += v; n++;
+                mn = Vector3.Min(mn, v); mx = Vector3.Max(mx, v);
+            }
+            if (n == 0) return false;
+            // the mesh can sit under a child transform: express it in the shovel root's space
+            centre = shovel.InverseTransformPoint(mf.transform.TransformPoint(sum / n));
+            var size = mx - mn;
+            width = Mathf.Max(0.08f, Mathf.Min(size.x, size.z) > 0.02f ? Mathf.Max(size.x, size.z) : 0.2f);
+            width = Mathf.Min(width, 0.5f);
+            return true;
         }
 
         void BuildBucket(int level)
@@ -103,8 +175,50 @@ namespace KW.Presentation.Player
             _fill = Spawn(FillPrefab, _left);
         }
 
+        static float Ease(float t) => t * t * (3f - 2f * t);
+
+        /// <summary>Pose offset of the right hand along the dig cycle: (position, euler).</summary>
+        static void DigPose(float c, out Vector3 pos, out Vector3 rot, out bool loaded)
+        {
+            // key poses: rest, wind-up, thrust (in the gravel), scoop (roll + lift), toss (over the bucket), rest
+            Vector3[] P =
+            {
+                Vector3.zero,
+                new Vector3(0.02f, 0.06f, -0.07f),     // wind-up: back and up
+                new Vector3(-0.03f, -0.11f, 0.2f),     // thrust: forward and down into the heap
+                new Vector3(-0.05f, 0.01f, 0.12f),     // scoop: wrist rolls, lifts with the load
+                new Vector3(-0.16f, 0.07f, 0.07f),     // toss: across to the bucket on the left
+                Vector3.zero,
+            };
+            Vector3[] R =
+            {
+                Vector3.zero,
+                new Vector3(-12f, 4f, 2f),
+                new Vector3(9f, -3f, -3f),
+                new Vector3(-13f, -4f, -8f),
+                new Vector3(-12f, -15f, 22f),           // blade tipped towards the bucket
+                Vector3.zero,
+            };
+            float[] T = { 0f, 0.16f, 0.3f, 0.52f, 0.76f, 1f };
+            int i = 0;
+            while (i < T.Length - 2 && c > T[i + 1]) i++;
+            float k = Ease(Mathf.Clamp01((c - T[i]) / (T[i + 1] - T[i])));
+            pos = Vector3.Lerp(P[i], P[i + 1], k);
+            rot = Vector3.Lerp(R[i], R[i + 1], k);
+            loaded = c > 0.31f && c < 0.8f;
+        }
+
+        static void Spring(ref Vector3 x, ref Vector3 v, Vector3 target, float freq, float damping, float dt)
+        {
+            // semi-implicit damped spring (frequency in Hz, damping ratio)
+            float w = 2f * Mathf.PI * freq;
+            v += (-(x - target) * w * w - v * 2f * damping * w) * dt;
+            x += v * dt;
+        }
+
         public void Tick(float dt, float bobPhase, bool moving)
         {
+            dt = Mathf.Min(dt, 0.05f);
             var head = transform.parent;
             var delta = Quaternion.Inverse(_lastHead) * head.rotation;
             _lastHead = head.rotation;
@@ -112,20 +226,46 @@ namespace KW.Presentation.Player
             float dx = Mathf.DeltaAngle(0, e.y), dy = Mathf.DeltaAngle(0, e.x);
             _sway = Vector2.Lerp(_sway, new Vector2(-dx, dy) * 0.004f, dt * 8f);
             _sway = Vector2.ClampMagnitude(_sway, 0.05f);
+            _breath += dt * 1.6f;
 
-            float bob = moving ? Mathf.Sin(bobPhase) * 0.012f : 0;
-            float bobX = moving ? Mathf.Cos(bobPhase * 0.5f) * 0.01f : 0;
-            _swing = Mathf.MoveTowards(_swing, 0, dt * 3.2f);
+            // walking: figure-eight, idle: breathing
+            float bob = moving ? Mathf.Sin(bobPhase) * 0.014f : Mathf.Sin(_breath) * 0.003f;
+            float bobX = moving ? Mathf.Cos(bobPhase * 0.5f) * 0.012f : 0;
+            float bobRoll = moving ? Mathf.Cos(bobPhase * 0.5f) * 2.5f : 0;
+
+            // dig cycle
+            _digHold -= dt;
+            if (_cycle >= 0)
+            {
+                _cycle += dt / CyclePeriod;
+                if (_cycle >= 1f) _cycle = _digHold > 0 ? _cycle - 1f : -1f;
+            }
+            Vector3 digPos = Vector3.zero, digRot = Vector3.zero;
+            bool loaded = false;
+            if (TestCycle >= 0) DigPose(TestCycle, out digPos, out digRot, out loaded);
+            else if (_cycle >= 0) DigPose(_cycle, out digPos, out digRot, out loaded);
+            if (_bladeLoad != null && _bladeLoad.gameObject.activeSelf != loaded) _bladeLoad.gameObject.SetActive(loaded);
+
+            // right hand: spring towards the cycle pose (soft, slightly bouncy), kicks add velocity
+            Spring(ref _pR, ref _vR, digPos, 6.5f, 0.55f, dt);
+            Spring(ref _aR, ref _avR, digRot, 6.5f, 0.5f, dt);
+            if (_shovel != null && _shovel.localPosition != ShovelOffset) _shovel.localPosition = ShovelOffset;
+            _right.localPosition = RestPosR + _pR + new Vector3(bobX + _sway.x, bob + _sway.y, 0);
+            _right.localRotation = Quaternion.Euler(RestRotR.x + _aR.x, RestRotR.y + _aR.y + _sway.x * 60f, RestRotR.z + _aR.z + bobRoll);
+
+            // left hand: weight of the load, pendulum swing from turning, pour arc when selling
             _sellPour = Mathf.MoveTowards(_sellPour, 0, dt * 1.4f);
-            // dig: quick stab forward-down, slower lift back
-            float s = _swing > 0.6f ? (1 - _swing) / 0.4f : _swing / 0.6f;
-            s = Mathf.Sin(s * Mathf.PI * 0.5f);
-            _right.localPosition = _restR + new Vector3(bobX + _sway.x - 0.06f * s, bob + _sway.y - 0.08f * s, 0.22f * s);
-            _right.localRotation = Quaternion.Euler(17 + 22 * s, 7 - 4 * s, 6 - 4 * s);
-
             float p = Mathf.Sin(_sellPour * Mathf.PI);
-            _left.localPosition = _restL + new Vector3(-bobX + _sway.x + 0.14f * p, bob * 1.2f + _sway.y + 0.08f * p, 0.06f * p);
-            _left.localRotation = Quaternion.Euler(-14 + 10 * p, 24, -8 - 75 * p);
+            float weight = _fillShown * 0.035f;
+            var targetL = new Vector3(0.14f * p, 0.08f * p - weight, 0.06f * p);
+            Spring(ref _pL, ref _vL, targetL, 4.5f, 0.6f, dt);
+            Spring(ref _aL, ref _avL, new Vector3(10 * p, 0, -75 * p), 4f, 0.65f, dt);
+            float swingForce = -dx * 0.9f;
+            _bucketSwingV += (swingForce - _bucketSwing * 40f - _bucketSwingV * 3.5f) * dt * (1.2f - _fillShown * 0.5f);
+            _bucketSwing += _bucketSwingV * dt;
+            _bucketSwing = Mathf.Clamp(_bucketSwing, -0.5f, 0.5f);
+            _left.localPosition = _restL + _pL + new Vector3(-bobX + _sway.x, bob * 1.25f + _sway.y, 0);
+            _left.localRotation = Quaternion.Euler(-14 + _aL.x - weight * 120f, 24 + _sway.x * 40f, -8 + _aL.z + _bucketSwing * 25f - bobRoll);
 
             _fillShown = Mathf.MoveTowards(_fillShown, _fillTarget, dt * 1.8f);
             if (_fill != null)
