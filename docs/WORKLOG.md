@@ -19,20 +19,36 @@
 
 ## TO-DO
 
-### ▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-11-29 spät, alles committet + gepusht, letzter Commit ca925d3)
-Zustand: Git sauber (main = origin/main). Unity-Editor offen im Play Mode (Nutzer spielt evtl. selbst → nicht teleportieren, vorher `LiveBelt.Activity` 2× im Abstand prüfen). **Blender ist abgestürzt und geschlossen** (MCP-exec großer Repo-Skripte → lieber headless `blender -b --factory-startup -P tools/blender/build_yard.py -- . --only rocks`). Vor Editor-Tests: `GameRoot.SavesDisabled = true` + `EditorUtility.audioMasterMute = true` (nach jedem Play-Start neu). Achtung: `AssetDatabase.Refresh()` im Play Mode kompiliert → Spiel weg; erst Play stoppen.
+### ▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-11-29 abends, Sitzung „Audio smooth + Grafik“, alles gepusht)
+Zustand: Unity-Editor offen (Play Mode evtl. an), Blender offen (minimiert, MCP verbunden; Addon-Protokoll 16 statt 17 – `uvx mcp-for-blender install-addon` wäre ein Update, läuft aber). Vor Editor-Tests: `GameRoot.SavesDisabled = true` + `EditorUtility.audioMasterMute = true` (nach jedem Play-Start neu). `AssetDatabase.Refresh()` im Play Mode kompiliert → erst Play stoppen. Neue Agent-Skripte: `AgentScripts/FeelTest.cs` (Walk/DigHold mit simulierten Eingaben + Messwerten), `AudioDump.cs` (alle Clips als WAV + Klick-Bericht nach `Screenshots/audio`).
 Nutzer-Auftrag (Dauer): „mach immer wieder autonom 100x cooler – Animationen, Effekte, satisfying, Texturen“.
 
 - [x] 29.11. abends (f775da8): lose Steine – 1,9× Schwerkraft, Reibung, Rollwiderstand, konvexe Kollider (nach ~2 s still, Ø 0,9 m Weg); 12 Formen `Rocks.fbx`; Shader `KW/Stone` (Körnung, Tönung je Stein, Adern, Poren, Staub). Test `AgentScripts/StoneDrop.cs`.
 - [x] 29.11. spät (e9aac79, ac43d32, ca925d3): ganzer Berg aus Einzelsteinen (4. Ring bis 48 m) · volumetrisches Sonnenlicht `KW/Volumetric` (Raymarch Schattenkarte, `HallAtmosphere`) · Schwebstaub `KW/Motes` (leuchtet nur im Licht) · Münzen fliegen in den Geldzähler, +N elastischer Pop, Zähler schwillt · FOV-Feder (Graben rein, Verkauf raus) · Eimer taucht bei jedem Stein ab + HUD-Eimer pumpt, voller Eimer = großer Ruck · Arme mit Leder-/Stoff-Scans (Poly Haven brown_leather/stretch_poplin) · Schattenkarte 4096 · Hallenwände dick. Test `AgentScripts/Juice.cs` (Dig, Sell mit Zeitlupe, Normal).
 
+- [x] 29.11. abends (a9bbead … d551fa6) – Nutzer: „Audio smooth, Gameplay smooth, Animationen/Texturen/Grafik/Effekte, live Unity + Blender, alle MCP (z. B. Figma)“:
+  - **Audio v2** (`SoundKit`, `AudioMaster`): Master-Kompressor + Soft-Limiter, Hallenhall (ReverbZone am Listener), 32 Stimmen mit leisem Stimmenklau, gleiche Clips < 70 ms leiser, alle One-Shots klickfrei (Fades), Loops nahtlos (Equal-Power), Schritte je Untergrund (Kies/Beton/Stahl) + Landung + Sprung, voller Eimer rasselt beim Gehen, Schaufel-Schwung-Whoosh, Raumton + Dachknacken, Ducking bei Diamant/Feld, Zeitlupe senkt Tonhöhe, UI-Klänge trocken, Positions-Panning. Maschinen: eigener 3D-Motor je Maschine (Diesel 28 Takte/s, Servo, Sauggebläse), folgt der Bewegung, Leerlauf bei voller Mulde.
+  - **Spielgefühl**: Kamera folgt Stufen weich, Feder-Landung, Seitenneigung beim Strafen, Sprint-FOV +4°, Bob blendet aus; Grabzyklus phasengleich mit dem Grab-Takt (Fehler Ø 17 ms); Hit-Stop bei 100+ Steinen.
+  - **Effekte**: Sand rieselt vom beladenen Blatt, Funken bei Stahlschaufeln, fliegende Steine mit `KW/Stone` + echten Formen, feste Tönung für bewegte Steine (`StoneSeed`, kein Farbflackern mehr).
+  - **Blender live**: Greifarm neu (verjüngter gebogener Ausleger, 3 Hydraulikzylinder, Schläuche, gekrümmte Krallen), Wanne neu (konisch-oval, Rand, Rippen, Griffe) + Gummi-Scan-Material.
+  - **Figma**: Board „Decals – Welt“ in der Art-Direction-Datei (Logo, Schwenkbereich, Typenschild, Kein Zutritt) → gealtert per `tools/figma/weather_decals.py` → `Resources/Decals`, platziert durch `World/Decals.cs`.
+  - **Wand-Striche behoben**: war Kanten-Aliasing dünner Rippen → 4× MSAA (niedrig 1×/mittel 2×, −4 % FPS) + Specular-AA im `KW/Prop`.
+  - Tests: EditMode 75/75, PlayMode 13/13.
+
+**Offen aus dieser Sitzung:**
+- [ ] Ton SELBST anhören (alles in Tests stumm): Mix-Lautstärken (Schritte 0,16–0,34, Motoren, Hall-Anteil `AudioMaster.BuildReverb` room −1300), ggf. nachregeln. WAVs liegen in `Screenshots/audio`.
+- [ ] Aufkleber an weitere Maschinen (Minibagger/Bagger: Typenschild an Kabine, Schwenk-Warnung am Heck) – `Decals.DressMachine` kennt bisher nur „arm“.
+- [ ] Bandsteine (instanziert, `BeltView`) flackern evtl. noch in der Tönung (Positions-Hash) – Instanz-Property oder feste Seeds je Instanz.
+- [ ] Partikel-Kiesel (`Fx.PebbleBurst`) noch mit `M_Pebble`.
+- [ ] Saugrohr/Seilbagger/Schaufelrad ebenfalls in Blender verfeinern (Greifarm ist das Muster: `taper_beam`, `hydraulic`, `hose` in `build_machines.py`).
+
 **Halb angefangen / ungeprüft (zuerst):**
 - [ ] Alles Neue einmal SELBST spielen und anhören (Ton war in Tests stumm): Münz-Klingeln steigend, Eimer-Ruck, voller-Eimer-Klang (`Crunch[0]` Pitch 0,7), Kamera-Punch (nur mit „Kamerawackeln“ an).
-- [ ] Wand-Striche: an der Südgiebelwand innen noch feine helle senkrechte Striche (vorher stark, jetzt schwach). Nicht Glanz/Normalmap, nicht Volumetrie – vermutlich Schatten-Bias an den dünnen Rippen (`HallView` Rippen-Boxen 0,16 × 0,12). Idee: Rippen schattenlos oder dicker, Licht-Bias je Kaskade.
+- [x] Wand-Striche: Kanten-Aliasing der Rippen → 4× MSAA (d551fa6).
 - [ ] Volumetrie feinjustieren: Gegenlicht Richtung Sonne leicht milchig, Blick durchs Tor wäscht den Himmel aus; ggf. `_MaxDist`, Höhenabfall unter dem Dach, Rauschen (Jitter) bei Bewegung prüfen; Grafikstufe „niedrig“ schaltet sie ab – testen.
 - [ ] Leistung messen: Fernring (bis 48 m) + Volumetrie + Schattenkarte 4096 auf „niedrig/mittel“ und im Windows-Build (Editor „hoch“: 150–226 FPS je Ort).
 - [ ] Arm-Texturen: Warnjacken-Stoff von Natur aus glatt → Wirkung dezent; nächster Schritt Abnutzung/Schmutz (objektfest, nicht Welt-Rauschen, sonst wandert der Dreck), Falten-Normalmap.
-- [ ] Fly-Steine (Graben → Eimer) und Partikel-Kiesel nutzen noch `M_Pebble` (einfarbig) statt `KW/Stone`; Partikel-Instancing braucht eigene Shader-Variante.
+- [x] Fly-Steine nutzen `KW/Stone` (a9bbead). Offen: Partikel-Kiesel.
 - [ ] Lose Steine im echten Spiel anfühlen (graben am Hang, Lawine) – `LooseStones` Konstanten ggf. nachstellen; bei Lawinen am Gipfel Leistung + Klack-Lautstärke prüfen.
 - [ ] Radlader im Balance-Bot: Bot kennt den Radlader nicht. 2.500 € + 1.200 Steine/Schaufel könnten Hand-Phase und Maschinen überspringen → Bot-Strategie „kauft Radlader“, dann `loaderCost`/`loaderBucket`/`loaderDigRate` nachziehen.
 - [ ] Radlader-Gefühl live anspielen: Schaufel-Füllung, Kippen am Silo/Trichter, Gegendruck, Prompts, Kabinen-Sitz bei großen Steigungen.
