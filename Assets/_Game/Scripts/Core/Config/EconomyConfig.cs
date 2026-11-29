@@ -183,6 +183,11 @@ namespace KW.Core.Config
         public int craneLoad = 300;             // stones per cycle at level 1, doubles per level
         public float craneCycle = 16f;
         public int craneMaxLevel = 5;
+        // drivable wheel loader in the yard: bought once with money, digs into its own big bucket
+        public double loaderCost = 2500;
+        public int loaderBucket = 1200;         // stones per bucket at least ...
+        public int loaderBucketPerBin = 12;     // ... or this many hand buckets, whatever is bigger
+        public float loaderDigRate = 420f;      // stones per second while pushing into gravel at full speed
         public float craneMaxZ = 38f;           // the bridge works over the yard and the mountain foot (higher up the pile is in the way)
 
         public MachineDef Machine(string id)

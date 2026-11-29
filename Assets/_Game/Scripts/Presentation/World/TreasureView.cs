@@ -14,6 +14,18 @@ namespace KW.Presentation.World
     public sealed class TreasureView : MonoBehaviour
     {
         public Material Gold, Bronze, Silver, Crystal, Dark, Bone, Agate, Diamond, Sparkle;
+        /// <summary>Modelled finds from tools/blender/build_finds.py (Find_Diamond, Find_Nugget …); primitives if missing.</summary>
+        public Mesh[] FindMeshes;
+
+        static readonly string[] FindNames = { "Nugget", "Ammonite", "Crystal", "Ring", "Coin", "Tooth", "Agate", "Meteorite" };
+
+        Mesh FindMesh(int kind)
+        {
+            if (FindMeshes == null) return null;
+            string n = "Find_" + (kind < 0 ? "Diamond" : FindNames[Mathf.Clamp(kind, 0, FindNames.Length - 1)]);
+            foreach (var m in FindMeshes) if (m != null && m.name == n) return m;
+            return null;
+        }
         GameSession _s;
         Transform _player;
         readonly List<(FindRecord rec, Transform t, float phase)> _items = new List<(FindRecord, Transform, float)>();
@@ -92,6 +104,17 @@ namespace KW.Presentation.World
 
         void BuildShape(int kind, Transform root)
         {
+            var mesh = FindMesh(kind);
+            if (mesh != null)
+            {
+                // small finds a bit larger than life so they read from a few metres away
+                float k = kind == 3 || kind == 4 || kind == 5 ? 1.5f : 1.1f;
+                var mat = kind switch { -1 => Diamond, 0 => Gold, 1 => Bronze, 2 => Crystal, 3 => Gold, 4 => Bronze, 5 => Bone, 6 => Agate, _ => Dark };
+                Mesh(root, mesh, mat, Vector3.one * k);
+                if (kind == 4) root.GetChild(root.childCount - 1).localEulerAngles = new Vector3(60, 0, 0);   // coin on its edge, catches the light
+                if (kind == 3) root.GetChild(root.childCount - 1).localEulerAngles = new Vector3(70, 0, 0);
+                return;
+            }
             switch (kind)
             {
                 case -1: Mesh(root, Octahedron(), Diamond, new Vector3(0.45f, 0.6f, 0.45f)); break;

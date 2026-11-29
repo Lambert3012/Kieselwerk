@@ -267,6 +267,7 @@ namespace KW.EditorTools
             root.ViewMaterials = vm;
             root.ScatterMats = scatter;
             root.PebbleMeshes = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/Pebbles.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();
+            root.FindMeshes = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/Finds.fbx").OfType<Mesh>().ToArray();   // tools/blender/build_finds.py
             root.Ui = doc;
             root.HudSheet = AssetDatabase.LoadAssetAtPath<StyleSheet>("Assets/_Game/UI/Hud.uss");
             root.Silo = silo;

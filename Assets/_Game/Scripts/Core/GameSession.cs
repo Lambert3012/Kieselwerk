@@ -25,6 +25,7 @@ namespace KW.Core
         public readonly Machines Machines;
         public readonly Belts Belts;
         public readonly Crane Crane;
+        public readonly WheelLoader Loader;
         public readonly Sectors Sectors;
         public GameState State => Economy.S;
         public readonly long StartTotal;
@@ -61,6 +62,7 @@ namespace KW.Core
             Belts = new Belts(config, Economy);
             Machines.Belts = Belts;
             Crane = new Crane(config, Economy);
+            Loader = new WheelLoader(config, Economy, Field, Slide);
             Rng = new Random(seed);
             Field.CellEmptied += OnCellEmptied;
             Economy.Sold += (n, v) =>

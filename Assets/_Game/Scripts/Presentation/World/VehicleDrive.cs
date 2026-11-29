@@ -6,13 +6,15 @@ using UnityEngine.InputSystem;
 namespace KW.Presentation.World
 {
     /// <summary>
-    /// The yard's wheel loader can be driven (user: "everything you see can be used"): E gets in, W/S throttle,
-    /// A/D steer, the camera sits in the cab, the big bucket scoops in front of the machine. Kinematic: follows the
-    /// terrain height and slope, stops at obstacles and at the hall walls.
+    /// The yard's wheel loader (bought with money, KW.Core.Economy.WheelLoader): E gets in, W/S throttle, A/D steer,
+    /// left mouse lowers the bucket, right mouse lifts it. Lowered + driving into the gravel fills the bucket (GameRoot),
+    /// the load shows as a heap in the bucket. Kinematic: follows the terrain height and slope, stops at obstacles
+    /// and at the hall walls.
     /// </summary>
     public sealed class VehicleDrive : MonoBehaviour
     {
-        public const float MaxSpeed = 8.5f, ReverseSpeed = 3.5f, TurnRate = 55f;
+        public const float MaxSpeed = 15f, ReverseSpeed = 7.5f, TurnRate = 72f, Accel = 9f, Brake = 14f;
+        public const float ArmMin = -5f, ArmCarry = 12f, ArmMax = 46f, ArmSpeed = 55f;
 
         Transform _veh;
         GameSession _s;
@@ -21,7 +23,10 @@ namespace KW.Presentation.World
         float _speed, _yaw, _halfLen, _halfWidth, _height;
         Transform _seat, _arms;
         Quaternion _armsRest;
-        float _armAngle, _scoopT = -1;
+        float _armAngle, _armCmd = ArmCarry, _tipT = -1, _resist;
+        Vector3 _bucketLocal;     // centre of the bucket in the local space of the arms
+        Transform _pile;
+        float _pileFill, _pileShown;
         Collider[] _own;
         /// <summary>Arm angle that lifts the bucket (sign checked live against the model).</summary>
         public float LiftSign = -1f;
@@ -34,6 +39,9 @@ namespace KW.Presentation.World
         public Transform Vehicle => _veh;
         public float Speed => _speed;
         public float Yaw => _yaw;
+        /// <summary>Driving forward against a gravel face too steep to climb: the bucket pushes in instead.</summary>
+        public bool Pushing { get; private set; }
+        public const float MaxRise = 1.1f;   // metres between front and rear axle the loader still climbs
 
         public void Init(Transform vehicle, GameSession s, FirstPersonController player)
         {
@@ -50,7 +58,11 @@ namespace KW.Presentation.World
             _height = b.size.y;
             _own = _veh.GetComponentsInChildren<Collider>();
             foreach (var t in _veh.GetComponentsInChildren<Transform>()) if (t.name == "Arms") _arms = t;
-            if (_arms != null) _armsRest = _arms.localRotation;
+            if (_arms != null)
+            {
+                _armsRest = _arms.localRotation;
+                _bucketLocal = FindBucket(_arms);
+            }
             _seat = new GameObject("Seat").transform;
             _seat.SetParent(_veh, false);
             PlaceSeat();
@@ -87,10 +99,90 @@ namespace KW.Presentation.World
 
         public bool Near(Vector3 p, float dist) => _veh != null && new Vector2(p.x - _veh.position.x, p.z - _veh.position.z).magnitude < dist + _halfLen * 0.6f;
 
-        /// <summary>Ground point in front of the bucket (where the big scoop digs).</summary>
+        /// <summary>The bucket is the part of the arms farthest from their hinge: centre of those vertices.</summary>
+        static Vector3 FindBucket(Transform arms)
+        {
+            var mf = arms.GetComponent<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null || !mf.sharedMesh.isReadable) return Vector3.zero;
+            var vs = mf.sharedMesh.vertices;
+            float max = 0;
+            foreach (var v in vs) max = Mathf.Max(max, v.sqrMagnitude);
+            Vector3 sum = Vector3.zero;
+            int n = 0;
+            float lim = max * 0.8f * 0.8f;
+            foreach (var v in vs) if (v.sqrMagnitude >= lim) { sum += v; n++; }
+            return n > 0 ? sum / n : Vector3.zero;
+        }
+
+        /// <summary>World centre of the bucket (where stones fly out when it is tipped).</summary>
+        public Vector3 BucketCentre => _arms != null ? _arms.TransformPoint(_bucketLocal) : _veh.position + Forward * _halfLen;
+        public float ArmAngle => _armAngle;
+        /// <summary>The cutting edge of the bucket is down on the ground.</summary>
+        public bool BucketDown => _armAngle <= ArmMin + 1.5f;
+        public bool BucketHigh => _armAngle >= 30f;
+
+        /// <summary>Left mouse (-1) lowers, right mouse (+1) lifts the bucket.</summary>
+        public void MoveBucket(float dir, float dt) => _armCmd = Mathf.Clamp(_armCmd + dir * ArmSpeed * dt, ArmMin, ArmMax);
+
+        /// <summary>Gravel pushes back while the bucket digs in (share of the speed lost per second).</summary>
+        public void Resist(float k) => _resist = Mathf.Max(_resist, k);
+
+        /// <summary>Tipping: the bucket swings up to the top and back to where it was.</summary>
+        public void Tip() => _tipT = 0f;
+
+        /// <summary>The load in the bucket: single stones that pile up as it fills (0..1).</summary>
+        public void SetLoad(float fill, Mesh[] meshes, Material[] mats)
+        {
+            _pileFill = Mathf.Clamp01(fill);
+            if (_pile != null || meshes == null || meshes.Length == 0 || mats == null || mats.Length == 0) return;
+            // world-space root (not under the FBX hierarchy, so its scale is 1 m), placed on the bucket every frame
+            _pile = new GameObject("BucketLoad").transform;
+            var rng = new System.Random(5);
+            var list = new System.Collections.Generic.List<(float h, Transform t)>();
+            for (int i = 0; i < PileStones; i++)
+            {
+                // a mound across the bucket: low and wide at the bottom, narrow on top
+                float u = (float)rng.NextDouble(), v = (float)rng.NextDouble();
+                float x = (u - 0.5f) * 2.2f, z = (v - 0.5f) * 0.9f;
+                float edge = Mathf.Max(Mathf.Abs(x) / 1.1f, Mathf.Abs(z) / 0.45f);
+                float h = (1f - edge * edge) * 0.75f * (0.4f + 0.6f * (float)rng.NextDouble());
+                var go = new GameObject("Stone");
+                go.AddComponent<MeshFilter>().sharedMesh = meshes[rng.Next(meshes.Length)];
+                var r = go.AddComponent<MeshRenderer>();
+                r.sharedMaterial = mats[rng.Next(mats.Length)];
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                go.transform.SetParent(_pile, false);
+                go.transform.localPosition = new Vector3(x, h, z);
+                go.transform.localRotation = Quaternion.Euler(rng.Next(360), rng.Next(360), rng.Next(360));
+                go.transform.localScale = Vector3.one * (0.9f + 0.9f * (float)rng.NextDouble());   // pebble meshes are ~0.25 m
+                go.SetActive(false);
+                list.Add((h, go.transform));
+            }
+            list.Sort((p, q) => p.h.CompareTo(q.h));   // fills from the bottom up
+            _pileStones = list.ConvertAll(e => e.t).ToArray();
+        }
+
+        const int PileStones = 70;
+        Transform[] _pileStones;
+
+        void UpdatePile(float dt)
+        {
+            if (_pile == null || _veh == null || _arms == null) return;
+            _pileShown = Mathf.MoveTowards(_pileShown, _pileFill, dt * (_pileFill < _pileShown ? 3f : 1.5f));
+            int n = Mathf.RoundToInt(_pileShown * _pileStones.Length);
+            for (int i = 0; i < _pileStones.Length; i++)
+            {
+                bool on = i < n;
+                if (_pileStones[i].gameObject.activeSelf != on) _pileStones[i].gameObject.SetActive(on);
+            }
+            _pile.position = _arms.TransformPoint(_bucketLocal) - Forward * 0.4f - Vector3.up * 0.1f;
+            _pile.rotation = Quaternion.LookRotation(Forward, Vector3.up);   // x across the bucket, z along the machine
+        }
+
+        /// <summary>Ground point at the cutting edge of the bucket (where it digs in).</summary>
         public Vector3 BucketPoint()
         {
-            var p = _veh.position + Forward * (_halfLen + 1.2f);
+            var p = _veh.position + Forward * (_halfLen + 0.5f);
             p.y = _s.Field.SampleHeight(p.x, p.z);
             return p;
         }
@@ -104,6 +196,7 @@ namespace KW.Presentation.World
             _yaw = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg;
             _player.Seat = _seat;
             _player.Yaw = _yaw;
+            _armCmd = ArmCarry;
             ClearCabGlass(true);
         }
 
@@ -167,21 +260,18 @@ namespace KW.Presentation.World
             _player.Teleport(p, _player.Yaw, _player.Pitch);
         }
 
-        /// <summary>A scoop: the bucket dips, fills and lifts back to the carry position.</summary>
-        public void ScoopAnim() => _scoopT = 0f;
-
         void AnimateArms(float dt)
         {
             if (_arms == null) return;
-            float target = Driving ? 12f : 0f;                     // carry position while driving, down when parked
-            if (_scoopT >= 0)
+            float target = Driving ? _armCmd : 0f;                 // the driver sets the height, parked = resting
+            if (_tipT >= 0)
             {
-                _scoopT += dt / 0.7f;
-                target = _scoopT < 0.35f ? -4f : 22f;              // down into the gravel, then a lift
-                if (_scoopT >= 1f) _scoopT = -1f;
+                _tipT += dt / 1.1f;
+                target = _tipT < 0.6f ? ArmMax : _armCmd;          // swing up, tip, back down
+                if (_tipT >= 1f) _tipT = -1f;
             }
             if (!float.IsNaN(TestArmAngle)) target = TestArmAngle;
-            _armAngle = Mathf.MoveTowards(_armAngle, target, dt * 90f);
+            _armAngle = Mathf.MoveTowards(_armAngle, target, dt * (_tipT >= 0 ? 120f : 70f));
             // lateral axis of the machine expressed in the arms' parent space (the FBX import reorders axes)
             var axis = _arms.parent.InverseTransformDirection(Vector3.Cross(Vector3.up, Forward)).normalized;
             _arms.localRotation = Quaternion.AngleAxis(_armAngle * LiftSign, axis) * _armsRest;
@@ -190,6 +280,7 @@ namespace KW.Presentation.World
         void Update()
         {
             AnimateArms(Time.deltaTime);
+            UpdatePile(Time.deltaTime);
             if (!Driving || _veh == null) return;
             float dt = Time.deltaTime;
             var kb = Keyboard.current;
@@ -208,12 +299,26 @@ namespace KW.Presentation.World
             steer += TestSteer;
             throttle = Mathf.Clamp(throttle, -1, 1);
             float target = throttle > 0 ? throttle * MaxSpeed : throttle * ReverseSpeed;
-            _speed = Mathf.MoveTowards(_speed, target, (Mathf.Abs(target) > Mathf.Abs(_speed) ? 4f : 7f) * dt);
+            _speed = Mathf.MoveTowards(_speed, target, (Mathf.Abs(target) > Mathf.Abs(_speed) ? Accel : Brake) * dt);
+            if (_resist > 0) { _speed *= Mathf.Max(0f, 1f - _resist * dt); _resist = Mathf.MoveTowards(_resist, 0, dt * 6f); }
             float dYaw = Mathf.Clamp(steer, -1, 1) * TurnRate * dt * Mathf.Clamp(_speed / 2.5f, -1f, 1f);
             _yaw += dYaw;
             _player.Yaw += dYaw;   // the view turns with the machine
             var fwd = Quaternion.Euler(0, _yaw, 0) * Vector3.forward;
             var next = _veh.position + fwd * _speed * dt;
+            // a gravel face too steep to drive up: the machine stays put and the bucket digs into it
+            Pushing = false;
+            if (_speed > 0.05f)
+            {
+                var fr = next + fwd * _halfLen * 0.7f;
+                var bk = next - fwd * _halfLen * 0.7f;
+                if (_s.Field.SampleHeight(fr.x, fr.z) - _s.Field.SampleHeight(bk.x, bk.z) > MaxRise)
+                {
+                    Pushing = true;
+                    _speed = Mathf.Min(_speed, 2.5f);
+                    next = _veh.position;
+                }
+            }
             // stop at obstacles (anything solid that is not the loader itself) and inside the hall
             if (Mathf.Abs(_speed) > 0.05f && Blocked(next, fwd)) { _speed = 0; next = _veh.position; }
             next.x = Mathf.Clamp(next.x, HallView.X0 + 4, HallView.X1 - 4);

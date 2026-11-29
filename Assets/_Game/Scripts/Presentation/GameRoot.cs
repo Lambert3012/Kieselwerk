@@ -41,6 +41,7 @@ namespace KW.Presentation
         public Transform SiloChute;
         public Transform SortingTable;
         [Header("Treasures")] public Material[] TreasureMats;   // Gold, Bronze, Silver, Crystal, Dark, Bone, Agate, Diamond
+        public Mesh[] FindMeshes;                                    // Models/Finds.fbx (Find_Diamond, Find_Nugget …)
         public TreasureView Treasures { get; private set; }
         [Header("Machines")] public GameObject[] MachinePrefabs;   // Models/Machines/Machine_<id>.fbx
         public Material[] MachineMaterials;                          // M_<palette name>
@@ -331,8 +332,8 @@ namespace KW.Presentation
                 aimHit = true;
             }
             if (_tool != null && _tool.gameObject.activeSelf == driving) _tool.gameObject.SetActive(!driving);   // no bucket in hand in the cab
-            _scoopMult = driving ? 5 : 1;
-            _scoopRadius = driving ? 2f : 1f;
+            _scoopMult = 1;
+            _scoopRadius = 1f;
             int aimCell = aimHit ? Session.Field.CellAt(hit.x, hit.z) : -1;
             bool onGravel = aimHit && HasGravelNear(hit);
             Hud.SetTargeting(onGravel && playing);
@@ -340,7 +341,8 @@ namespace KW.Presentation
             // dig
             _digCd -= dt;
             if (Placing && playing) UpdatePlacement(kb, mouse, pad);
-            bool digHeld = playing && !Placing && ((mouse != null && mouse.leftButton.isPressed && Cursor.lockState == CursorLockMode.Locked)
+            if (driving && playing) DriveLoader(dt, mouse, pad);
+            bool digHeld = playing && !Placing && !driving && ((mouse != null && mouse.leftButton.isPressed && Cursor.lockState == CursorLockMode.Locked)
                                        || (pad != null && pad.rightTrigger.isPressed));
             if (digHeld && _digCd <= 0)
             {
@@ -354,27 +356,45 @@ namespace KW.Presentation
             if (Placing) Hud.SetPrompt(_placePrompt.text, _placePrompt.info);
             else if (near == "driving")
             {
-                var drivePos = Player.transform.position;
-                var line = Belts?.Nearest(drivePos, 6f);
-                bool atSilo = Silo != null && Flat(drivePos, Silo.position) < 9f;
-                if ((line != null || atSilo) && State.bag > 0)
+                var bucketPos = Drive.BucketCentre;
+                var line = Belts?.Nearest(bucketPos, 7f);
+                bool atSilo = Silo != null && Flat(bucketPos, Silo.position) < 10f;
+                var ld = Session.Loader;
+                string load = Texts.L("Schaufel ", "Bucket ") + Texts.Count(ld.Load) + " / " + Texts.Count(ld.Capacity);
+                if ((line != null || atSilo) && ld.Load > 0)
                 {
-                    Hud.SetPrompt(line != null ? Texts.L("Schaufel in den Trichter leeren", "Tip the bucket into the hopper") : Texts.L("Am Silo verkaufen", "Sell at the silo"), Texts.Money(Session.Economy.BagValue));
-                    if (use) { if (line != null) Sell(line); else Sell(); }
+                    Hud.SetPrompt(line != null ? Texts.L("Schaufel in den Trichter kippen", "Tip the bucket into the hopper") : Texts.L("Schaufel ins Silo kippen", "Tip the bucket into the silo"),
+                        "+" + Texts.Money(ld.LoadValue) + " · " + load, "E");
+                    if (use) DumpLoader(line);
                 }
                 else
                 {
-                    Hud.SetPrompt(Texts.L("Radlader · W/S fahren, A/D lenken, Linksklick schaufeln, E aussteigen", "Wheel loader · W/S drive, A/D steer, left click scoop, E get out"), "", "E");
+                    Hud.SetPrompt(ld.Full ? Texts.L("Schaufel voll · Rechtsklick heben, zum Silo fahren", "Bucket full · right click to lift, drive to the silo")
+                                          : Texts.L("Radlader · Linksklick Schaufel runter, Rechtsklick hoch · E aussteigen", "Wheel loader · left click bucket down, right click up · E get out"),
+                        load, "E");
                     if (use) { Drive.Exit(); _snd.Play(_snd.Click, 0.4f, 0.7f); }
                 }
             }
             else if (near == "loader")
             {
-                bool can = State.Level("tech_loader") > 0;
-                Hud.SetPrompt(can ? Texts.L("Radlader fahren", "Drive the wheel loader") : Texts.L("Radlader · braucht Radlader-Technik (Skilltree)", "Wheel loader · needs the wheel loader tech (skill tree)"),
-                    can ? Texts.L("5× Schaufel, doppelte Breite", "5x scoop, double width") : "");
-                if (use && can) { Drive.Enter(); _snd.Play(_snd.Thud, 0.5f, 0.6f); _snd.Play(_snd.SiloRumble, 0.3f, 1.4f, 0.1f); }
-                else if (use) _snd.Play(_snd.Denied, 0.35f);
+                var ld = Session.Loader;
+                if (ld.Owned)
+                {
+                    Hud.SetPrompt(Texts.L("Radlader fahren", "Drive the wheel loader"), Texts.L("Schaufel fasst ", "Bucket holds ") + Texts.Count(ld.Capacity) + Texts.L(" Steine", " stones"));
+                    if (use) { Drive.Enter(); _snd.Play(_snd.Thud, 0.5f, 0.6f); _snd.Play(_snd.SiloRumble, 0.3f, 1.4f, 0.1f); }
+                }
+                else if (!ld.IsUnlocked)
+                {
+                    Hud.SetPrompt(Texts.L("Radlader · zu kaufen ab der ersten Maschine", "Wheel loader · for sale once you run a machine"), Texts.Money(ld.Cost));
+                    if (use) _snd.Play(_snd.Denied, 0.35f);
+                }
+                else
+                {
+                    bool afford = State.money + 1e-9 >= ld.Cost;
+                    Hud.SetPrompt(Texts.L("Radlader kaufen", "Buy the wheel loader") + " · " + Texts.Money(ld.Cost),
+                        afford ? Texts.L("Schaufel fasst ", "Bucket holds ") + Texts.Count(ld.Capacity) + Texts.L(" Steine", " stones") : Texts.L("noch zu teuer", "not enough money yet"));
+                    if (use) BuyLoader();
+                }
             }
             else if (near == "ladder")
             {
@@ -588,7 +608,6 @@ namespace KW.Presentation
             _tool.Swing();
             if (Treasures.TryCatchAt(hit, RatePerSec())) return;
             int got = Session.Scoop(hit.x, hit.z, _scoopMult, _scoopRadius);
-            if (Drive != null && Drive.Driving) Drive.ScoopAnim();
             if (got <= 0)
             {
                 _snd.PlayAny(_snd.Pebble, 0.25f);
@@ -707,6 +726,82 @@ namespace KW.Presentation
                         if (hopper != null) Belts.Pour(hopper, Mathf.Clamp(n / 2, 3, 120));
                     }) : null);
             }
+            Save();
+        }
+
+        void BuyLoader()
+        {
+            if (Session.Loader.Buy() != BuyResult.Ok) { _snd.Play(_snd.Denied, 0.35f); return; }
+            _snd.Play(_snd.Buy, 0.6f, 0.9f);
+            _snd.Play(_snd.SiloRumble, 0.5f, 1.2f, 0.15f);
+            Hud.Toast(Texts.L("RADLADER gekauft! E einsteigen · Linksklick Schaufel runter, in den Berg fahren", "WHEEL LOADER bought! E to get in · left click bucket down, drive into the mountain"), true, 5f);
+            Hud.SetMoney(State.money, 0);
+            _fx.CoinBurst(Drive.Vehicle.position + Vector3.up * 2.5f, 30);
+            Save();
+        }
+
+        float _loaderCrunch, _loaderDust;
+        bool _loaderFullToast;
+
+        /// <summary>In the cab: mouse moves the bucket; lowered + driving forward into gravel fills it.</summary>
+        void DriveLoader(float dt, Mouse mouse, Gamepad pad)
+        {
+            bool locked = Cursor.lockState == CursorLockMode.Locked || Application.isBatchMode;
+            float dir = 0;
+            if (mouse != null && locked) dir = (mouse.rightButton.isPressed ? 1 : 0) - (mouse.leftButton.isPressed ? 1 : 0);
+            if (pad != null) dir += (pad.rightShoulder.isPressed ? 1 : 0) - (pad.leftShoulder.isPressed ? 1 : 0);
+            if (dir != 0) Drive.MoveBucket(dir, dt);
+            var ld = Session.Loader;
+            Drive.SetLoad(ld.Fill, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat });
+            if (!Drive.BucketDown || (Drive.Speed < 0.4f && !Drive.Pushing)) return;
+            var bp = Drive.BucketPoint();
+            if (!HasGravelNear(bp)) return;
+            if (ld.Full)
+            {
+                Drive.Resist(3f);
+                if (!_loaderFullToast) { _loaderFullToast = true; Hud.Toast(Texts.L("Schaufel voll! Rechtsklick heben und zum Silo oder Trichter fahren", "Bucket full! Right click to lift, then drive to the silo or a hopper")); _snd.Play(_snd.Denied, 0.3f, 0.8f); }
+                return;
+            }
+            float push = Drive.Pushing ? 1f : Drive.Speed / VehicleDrive.MaxSpeed;
+            int got = ld.Dig(bp.x, bp.z, 2.2f, 0.35f + push, dt);
+            if (got <= 0) return;
+            _loaderFullToast = false;
+            Drive.Resist(0.9f + push * 1.6f);                                    // gravel pushes back
+            Player.Shake = Mathf.Max(Player.Shake, 0.02f + push * 0.03f);
+            _loaderCrunch -= dt;
+            if (_loaderCrunch <= 0) { _loaderCrunch = 0.11f; _snd.PlayAny(_snd.Crunch, 0.45f + push * 0.3f, 0.15f); }
+            _loaderDust -= dt;
+            if (_loaderDust <= 0) { _loaderDust = 0.18f; _fx.Dust(bp + Vector3.up * 0.4f, 1.4f, new Color(0.85f, 0.78f, 0.66f, 0.55f), 4); }
+            Session.CheckMilestones();
+            Session.CheckSectors();
+        }
+
+        /// <summary>Tips the loader bucket into the silo or a hopper: a stream of stones, then the money.</summary>
+        void DumpLoader(BeltView.Line hopper)
+        {
+            int n;
+            double v = Session.Loader.Dump(out n);
+            if (n <= 0) return;
+            _earnLog.Enqueue((Time.time, v));
+            Drive.Tip();
+            Drive.SetLoad(0, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat });
+            var target = hopper != null ? hopper.Intake : SiloChute != null ? SiloChute.position : Silo.position + Vector3.up * 1.5f;
+            var from = Drive.BucketCentre + Vector3.up * 1.2f;
+            int k = Mathf.Clamp(14 + Mathf.CeilToInt(Mathf.Log(1 + n, 2) * 3f), 14, 60);
+            _moneyHold = 0.9f + k * 0.02f;
+            _snd.Play(_snd.Pour, 0.9f, 0.8f);
+            _snd.Play(_snd.SiloRumble, 0.6f, 0.9f, 0.3f);
+            for (int i = 0; i < k; i++)
+            {
+                bool last = i == k - 1;
+                _fx.Fly(from + UnityEngine.Random.insideUnitSphere * 0.6f, target + UnityEngine.Random.insideUnitSphere * 0.5f,
+                    0.7f + UnityEngine.Random.value * 0.2f, 2.4f, 0.35f + i * 0.02f, 1.0f, last ? (Action)(() =>
+                    {
+                        SellLanded(target, v);
+                        if (hopper != null) Belts.Pour(hopper, Mathf.Clamp(n / 3, 6, 160));
+                    }) : null);
+            }
+            Player.Shake = Mathf.Max(Player.Shake, 0.06f);
             Save();
         }
 
@@ -880,6 +975,7 @@ namespace KW.Presentation
             Material M(int i) => i < m.Length && m[i] != null ? m[i] : PebbleMat;
             Treasures.Gold = M(0); Treasures.Bronze = M(1); Treasures.Silver = M(2); Treasures.Crystal = M(3);
             Treasures.Dark = M(4); Treasures.Bone = M(5); Treasures.Agate = M(6); Treasures.Diamond = M(7);
+            Treasures.FindMeshes = FindMeshes;
             Treasures.Init(Session, Player.transform);
             Session.Revealed += f =>
             {

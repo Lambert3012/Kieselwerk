@@ -216,24 +216,44 @@ public static class LiveBelt
     public static async System.Threading.Tasks.Task<string> LoaderScoop()
     {
         var g = Prepare();
-        if (g.Session.State.Level("tech_loader") == 0) g.Session.State.SetLevel("tech_loader", 1);
+        var s = g.Session;
+        var log = new System.Text.StringBuilder();
+        s.State.loaderOwned = false;
+        s.State.stats.earned = 1e6;
+        s.State.money = 10000;
+        log.Append($"buy {s.Loader.Buy()} money {s.State.money:0}; ");
         if (!g.Drive.Driving) g.Drive.Enter();
-        g.Drive.Park(0f, 15.5f, 0f);   // bucket at the mountain foot
-        Transform arms = null;
-        foreach (var t in g.Drive.Vehicle.GetComponentsInChildren<Transform>()) if (t.name == "Arms") arms = t;
-        int bag0 = g.Session.State.bag;
-        g.Drive.ScoopAnim();
-        g.TestScoopAt(g.Drive.BucketPoint());
-        await System.Threading.Tasks.Task.Delay(250);
-        float yMid = arms != null ? arms.GetComponent<Renderer>().bounds.min.y : 0;
-        string mid = arms != null ? arms.localEulerAngles.ToString("F0") : "none";
-        await System.Threading.Tasks.Task.Delay(400);
-        float yAfter = arms != null ? arms.GetComponent<Renderer>().bounds.min.y : 0;
-        string after = arms != null ? arms.localEulerAngles.ToString("F0") + $" bucket bottom {yMid:0.00} -> {yAfter:0.00} m" : "none";
-        // look at the loader from the side
-        var v = g.Drive.Vehicle.position;
-        var side = Vector3.Cross(Vector3.up, g.Drive.Forward).normalized;
-        return $"arms {(arms != null)} rot mid {mid} after {after}; bag {bag0} -> {g.Session.State.bag}";
+        float foot = 8f;
+        while (s.Field.SampleHeight(-14f, foot) < 0.4f && foot < 80f) foot += 0.25f;
+        g.Drive.Park(-14f, foot - 9f, 0f);                // facing the mountain, a few metres before the foot
+        g.Drive.TestArmAngle = float.NaN;
+        for (int i = 0; i < 40; i++) { g.Drive.MoveBucket(-1, 0.05f); }
+        await System.Threading.Tasks.Task.Delay(800);
+        log.Append($"arm {g.Drive.ArmAngle:0} down {g.Drive.BucketDown}; ");
+        g.Drive.TestThrottle = 1f;
+        await System.Threading.Tasks.Task.Delay(3500);
+        g.Drive.TestThrottle = 0f;
+        log.Append($"load {s.Loader.Load}/{s.Loader.Capacity} speed {g.Drive.Speed:0.0} at z {g.Drive.Vehicle.position.z:0.0} (foot {foot:0.0}); ");
+        return log.ToString();
+    }
+
+    /// <summary>Lift the bucket, park in front of the silo and tip it.</summary>
+    public static async System.Threading.Tasks.Task<string> LoaderDump()
+    {
+        var g = Prepare();
+        var s = g.Session;
+        for (int i = 0; i < 60; i++) g.Drive.MoveBucket(1, 0.05f);
+        var silo = g.Silo.position;
+        var d = new Vector3(-silo.x, 0, -silo.z).normalized;   // approach from the yard side
+        var at = silo + d * 9f;
+        float yaw = Mathf.Atan2(-d.x, -d.z) * Mathf.Rad2Deg;
+        g.Drive.Park(at.x, at.z, yaw);
+        await System.Threading.Tasks.Task.Delay(900);
+        int load = s.Loader.Load;
+        double money = s.State.money;
+        typeof(KW.Presentation.GameRoot).GetMethod("DumpLoader", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(g, new object[] { null });
+        await System.Threading.Tasks.Task.Delay(600);
+        return $"dumped {load} stones, money {money:0.00} -> {s.State.money:0.00}, load now {s.Loader.Load}, arm {g.Drive.ArmAngle:0}";
     }
 
     /// <summary>Side view of the parked loader with the arms held at `angle` degrees.</summary>

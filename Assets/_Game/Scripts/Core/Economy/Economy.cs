@@ -189,5 +189,19 @@ namespace KW.Core.Economy
             Sold?.Invoke(n, v);
             return v;
         }
+
+        /// <summary>Sells stones that never went into the hand bucket (wheel loader bucket) at the silo price.</summary>
+        public double SellStones(int n)
+        {
+            if (n <= 0) return 0;
+            double v = n * PricePerPebble;
+            S.money += v;
+            S.stats.sold += n;
+            S.stats.earned += v;
+            S.stats.runEarned += v;
+            S.stats.sales++;
+            Sold?.Invoke(n, v);
+            return v;
+        }
     }
 }
