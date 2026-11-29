@@ -34,6 +34,7 @@ namespace KW.Presentation
         public Material[] ViewMaterials;     // matched by name to the Blender material names (prefix "M_VM_" stripped)
         [Header("Meshes")] public Mesh[] PebbleMeshes;
         public Mesh[] PebbleMeshesLow;                               // same shapes, 80 triangles (PebblesLow.fbx)
+        public Mesh[] RockMeshes;                                    // loose stones: flat cobbles + split chunks (Rocks.fbx)
         public Material[] ScatterMats;
         [Header("UI")] public UIDocument Ui;
         public StyleSheet HudSheet;
@@ -125,7 +126,7 @@ namespace KW.Presentation
                 Terrain.CellsChanged += Scatter.CellsChanged;
                 Loose = new GameObject("LooseStones").AddComponent<LooseStones>();
                 Loose.transform.SetParent(transform, false);
-                Loose.Init(Scatter.Meshes, ScatterMats, Player.transform);
+                Loose.Init(RockMeshes != null && RockMeshes.Length > 0 ? RockMeshes : Scatter.Meshes, ScatterMats, Player.transform);
                 Loose.Clicked += (at, v) =>
                 {
                     float dd = Vector3.Distance(at, Player.transform.position);

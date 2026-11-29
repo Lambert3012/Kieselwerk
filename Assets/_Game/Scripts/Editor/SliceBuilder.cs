@@ -90,10 +90,10 @@ namespace KW.EditorTools
             var clouds = ShaderMat("M_Clouds", "KW/Clouds");
             var scatter = new[]
             {
-                LitMat("M_Pebble_Light", new Color(0.8f, 0.76f, 0.68f), 0.25f, 0),
-                LitMat("M_Pebble_Mid", new Color(0.62f, 0.59f, 0.55f), 0.22f, 0),
-                LitMat("M_Pebble_Warm", new Color(0.72f, 0.6f, 0.46f), 0.2f, 0),
-                LitMat("M_Pebble_Dark", new Color(0.46f, 0.44f, 0.42f), 0.2f, 0),
+                StoneMat("M_Stone_Light", new Color(0.8f, 0.76f, 0.68f), 0.25f),
+                StoneMat("M_Stone_Mid", new Color(0.62f, 0.59f, 0.55f), 0.22f),
+                StoneMat("M_Stone_Warm", new Color(0.72f, 0.6f, 0.46f), 0.2f),
+                StoneMat("M_Stone_Dark", new Color(0.46f, 0.44f, 0.42f), 0.2f),
             };
             var pebble = LitMat("M_Pebble", new Color(0.7f, 0.66f, 0.6f), 0.22f, 0);
             pebble.enableInstancing = true;
@@ -268,6 +268,7 @@ namespace KW.EditorTools
             root.ScatterMats = scatter;
             root.PebbleMeshes = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/Pebbles.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();
             root.PebbleMeshesLow = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/PebblesLow.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();
+            root.RockMeshes = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/Rocks.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();   // build_yard.py --only rocks
             root.FindMeshes = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/Finds.fbx").OfType<Mesh>().ToArray();   // tools/blender/build_finds.py
             root.Ui = doc;
             root.HudSheet = AssetDatabase.LoadAssetAtPath<StyleSheet>("Assets/_Game/UI/Hud.uss");
@@ -459,6 +460,21 @@ namespace KW.EditorTools
             m.SetFloat("_DetailContrast", key == "Rubber" ? 0.4f : key.StartsWith("Metal") ? 1.3f : 1f);
             m.SetFloat("_NormalStrength", set == "Paint" ? 0.8f : 1f);
             m.SetFloat("_DustStrength", key == "Silo_White" ? 0.45f : 0.6f);
+            m.enableInstancing = true;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>Single stones (KW/Stone, instanced): granite grain, per-stone tint, veins, pores from the concrete scan.</summary>
+        static Material StoneMat(string name, Color c, float smooth)
+        {
+            var m = ShaderMat(name, "KW/Stone");
+            m.SetTexture("_DetailMap", PhTex("T_Concrete_Albedo"));
+            m.SetTexture("_DetailNormal", PhTex("T_Concrete_Normal"));
+            m.SetColor("_BaseColor", c);
+            m.SetFloat("_Smoothness", smooth);
+            m.SetFloat("_Grain", 0.55f);
+            m.SetFloat("_VeinChance", 0.16f);
             m.enableInstancing = true;
             EditorUtility.SetDirty(m);
             return m;

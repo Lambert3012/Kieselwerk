@@ -582,6 +582,55 @@ def build_pebbles(subdiv=3, name="Pebbles", prefix="Pebble"):
     export(name, sub=None)
 
 
+def build_rocks():
+    """12 loose stones that break free from the heap: 7 worn cobbles and 5 split chunks.
+    Convex hulls of random points in a flat ellipsoid (height 0.3-0.55 of the length) with a flat base: they slide
+    and tip over instead of rolling like balls, and the hull is exactly what Unity's convex collider uses.
+    Pivot at the centre of mass (rigidbodies)."""
+    reset()
+    rng = random.Random(17)
+    for k in range(12):
+        split = k >= 7
+        sx, sy = rng.uniform(0.13, 0.17), rng.uniform(0.09, 0.12)
+        sz = sx * (rng.uniform(0.3, 0.42) if not split else rng.uniform(0.45, 0.6))
+        base = -sz * rng.uniform(0.45, 0.7)            # flat underside
+        n = 70 if not split else 16
+        bm = bmesh.new()
+        for _ in range(n):
+            # points on the ellipsoid surface (cobbles) or anywhere near it (chunks: big random facets)
+            d = Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))).normalized()
+            r = 1.0 if not split else rng.uniform(0.8, 1.0)
+            p = Vector((d.x * sx, d.y * sy, d.z * sz)) * r
+            p.z = max(p.z, base)
+            bm.verts.new(p)
+        bmesh.ops.convex_hull(bm, input=bm.verts[:])
+        bmesh.ops.dissolve_degenerate(bm, dist=0.002, edges=bm.edges[:])
+        # chamfer the broken edges a little so they catch the light
+        if split:
+            sharp = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(35)]
+            bmesh.ops.bevel(bm, geom=sharp, offset=0.004, segments=1, affect="EDGES", profile=0.5)
+        bmesh.ops.triangulate(bm, faces=bm.faces[:])
+        c = sum((v.co for v in bm.verts), Vector()) / len(bm.verts)
+        for v in bm.verts:
+            v.co -= c
+        me = bpy.data.meshes.new(f"Rock_{k:02d}")
+        bm.to_mesh(me)
+        bm.free()
+        o = bpy.data.objects.new(f"Rock_{k:02d}", me)
+        bpy.context.scene.collection.objects.link(o)
+        # worn cobbles smooth, broken faces sharp
+        for f in me.polygons:
+            f.use_smooth = not split
+        me.materials.append(mat("Stone"))
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.context.view_layer.objects.active = bpy.data.objects["Rock_00"]
+    try:
+        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(40))
+    except Exception as ex:
+        print("smooth by angle:", ex)
+    export("Rocks", sub=None)
+
+
 def sign_text(text, loc, size, facing, material):
     """Extruded lettering standing on the xz plane; facing -1 = readable from -y, +1 from +y."""
     bpy.ops.object.text_add(location=(0, 0, 0))
@@ -935,6 +984,11 @@ def split_loader_arms():
 if ONLY == "pebbles":
     build_pebbles()
     build_pebbles(2, "PebblesLow", "PebbleLow")
+    build_rocks()
+    print("DONE build_yard")
+    sys.exit(0)
+if ONLY == "rocks":
+    build_rocks()
     print("DONE build_yard")
     sys.exit(0)
 if ONLY == "loader":
