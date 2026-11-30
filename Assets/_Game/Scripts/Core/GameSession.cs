@@ -130,7 +130,6 @@ namespace KW.Core
 
         public long Tick(float dt)
         {
-            Stations.Tick(dt);
             long dug = Machines.Tick(dt);
             Network.Tick(dt);
             Crane.Tick(dt, Machines);

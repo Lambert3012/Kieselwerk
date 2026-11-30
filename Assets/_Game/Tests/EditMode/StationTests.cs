@@ -70,22 +70,6 @@ namespace KW.Core.Tests
         }
 
         [Test]
-        public void ABottleneck_LetsTheRestThroughUnprocessed()
-        {
-            var s = NewSession();
-            var h = Hopper(s);
-            var c = s.Stations.Buy("crusher", 5, 0, 0);
-            s.Stations.Link(h, 1);
-            s.Stations.Tick(1f);                          // one second of work banked: 6 stones
-            double eq = s.Stations.Deliver(h.target, 10);
-            Assert.That(eq, Is.EqualTo(6 * 1.3 + 4).Within(1e-9));
-            Assert.That(c.processed, Is.EqualTo(6));
-            Assert.That(c.passed, Is.EqualTo(4));
-            for (int i = 0; i < 100; i++) s.Stations.Tick(1f);   // the feed bunker fills up to 20 s of work
-            Assert.That(s.Stations.Deliver(h.target, 1000), Is.EqualTo(120 * 1.3 + 880).Within(1e-9));
-        }
-
-        [Test]
         public void Upgrades_RaiseTheThroughput()
         {
             var s = NewSession();
@@ -103,7 +87,6 @@ namespace KW.Core.Tests
             var h = Hopper(s);
             s.Stations.Buy("crusher", 5, 0, 0);
             s.Stations.Link(h, 1);
-            s.Stations.Tick(1f);
             s.State.SetLevel("bin", 2);
             s.Economy.AddToBag(4);
             double plain = s.Economy.BagValue;

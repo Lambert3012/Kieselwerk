@@ -222,7 +222,7 @@ namespace KW.Core.Economy
         {
             if (Network != null) { Network.Feed(hopper, n, price, true); return; }   // paid when it reaches the silo
             hopper.carried += n;
-            double v = (Stations != null ? Stations.Deliver(hopper.target, n) : n) * price;
+            double v = n * price;   // only without a BeltNetwork (never in the game): straight to the silo
             S.money += v;
             S.stats.earned += v;
             S.stats.runEarned += v;

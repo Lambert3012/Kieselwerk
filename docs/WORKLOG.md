@@ -34,7 +34,7 @@ Erledigt heute: Phase 0 komplett · Phase 1.1–1.5 · 1.6 großteils (Bandstein
 - [x] Radlader: Kippen am Trichter fährt übers Band (`WheelLoader.TipInto`, Test), Kippen am Silo bleibt sofort – 30.11.
 - [ ] Stationsbunker sichtbar füllen (Haufen im Bunker), rotes Stau-Licht am Bandende (Spec B).
 - [x] Stau-Lernhinweis (30.11.): voller Bunker → Meldung „STAU: Brecher schafft nur N Steine/s · ausbauen (E) oder Trichter mit B direkt ins Silo“ (höchstens alle 5 min).
-- [ ] Alte Felder `Stations.Load/_load`, `Stations.Deliver/Flow`, `StationRecord.passed` aufräumen (nur noch Altlast; `passed` bleibt im Spielstand lesbar).
+- [x] Altlast entfernt (30.11.): `Stations.Load/Deliver/Flow/Tick` weg, Fluss nur noch im `BeltNetwork`; `StationRecord.passed` bleibt im Spielstand lesbar.
 - [ ] Phase 2: Bauwerkzeug Bänder (Klick–ziehen–Klick, 0,50 €/m), Band-Stufen I–IV (machen die Bündelung kleiner), Bandwaage.
 - [ ] Phase 4 Leistung: Bandsteine und Steinbett auf GPU-Puffer (`RenderMeshIndirect`) – Benchmark `-kwbench` erneut laufen lassen.
 - [ ] Credits: 2 Poly-Haven-Slugs nachtragen (`docs/CREDITS.md`).
