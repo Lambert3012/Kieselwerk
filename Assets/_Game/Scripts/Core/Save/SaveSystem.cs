@@ -13,7 +13,7 @@ namespace KW.Core.Save
     [Serializable]
     public class SaveFile
     {
-        public const int CurrentVersion = 3;   // 3 = carry by hand first (hand, pockets, then the bucket); 2 = the 5-million mountain
+        public const int CurrentVersion = 4;   // 4 = belt lines + station bunkers keep their stones; 3 = carry by hand first; 2 = the 5-million mountain
         public int version = CurrentVersion;
         public string savedAtUtc;
         public int fieldSize;

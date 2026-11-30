@@ -100,13 +100,20 @@ namespace KW.Core
         /// so nothing is lost until spec 12 part A's full v4 format stores every belt (plan 16 step 1.4).</summary>
         public void FlushForSave()
         {
-            State.beltPending = Network.StonesOnBelts + Network.StonesInStations;
-            State.beltPendingValue = Network.ValueInTransit;
+            State.beltLines ??= new System.Collections.Generic.List<BeltContent>();
+            State.bunkers ??= new System.Collections.Generic.List<BeltContent>();
+            Network.Export(State.beltLines, State.bunkers);
+            State.beltPending = 0;
+            State.beltPendingValue = 0;
         }
 
-        void RestoreBeltContents()
+        /// <summary>Puts saved belt/bunker stones back into the network (constructor, and after a load into this session).</summary>
+        public void RestoreBeltContents()
         {
-            long n = State.beltPending;
+            Network.Import(State.beltLines, State.bunkers, (hand, machine, v) => Economy.SellArrived(hand, machine, v));
+            State.beltLines?.Clear();
+            State.bunkers?.Clear();
+            long n = State.beltPending;   // interim saves of 30.11. (v3 with one sum)
             double v = State.beltPendingValue;
             State.beltPending = 0;
             State.beltPendingValue = 0;

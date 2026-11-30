@@ -149,6 +149,46 @@ namespace KW.Core.Tests
         }
 
         [Test]
+        public void SaveV4_KeepsEveryStoneOnTheBelts_AndInTheBunkers()
+        {
+            var a = new GameSession(TestData.Config(), TestData.SmallWorld());
+            var h = new HopperRecord { x = 0, z = 0, target = 1 };
+            a.State.hoppers.Add(h);
+            a.State.stations.Add(new StationRecord { type = "crusher", x = 8, z = 0, target = 0 });
+            a.Network.SiloX = 30; a.Network.Remeasure();
+            a.Network.Feed(h, 900, 0.5, true);
+            for (int i = 0; i < 300; i++) a.Network.Tick(0.1f);
+            long onBelts = a.Network.StonesOnBelts, inBunkers = a.Network.StonesInStations;
+            double value = a.Network.ValueInTransit;
+            Assert.That(inBunkers, Is.GreaterThan(0), "the test needs stones in a bunker");
+            a.FlushForSave();
+            var json = TestData.Write(a.State);
+
+            var b = new GameSession(TestData.Config(), TestData.SmallWorld(), TestData.Parse<GameState>(json));
+            Assert.That(b.Network.StonesOnBelts + b.Network.StonesInStations, Is.EqualTo(onBelts + inBunkers));
+            Assert.That(b.Network.StonesInStations, Is.EqualTo(inBunkers));
+            Assert.That(b.Network.ValueInTransit, Is.EqualTo(value).Within(1e-6));
+            double paid = 0; long mach = 0;
+            b.Network.ArrivedAtSilo += (x, y, v) => { paid += v; mach += y; };
+            for (int i = 0; i < 6000; i++) b.Network.Tick(0.1f);
+            Assert.That(paid, Is.GreaterThan(value * 0.99), "paid at least the saved value (crusher multiplies the unprocessed part)");
+            Assert.That(b.Network.StonesOnBelts + b.Network.StonesInStations, Is.EqualTo(0), "everything reached the silo");
+            Assert.That(mach, Is.EqualTo(onBelts + inBunkers), "machine stones stay machine stones");
+        }
+
+        [Test]
+        public void AnOldV3State_WithoutBeltLists_StillLoads()
+        {
+            var a = new GameSession(TestData.Config(), TestData.SmallWorld());
+            a.State.beltLines = null;
+            a.State.bunkers = null;
+            var json = TestData.Write(a.State);
+            var b = new GameSession(TestData.Config(), TestData.SmallWorld(), TestData.Parse<GameState>(json));
+            Assert.That(b.Network.StonesOnBelts, Is.EqualTo(0));
+            b.FlushForSave();
+        }
+
+        [Test]
         public void MachineStones_StayMachineStones_UntilTheSilo()
         {
             var (_, net, h) = Setup(5f);

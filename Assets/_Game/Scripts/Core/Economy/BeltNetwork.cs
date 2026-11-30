@@ -159,6 +159,60 @@ namespace KW.Core.Economy
             }
         }
 
+        // ------------------------------------------------------------------ save v4
+        /// <summary>Writes every line's and bunker's stones (count, value, machine share) into the lists.</summary>
+        public void Export(List<BeltContent> lines, List<BeltContent> bunkers)
+        {
+            lines.Clear();
+            bunkers.Clear();
+            foreach (var l in _lines.Values)
+            {
+                var c = new BeltContent { n = l.Waiting, value = l.WaitingValue, machine = l.WaitingMachine };
+                foreach (var st in l.Stones) { c.n += st.Count; c.value += st.Value; if (st.Machine) c.machine += st.Count; }
+                if (c.n <= 0) continue;
+                if (l.Hopper != null) c.hopper = S.hoppers.IndexOf(l.Hopper); else c.station = S.stations.IndexOf(l.Station);
+                lines.Add(c);
+            }
+            foreach (var kv in _bunkers)
+            {
+                if (kv.Value.N <= 0) continue;
+                bunkers.Add(new BeltContent { station = S.stations.IndexOf(kv.Key), n = kv.Value.N, value = kv.Value.Value, machine = kv.Value.Machine });
+            }
+        }
+
+        /// <summary>Puts saved stones back: into their line (they wait at its start and ride again) or bunker.
+        /// Anything whose source no longer exists goes to the first hopper, or is sold if there is none.
+        /// Returns stones it could not place anywhere (sold directly through `sellRest`).</summary>
+        public void Import(List<BeltContent> lines, List<BeltContent> bunkers, Action<long, long, double> sellRest)
+        {
+            void Rest(BeltContent c)
+            {
+                if (S.hoppers.Count > 0)
+                {
+                    var l = Line(S.hoppers[0]);
+                    l.Waiting += c.n; l.WaitingValue += c.value; l.WaitingMachine += c.machine;
+                }
+                else sellRest?.Invoke(c.n - c.machine, c.machine, c.value);
+            }
+            if (lines != null)
+                foreach (var c in lines)
+                {
+                    if (c == null || c.n <= 0) continue;
+                    BeltLine l = c.hopper >= 0 && c.hopper < S.hoppers.Count ? Line(S.hoppers[c.hopper])
+                               : c.station >= 0 && c.station < S.stations.Count ? Line(S.stations[c.station]) : null;
+                    if (l == null) { Rest(c); continue; }
+                    l.Waiting += c.n; l.WaitingValue += c.value; l.WaitingMachine += c.machine;
+                }
+            if (bunkers != null)
+                foreach (var c in bunkers)
+                {
+                    if (c == null || c.n <= 0) continue;
+                    if (c.station < 0 || c.station >= S.stations.Count) { Rest(c); continue; }
+                    var b = BunkerOf(S.stations[c.station]);
+                    b.N += c.n; b.Value += c.value; b.Machine += c.machine;
+                }
+        }
+
         // ------------------------------------------------------------------ simulation
         public void Tick(float dt)
         {

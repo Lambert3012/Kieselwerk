@@ -34,8 +34,8 @@ Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.), jeder Stein braucht gle
 - [ ] Maschinen legen über eine Schurre aufs Band, wenn ein Band an ihrem Ausgang eingerastet ist; sonst Mulde von Hand leeren
 - [x] Kern `BeltNetwork` (reines C#): Abschnitte, Stein-Warteschlangen, Tick, Ereignis „im Silo angekommen“
 - [ ] Nachtschicht/Offline: Durchsatz = min(Zufluss, Bandkapazität, Stationsdurchsatz)
-- [ ] Spielstand v4: Bandinhalte speichern; alte Trichter → Trichter + Abschnitt(e) zum alten Ziel
-- [ ] Tests: Geld erst bei Ankunft, Stau ohne Verlust, Kette multipliziert, Laden/Speichern mit vollen Bändern
+- [x] Spielstand v4 (30.11.): Bandinhalte je Linie + Stationsbunker gespeichert (Anzahl, Wert, Maschinen-Anteil), v3 lädt weiter, Rundlauf-Test; alte Trichter → Trichter + Abschnitt(e) zum alten Ziel
+- [x] Tests: Geld erst bei Ankunft, Stau ohne Verlust, Kette multipliziert, Laden/Speichern mit vollen Bändern (BeltNetworkTests, 30.11.)
 - [ ] dotnet in der Cloud-Umgebung einrichten (fehlt dort), damit Tests auch ohne PC laufen
 
 **B – Einzelsteine auf dem Band** (braucht Unity)

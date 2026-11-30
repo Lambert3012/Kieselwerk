@@ -95,6 +95,12 @@ im Nahring und LOD-Mesh ab 4,5 m. Bis dahin bleibt die heutige Dichte. Bandstein
 
 Kunst-Spur parallel: UI-Tokens + Schriften (`KWTheme.tss`), Referenz-Boards in Figma, **Radlader nach Detail-Checkliste**.
 
+**Stand Phase 1 (30.11.):** 1.1 ✔ (`BeltNetwork`, im Spiel bestätigt mit `AgentScripts/SiloCheck.cs`: Geld erst bei Ankunft,
+Steinzählung Drift 0) · 1.2 ✔ (echter Stau, Trichter fasst 400, dann füllen Maschinen ihre Mulde und warten sichtbar;
+Bündelung ×2…×1000 als Übergang bis Band-Stufen) · 1.3 ✔ (`StoneLedger` zählt Band + Bunker) · 1.4 ✔ (Spielstand v4) ·
+1.5 ✔ (Nachtschicht läuft über dieselbe Simulation, Test mit 2-s-Schritten) · **offen 1.6–1.8** (Bandsteine sichtbar/werfen,
+Silo-Moment, Bot).
+
 ## Phase 2 – Weg bauen (Block C + Band-Stufen)
 
 | Schritt | Was | Fertig, wenn |

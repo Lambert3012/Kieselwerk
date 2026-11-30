@@ -1856,6 +1856,7 @@ namespace KW.Presentation
                 var file = JsonUtility.FromJson<SaveFile>(File.ReadAllText(SavePath));
                 var state = SaveSystem.Restore(file, Session.Field);
                 CopyState(state, Session.State);
+                Session.RestoreBeltContents();   // save v4: stones on belts and in bunkers ride on
                 Session.Slide.SettleAll(50);
                 if (DateTime.TryParse(file.savedAtUtc, null, System.Globalization.DateTimeStyles.RoundtripKind, out var at))
                     _offlineSeconds = Math.Max(0, (DateTime.UtcNow - at.ToUniversalTime()).TotalSeconds);
