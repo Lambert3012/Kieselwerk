@@ -19,8 +19,9 @@
 
 ## TO-DO
 
-### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-11-30 spät, Bau-Sitzung; alles gepusht, Tests dotnet 98/98, PlayMode 13/13)
-Erledigt heute: Phase 0 komplett · Phase 1.1–1.5 · 1.6 teilweise (Bandsteine sichtbar = Kern) · 1.8 Bot (Tempo wie vorher, Bericht
+### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-11-30 Nacht, Bau-Sitzung; alles gepusht, Tests dotnet 101/101, PlayMode 13/13)
+Erledigt heute: Phase 0 komplett · Phase 1.1–1.5 · 1.6 großteils (Bandsteine = Kern, Eimer aufs Band, Stein vom Band, Bündel sichtbar) ·
+1.7 großteils (Fall-Effekt am Bandkopf, Münzen in den Zähler) · Stau-Lernhinweis · Radlader kippt aufs Band · 1.8 Bot (Tempo wie vorher, Bericht
 `docs/balance/2026-11-30-bot-bandnetz.txt`). Details: `docs/plan/16_UMSETZUNG.md` unter Phase 0/1.
 
 **Offen – in dieser Reihenfolge:**
