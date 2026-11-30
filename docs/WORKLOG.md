@@ -19,6 +19,10 @@
 
 ## TO-DO
 
+### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-11-30, Planung abgeschlossen – als Nächstes wird gebaut)
+Fahrplan: **`docs/plan/16_UMSETZUNG.md`** (Phase 0 Prototypen → Phase 1 Weg bis ins Silo → … → Phase 6). Konzept: `13_GESAMTKONZEPT.md`, Ideen mit Urteil: `15_IDEEN_NETZ.md`. Die Blöcke A–L unten sind die abhakbare Liste dazu.
+Bauen braucht eine Sitzung mit verbundenem PC (Unity/Blender/Figma). Reine Cloud-Sitzung: nur Kern-Schritte, vorher `dotnet` einrichten.
+
 ### ▶ NEU 2026-11-30: Gestapelter Steinberg + Bänder wie Moon Sweepers (Spec `docs/plan/12_STEINBERG_UND_BAENDER.md`)
 **Gesamtkonzept + Phasen-Reihenfolge: `docs/plan/13_GESAMTKONZEPT.md` („Der Weg des Steins“) – dort steht, welcher Block wann dran ist (Spiel-Spur A→B→C→E/F→D→Logistik→Prestige-Geologien, Kunst-Spur G/H parallel).**
 Nutzer 30.11.: „schreibe nie Code, sondern leg das Ganze auf eine To-do-Liste im Repo ab“ → diese Sitzung nur geplant, nichts umgesetzt.
@@ -57,7 +61,7 @@ Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.), jeder Stein braucht gle
 - [ ] E abbauen (Preis zurück, Steine fallen runter), F Richtung drehen, R Ende neu ziehen
 - [ ] Bänder leicht verlängern/umsetzen (Abbaukante wandert weg; Trichter umsetzen nimmt erstes Stück mit)
 - [ ] Kreise erlauben (Sperre entfällt)
-- [ ] Später: Weiche (abwechselnd / nach Körnung) + Zusammenführung, je ~5 €; mit Silo-Ring je Körnung ein Silo
+- [ ] Später: Weiche (abwechselnd / nach Sorte) + Zusammenführung, je ~5 €; mit Silo-Ring je Sorte ein Silo
 
 **D – Berg aus gestapelten Einzelsteinen** (braucht Unity, größter Umbau, eigener Zweig)
 - [ ] Jeder gezählte Stein = ein sichtbarer Stein: Säule 1 × 1 m, Stein k in Lage k/16 (4 × 4 je Lage), Lage/Form/Farbe aus Hash(Säule, k), nichts extra gespeichert
@@ -150,11 +154,11 @@ Befund (`UI/Hud.uss`): überall gleiche dunkle, abgerundete Pillen (radius 22–
 **K – Mehr Upgrades/Möglichkeiten/Features** (Nutzer 30.11.; Katalog `docs/plan/14_UPGRADES_UND_FEATURES.md`)
 Regel: jedes neue Upgrade ändert ein Verb, eine Entscheidung oder das Bild/den Ton – keine reinen Prozent-Boni mehr (nur noch als kleine Zwischenknoten).
 - [ ] Wurfarm (Steine mit Bogen-Vorschau aufs Band werfen) + Schubkarre kippt ans Band
-- [ ] Teleskopband (wächst mit der Abbaukante) + Bauen rückgängig
+- [ ] Teleskop-Ende jeder Linie (folgt der Abbaukante) + Bauen rückgängig
 - [ ] Bandwaage (Strom/Wert je min am Display) + Leseband (seltene Sorten von Hand herauspicken, später Greifarm)
 - [ ] Arbeitsbereich für Maschinen auf der Karte zeichnen
 - [ ] Vitrine/Sammlung im Container (Sets → Ruf/Boni) + Sonderaufträge mit Geschichte (Kunde fährt vor)
-- [ ] Ausbau danach (A): Handschuhe 2 Steine, Lupe, Dumper, Steinsäge, Hammer-Station für Kernfels, Anbaugeräte, selbst einsteigen, Werkstatt, Tag/Nacht, Zeitraffer-Kamera, Werks-Statistik, Sammler-Besuch, Kristallhöhle, Mini-Lawine
+- [ ] Ausbau danach (A, Urteile in 15_IDEEN_NETZ.md): Werkzeuggürtel mit Lupe/Hammer/Greifzange, Steinsäge, Anbaugeräte (Sortiergreifer oder Hammer), Bagger selbst steuern, Werkstatt als Einbau-Ort, Tag/Nacht, Zeitraffer-Kamera, Werks-Statistik, Sammler-Besuch, Druse, Mini-Lawine
 - [ ] Großes Ziel je Werk: Renaturierung zum Baggersee als Finale vor dem Prestige + Werks-Rückblick
 - [ ] Bestehende Prozent-Skills im Bauplan-Skilltree zu Zwischenknoten machen bzw. durch Verb-Upgrades ersetzen
 - [ ] Jede Idee vor der Umsetzung: Abnahme-Satz + erwartete Wirkung im Bot

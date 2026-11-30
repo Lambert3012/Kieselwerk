@@ -73,7 +73,7 @@ Wie die Spiele das technisch lösen, steht nirgends – Umsetzung unten ist eige
   dezent sichtbar).
 - Stützen automatisch (alle ≤ 6 m, Höhe aus dem Gelände), Laufsteg optional.
 - Bearbeiten: E = abbauen (voller Preis zurück, Steine fallen herunter), F = Richtung umdrehen, R = Ende neu ziehen.
-- Später: Weiche (abwechselnd / nach Körnung mit Sieb), Zusammenführung, je ~5 €.
+- Später: Weiche (abwechselnd / nach Sorte), Zusammenführung, je ~5 €.
 - **Wichtig für den Berg**: Die Abbaukante wandert vom Hof weg. Bänder müssen sich leicht verlängern und umsetzen
   lassen (Trichter umsetzen nimmt das erste Teilstück mit), sonst wird das Band zur Last.
 - Kreise erlaubt (laufen einfach weiter), kein Verbot mehr nötig.
@@ -109,7 +109,7 @@ Wie die Spiele das technisch lösen, steht nirgends – Umsetzung unten ist eige
 
 ## Offene Fragen
 - ~~Silo-Kapazität~~ → entschieden 30.11.: Silo verkauft sofort; Lkw bleibt Kulisse für Aufträge.
-- Mehrere Silos (Silo-Ring #25) je Körnung mit eigenem Preis – passt gut zur Weiche „nach Körnung“.
+- Mehrere Silos (Silo-Ring #25) je Sorte mit eigenem Preis – passt zur Weiche „nach Sorte“ (15_IDEEN_NETZ 4.1.3, 6.1.2).
 
 ---
 

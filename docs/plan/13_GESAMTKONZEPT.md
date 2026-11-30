@@ -56,7 +56,7 @@ hörbar. Geld entsteht erst am Ende (Silo). Daraus folgt fast alles andere:
 | 3 Erstes Band | Bauwerkzeug, Steine aufs Band werfen | Weg wird gebaut, Geld kommt verzögert | erstes Band < 15 min |
 | 4 Maschinen | Greifarm, Minibagger mit Band-Ausgang | Maschinen > 50 % Einkommen | 30 min |
 | 5 Verarbeitung | Brecher (Stein → Splitt), Sieb nach Sorte, Wäsche | Stau, Ausbau, zweite Linie | 45–60 min |
-| 6 Logistik | Weichen, Silos je Körnung, Aufträge | Klemmbrett-Aufträge mit Sorte/Stufe | 1–2 h |
+| 6 Logistik | Weichen, Silos je Sorte, Aufträge | Klemmbrett-Aufträge mit Sorte/Stufe | 1–2 h |
 | 7 Großgerät | Kernfels sprengen, Laser, Kran, Kern des Bergs | Diamant-Suche im letzten Drittel | 2–3,5 h |
 | 8 Werk verkaufen | Prestige → neue Geologie | andere Steine, Optik, Mischung | – |
 
@@ -85,7 +85,7 @@ Schluss wartet.
 | 2 | C Bauwerkzeug | G Förderband + Stationen nach Checkliste; H Stations-Displays, Silo-Tafel |
 | 3 | E Steinsorten + F Maschinenrollen (erst im Bot, dann im Spiel) | G Greifarm/Minibagger; H Shop mit 3D-Vorschau |
 | 4 | D gestapelter Berg + Geologie-Schichten (eigener Zweig, Leistung zuerst) | G Silo/Container, lebendige Welt (Requisiten) |
-| 5 | Logistik: Weichen, Silo je Körnung, Größen-Aufträge | H Klemmbrett/Funkgerät, Hauptmenü 3D |
+| 5 | Logistik: Weichen, Silo je Sorte, Sorten-Aufträge | H Klemmbrett/Funkgerät, Hauptmenü 3D |
 | 6 | Prestige-Geologien (Werk 2–4) | G Material-/Farbsätze je Geologie; Trailer-Bildmomente |
 
 Abhängigkeiten: A vor B (Wert pro Bandstein); B vor C (Bauwerkzeug braucht echte Bandsteine); E vor F (Rollen
@@ -97,7 +97,7 @@ hängen an Sorten); D nach E (Stapel kennt Sorten je Tiefe); Logistik nach C+E.
   mehrerer kleiner – Steine selbst brauchen keinen Speicher (aus Säule + Nummer berechnet).
 - **Leistung (Budget):** Berg nah ~70k Instanzen, Bänder ≤ 3.000 Bandsteine sichtbar, 50 Maschinen; Grafikstufe
   „niedrig“ halbiert alles. Immer im Windows-Build messen.
-- **Ton:** FMOD bleibt geplant (09_ENTSCHEIDUNGEN.md); Größen-Klänge, Band-Rollen, Silo-Einlauf als eigene Events.
+- **Ton:** FMOD bleibt geplant (09_ENTSCHEIDUNGEN.md); Sorten-Klänge, Band-Rollen, Silo-Einlauf als eigene Events.
 - **Lernziele:** Einstieg erzählt den Weg („Bring einen Stein ins Silo“ → „Wirf ihn aufs Band“ → „Bau den Weg“).
 - **Erfolge:** am Weg orientiert (erster Stein im Silo über ein Band, erster Stau gelöst, erstes Fossil verkauft,
   Linie mit allen Stationen) – eigene Namen, nicht von Vorbildern übernommen.
@@ -143,7 +143,7 @@ Noch offen:
 | 6 | **Umfang** | 9 Blöcke, ~90 Punkte, viel davon braucht Unity und eigenes Ansehen; Cloud-Sitzungen haben weder Unity noch die Bilder (Screenshots liegen dort nur als LFS-Platzhalter) | Phasen strikt einhalten, jede endet spielbar; Umbauten mit Unity nur in Sitzungen mit verbundenem PC |
 | 7 | **Bauen im Gelände** (C) | Berg ändert sich ständig: Steine rollen aufs Band, Abbaukante wandert, Bänder schneiden ins Gelände | Steine auf dem Gurt = Bandsteine (gewollt); Stützen passen sich an; Band nicht durch Gelände bauen lassen; Umsetzen billig |
 | 8 | **Steuerung überladen** | E, B, F, R, Q, M, Strg+Mausrad, Bauwerkzeug, Gamepad | Kontext-Prompts mit Tastenkappe, ein Bau-Modus mit eigener Belegung, Gamepad-Belegung vorab festlegen |
-| 9 | **Balance kippt mehrfach** | Silo-Verzögerung, Größenwerte, Maschinenrollen, Bandpreis je Meter ändern alles gleichzeitig | Je Phase Bot-Lauf; Bot lernt Bänder mit Laufzeit, Größen und Stau |
+| 9 | **Balance kippt mehrfach** | Silo-Verzögerung, Sortenwerte, Maschinenrollen, Bandpreis je Meter ändern alles gleichzeitig | Je Phase Bot-Lauf; Bot lernt Bänder mit Laufzeit, Sorten und Stau |
 | 10 | **Spielstand v4** | Alte Stände haben Trichter, Halden je Körnung, Radlader-Schaufel mit 1.200 | Umwandlung je Feld beschreiben + Test mit echten alten Ständen; zur Not alten Stand beiseitelegen (wie bei v2) |
 | 11 | **Look aus freien Quellen** (G) | 0 €: Scans und eigene Modelle passen im Stil oft nicht zusammen; CC-BY braucht Namensnennung | Gemeinsame Material-/Farbregeln, alle Assets durch denselben Shader; Liste der Lizenzen (Credits-Seite) |
 | 12 | **Funde wandern** (D) | Diamant steckt in einem Stein; Rutschen ändert Säule/Nummer | Fund an die Stein-Identität binden und beim Rutschen mitnehmen; Test |
