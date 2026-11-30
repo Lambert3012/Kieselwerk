@@ -48,6 +48,12 @@ gezeichnet wird auf der geglätteten Höhenfläche; Steine je Zelle nach **Fläc
 Lochwände nicht kahl wirken (im Prototyp bei > 75° noch zu dünn → im Steinbett Obergrenze höher + Steine an Wänden
 hochkant).
 
+**Ergebnis 0.2 (30.11., `AgentScripts/JumpProbe.cs`):** Beim Graben springen Steine im Bett um bis zu 1,6–4,6 cm,
+sobald die Zelle darunter sinkt (gemessen: ~120 Block-Neubauten/s, 10–16k bewegte Steine in 3–4 s). Lösung im
+`PebbleScatter`: Neubau merkt die alte Lage je Stein-Schlüssel und blendet 0,22 s mit Ease-out (≈ 1 cm je Frame),
+nachrückende Steine steigen von unten auf. Kosten im Editor nicht messbar (72 vs. 72 FPS, schlechtester Frame gleich).
+Für den gestapelten Berg (Phase 4.2) wird dieselbe Überblendung genutzt.
+
 ## Phase 1 – Weg bis ins Silo (Blöcke A, B) · Kern ohne Unity möglich
 
 | Schritt | Was | Code heute | Fertig, wenn |

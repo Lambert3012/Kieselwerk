@@ -143,7 +143,7 @@ Befund (`UI/Hud.uss`): überall gleiche dunkle, abgerundete Pillen (radius 22–
 
 **J – Risiken zuerst klären** (13_GESAMTKONZEPT.md Abschnitt 9) – vor dem großen Umbau kleine Prototypen
 - [x] Prototyp Treppen: Säulen-Stapel auf 0,72-m-Stufen vs. Steine auf geglätteter Oberfläche vs. 0,5-m-Raster – Bilder vergleichen → **Variante B (geglättete Fläche)**, Säulen nur Buchführung; Belege unity-50…52, `AgentScripts/StairProto.cs` – 30.11.
-- [ ] Prototyp Springen: Stein aus der Säulenmitte nehmen, Nachrücken weich animieren
+- [x] Prototyp Springen: Nachrücken weich animieren → `PebbleScatter` blendet Neubauten 0,22 s über (Sprung 1,6–4,6 cm gemessen, kein FPS-Verlust), `AgentScripts/JumpProbe.cs` – 30.11.
 - [x] Buchführung „unterwegs“: `KW.Core.StoneLedger` (Berg/Hand/Mulden/Radlader/Band/Station/unterwegs/verkauft) + `StoneLedgerTests` (Summe konstant über Hand, Maschinen, Entladen, Radlader, Rutschen) – 30.11.
 - [ ] Leistungs-Prototyp: 70k Steine + 3.000 Bandsteine + 50 Maschinen im Windows-Build, „niedrig/mittel/hoch“
 - [x] Gamepad-/Tastenbelegung für Bau-Modus festlegen → Tabelle in 12 Teil C; dazu Gamepad-Lücken geschlossen (Karte View, Funk ↓, Umsetzen ←) + Eingabe-Symbole in den Prompts – 30.11.
