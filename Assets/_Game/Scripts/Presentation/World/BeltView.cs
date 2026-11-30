@@ -24,6 +24,7 @@ namespace KW.Presentation.World
             public Vector3 Tail, Head, F, R, N;
             public float Len;
             public readonly List<Vector2> Stones = new List<Vector2>();   // x = metres along the belt, y = stable id (colour/shape)
+            public readonly List<int> Counts = new List<int>();            // stones one visible stone stands for (spec 12 B "×k")
             public uint NextId;
             public float VisualAcc;
             public long CarriedSeen;
@@ -465,9 +466,10 @@ namespace KW.Presentation.World
                 int before = l.Stones.Count;
                 uint frontBefore = before > 0 ? (uint)l.Stones[0].y : 0;
                 l.Stones.Clear();
+                l.Counts.Clear();
                 if (bl == null) continue;
                 float scale = bl.Length > 0.01f ? l.Len / bl.Length : 1f;
-                foreach (var st in bl.Stones) l.Stones.Add(new Vector2(st.Pos * scale, st.Id));
+                foreach (var st in bl.Stones) { l.Stones.Add(new Vector2(st.Pos * scale, st.Id)); l.Counts.Add(st.Count); }
                 // the front stone left the head: it drops into the silo / station
                 bool dropped = before > 0 && (l.Stones.Count == 0 || (uint)l.Stones[0].y != frontBefore);
                 if (dropped) Dropped?.Invoke(l);
@@ -539,6 +541,9 @@ namespace KW.Presentation.World
                             var rot = Quaternion.Euler((h >> 8) % 360, (h >> 12) % 360, (h >> 16) % 360);
                             float size = 0.36f + ((h >> 20) & 15) / 15f * 0.22f;
                             // chippings are smaller and flatter, polished stones a bit smaller and rounder
+                            // a bundle (one belt stone for k stones) is a bigger chunk: ×2 a little, ×1000 about twice as big
+                            int k = i < l.Counts.Count ? l.Counts[i] : 1;
+                            if (k > 1) size *= 1f + 0.33f * Mathf.Log10(k);
                             var scl = look == 1 ? new Vector3(0.8f, 0.5f, 0.68f) * size : look == 3 ? Vector3.one * size * 0.82f : Vector3.one * size;
                             _batch[n++] = Matrix4x4.TRS(l.Tail + l.F * s + l.R * side + l.N * 0.2f, rot, scl);
                             if (n == _batch.Length) { Graphics.RenderMeshInstanced(rpS, _pebbles[sh], 0, _batch, n); n = 0; }
