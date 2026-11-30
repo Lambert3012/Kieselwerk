@@ -277,7 +277,7 @@ namespace KW.Core.Tests
             var s = new GameSession(TestData.Config(), TestData.SmallWorld());
             s.State.money = 1e9;
             s.State.SetLevel("bspd", 4);
-            foreach (var id in new[] { "beltB", "interest", "drone" })
+            foreach (var id in new[] { "beltB", "interest" })
                 Assert.That(s.Economy.CanBuy(id), Is.EqualTo(BuyResult.Locked), id + " is planned, not built");
         }
 

@@ -718,7 +718,7 @@
       ]
     },
     {
-      "id": "drone", "planned": true,
+      "id": "drone",
       "branch": "explore",
       "row": 2,
       "col": 1,
