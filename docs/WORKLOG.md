@@ -146,6 +146,18 @@ Befund (`UI/Hud.uss`): überall gleiche dunkle, abgerundete Pillen (radius 22–
 - [ ] Credits-/Lizenzliste für freie Assets anlegen
 - [ ] 04_RISIKEN.md um diese Punkte ergänzen
 
+**K – Mehr Upgrades/Möglichkeiten/Features** (Nutzer 30.11.; Katalog `docs/plan/14_UPGRADES_UND_FEATURES.md`)
+Regel: jedes neue Upgrade ändert ein Verb, eine Entscheidung oder das Bild/den Ton – keine reinen Prozent-Boni mehr (nur noch als kleine Zwischenknoten).
+- [ ] Wurfarm (Steine mit Bogen-Vorschau aufs Band werfen) + Schubkarre kippt ans Band
+- [ ] Teleskopband (wächst mit der Abbaukante) + Bauen rückgängig
+- [ ] Bandwaage (Strom/Wert je min am Display) + Leseband (seltene Sorten von Hand herauspicken, später Greifarm)
+- [ ] Arbeitsbereich für Maschinen auf der Karte zeichnen
+- [ ] Vitrine/Sammlung im Container (Sets → Ruf/Boni) + Sonderaufträge mit Geschichte (Kunde fährt vor)
+- [ ] Ausbau danach (A): Handschuhe 2 Steine, Lupe, Dumper, Steinsäge, Hammer-Station für Kernfels, Anbaugeräte, selbst einsteigen, Werkstatt, Tag/Nacht, Zeitraffer-Kamera, Werks-Statistik, Sammler-Besuch, Kristallhöhle, Mini-Lawine
+- [ ] Großes Ziel je Werk: Renaturierung zum Baggersee als Finale vor dem Prestige + Werks-Rückblick
+- [ ] Bestehende Prozent-Skills im Bauplan-Skilltree zu Zwischenknoten machen bzw. durch Verb-Upgrades ersetzen
+- [ ] Jede Idee vor der Umsetzung: Abnahme-Satz + erwartete Wirkung im Bot
+
 **Danach**
 - [ ] Balance-Bot neu (Geld verzögert, Stau, Bandkosten je Meter): erstes Band < 15 min, längste Kaufpause Stunde 1 ≤ 300 s
 - [ ] Lernziele/Tutorial an Bauwerkzeug und Silo-Verkauf anpassen

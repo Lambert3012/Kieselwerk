@@ -19,6 +19,7 @@ Mechanik und Balance, bis die Unity-Fassung ihn eingeholt hat.
 | [06_AUFGABEN.md](06_AUFGABEN.md) | Alle Issues mit Links, nach Meilenstein |
 | [12_STEINBERG_UND_BAENDER.md](12_STEINBERG_UND_BAENDER.md) | Gestapelter Berg, Bänder, Silo-Verkauf, Größen, Maschinen, Look, UI (Teile A–H) |
 | [13_GESAMTKONZEPT.md](13_GESAMTKONZEPT.md) | „Der Weg des Steins“: roter Faden, Spielbogen, Phasen, offene Entscheidungen |
+| [14_UPGRADES_UND_FEATURES.md](14_UPGRADES_UND_FEATURES.md) | Ideen-Katalog: neue Upgrades, Möglichkeiten, Features mit Priorität |
 
 > **Stand:** Kieselwerk wird wie für eine Veröffentlichung entwickelt, nur ohne Kosten (0 €): gleiche Qualität,
 > Release kostenlos auf itch.io, Steam fertig vorbereitet.
