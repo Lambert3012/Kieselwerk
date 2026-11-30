@@ -19,6 +19,167 @@
 
 ## TO-DO
 
+### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-11-30, Planung abgeschlossen – als Nächstes wird gebaut)
+Fahrplan: **`docs/plan/16_UMSETZUNG.md`** (Phase 0 Prototypen → Phase 1 Weg bis ins Silo → … → Phase 6). Konzept: `13_GESAMTKONZEPT.md`, Ideen mit Urteil: `15_IDEEN_NETZ.md`. Die Blöcke A–L unten sind die abhakbare Liste dazu.
+Bauen braucht eine Sitzung mit verbundenem PC (Unity/Blender/Figma). Reine Cloud-Sitzung: nur Kern-Schritte, vorher `dotnet` einrichten.
+
+### ▶ NEU 2026-11-30: Gestapelter Steinberg + Bänder wie Moon Sweepers (Spec `docs/plan/12_STEINBERG_UND_BAENDER.md`)
+**Gesamtkonzept + Phasen-Reihenfolge: `docs/plan/13_GESAMTKONZEPT.md` („Der Weg des Steins“) – dort steht, welcher Block wann dran ist (Spiel-Spur A→B→C→E/F→D→Logistik→Prestige-Geologien, Kunst-Spur G/H parallel).**
+Nutzer 30.11.: „schreibe nie Code, sondern leg das Ganze auf eine To-do-Liste im Repo ab“ → diese Sitzung nur geplant, nichts umgesetzt.
+Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.), jeder Stein braucht gleich viel Platz; spät steht ein Bandstein für mehrere + Bandstufen. Entschieden 30.11.: **Silo verkauft sofort** (kein Füllstand, kein Lkw-Zwang; Lkw bleibt Kulisse für Aufträge) · **Skilltree als Bauplan** (Blaupausen-Look).
+
+**A – Verkauf nur im Silo** (geht ohne Unity)
+- [ ] Trichter verkauft nicht mehr; Geld erst, wenn ein Stein in den Silo-Einlass fällt (Hand-Verkauf direkt am Silo bleibt)
+- [ ] Jeder Bandstein trägt seinen Wert (Grundpreis × Faktoren der durchlaufenen Stationen)
+- [ ] Maschinen legen über eine Schurre aufs Band, wenn ein Band an ihrem Ausgang eingerastet ist; sonst Mulde von Hand leeren
+- [ ] Kern `BeltNetwork` (reines C#): Abschnitte, Stein-Warteschlangen, Tick, Ereignis „im Silo angekommen“
+- [ ] Nachtschicht/Offline: Durchsatz = min(Zufluss, Bandkapazität, Stationsdurchsatz)
+- [ ] Spielstand v4: Bandinhalte speichern; alte Trichter → Trichter + Abschnitt(e) zum alten Ziel
+- [ ] Tests: Geld erst bei Ankunft, Stau ohne Verlust, Kette multipliziert, Laden/Speichern mit vollen Bändern
+- [ ] dotnet in der Cloud-Umgebung einrichten (fehlt dort), damit Tests auch ohne PC laufen
+
+**B – Einzelsteine auf dem Band** (braucht Unity)
+- [ ] Bandsteine als Einzelstücke: Abstand 0,3 m, Tempo 1,1 m/s (≈ 3,7 Steine/s je Band Stufe 1)
+- [ ] Werfen aufs Band: loser Stein, der auf dem Gurt liegt, wird Bandstein; Eimer über dem Band kippen = Steine rieseln einzeln
+- [ ] Stau: Steine rücken auf und bleiben stehen, staut bis zum Trichter zurück; rotes Licht + „Stau: Waschanlage voll“ (ersetzt „Rest läuft unverarbeitet durch“)
+- [ ] E am Band: einen Stein herunternehmen (Funde/Glitzerkiesel aussortieren)
+- [ ] Spieler wird auf dem Band mitgetragen
+- [ ] **Bänder upgraden** (Nutzer 30.11.: „fassen mehr und laufen schneller“): Ausbaustufen je Band(abschnitt), Vorschlag
+  Stufe I 1,1 m/s · 1 Spur · Abstand 0,3 m (~3,7 Steine/s) → II 1,6 m/s · Abstand 0,25 m (~6,4/s) → III 2,2 m/s · 2 Spuren (~17/s) → IV 3,0 m/s · 3 Spuren (~36/s);
+  Preis je Meter × Stufenfaktor; Upgrade am Band mit Blick + Taste (Vorschau: neues Tempo/Kapazität, Preis), oder ganze Linie auf einmal;
+  sichtbar: breiterer Gurt, andere Gurtfarbe/Seitenbleche, schnellere Rollen, lauterer Motor; Stufen werden im Skilltree (Bauplan) freigeschaltet;
+  gemischte Stufen in einer Linie → langsamster Abschnitt ist der Engpass (Display zeigt ihn)
+- [ ] Spät zusätzlich: ein sichtbarer Stein steht für k Steine (Anzeige „×10“), wenn auch Stufe IV nicht reicht
+- [ ] Ankunft im Silo: Steine fallen sichtbar ein, Münzen fliegen vom Silo zum Geldzähler, Klang zusammengefasst
+
+**C – Bänder bauen (Bauwerkzeug)** (braucht Unity)
+- [ ] Bauwerkzeug im Fuhrpark (frei ab erster Maschine), Preis pro Meter (Start 0,50 €/m)
+- [ ] Klick Start (rastet an Ausgang/Trichter/Bandende ein oder frei) → ziehen → Klick Ende (rastet an Einlass/Silo ein oder weiterbauen), Abschnitt ≤ 30 m, Ecken automatisch
+- [ ] Höhe mit Strg+Mausrad (0,5-m-Schritte), Steigung ≤ 20°
+- [ ] Geist grün/rot, Länge + Preis am Cursor, laufende Richtungspfeile
+- [ ] Stützen automatisch (≤ 6 m Abstand), Laufsteg optional
+- [ ] E abbauen (Preis zurück, Steine fallen runter), F Richtung drehen, R Ende neu ziehen
+- [ ] Bänder leicht verlängern/umsetzen (Abbaukante wandert weg; Trichter umsetzen nimmt erstes Stück mit)
+- [ ] Kreise erlauben (Sperre entfällt)
+- [ ] Später: Weiche (abwechselnd / nach Sorte) + Zusammenführung, je ~5 €; mit Silo-Ring je Sorte ein Silo
+
+**D – Berg aus gestapelten Einzelsteinen** (braucht Unity, größter Umbau, eigener Zweig)
+- [ ] Jeder gezählte Stein = ein sichtbarer Stein: Säule 1 × 1 m, Stein k in Lage k/16 (4 × 4 je Lage), Lage/Form/Farbe aus Hash(Säule, k), nichts extra gespeichert
+- [ ] Nur Sichtbares zeichnen: oberste 2 Lagen + Seitensteine an Lochwänden/Kanten; Gelände-Shader nur noch als Fugen
+- [ ] Greifen nimmt den Stein unter dem Fadenkreuz; Steine darüber rutschen eine Lage nach
+- [ ] Rutschen steinweise: oberster Stein kippt in die Nachbarsäule (0,3–1 m kullern, einrasten), Schüttwinkel ~40°, nur wenige je Griff
+- [ ] Funde + Diamant in einem bestimmten Stein → glitzern, sobald er frei liegt
+- [ ] Maschinen (Greifarm-Kralle) greifen echte freiliegende Steine
+- [ ] Ferne > ~30 m: vereinfachte Darstellung aus denselben Steinen, weicher Übergang
+- [ ] Leistung: Nahbereich ~70k Instanzen (heute ~47k), Ziel 60 FPS auf „mittel“, „niedrig“ nur oberste Lage; im Windows-Build messen
+
+**E – Steinsorten statt Größen** (Nutzer 30.11.: „jeder Stein braucht gleich viel Platz, dann sind einige Probleme gelöst“ → Größen-Entwurf mit ½/2/8 Plätzen verworfen)
+- [ ] Jeder Stein = genau 1 Platz überall: im Berg (4 × 4 je Lage), auf dem Band (fester Abstand), im Behälter, in der Mulde, im Silo; Zählung 5 Mio. bleibt 1:1
+- [ ] Größe nur noch Optik: Form und Größe schwanken innerhalb des Platzes (~15–25 cm), damit der Berg lebendig aussieht
+- [ ] Abwechslung über die Sorte (Vorschlag): gewöhnlich ~90 % ×1, Quarz ~8 % ×3 (glitzert), Achat ~1,8 % ×15 (gebändert), Fossil ~0,2 % ×100 (Ammonit-Abdruck) – Schnitt der Wirtschaft im Bot halten
+- [ ] Seltene Sorten erkennbar: Glanz/Farbe im Berg, eigener Ton beim Greifen, Popup „Achat! +6,00 €“, auf dem Band herauspickbar
+- [ ] Kernfels: unterste Lagen hart (dunkel, rissig) – erst nach Sprengen/Laser greifbar → Sprengstelle und Laser bekommen eine Rolle
+- [ ] Brecher: macht aus 1 Stein 1 Splitt-Stein (gleicher Platz, mehr wert); Sieb sortiert nach Sorte statt Größe → je Sorte ein Silo
+- [ ] Popup/HUD zeigt Sorte, HUD zählt weiter „Steine“
+- [ ] Balance-Bot mit Sortenmix
+
+**F – Maschinen nützlicher** (Nutzer 30.11.: „die Maschinen sollten nützlicher sein“; Bot: nach 2 h Hand 1,25 Mio. vs. Maschinen 0,78 Mio.)
+- [ ] Ziel im Bot messen: Anteil Maschinen am Einkommen ≥ 50 % nach 30 min, ≥ 75 % nach 1 h, ≥ 90 % nach 2 h; jede Maschine schlägt die Hand spätestens 10 min nach dem Kauf
+- [ ] Hand-Kurve spät abflachen (Goldschaufel/große Behälter: kleinerer Zuwachs, längere Abklingzeit) statt Hand stärker als Maschinen
+- [ ] Weniger Babysitten: Mulde ~40 s → größer; Maschine mit eingerastetem Band am Ausgang läuft endlos (passt zu A); Mulde voll = Hinweis im HUD, nicht nur „!“ an der Maschine
+- [ ] Maschinen fahren der Abbaukante selbst nach (Bagger/Minibagger rücken weiter, Radlader pendelt Kante ↔ Trichter), statt in einer Grube stehen zu bleiben
+- [ ] Eigene Rolle je Maschine statt nur „mehr Steine/s“ (mit E): Greifarm sortiert seltene Sorten vom Band, Saugrohr schnell an flachen Stellen, Bagger löst Hänge (Rutschen bringt Steine nach unten), Radlader = Transport großer Mengen zum Trichter, Seilbagger erreicht weit entfernte Felder, Sprengstelle und Laser lösen den Kernfels
+- [ ] Ausbau je Maschine (Stufe I–III wie Mk I/II in Moon Sweepers): Tempo, Mulde, Reichweite; sichtbar (größere Schaufel, anderer Lack)
+- [ ] Maschinen helfen dem Spieler: Bagger/Radlader füllt die Schubkarre/den Eimer, wenn man daneben steht
+- [ ] Maschinen-Info (E/Blick): gegraben, €/min, Auslastung, Wartegrund („Mulde voll“, „Band staut“, „kein Kies in Reichweite“); Fuhrpark zeigt Anteil am Einkommen
+- [ ] Nachtschicht/Offline bleibt nur Maschinen-Leistung → macht Maschinen wertvoller
+- [ ] Keine Pflichtarbeit (kein Tanken/Reparieren)
+
+**G – Handgemachter Look statt „KI/Paint“** (Nutzer 30.11.: „weniger nach KI, liebevoll und detailliert wie von Menschenhand; Radlader ist nur ein gelber Block mit Schaufel, kein Auspuff, keine Schläuche“) – Spec Teil G
+- [ ] Referenz zuerst: je Asset ein Figma-Board mit echten Fotos (Radlader, Bagger, Silo, Baucontainer, Förderband; ohne Markenlogos) + Szenen aus Vorbildspielen (PowerWash Simulator, Satisfactory, Hydroneer, Baumaschinen-Simulatoren) – Proportionen und Details daraus ableiten
+- [ ] Detail-Checkliste je Maschine, erst fertig, wenn abgehakt: Auspuff (Ruß, Hitzeflimmern, Rauchstoß beim Gasgeben), Hydraulikschläuche mit Schellen, Zylinder mit Chromstange, Lüftungsgitter, Geländer/Haltegriffe, Trittstufen, Spiegel, Rundumleuchte, Arbeitsscheinwerfer, Scheibenwischer, Tankdeckel, Gegengewicht, Schrauben/Schweißnähte, Warnstreifen, Typenschild/Aufkleber, Reifen mit Profil und Schlamm
+- [ ] Keine harten Kisten-Kanten: Fasen (Bevel) an allen Kanten, gebackene Normal-/AO-/Krümmungs-Karten in Blender
+- [ ] Abnutzung erzählt Geschichte: Schmutz von unten nach oben, Staub auf Oberseiten, Lack an Kanten abgeplatzt, Rost an Nähten, Ölflecken unter Maschinen, verblasste Aufkleber, Schlamm im Profil
+- [ ] Reihenfolge Überarbeitung: 1. Radlader (fahrbar, nah dran) 2. Greifarm/Minibagger (erste Maschinen) 3. Förderband + Stationen 4. Silo + Baucontainer 5. Bagger/Großbagger 6. Rest
+- [ ] Lebendige Welt: Kaffeebecher/Thermoskanne auf der Containerstufe, Warnweste am Haken, Kabeltrommel, Pfützen, Reifenspuren im Sand, Unkraut am Zaun, Krähen auf dem Silo, Windsack, Fahne, Radio im Container, Whiteboard mit Schichtplan, Kalender, Lkw-Fahrer winkt
+- [ ] Bewegung mit Liebe: Rauch beim Anfahren, Federung wippt, Rundumleuchte dreht, Rückfahrpiepen, Kabine schaukelt, Schaufel schüttelt Steine ab, Band-Rollen drehen sichtbar
+- [ ] Horizont: Bäume, Nachbar-Gewerbe, Strommasten, Hügel mit Feldern
+- [ ] Vorher/Nachher-Belege je Asset neben dem Referenzfoto (`docs/screenshots`)
+- [ ] Haupt-Assets (Radlader, Bagger, Silo): kostenlose Vorlagen prüfen (Poly Haven, Kenney, Quaternius CC0; Sketchfab nur CC0/CC-BY) oder eigene Blender-Modelle nach Checkliste – Budget 0 € (09_ENTSCHEIDUNGEN.md), also mehr Zeit statt Kauf
+
+**H – Hochwertige UI** (Nutzer 30.11.: „die UI sollte auch hochwertiger aussehen“) – Spec Teil H
+Befund (`UI/Hud.uss`): überall gleiche dunkle, abgerundete Pillen (radius 22–40 px, 82 % Schwarz), Türkis/Gold-Akzente, eine Schrift (Archivo) → wirkt wie ein generisches Web-Dashboard, nicht wie ein Kieswerk.
+- [ ] Referenz-Board in Figma: UI aus Vorbildspielen (Satisfactory, PowerWash Simulator, Hydroneer, Baumaschinen-Simulatoren) + echte Baustellen-Grafik (Typenschilder, Warnschilder, Lieferscheine, Klemmbretter, Bauzaun-Banner)
+- [ ] Eigene Formensprache „Werk“: Stahlblech-Platten mit Fase und Nieten, Warnband-Kanten (gelb/schwarz) nur für Wichtiges, gestempelte Etiketten, Papier/Klemmbrett für Aufträge, Typenschild-Look für Maschinenwerte; 9-Slice-Grafiken aus Figma statt nur Farbflächen
+- [ ] Schriften: kräftige schmale Industrie-Schrift für Titel (OFL, z. B. Barlow Condensed/Oswald – prüfen), ruhige Textschrift, Ziffern mit fester Breite für Geld/Zähler (springen nicht)
+- [ ] Design-Tokens in `KWTheme.tss`: Farben, Abstände (8-px-Raster), Schriftgrößen-Stufen, Radien – keine Einzelwerte mehr in `Hud.uss`
+- [ ] Teilweise in der Welt statt als Overlay: Aufträge auf dem Klemmbrett/Whiteboard im Container, Funkgerät zeigt Meldungen, Anzeigetafel am Silo (Verkauft heute), Displays an Stationen (Last/Stau)
+- [ ] Shop/Fuhrpark: Karten mit gerenderten 3D-Vorschaubildern der echten Modelle (dreht sich beim Hover) statt Vektor-Icons; Vergleich „+35 % ggü. jetzt“, gesperrt = verblasst mit Schloss-Etikett
+- [ ] Bewegung: einheitliche Kurven (Ease-out rein, Ease-in raus), gestaffeltes Einblenden, Zähler rollen hoch, Hover/Drücken mit Tiefe + Klang, nichts springt
+- [ ] Icons: ein einheitlicher Satz (gleiche Strichstärke/Perspektive), eher detaillierte Piktogramme wie auf Baustellenschildern
+- [ ] HUD aufräumen: nur Geld, Behälter, aktueller Auftrag dauerhaft; Rest erscheint bei Bedarf und blendet aus
+- [ ] Skilltree als Bauplan (Nutzer 30.11.): Blaupausen-Papier mit Raster, weiße Strichzeichnungen der Werkzeuge/Maschinen statt Glyphen, Äste als Leitungen/Bemaßungslinien, gekaufte Knoten werden „ausgeführt“ (Farbe, Stempel „FREIGEGEBEN“), Pan/Zoom bleibt, Notizen am Rand mit Handschrift-Schrift
+- [ ] Hauptmenü mit 3D-Hintergrund (Hof im Abendlicht, Kamera fährt langsam)
+- [ ] Qualität: UI-Skalierung (1080p–4K, 16:10/21:9), Gamepad-Fokus sichtbar, Kontrast prüfen, Farbenblind-tauglich (Status nicht nur über Farbe)
+- [ ] Vorher/Nachher-Belege je Bildschirm (HUD, Shop, Fuhrpark, Büro, Skilltree, Menü)
+
+**I – Aus dem Gesamtkonzept** (13_GESAMTKONZEPT.md)
+- [ ] Geologie in Schichten: oben heller Flusskies, Mitte mehr Quarz, unten Achat-Adern, Kern = Kernfels mit Fossilien + Funden
+- [ ] Prestige: jedes Werk eine andere Geologie (Flusskies, Kalkstein, Granit, Marmor) mit eigener Optik/Mischung
+- [ ] Sorten-Aufträge auf dem Klemmbrett („40 Quarz gewaschen“) → eigene Linien
+- [ ] Ton je Sorte (Quarz hell klingend, Kernfels dumpf), auch auf dem Band
+- [ ] Silo als Bühne: Anzeigetafel (heute verkauft, Rekord, Strom/min)
+- [ ] Maschinen als Kollegen: Fahrer-Name am Typenschild, Funkspruch bei Stillstand
+- [ ] Lernziele erzählen den Weg (Stein ins Silo → aufs Band werfen → Weg bauen)
+- [ ] Erfolge am Weg orientiert (eigene Namen)
+- [ ] Spielstand v4 als eine Umstellung für alles
+- [ ] Liste „Bildmomente“ für Trailer/Store führen
+- [ ] Korrektur Block G: nur kostenlose Assets (0-€-Entscheidung), kein Kauf/Artist
+- [ ] Radlader-Schaufel: ~40 echte Steine statt 1.200
+- [ ] Körnungen durch Sorten ersetzen (Sieb trennt nach Sorte)
+- [x] Entschieden 30.11.: Silo verkauft sofort, Skilltree als Bauplan
+- [x] Entschieden 30.11.: Stil „liebevoll realistisch“ (echte Details/Materialien, warme Farben, weiche Formen)
+- [ ] Offen: Sorten-Mischung/Geologien je Werk
+
+**J – Risiken zuerst klären** (13_GESAMTKONZEPT.md Abschnitt 9) – vor dem großen Umbau kleine Prototypen
+- [ ] Prototyp Treppen: Säulen-Stapel auf 0,72-m-Stufen vs. Steine auf geglätteter Oberfläche vs. 0,5-m-Raster – Bilder vergleichen
+- [ ] Prototyp Springen: Stein aus der Säulenmitte nehmen, Nachrücken weich animieren
+- [ ] Buchführung „unterwegs“: Summe Berg + Hand + Physik + Band + Mulden + Stationen = Start-Summe, Test
+- [ ] Leistungs-Prototyp: 70k Steine + 3.000 Bandsteine + 50 Maschinen im Windows-Build, „niedrig/mittel/hoch“
+- [ ] Gamepad-/Tastenbelegung für Bau-Modus festlegen
+- [ ] Spielstand-v4-Umwandlung beschreiben (Trichter, Halden, Radlader-Schaufel)
+- [ ] Credits-/Lizenzliste für freie Assets anlegen
+- [ ] 04_RISIKEN.md um diese Punkte ergänzen
+
+**K – Mehr Upgrades/Möglichkeiten/Features** (Nutzer 30.11.; Katalog `docs/plan/14_UPGRADES_UND_FEATURES.md`)
+Regel: jedes neue Upgrade ändert ein Verb, eine Entscheidung oder das Bild/den Ton – keine reinen Prozent-Boni mehr (nur noch als kleine Zwischenknoten).
+- [ ] Wurfarm (Steine mit Bogen-Vorschau aufs Band werfen) + Schubkarre kippt ans Band
+- [ ] Teleskop-Ende jeder Linie (folgt der Abbaukante) + Bauen rückgängig
+- [ ] Bandwaage (Strom/Wert je min am Display) + Leseband (seltene Sorten von Hand herauspicken, später Greifarm)
+- [ ] Arbeitsbereich für Maschinen auf der Karte zeichnen
+- [ ] Vitrine/Sammlung im Container (Sets → Ruf/Boni) + Sonderaufträge mit Geschichte (Kunde fährt vor)
+- [ ] Ausbau danach (A, Urteile in 15_IDEEN_NETZ.md): Werkzeuggürtel mit Lupe/Hammer/Greifzange, Steinsäge, Anbaugeräte (Sortiergreifer oder Hammer), Bagger selbst steuern, Werkstatt als Einbau-Ort, Tag/Nacht, Zeitraffer-Kamera, Werks-Statistik, Sammler-Besuch, Druse, Mini-Lawine
+- [ ] Großes Ziel je Werk: Renaturierung zum Baggersee als Finale vor dem Prestige + Werks-Rückblick
+- [ ] Bestehende Prozent-Skills im Bauplan-Skilltree zu Zwischenknoten machen bzw. durch Verb-Upgrades ersetzen
+- [ ] Jede Idee vor der Umsetzung: Abnahme-Satz + erwartete Wirkung im Bot
+
+**L – Ideen-Netz** (Nutzer 30.11.: „alle Ideen überarbeiten, auf Sinn prüfen, wie eine Mindmap weiter verzweigen“) → `docs/plan/15_IDEEN_NETZ.md` (Mindmap + Querverbindungen, Urteile ✅🔀✏️⏸❌). Gilt vor Block K, wo sie sich widersprechen.
+- [ ] Sorten trennen: Massenware (Quarz/Achat/Fossilstein, über Bänder/Silos) vs. Sammelstücke (wenige Dutzend je Werk, aus den 68 Bergfunden, Vitrine)
+- [ ] Druse statt Kristallhöhle (Säulen-Modell kennt keine Hohlräume)
+- [ ] Sortier-Leiter: Leseband → Sortier-Greifarm → Sortieranlage + Weiche nach Sorte; Magnet nur für Kram
+- [ ] Kernfels-Leiter: Hand-Hammer → Bagger-Anbaugerät → Sprengstelle → Laser
+- [ ] Werkzeuggürtel (Schaufel/Hammer/Greifzange/Lupe), Mausrad im Bau-Modus = Bau
+- [ ] Teleskop-Ende jeder Linie statt eigenem Teleskopband
+- [ ] Funde zuerst in die Kramtasche → Vitrine oder Verkauf
+- [ ] Werkstatt = Ort zum sichtbaren Einbauen, kein zweiter Laden
+- [ ] Skilltree-Äste nach dem Weg des Steins (Berg, Spieler, Transport, Verarbeitung, Maschinen, Verkauf)
+- [ ] Gestrichen: Kiepe, Lorenbahn, Abdeckhaube, Personal-System, Dumper; Wetter ohne Gratis-Wäsche
+
+**Danach**
+- [ ] Balance-Bot neu (Geld verzögert, Stau, Bandkosten je Meter): erstes Band < 15 min, längste Kaufpause Stunde 1 ≤ 300 s
+- [ ] Lernziele/Tutorial an Bauwerkzeug und Silo-Verkauf anpassen
+- [ ] 11_VERARBEITUNG.md anpassen (Engpass → Stau, Kreise erlaubt)
+
 ### ▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-11-29 abends, Sitzung „Audio smooth + Grafik“, alles gepusht)
 Zustand: Unity-Editor offen (Play Mode evtl. an), Blender offen (minimiert, MCP verbunden; Addon-Protokoll 16 statt 17 – `uvx mcp-for-blender install-addon` wäre ein Update, läuft aber). Vor Editor-Tests: `GameRoot.SavesDisabled = true` + `EditorUtility.audioMasterMute = true` (nach jedem Play-Start neu). `AssetDatabase.Refresh()` im Play Mode kompiliert → erst Play stoppen. Neue Agent-Skripte: `AgentScripts/FeelTest.cs` (Walk/DigHold mit simulierten Eingaben + Messwerten), `AudioDump.cs` (alle Clips als WAV + Klick-Bericht nach `Screenshots/audio`).
 Nutzer-Auftrag (Dauer): „mach immer wieder autonom 100x cooler – Animationen, Effekte, satisfying, Texturen“.
