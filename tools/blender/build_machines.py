@@ -1294,8 +1294,54 @@ def build_polisher():
     export("Station_polisher")
 
 
+def build_transfer():
+    """Belt corner transfer (plan 17): a steel head unit where one belt section drops onto the next – drum housing,
+    orange hood, inspection door, skirt chute below – plus a tower of 1 m height that Unity scales down to the
+    ground. Origin of "Head" = the corner point (belt surface), +Y up, -Y blender = incoming belt direction is free:
+    the unit is symmetric enough to be turned to the outgoing belt. Exported to Resources/Models/BeltTransfer.fbx."""
+    reset()
+    # ---- head unit around the corner point (0, 0, 0)
+    box((1.36, 1.2, 0.72), (0, 0, 0.18), "Metal_Grey", bevel=0.03)                 # drum housing
+    box((1.44, 1.28, 0.06), (0, 0, 0.57), "Paint_Orange", bevel=0.015)              # hood lid
+    box((1.0, 0.9, 0.18), (0, 0, 0.68), "Paint_Orange", bevel=0.03)                 # hood dome
+    for s in (-1, 1):
+        box((0.06, 1.24, 0.1), (s * 0.7, 0, -0.16), "Metal_Dark", bevel=0.01)       # bottom flanges
+        cyl(0.11, 0.06, (s * 0.71, 0, 0.12), "Metal_Dark", verts=16, rot=(0, math.pi / 2, 0))   # drum bearings
+        for k in range(4):
+            cyl(0.015, 0.03, (s * 0.69, -0.45 + k * 0.3, 0.5), "Metal_Dark", verts=6, bevel=0)  # bolts
+    box((0.4, 0.02, 0.32), (0.25, -0.61, 0.2), "Metal_Dark", bevel=0.005)            # inspection door
+    cyl(0.02, 0.06, (0.4, -0.63, 0.2), "Metal_Grey", verts=8, rot=(math.pi / 2, 0, 0), bevel=0)  # handle
+    stripes(-0.68, 0.68, -0.615, 0.46, 0.08, 8)
+    # skirt chute under the housing onto the next belt
+    cyl(0.42, 0.34, (0, 0, -0.38), "Metal_Grey", verts=4, r2=0.3, rot=(math.pi, 0, math.pi / 4), bevel=0.01)
+    box((0.9, 0.04, 0.2), (0, 0.45, -0.32), "Rubber", bevel=0)                      # skirt rubbers
+    box((0.9, 0.04, 0.2), (0, -0.45, -0.32), "Rubber", bevel=0)
+    cyl(0.05, 0.08, (0.55, 0.5, 0.74), "Light_Emissive", verts=10, bevel=0)          # status lamp
+    part("Head", (0, 0, 0))
+    # ---- tower: four posts with bracing, 1 m tall (top at -0.22 under the head), scaled in Unity
+    for (x, y) in ((-0.55, -0.5), (0.55, -0.5), (-0.55, 0.5), (0.55, 0.5)):
+        box((0.12, 0.12, 1.0), (x, y, -0.5), "Paint_Yellow", bevel=0.01)
+    for y in (-0.5, 0.5):
+        beam((-0.55, y, -0.95), (0.55, y, -0.05), 0.05, "Paint_Yellow")
+    for x in (-0.55, 0.55):
+        beam((x, -0.5, -0.05), (x, 0.5, -0.95), 0.05, "Paint_Yellow")
+    part("Tower", (0, 0, 0))
+    out = os.path.join(ROOT, "Assets", "_Game", "Resources", "Models")
+    os.makedirs(out, exist_ok=True)
+    path = os.path.join(out, "BeltTransfer.fbx")
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.export_scene.fbx(filepath=path, use_selection=True, apply_scale_options="FBX_SCALE_ALL",
+                             object_types={"MESH"}, axis_forward="-Z", axis_up="Y", bake_space_transform=True,
+                             mesh_smooth_type="FACE", add_leaf_bones=False, bake_anim=False)
+    print("wrote", path)
+
+
 ONLY = ARGS[ARGS.index("--only") + 1] if "--only" in ARGS else None
-if ONLY == "stations":
+if ONLY == "transfer":
+    build_transfer()
+    print("DONE build_machines")
+    sys.exit(0)
+elif ONLY == "stations":
     build_crusher()
     build_washer()
     build_polisher()

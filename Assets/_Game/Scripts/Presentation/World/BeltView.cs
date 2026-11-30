@@ -202,6 +202,50 @@ namespace KW.Presentation.World
             return l;
         }
 
+        GameObject _transferPrefab;
+        bool _transferLoaded;
+
+        /// <summary>A transfer station (Blender model, tools/blender/build_machines.py build_transfer) at every corner:
+        /// head unit at the corner point facing the outgoing section, tower scaled down to the ground.</summary>
+        void Transfers(Line line)
+        {
+            if (line.Segs.Count < 2) return;
+            if (!_transferLoaded) { _transferPrefab = Resources.Load<GameObject>("Models/BeltTransfer"); _transferLoaded = true; }
+            if (_transferPrefab == null) return;
+            for (int i = 0; i + 1 < line.Segs.Count; i++)
+            {
+                var corner = line.Segs[i].Head;
+                var outF = line.Segs[i + 1].F;
+                var dir = new Vector3(outF.x, 0, outF.z);
+                if (dir.sqrMagnitude < 1e-4f) dir = Vector3.forward;
+                var go = Instantiate(_transferPrefab, line.Root.transform);
+                go.name = "Transfer";
+                go.transform.SetPositionAndRotation(corner, Quaternion.LookRotation(dir.normalized, Vector3.up));
+                foreach (var r in go.GetComponentsInChildren<Renderer>())
+                {
+                    var mats = r.sharedMaterials;
+                    for (int k = 0; k < mats.Length; k++)
+                    {
+                        if (mats[k] == null) continue;
+                        var m = Mat(mats[k].name.Replace(" (Instance)", "").Split(' ')[0]);
+                        if (m != null) mats[k] = m;
+                    }
+                    r.sharedMaterials = mats;
+                }
+                var tower = go.transform.Find("Tower");
+                float ground = _s.Field.SampleHeight(corner.x, corner.z);
+                float h = corner.y - Mathf.Max(0f, ground);
+                if (tower != null)
+                {
+                    if (h < 0.4f) tower.gameObject.SetActive(false);
+                    else tower.localScale = new Vector3(1f, h, 1f);   // its posts run from the head down to the ground
+                }
+                var col = go.AddComponent<BoxCollider>();   // solid like the rest of the belt
+                col.center = new Vector3(0, 0.15f, 0);
+                col.size = new Vector3(1.4f, 0.8f, 1.3f);
+            }
+        }
+
         /// <summary>Belt geometry for every section: ladder and tail guard on the first, head on the last, transfer drums between.</summary>
         void BuildSections(Dictionary<Material, List<CombineInstance>> parts, Line line)
         {
@@ -234,6 +278,7 @@ namespace KW.Presentation.World
             BuildHopper(parts, new Vector3(h.x, g, h.z), fh);
             BuildSections(parts, line);
             Merge(line.Root, parts);
+            Transfers(line);
             Colliders(line, new Vector3(h.x, g, h.z));
             Lines.Add(line);
             _s?.Network?.Remeasure();
@@ -268,6 +313,7 @@ namespace KW.Presentation.World
             var parts = new Dictionary<Material, List<CombineInstance>>();
             BuildSections(parts, line);
             Merge(line.Root, parts);
+            Transfers(line);
             foreach (var g in line.Segs)
             {
                 var body = new GameObject("BeltCollider");
@@ -453,13 +499,8 @@ namespace KW.Presentation.World
                 Out = walkOut,
             };
             }
-            if (!last)
-            {
-                // corner: transfer drum and a short hood; the next section starts right below it
-                Roll(p, "Metal_Grey", At(L - 0.1f, 0, 0.05f), l.R, 0.2f, 0.9f);
-                Box(p, "Paint_Orange", At(L - 0.1f, 0, 0.42f), rot, new Vector3(1.05f, 0.06f, 0.6f));
-            }
-            else {
+            // corners get the transfer station model (Resources/Models/BeltTransfer, see Transfers)
+            if (last) {
             // head: drum, hood and a chute down into the silo roof
             Roll(p, "Metal_Grey", At(L - 0.1f, 0, 0.05f), l.R, 0.24f, 0.95f);
             Box(p, "Metal_Grey", At(L + 0.15f, 0, 0.25f), rot, new Vector3(1.15f, 0.7f, 1.0f));
