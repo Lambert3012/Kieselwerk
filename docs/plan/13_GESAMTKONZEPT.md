@@ -124,3 +124,26 @@ hängen an Sorten); D nach E (Stapel kennt Sorten je Tiefe); Logistik nach C+E.
 - Stil: „liebevoll realistisch“ wie oben in Ordnung?
 - Sorten-Mischung (90/8/1,8/0,2 %, Werte ×1/×3/×15/×100) und Geologie je Werk – passt die Richtung?
 - ~~Steingrößen~~ entschieden: jeder Stein braucht gleich viel Platz (30.11.).
+
+---
+
+## 9. Was Probleme machen wird (Risiken, nach Schwere)
+
+| # | Problem | Warum | Gegenmittel |
+|---|---|---|---|
+| 1 | **Treppen statt Hang** (D) | Säulen sind 1 × 1 m, Nachbarn dürfen bis 0,72 m (`reposeHeight`) höher sein → bei reinem Säulen-Stapeln sieht man 3–4 Lagen hohe Stufen | Steine nicht starr in der Säule, sondern auf die geglättete Oberfläche legen (bilinear, wie heute) und nur die Reihenfolge aus der Säule nehmen; oder Raster auf 0,5 m verfeinern. Vorher Prototyp |
+| 2 | **Steine springen** (D) | Nimmt man einen Stein aus der Mitte der Säule, rücken alle darüber eine Nummer nach → neue Hash-Lage = sichtbarer Sprung | Nur freiliegende Steine greifbar; nachrückende Steine weich hinübergleiten lassen; Identität beim Nachrücken mitnehmen statt neu würfeln |
+| 3 | **Steine doppelt oder verloren** (A, B) | Ein Stein ist mal im Berg, in der Hand, als Physik-Stein, auf dem Band, in der Mulde. Rollt er vom Band und wird neu gegriffen, kann er doppelt zählen | Eine Buchführung für alle Orte („unterwegs“-Konto im Kern), jeder Physik-Stein hat genau eine Buchung; Test: Summe aller Orte = 5 Mio. zu jeder Zeit |
+| 4 | **Leistung zusammen** (D+B+G) | Je für sich ok, zusammen nicht geprüft: ~70k Bergsteine + Schatten, Bandsteine, 50 Maschinen, Volumetrie, mehr Details je Modell; Steam Deck als Ziel | Leistungsbudget je System, früh im Windows-Build messen; ggf. GPU-gesteuertes Zeichnen (RenderMeshIndirect + Compute-Culling) statt CPU-Listen |
+| 5 | **Spätes Spiel vs. Einzelsteine** (B, E) | Maschinen schaffen hunderte Steine/s, ein Band ~4/s | „1 Bandstein = k Steine“ ehrlich anzeigen, breite/schnelle Bänder; Bot prüft, dass Bänder nie der einzige Engpass sind |
+| 6 | **Umfang** | 9 Blöcke, ~90 Punkte, viel davon braucht Unity und eigenes Ansehen; Cloud-Sitzungen haben weder Unity noch die Bilder (Screenshots liegen dort nur als LFS-Platzhalter) | Phasen strikt einhalten, jede endet spielbar; Umbauten mit Unity nur in Sitzungen mit verbundenem PC |
+| 7 | **Bauen im Gelände** (C) | Berg ändert sich ständig: Steine rollen aufs Band, Abbaukante wandert, Bänder schneiden ins Gelände | Steine auf dem Gurt = Bandsteine (gewollt); Stützen passen sich an; Band nicht durch Gelände bauen lassen; Umsetzen billig |
+| 8 | **Steuerung überladen** | E, B, F, R, Q, M, Strg+Mausrad, Bauwerkzeug, Gamepad | Kontext-Prompts mit Tastenkappe, ein Bau-Modus mit eigener Belegung, Gamepad-Belegung vorab festlegen |
+| 9 | **Balance kippt mehrfach** | Silo-Verzögerung, Größenwerte, Maschinenrollen, Bandpreis je Meter ändern alles gleichzeitig | Je Phase Bot-Lauf; Bot lernt Bänder mit Laufzeit, Größen und Stau |
+| 10 | **Spielstand v4** | Alte Stände haben Trichter, Halden je Körnung, Radlader-Schaufel mit 1.200 | Umwandlung je Feld beschreiben + Test mit echten alten Ständen; zur Not alten Stand beiseitelegen (wie bei v2) |
+| 11 | **Look aus freien Quellen** (G) | 0 €: Scans und eigene Modelle passen im Stil oft nicht zusammen; CC-BY braucht Namensnennung | Gemeinsame Material-/Farbregeln, alle Assets durch denselben Shader; Liste der Lizenzen (Credits-Seite) |
+| 12 | **Funde wandern** (D) | Diamant steckt in einem Stein; Rutschen ändert Säule/Nummer | Fund an die Stein-Identität binden und beim Rutschen mitnehmen; Test |
+| 13 | **Tests brechen** | PlayMode-/Agent-Tests (FeelTest, StationCheck …) bauen auf heutigen Bändern/Verkauf auf | Tests je Phase mit umbauen, nie abschalten |
+
+**Zuerst klären (kleine Prototypen vor dem Umbau):** #1 Treppen, #2 Springen, #3 Buchführung, #4 Leistung.
+Wenn #1 oder #4 scheitern, wird Teil D kleiner (z. B. echte Stapel nur im Nahbereich).

@@ -130,6 +130,16 @@ Befund (`UI/Hud.uss`): überall gleiche dunkle, abgerundete Pillen (radius 22–
 - [ ] Körnungen durch Sorten ersetzen (Sieb trennt nach Sorte)
 - [ ] Offene Entscheidungen klären: Silo sofort/Lkw, Skilltree-Stil, „liebevoll realistisch“, Sorten-Mischung/Geologien
 
+**J – Risiken zuerst klären** (13_GESAMTKONZEPT.md Abschnitt 9) – vor dem großen Umbau kleine Prototypen
+- [ ] Prototyp Treppen: Säulen-Stapel auf 0,72-m-Stufen vs. Steine auf geglätteter Oberfläche vs. 0,5-m-Raster – Bilder vergleichen
+- [ ] Prototyp Springen: Stein aus der Säulenmitte nehmen, Nachrücken weich animieren
+- [ ] Buchführung „unterwegs“: Summe Berg + Hand + Physik + Band + Mulden + Stationen = Start-Summe, Test
+- [ ] Leistungs-Prototyp: 70k Steine + 3.000 Bandsteine + 50 Maschinen im Windows-Build, „niedrig/mittel/hoch“
+- [ ] Gamepad-/Tastenbelegung für Bau-Modus festlegen
+- [ ] Spielstand-v4-Umwandlung beschreiben (Trichter, Halden, Radlader-Schaufel)
+- [ ] Credits-/Lizenzliste für freie Assets anlegen
+- [ ] 04_RISIKEN.md um diese Punkte ergänzen
+
 **Danach**
 - [ ] Balance-Bot neu (Geld verzögert, Stau, Bandkosten je Meter): erstes Band < 15 min, längste Kaufpause Stunde 1 ≤ 300 s
 - [ ] Lernziele/Tutorial an Bauwerkzeug und Silo-Verkauf anpassen
