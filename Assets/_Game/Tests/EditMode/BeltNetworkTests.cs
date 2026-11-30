@@ -277,8 +277,28 @@ namespace KW.Core.Tests
             var s = new GameSession(TestData.Config(), TestData.SmallWorld());
             s.State.money = 1e9;
             s.State.SetLevel("bspd", 4);
-            foreach (var id in new[] { "beltB", "interest", "dowse", "drone" })
+            foreach (var id in new[] { "beltB", "interest", "drone" })
                 Assert.That(s.Economy.CanBuy(id), Is.EqualTo(BuyResult.Locked), id + " is planned, not built");
+        }
+
+        [Test]
+        public void TheDowsingRod_MarksAShrinkingAreaThatAlwaysHoldsTheDiamond()
+        {
+            var s = new GameSession(TestData.Config(), TestData.SmallWorld());
+            s.EnsureTreasures();
+            Assert.That(s.DowseArea(), Is.Null, "nothing without the skill");
+            int ds = s.DiamondSector;
+            Assume.That(ds, Is.GreaterThanOrEqualTo(0));
+            int last = int.MaxValue;
+            for (int lvl = 1; lvl <= 3; lvl++)
+            {
+                s.State.SetLevel("dowse", lvl);
+                var area = s.DowseArea();
+                Assert.That(area, Does.Contain(ds), "level " + lvl);
+                Assert.That(area.Count, Is.LessThanOrEqualTo((9 - 2 * lvl) * (9 - 2 * lvl)));
+                Assert.That(area.Count, Is.LessThanOrEqualTo(last));
+                last = area.Count;
+            }
         }
 
         [Test]

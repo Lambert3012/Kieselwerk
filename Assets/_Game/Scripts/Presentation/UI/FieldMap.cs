@@ -79,8 +79,12 @@ namespace KW.Presentation.UI
             else
             {
                 int left = total - done;
-                _diamond.text = Texts.L($"Irgendwo in {Texts.Count(_s.Field.Total)} Steinen liegt ein Diamant – in einem von {left} Feldern.",
-                                        $"Somewhere in {Texts.Count(_s.Field.Total)} pebbles lies a diamond – in one of {left} fields.");
+                var area = _s.DowseArea();
+                _diamond.text = area != null
+                    ? Texts.L($"Die Wünschelrute schlägt aus: der Diamant liegt in einem der {area.Count} gold umrandeten Felder.",
+                              $"The dowsing rod twitches: the diamond lies in one of the {area.Count} fields outlined in gold.")
+                    : Texts.L($"Irgendwo in {Texts.Count(_s.Field.Total)} Steinen liegt ein Diamant – in einem von {left} Feldern.",
+                              $"Somewhere in {Texts.Count(_s.Field.Total)} pebbles lies a diamond – in one of {left} fields.");
             }
             _canvas.MarkDirtyRepaint();
         }
@@ -121,6 +125,19 @@ namespace KW.Presentation.UI
                 {
                     p.fillColor = new Color(0.12f, 0.1f, 0.08f);
                     Rect(p, c.x - cell * 0.05f, c.y - cell * 0.28f, cell * 0.1f, cell * 0.5f);   // flag pole
+                }
+            }
+            // dowsing rod: gold frame around every field of the search area
+            var dowse = _s.DowseArea();
+            if (dowse != null)
+            {
+                p.strokeColor = new Color(1f, 0.82f, 0.3f); p.lineWidth = Mathf.Max(2f, cell * 0.08f);
+                foreach (var s in dowse)
+                {
+                    var c = toMap(_s.Sectors.CenterX(s), _s.Sectors.CenterZ(s));
+                    float h = cell * 0.5f;
+                    p.BeginPath(); p.MoveTo(new Vector2(c.x - h, c.y - h)); p.LineTo(new Vector2(c.x + h, c.y - h));
+                    p.LineTo(new Vector2(c.x + h, c.y + h)); p.LineTo(new Vector2(c.x - h, c.y + h)); p.ClosePath(); p.Stroke();
                 }
             }
             // the player: dot + view direction

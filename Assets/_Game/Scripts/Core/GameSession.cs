@@ -355,6 +355,27 @@ namespace KW.Core
             Math.Round(Sectors.Initial(s) * Config.basePrice * Config.sectorRewardShare * Economy.PrestigeMult, 2);
 
         /// <summary>The field the diamond is buried in (-1 = none / outside every field).</summary>
+        /// <summary>Dowsing rod (skill "dowse"): the fields of a square search area that surely holds the diamond –
+        /// 7×7 / 5×5 / 3×3 fields at level 1/2/3, shifted at random so the diamond is not simply its middle.
+        /// Null without the skill or once the diamond lies open.</summary>
+        public System.Collections.Generic.List<int> DowseArea()
+        {
+            int lvl = State.Level("dowse");
+            int ds = DiamondSector;
+            if (lvl <= 0 || State.diamondState != 0 || ds < 0) return null;
+            int r = Math.Max(1, 4 - lvl);
+            uint h = unchecked((uint)State.diamondCell * 2654435761u ^ (uint)lvl * 40503u);
+            int ox = (int)(h % (uint)(2 * r + 1)) - r, oz = (int)((h >> 11) % (uint)(2 * r + 1)) - r;
+            float size = KW.Core.World.Sectors.Size;
+            float ax = Sectors.CenterX(ds) + ox * size, az = Sectors.CenterZ(ds) + oz * size, lim = r * size + 0.1f;
+            var area = new System.Collections.Generic.List<int>();
+            for (int s = 0; s < Sectors.Count; s++)
+                if (Math.Abs(Sectors.CenterX(s) - ax) <= lim && Math.Abs(Sectors.CenterZ(s) - az) <= lim && !State.sectorsDone.Contains(s))
+                    area.Add(s);
+            if (!area.Contains(ds)) area.Add(ds);   // safety: the diamond's field is always in it
+            return area;
+        }
+
         public int DiamondSector => State.diamondCell < 0 ? -1 : Sectors.At(Field.CellX(State.diamondCell), Field.CellZ(State.diamondCell));
 
         public void CheckSectors()

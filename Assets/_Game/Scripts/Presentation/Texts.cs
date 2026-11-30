@@ -90,6 +90,7 @@ namespace KW.Presentation
                 case "press": return L($"Steinblöcke: +{30 * n} % Wert", $"Stone blocks: +{30 * n}% value");
                 case "polish": return L($"Edelkies: +{20 * n} % Wert", $"Polished gravel: +{20 * n}% value");
                 case "market": return L($"Alle Preise +{10 * n} %", $"All prices +{10 * n}%");
+                case "dowse": { int r = 4 - Math.Min(3, Math.Max(1, n)); int w = 2 * r + 1; return L($"Feldkarte (M): Suchgebiet {w}×{w} Felder, in dem der Diamant liegt", $"Field map (M): a {w}×{w} search area that holds the diamond"); }
                 case "bspd":
                     if (n >= 1 && n <= 3) return L($"Band-Stufe {KW.Core.Economy.BeltNetwork.StageName(n)} bauen: schneller, {(n >= 2 ? (n == 2 ? "2 Spuren" : "3 Spuren") : "dichter")}", $"Build belt stage {KW.Core.Economy.BeltNetwork.StageName(n)}: faster, {(n >= 2 ? (n == 2 ? "2 lanes" : "3 lanes") : "denser")}");
                     return L("Alle Bänder 15 % schneller", "All belts 15% faster");
@@ -105,6 +106,6 @@ namespace KW.Presentation
             id is "shov" or "bin" or "pow" or "reach" or "wide" or "hand" or "shoes" or "jump" or "sprint"
                 or "trade" or "sieb" or "silo" or "shake" or "wash" or "press" or "polish" or "market" or "bulk"
                 or "crit" or "magnet" or "pockets" or "radio" or "det" or "treasure" or "glitter" or "junkV" or "sorter"
-                or "truck" or "crew" or "mR" or "bspd" || id.StartsWith("tech_");
+                or "truck" or "crew" or "mR" or "bspd" or "dowse" || id.StartsWith("tech_");
     }
 }
