@@ -1,0 +1,100 @@
+# Gestapelter Steinberg + Bänder wie in Moon Sweepers (Spec, 2026-11-30)
+
+Nutzer (30.11.):
+- „Wie beim Kartoffelberg: jede einzelne Kartoffel übereinander gestapelt, rollen nur bisschen runter. Bei mir sind
+  die oberen Steine einzeln, darunter eine große Masse.“
+- „Förderbänder überarbeiten, so wie in Moon Sweepers.“
+- „Förderbänder nur transportieren und verarbeiten, nicht verkaufen. Ich schmeiße Sachen aufs Band, erst wenn sie
+  oben ins Silo fallen, wird verkauft.“
+- Entscheidungen (Empfehlung angenommen): Stein bleibt gut 20 cm groß (64 Steine je m³, Berg bleibt 5 Mio.);
+  spät steht ein sichtbarer Bandstein für mehrere, dazu Bandstufen.
+
+Quellen: Steam „1,000,000 Potatoes“ (eine Kartoffel nach der anderen vom Haufen, der Haufen schrumpft sichtbar);
+Moon-Sweepers-Guides (gamerblurb, powerupgaming, xboxplay, wikily): Bauwerkzeug, 0,50 €/m, Abschnitte bis 30 m,
+Start rastet am Maschinen-Ausgang ein, Ende muss am Einlass einrasten, Pfeile zeigen die Richtung, Strg+Mausrad =
+Höhe, Weiche/Zusammenführung je 5 €, F dreht die Richtung, einzelne Kapseln mit 1,1 m/s und 0,75 m Abstand (nur Wiki).
+Wie die Spiele das technisch lösen, steht nirgends – Umsetzung unten ist eigener Entwurf.
+
+---
+
+## Teil A – Verkauf nur im Silo (Kern, zuerst)
+
+- Trichter und Bänder **verkaufen nichts mehr**. Geld gibt es genau dann, wenn ein Stein in den Silo-Einlass fällt.
+- Jeder Bandstein trägt seinen Wert mit: Grundpreis × Faktor aller Stationen, die er durchlaufen hat.
+- Maschinen liefern nicht mehr „über das Band zum vollen Preis“, sondern legen Steine aufs Band, wenn ein Band an
+  ihrem Ausgang (Schurre) eingerastet ist. Sonst: Mulde voll → von Hand leeren (wie bisher).
+- Hand-Verkauf direkt am Silo bleibt (früher Spielabschnitt ohne Bänder ändert sich nicht).
+- Kern: `BeltNetwork` (reines C#) mit Abschnitten, Stein-Warteschlangen (Position, Wert, Aussehen), Tick(dt),
+  Ereignis `ArrivedAtSilo(wert, n)` → `Economy.Sell`. Offline/Nachtschicht: Durchsatz = min(Zufluss, Bandkapazität,
+  Stationsdurchsatz), Verzögerung ignoriert.
+- Spielstand v4: Bandinhalte werden gespeichert (pro Abschnitt: Anzahl + Wert-Summe + Aussehen), nichts geht verloren.
+  Alte Stände: jeder Trichter wird zu Trichter + Abschnitt(e) zum alten Ziel.
+- Tests: Stein läuft vom Trichter ins Silo → Geld erst bei Ankunft; Stau → kein Verlust; Kette Brecher → Silo
+  multipliziert; Laden/Speichern mit vollen Bändern.
+
+## Teil B – Einzelsteine auf dem Band, Werfen, Stau
+
+- Bandsteine sind Einzelstücke mit festem Mindestabstand (Start 0,3 m, ein Stein ist ~20 cm) und Bandtempo
+  (Start 1,1 m/s) → Kapazität ~3,7 Steine/s je Band Stufe 1.
+- **Werfen aufs Band**: Ein loser Stein (`LooseStones`, geworfen, aus Taschen/Eimer gekippt), der auf der Bandfläche
+  zur Ruhe kommt, wird zum Bandstein (Trigger auf der Gurtfläche). Eimer über dem Band kippen = Steine rieseln einzeln
+  aufs Band.
+- **Stau**: Ist das Ziel voll (Stationsbunker voll, Band blockiert), rücken die Steine bis auf Abstand auf und
+  bleiben stehen; rückwärts staut es bis zum Trichter. Am Stauende rotes Licht + Hinweis „Stau: Waschanlage voll“.
+  (Ersetzt „Engpass → Rest läuft unverarbeitet durch“ aus 11_VERARBEITUNG.md; der Bot muss das neu bewerten.)
+- **Steine vom Band nehmen**: E am Band greift einen Stein herunter (Funde/Glitzerkiesel aussortieren).
+- **Spieler auf dem Band** wird mitgetragen (Laufsteg daneben bleibt).
+- **Spätes Spiel**: Ab Zufluss > Kapazität steht ein sichtbarer Stein für k Steine (k = 1, 2, 5, 10 …), Anzeige am
+  Band „×10“. Bandstufen im Skilltree (Tempo, breiterer Gurt = 2 Spuren) machen das spürbar.
+- Ankunft im Silo: Steine fallen sichtbar in den Einlass, Münzen fliegen vom Silo in den Geldzähler, Klang je Stein
+  (bei Strom zusammengefasst wie die +N-Popups).
+
+## Teil C – Bänder bauen (Bauwerkzeug)
+
+- Bauwerkzeug im Fuhrpark (einmalig, frei ab erster Maschine). Bänder kosten **pro Meter** (Start 0,50 €/m, Balance).
+- Ablauf: Klick = Start (rastet an Ausgang/Trichter/Bandende ein oder frei) → Maus ziehen → Klick = Ende
+  (rastet an Einlass/Silo/Stations-Einlass ein oder frei, dann weiter bauen). Abschnitt ≤ 30 m.
+  Ecken: neuer Abschnitt am Ende, Kurvenstück automatisch.
+- Höhe: Strg+Mausrad in 0,5-m-Schritten (über andere Bänder hinweg, aufs Silodach). Steigung ≤ 20°, sonst rot.
+- Geist-Vorschau: grün/rot, Länge + Preis am Cursor, laufende Richtungspfeile auf dem Gurt (auch im fertigen Band
+  dezent sichtbar).
+- Stützen automatisch (alle ≤ 6 m, Höhe aus dem Gelände), Laufsteg optional.
+- Bearbeiten: E = abbauen (voller Preis zurück, Steine fallen herunter), F = Richtung umdrehen, R = Ende neu ziehen.
+- Später: Weiche (abwechselnd / nach Körnung mit Sieb), Zusammenführung, je ~5 €.
+- **Wichtig für den Berg**: Die Abbaukante wandert vom Hof weg. Bänder müssen sich leicht verlängern und umsetzen
+  lassen (Trichter umsetzen nimmt das erste Teilstück mit), sonst wird das Band zur Last.
+- Kreise erlaubt (laufen einfach weiter), kein Verbot mehr nötig.
+
+## Teil D – Berg aus gestapelten Einzelsteinen
+
+- Jeder gezählte Stein ist ein sichtbarer Stein mit festem Platz: Säule q (1 × 1 m), Stein k liegt in Lage k / 16
+  (4 × 4 je Lage, je Lage versetzt), Lage, Drehung, Form, Farbe aus Hash(q, k). Nichts zusätzlich gespeichert.
+- Gezeichnet werden nur sichtbare Steine: obersten 2 Lagen jeder Säule + Seitensteine, wo die Nachbarsäule tiefer
+  ist (Lochwände, Kanten). Darunter liegt immer der nächste echte Stein, keine Masse. Gelände-Shader nur noch als
+  dunkle Fugen.
+- Greifen nimmt genau den Stein unter dem Fadenkreuz (nur freiliegende); die Steine darüber in derselben Säule
+  rutschen eine Lage nach (kurze Animation).
+- „Rollen nur ein bisschen“: Rutschen wird steinweise: ist eine Säule zu hoch über der Nachbarin, kippt ihr
+  oberster Stein in die Nachbarsäule (0,3–1 m, kurz kullern mit Drehung, dann einrasten). Höchstens wenige Steine je
+  Griff, Schüttwinkel ~40°. Echte Physik (`LooseStones`) nur für geworfene/angestoßene Steine.
+- Funde und der Diamant sitzen in einem bestimmten Stein (q, k): sie werden sichtbar, sobald dieser Stein frei liegt
+  (Glitzern) – die Nadel im Heuhaufen wird dadurch echt.
+- Maschinen greifen ebenfalls echte freiliegende Steine (Greifarm-Kralle zielt auf einen Stein).
+- Ferne (> ~30 m): vereinfachte Darstellung aus denselben Steinen (Impostor-Textur), Übergang weich.
+- Leistung: Nahbereich ~70k Instanzen (heute ~47k). Ziel 60 FPS auf „mittel“; auf „niedrig“ nur oberste Lage.
+  Messen im Windows-Build, nicht nur im Editor.
+
+---
+
+## Reihenfolge
+1. Teil A (Kern + dotnet-Tests + Bot) – kann ohne Unity gebaut werden.
+2. Teil B (Bandsteine, Werfen, Stau) – braucht Unity zum Ansehen.
+3. Teil C (Bauwerkzeug).
+4. Teil D (gestapelter Berg) – größter Umbau, eigener Zweig, Leistung zuerst messen.
+5. Balance-Bot neu: Geld kommt verzögert, Stau statt Durchlauf, Bandkosten je Meter. Ziele: erster Bandkauf
+   weiterhin < 15 min, längste Kaufpause in Stunde 1 ≤ 300 s.
+
+## Offene Fragen
+- Silo-Kapazität: füllt sich das Silo und muss ein Lkw abholen? (Vorschlag: nein, Silo verkauft sofort; Lkw bleibt Deko
+  für Aufträge.)
+- Mehrere Silos (Silo-Ring #25) je Körnung mit eigenem Preis – passt gut zur Weiche „nach Körnung“.
