@@ -985,15 +985,34 @@ namespace KW.Presentation
             _earnLog.Enqueue((Time.time, v));
         }
 
+        // plan 16 step 1.7: stones visibly fall off the belt head (into the silo or a station's hopper)
+        float _dropFxBudget;
+
+        void OnBeltDropped(BeltView.Line l)
+        {
+            if (_dropFxBudget < 1f) return;
+            if ((l.Head - _cam.transform.position).sqrMagnitude > 45f * 45f) return;
+            _dropFxBudget -= 1f;
+            var from = l.Head + l.N * 0.25f;
+            var to = from + l.F * 0.5f + Vector3.down * (l.Station == null && l.Rec != null && l.Rec.target == 0 ? 2.2f : 1.3f);
+            _fx.Fly(from, to, 0.42f, 0.25f, 0f, 0.55f);
+        }
+
         void ShowSiloIncome()
         {
+            _dropFxBudget = Mathf.Min(_dropFxBudget + Time.deltaTime * 10f, 10f);
             if (_siloAcc <= 0 || Time.time < _siloShowAt) return;
             var at = SiloChute != null ? SiloChute.position : Silo.position + Vector3.up * 1.5f;
             if (_siloHand > 0) SellLanded(at, _siloAcc);
             else
             {
                 var sp = _cam.WorldToViewportPoint(at + Vector3.up * 1.5f);
-                if (sp.z > 0 && sp.x > 0.05f && sp.x < 0.95f && sp.y > 0.1f && sp.y < 0.9f) Hud.Popup("+" + Texts.Money(_siloAcc), new Vector2(sp.x, sp.y));
+                bool onScreen = sp.z > 0 && sp.x > 0.05f && sp.x < 0.95f && sp.y > 0.1f && sp.y < 0.9f;
+                var from = onScreen ? new Vector2(sp.x, sp.y) : new Vector2(0.5f, 0.62f);
+                if (onScreen) Hud.Popup("+" + Texts.Money(_siloAcc), from);
+                // a few coins fly into the counter, quieter than a hand sale
+                int fly = Mathf.Clamp(2 + Mathf.RoundToInt(Mathf.Log(1 + (float)_siloAcc * 10, 2) * 0.8f), 2, 8);
+                Hud.CoinsToCounter(from, fly, i => _snd.PlayUi(_snd.Coin[i % _snd.Coin.Length], 0.12f, 1.1f + i * 0.04f));
                 Hud.SetMoney(State.money, 0);
             }
             _siloAcc = 0;
@@ -1414,6 +1433,7 @@ namespace KW.Presentation
             Belts.SetAudio(_snd, Player.transform);
             Belts.Init(Session, Silo, beltMats, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat }, GhostOk, GhostBad);
             Session.Network.LengthOf = Belts.LengthFor;   // the core measures along the real belts
+            Belts.Dropped += OnBeltDropped;
             Session.Network.Remeasure();
             Stations = new GameObject("Stations").AddComponent<StationViews>();
             Stations.transform.SetParent(transform, false);

@@ -452,6 +452,9 @@ namespace KW.Presentation.World
             return 0f;
         }
 
+        /// <summary>A stone left the head of a belt (into the silo or a station): the presentation shows it falling.</summary>
+        public event System.Action<Line> Dropped;
+
         /// <summary>Copies the core's belt stones (position, stable id) into the visible lists, every frame.</summary>
         void SyncFromNetwork()
         {
@@ -466,7 +469,9 @@ namespace KW.Presentation.World
                 float scale = bl.Length > 0.01f ? l.Len / bl.Length : 1f;
                 foreach (var st in bl.Stones) l.Stones.Add(new Vector2(st.Pos * scale, st.Id));
                 // the front stone left the head: it drops into the silo / station
-                if (before > 0 && (l.Stones.Count == 0 || (uint)l.Stones[0].y != frontBefore) && _snd != null && _dropBudget >= 1f)
+                bool dropped = before > 0 && (l.Stones.Count == 0 || (uint)l.Stones[0].y != frontBefore);
+                if (dropped) Dropped?.Invoke(l);
+                if (dropped && _snd != null && _dropBudget >= 1f)
                 {
                     float n = Near(l.Head);
                     if (n > 0.02f) { _snd.PlayAny(_snd.Pebble, 0.16f * n, 0.25f); _dropBudget -= 1f; }
