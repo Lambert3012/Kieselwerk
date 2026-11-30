@@ -3,6 +3,8 @@
 Nutzer: „Es gibt mehr Upgrades und Möglichkeiten und Features.“ Passt zum roten Faden „Der Weg des Steins“
 ([13_GESAMTKONZEPT.md](13_GESAMTKONZEPT.md)). Nur Planung, kein Code.
 
+> **Überarbeitet:** Sinn-Prüfung und Verzweigung stehen in [15_IDEEN_NETZ.md](15_IDEEN_NETZ.md) – dort gilt das Urteil je Idee.
+
 ## Regel für alles Neue
 
 Heute sind die meisten der 36 Skills reine Prozent-Boni (Bandmotoren, Armkraft, Besserer Händler …). Das fühlt sich

@@ -158,6 +158,18 @@ Regel: jedes neue Upgrade ändert ein Verb, eine Entscheidung oder das Bild/den 
 - [ ] Bestehende Prozent-Skills im Bauplan-Skilltree zu Zwischenknoten machen bzw. durch Verb-Upgrades ersetzen
 - [ ] Jede Idee vor der Umsetzung: Abnahme-Satz + erwartete Wirkung im Bot
 
+**L – Ideen-Netz** (Nutzer 30.11.: „alle Ideen überarbeiten, auf Sinn prüfen, wie eine Mindmap weiter verzweigen“) → `docs/plan/15_IDEEN_NETZ.md` (Mindmap + Querverbindungen, Urteile ✅🔀✏️⏸❌). Gilt vor Block K, wo sie sich widersprechen.
+- [ ] Sorten trennen: Massenware (Quarz/Achat/Fossilstein, über Bänder/Silos) vs. Sammelstücke (wenige Dutzend je Werk, aus den 68 Bergfunden, Vitrine)
+- [ ] Druse statt Kristallhöhle (Säulen-Modell kennt keine Hohlräume)
+- [ ] Sortier-Leiter: Leseband → Sortier-Greifarm → Sortieranlage + Weiche nach Sorte; Magnet nur für Kram
+- [ ] Kernfels-Leiter: Hand-Hammer → Bagger-Anbaugerät → Sprengstelle → Laser
+- [ ] Werkzeuggürtel (Schaufel/Hammer/Greifzange/Lupe), Mausrad im Bau-Modus = Bau
+- [ ] Teleskop-Ende jeder Linie statt eigenem Teleskopband
+- [ ] Funde zuerst in die Kramtasche → Vitrine oder Verkauf
+- [ ] Werkstatt = Ort zum sichtbaren Einbauen, kein zweiter Laden
+- [ ] Skilltree-Äste nach dem Weg des Steins (Berg, Spieler, Transport, Verarbeitung, Maschinen, Verkauf)
+- [ ] Gestrichen: Kiepe, Lorenbahn, Abdeckhaube, Personal-System, Dumper; Wetter ohne Gratis-Wäsche
+
 **Danach**
 - [ ] Balance-Bot neu (Geld verzögert, Stau, Bandkosten je Meter): erstes Band < 15 min, längste Kaufpause Stunde 1 ≤ 300 s
 - [ ] Lernziele/Tutorial an Bauwerkzeug und Silo-Verkauf anpassen
