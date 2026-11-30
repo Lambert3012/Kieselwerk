@@ -1018,8 +1018,9 @@ namespace KW.Presentation
             if (_dropFxBudget < 1f) return;
             if ((l.Head - _cam.transform.position).sqrMagnitude > 45f * 45f) return;
             _dropFxBudget -= 1f;
-            var from = l.Head + l.N * 0.25f;
-            var to = from + l.F * 0.5f + Vector3.down * (l.Station == null && l.Rec != null && l.Rec.target == 0 ? 2.2f : 1.3f);
+            var hs = l.Last;
+            var from = l.Head + hs.N * 0.25f;
+            var to = from + hs.F * 0.5f + Vector3.down * (l.Station == null && l.Rec != null && l.Rec.target == 0 ? 2.2f : 1.3f);
             _fx.Fly(from, to, 0.42f, 0.25f, 0f, 0.55f);
         }
 

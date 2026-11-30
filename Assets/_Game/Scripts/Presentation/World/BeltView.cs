@@ -33,6 +33,17 @@ namespace KW.Presentation.World
             public long CarriedSeen;
             public uint Seed;
             public float WalkFrom;
+            // plan 17: a belt with corners is a chain of straight sections (each a Line with its own frame);
+            // a straight belt has itself as its only section. S0 = belt length up to the start of a section.
+            public readonly List<Line> Segs = new List<Line>();
+            public float S0;
+            public Line Last => Segs.Count > 0 ? Segs[Segs.Count - 1] : this;
+            public Line SegAt(float s)
+            {
+                if (Segs.Count == 0) return this;
+                for (int i = 0; i < Segs.Count - 1; i++) if (s < Segs[i].S0 + Segs[i].Len) return Segs[i];
+                return Segs[Segs.Count - 1];
+            }
             public KW.Presentation.Player.Ladder Access;   // ladder up to the walkway (walkable, user: "everything usable")
             public Vector3 Intake => Rec != null ? new Vector3(Rec.x, Root.transform.position.y + HopperTop + 0.1f, Rec.z) : Tail;
         }
@@ -69,9 +80,15 @@ namespace KW.Presentation.World
         /// <summary>Closest point on a belt to the listener.</summary>
         Vector3 ClosestOnBelt(Line l)
         {
-            var v = _listener.position - l.Tail;
-            float s = Mathf.Clamp(Vector3.Dot(v, l.F), 0, l.Len);
-            return l.Tail + l.F * s;
+            Vector3 best = l.Tail; float bd = float.MaxValue;
+            foreach (var g in l.Segs)
+            {
+                float s = Mathf.Clamp(Vector3.Dot(_listener.position - g.Tail, g.F), 0, g.Len);
+                var c = g.Tail + g.F * s;
+                float d = (c - _listener.position).sqrMagnitude;
+                if (d < bd) { bd = d; best = c; }
+            }
+            return best;
         }
 
         public float Speed => _s.Config.beltSpeed;
@@ -151,6 +168,51 @@ namespace KW.Presentation.World
             return new Vector3(x, ground + TailHeight, z) + d * 0.2f;
         }
 
+        /// <summary>Fills line.Segs from the points tail → corners → head; sets the line's own frame to the first section.</summary>
+        static void MakeSegs(Line line, List<Vector3> pts)
+        {
+            line.Segs.Clear();
+            float acc = 0;
+            for (int i = 0; i + 1 < pts.Count; i++)
+            {
+                var g = pts.Count == 2 ? line : new Line { Root = line.Root };
+                g.Tail = pts[i];
+                g.Head = pts[i + 1];
+                var v = g.Head - g.Tail;
+                g.Len = Mathf.Max(0.05f, v.magnitude);
+                g.F = v / g.Len;
+                var fh = new Vector3(g.F.x, 0, g.F.z);
+                fh = fh.sqrMagnitude < 1e-6f ? Vector3.forward : fh.normalized;
+                g.R = Vector3.Cross(Vector3.up, fh).normalized;
+                g.N = Vector3.Cross(g.F, g.R).normalized;
+                g.S0 = acc;
+                acc += g.Len;
+                line.Segs.Add(g);
+            }
+            var first = line.Segs[0];
+            line.Tail = first.Tail; line.F = first.F; line.R = first.R; line.N = first.N;
+            line.Head = pts[pts.Count - 1];
+            line.Len = acc;
+        }
+
+        static List<Vector3> Corners(float[] path)
+        {
+            var l = new List<Vector3>();
+            if (path != null) for (int i = 0; i + 2 < path.Length; i += 3) l.Add(new Vector3(path[i], path[i + 1], path[i + 2]));
+            return l;
+        }
+
+        /// <summary>Belt geometry for every section: ladder and tail guard on the first, head on the last, transfer drums between.</summary>
+        void BuildSections(Dictionary<Material, List<CombineInstance>> parts, Line line)
+        {
+            for (int i = 0; i < line.Segs.Count; i++)
+            {
+                var g = line.Segs[i];
+                BuildBelt(parts, g, i == 0, i == line.Segs.Count - 1);
+                if (i == 0 && g != line) { line.Access = g.Access; line.WalkFrom = g.WalkFrom; }
+            }
+        }
+
         public Line Build(HopperRecord h)
         {
             float g = _s.Field.SampleHeight(h.x, h.z);
@@ -158,18 +220,19 @@ namespace KW.Presentation.World
             line.Root = new GameObject("Belt");
             line.Root.transform.SetParent(transform, false);
             line.Root.transform.position = new Vector3(0, 0, 0);
-            line.Head = HeadOf(h.target, h.x, h.z);
-            line.Tail = TailFor(h.x, h.z, g, line.Head);
-            var v = line.Head - line.Tail;
-            line.Len = v.magnitude;
-            line.F = v / line.Len;
+            var corners = Corners(h.path);
+            var lastXZ = corners.Count > 0 ? corners[corners.Count - 1] : new Vector3(h.x, 0, h.z);
+            var head = HeadOf(h.target, lastXZ.x, lastXZ.z);
+            var tail = TailFor(h.x, h.z, g, corners.Count > 0 ? corners[0] : head);
+            var pts = new List<Vector3> { tail };
+            pts.AddRange(corners);
+            pts.Add(head);
+            MakeSegs(line, pts);
             var fh = new Vector3(line.F.x, 0, line.F.z).normalized;
-            line.R = Vector3.Cross(Vector3.up, fh).normalized;
-            line.N = Vector3.Cross(line.F, line.R).normalized;
 
             var parts = new Dictionary<Material, List<CombineInstance>>();
             BuildHopper(parts, new Vector3(h.x, g, h.z), fh);
-            BuildBelt(parts, line);
+            BuildSections(parts, line);
             Merge(line.Root, parts);
             Colliders(line, new Vector3(h.x, g, h.z));
             Lines.Add(line);
@@ -191,23 +254,25 @@ namespace KW.Presentation.World
                                   Look = st.type == "crusher" ? 1 : st.type == "washer" ? 2 : st.type == "polisher" ? 3 : 0 };
             line.Root = new GameObject("StationBelt");
             line.Root.transform.SetParent(transform, false);
-            line.Head = HeadOf(st.target, outlet.x, outlet.z);
-            var dir = line.Head - outlet; dir.y = 0;
-            line.Tail = outlet + dir.normalized * 0.3f + Vector3.up * 0.05f;
-            var v = line.Head - line.Tail;
-            line.Len = v.magnitude;
-            line.F = v / line.Len;
-            var fh = new Vector3(line.F.x, 0, line.F.z).normalized;
-            line.R = Vector3.Cross(Vector3.up, fh).normalized;
-            line.N = Vector3.Cross(line.F, line.R).normalized;
+            var corners = Corners(st.path);
+            var lastXZ = corners.Count > 0 ? corners[corners.Count - 1] : outlet;
+            var head = HeadOf(st.target, lastXZ.x, lastXZ.z);
+            var dir = (corners.Count > 0 ? corners[0] : head) - outlet; dir.y = 0;
+            var pts = new List<Vector3> { outlet + dir.normalized * 0.3f + Vector3.up * 0.05f };
+            pts.AddRange(corners);
+            pts.Add(head);
+            MakeSegs(line, pts);
             var parts = new Dictionary<Material, List<CombineInstance>>();
-            BuildBelt(parts, line);
+            BuildSections(parts, line);
             Merge(line.Root, parts);
-            var body = new GameObject("BeltCollider");
-            body.transform.SetParent(line.Root.transform, false);
-            body.transform.SetPositionAndRotation(line.Tail + line.F * (line.Len * 0.5f), Quaternion.LookRotation(line.F, line.N));
-            body.AddComponent<BoxCollider>().size = new Vector3(1.3f, 0.5f, line.Len);
-            body.AddComponent<BeltSurface>().Velocity = line.F * (_s != null ? _s.Network.Speed : 1.1f);   // rides like a hopper belt
+            foreach (var g in line.Segs)
+            {
+                var body = new GameObject("BeltCollider");
+                body.transform.SetParent(line.Root.transform, false);
+                body.transform.SetPositionAndRotation(g.Tail + g.F * (g.Len * 0.5f), Quaternion.LookRotation(g.F, g.N));
+                body.AddComponent<BoxCollider>().size = new Vector3(1.3f, 0.5f, g.Len);
+                body.AddComponent<BeltSurface>().Velocity = g.F * (_s != null ? _s.Network.Speed : 1.1f);   // rides like a hopper belt
+            }
             Lines.Add(line);
             _s?.Network?.Remeasure();
             return line;
@@ -234,26 +299,35 @@ namespace KW.Presentation.World
             float best = reach;
             foreach (var l in Lines)
             {
-                var top = l.Tail + l.N * 0.2f;
-                float s = Mathf.Clamp(Vector3.Dot(eye - top, l.F), 0.3f, l.Len - 0.3f);
-                float d = Vector3.Distance(eye, top + l.F * s);
-                if (d < best) { best = d; line = l; along = s; }
+                foreach (var g in l.Segs)
+                {
+                    var top = g.Tail + g.N * 0.2f;
+                    float s = Mathf.Clamp(Vector3.Dot(eye - top, g.F), 0.3f, g.Len - 0.3f);
+                    float d = Vector3.Distance(eye, top + g.F * s);
+                    if (d < best) { best = d; line = l; along = g.S0 + s; }
+                }
             }
             return line != null;
         }
 
         /// <summary>World point on the belt surface `along` metres from the start.</summary>
-        public Vector3 PointOn(Line l, float along) => l.Tail + l.N * 0.2f + l.F * along;
+        public Vector3 PointOn(Line l, float along)
+        {
+            var g = l.SegAt(along);
+            return g.Tail + g.N * 0.2f + g.F * (along - g.S0);
+        }
 
         public float DistanceToBelts(Vector3 p)
         {
             float best = float.MaxValue;
             foreach (var l in Lines)
             {
-                var a = new Vector2(l.Tail.x, l.Tail.z); var b = new Vector2(l.Head.x, l.Head.z); var q = new Vector2(p.x, p.z);
+                foreach (var sg in l.Segs) {
+                var a = new Vector2(sg.Tail.x, sg.Tail.z); var b = new Vector2(sg.Head.x, sg.Head.z); var q = new Vector2(p.x, p.z);
                 var ab = b - a;
                 float t = ab.sqrMagnitude > 1e-4f ? Mathf.Clamp01(Vector2.Dot(q - a, ab) / ab.sqrMagnitude) : 0f;
                 best = Mathf.Min(best, Vector2.Distance(q, a + ab * t));
+                }
             }
             return best;
         }
@@ -321,7 +395,7 @@ namespace KW.Presentation.World
             Box(p, "Metal_Dark", W(0, bot - 0.08f, 0.2f), rot, new Vector3(0.5f, 0.16f, 0.5f));
         }
 
-        void BuildBelt(Dictionary<Material, List<CombineInstance>> p, Line l)
+        void BuildBelt(Dictionary<Material, List<CombineInstance>> p, Line l, bool first = true, bool last = true)
         {
             var rot = Quaternion.LookRotation(l.F, l.N);
             Vector3 At(float s, float right, float up) => l.Tail + l.F * s + l.R * right + l.N * up;
@@ -344,7 +418,7 @@ namespace KW.Presentation.World
             }
             for (float s = 1.5f; s < L - 0.5f; s += 3f) Roll(p, "Metal_Grey", At(s, 0, -0.14f), l.R, 0.045f, 0.84f);
             // walkway with handrail on the right side (only where it is high enough to need one)
-            float walkFrom = Mathf.Min(L * 0.35f, 6f);
+            float walkFrom = first ? Mathf.Min(L * 0.35f, 6f) : 0f;
             l.WalkFrom = walkFrom;
             // walkway 0.95 m wide beside the belt (wide enough to walk), grating + kick plate + handrail
             Box(p, "Metal_Grey", At((walkFrom + L) * 0.5f, 1.05f, -0.06f), rot, new Vector3(0.95f, 0.05f, L - walkFrom));
@@ -357,7 +431,8 @@ namespace KW.Presentation.World
             }
             Beam(p, "Paint_Yellow", At(walkFrom, 1.52f, -0.04f) + Vector3.up * 1.05f, At(L, 1.52f, -0.04f) + Vector3.up * 1.05f, 0.045f);
             Beam(p, "Paint_Yellow", At(walkFrom, 1.52f, -0.04f) + Vector3.up * 0.55f, At(L, 1.52f, -0.04f) + Vector3.up * 0.55f, 0.035f);
-            // access ladder at the low end of the walkway
+            // access ladder at the low end of the walkway (first section only)
+            if (first) {
             var top = At(walkFrom, 1.05f, -0.03f);
             var walkOut = new Vector3(-l.F.x, 0, -l.F.z).normalized;
             var ladderAt = top + walkOut * 0.45f;
@@ -374,6 +449,14 @@ namespace KW.Presentation.World
                 Exit = At(walkFrom + 1.0f, 1.05f, 0.05f) + Vector3.up * 0.05f,
                 Out = walkOut,
             };
+            }
+            if (!last)
+            {
+                // corner: transfer drum and a short hood; the next section starts right below it
+                Roll(p, "Metal_Grey", At(L - 0.1f, 0, 0.05f), l.R, 0.2f, 0.9f);
+                Box(p, "Paint_Orange", At(L - 0.1f, 0, 0.42f), rot, new Vector3(1.05f, 0.06f, 0.6f));
+            }
+            else {
             // head: drum, hood and a chute down into the silo roof
             Roll(p, "Metal_Grey", At(L - 0.1f, 0, 0.05f), l.R, 0.24f, 0.95f);
             Box(p, "Metal_Grey", At(L + 0.15f, 0, 0.25f), rot, new Vector3(1.15f, 0.7f, 1.0f));
@@ -383,10 +466,11 @@ namespace KW.Presentation.World
             var outward = new Vector3(-l.F.x, 0, -l.F.z).normalized;
             var roof = new Vector3(_silo.position.x, 11.3f, _silo.position.z) + outward * 1.25f;
             Beam(p, "Metal_Grey", chuteTop, roof, 0.36f);
+            }
             // tail guard
-            Box(p, "Paint_Orange", At(-0.15f, 0, 0.2f), rot, new Vector3(1.05f, 0.45f, 0.12f));
+            if (first) Box(p, "Paint_Orange", At(-0.15f, 0, 0.2f), rot, new Vector3(1.05f, 0.45f, 0.12f));
             // trestles: A-frame towers every 6 m where the belt is high
-            for (float s = 5f; s < L - 2.5f; s += 6f)
+            for (float s = first ? 5f : 1.5f; s < L - (last ? 2.5f : 0.5f); s += 6f)
             {
                 var c = At(s, 0, -0.2f);
                 float ground = _s.Field.SampleHeight(c.x, c.z);
@@ -432,31 +516,35 @@ namespace KW.Presentation.World
         void Colliders(Line l, Vector3 hopperAt)
         {
             // the belt body (solid where the player can reach it) and the hopper
-            var body = new GameObject("BeltCollider");
-            body.transform.SetParent(l.Root.transform, false);
-            body.transform.position = l.Tail + l.F * (l.Len * 0.5f);
-            body.transform.rotation = Quaternion.LookRotation(l.F, l.N);
-            var bc = body.AddComponent<BoxCollider>();
-            bc.size = new Vector3(1.3f, 0.5f, l.Len);
-            var surf = body.AddComponent<BeltSurface>();   // the player rides on the running belt
-            surf.Velocity = l.F * (_s != null ? _s.Network.Speed : 1.1f);
             var hop = new GameObject("HopperCollider");
             hop.transform.SetParent(l.Root.transform, false);
             hop.transform.position = hopperAt + Vector3.up * (HopperTop * 0.5f);
             var hc = hop.AddComponent<BoxCollider>();
             hc.size = new Vector3(2.0f, HopperTop, 2.0f);
-            // walkway floor + handrail so the walkway can be walked up to the silo
-            float len = l.Len - l.WalkFrom;
-            var rot = Quaternion.LookRotation(l.F, l.N);
-            var mid = l.Tail + l.F * (l.WalkFrom + len * 0.5f) + l.R * 1.05f;
-            var walk = new GameObject("WalkwayCollider");
-            walk.transform.SetParent(l.Root.transform, false);
-            walk.transform.SetPositionAndRotation(mid - l.N * 0.06f, rot);
-            walk.AddComponent<BoxCollider>().size = new Vector3(0.95f, 0.1f, len);
-            var rail = new GameObject("RailCollider");
-            rail.transform.SetParent(l.Root.transform, false);
-            rail.transform.SetPositionAndRotation(l.Tail + l.F * (l.WalkFrom + len * 0.5f) + l.R * 1.55f + Vector3.up * 0.55f, rot);
-            rail.AddComponent<BoxCollider>().size = new Vector3(0.08f, 1.2f, len);
+            for (int i = 0; i < l.Segs.Count; i++)
+            {
+                var g = l.Segs[i];
+                var body = new GameObject("BeltCollider");
+                body.transform.SetParent(l.Root.transform, false);
+                body.transform.position = g.Tail + g.F * (g.Len * 0.5f);
+                body.transform.rotation = Quaternion.LookRotation(g.F, g.N);
+                body.AddComponent<BoxCollider>().size = new Vector3(1.3f, 0.5f, g.Len);
+                body.AddComponent<BeltSurface>().Velocity = g.F * (_s != null ? _s.Network.Speed : 1.1f);   // the player rides on the running belt
+                // walkway floor + handrail so the walkway can be walked up to the silo
+                float from = i == 0 ? l.WalkFrom : 0f;
+                float len = g.Len - from;
+                if (len < 0.2f) continue;
+                var rot = Quaternion.LookRotation(g.F, g.N);
+                var mid = g.Tail + g.F * (from + len * 0.5f) + g.R * 1.05f;
+                var walk = new GameObject("WalkwayCollider");
+                walk.transform.SetParent(l.Root.transform, false);
+                walk.transform.SetPositionAndRotation(mid - g.N * 0.06f, rot);
+                walk.AddComponent<BoxCollider>().size = new Vector3(0.95f, 0.1f, len);
+                var rail = new GameObject("RailCollider");
+                rail.transform.SetParent(l.Root.transform, false);
+                rail.transform.SetPositionAndRotation(g.Tail + g.F * (from + len * 0.5f) + g.R * 1.55f + Vector3.up * 0.55f, rot);
+                rail.AddComponent<BoxCollider>().size = new Vector3(0.08f, 1.2f, len);
+            }
         }
 
         // ------------------------------------------------------------------ runtime
@@ -559,12 +647,15 @@ namespace KW.Presentation.World
                 foreach (var l in Lines)
                 {
                     if (l.Stage != stage) continue;
-                    var rot = Quaternion.LookRotation(l.F, l.N);
                     float w = 0.76f + 0.12f * stage;   // wider belts at higher stages
-                    for (float s = l.CleatOffset; s < l.Len - 0.2f; s += 0.8f)
+                    foreach (var g in l.Segs)
                     {
-                        _batch[n++] = Matrix4x4.TRS(l.Tail + l.F * s + l.N * 0.2f, rot, new Vector3(Mathf.Min(w, 1.1f), 0.035f, 0.05f));   // on top of the belt surface
-                        if (n == _batch.Length) { Graphics.RenderMeshInstanced(rpC, _cube, 0, _batch, n); n = 0; }
+                        var rot = Quaternion.LookRotation(g.F, g.N);
+                        for (float s = l.CleatOffset; s < g.Len - 0.2f; s += 0.8f)
+                        {
+                            _batch[n++] = Matrix4x4.TRS(g.Tail + g.F * s + g.N * 0.2f, rot, new Vector3(Mathf.Min(w, 1.1f), 0.035f, 0.05f));   // on top of the belt surface
+                            if (n == _batch.Length) { Graphics.RenderMeshInstanced(rpC, _cube, 0, _batch, n); n = 0; }
+                        }
                     }
                 }
                 if (n > 0) Graphics.RenderMeshInstanced(rpC, _cube, 0, _batch, n);
@@ -597,7 +688,8 @@ namespace KW.Presentation.World
                             int k = i < l.Counts.Count ? l.Counts[i] : 1;
                             if (k > 1) size *= 1f + 0.33f * Mathf.Log10(k);
                             var scl = look == 1 ? new Vector3(0.8f, 0.5f, 0.68f) * size : look == 3 ? Vector3.one * size * 0.82f : Vector3.one * size;
-                            _batch[n++] = Matrix4x4.TRS(l.Tail + l.F * s + l.R * side + l.N * 0.2f, rot, scl);
+                            var sg = l.SegAt(s);
+                            _batch[n++] = Matrix4x4.TRS(sg.Tail + sg.F * (s - sg.S0) + sg.R * side + sg.N * 0.2f, rot, scl);
                             if (n == _batch.Length) { Graphics.RenderMeshInstanced(rpS, _pebbles[sh], 0, _batch, n); n = 0; }
                         }
                     }
