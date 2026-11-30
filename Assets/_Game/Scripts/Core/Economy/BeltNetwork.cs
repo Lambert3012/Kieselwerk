@@ -160,7 +160,18 @@ namespace KW.Core.Economy
             float x = l.Hopper != null ? l.Hopper.x : l.Station.x, z = l.Hopper != null ? l.Hopper.z : l.Station.z;
             var t = _stations.TargetStation(l.Target);
             float tx = t != null ? t.x : SiloX, tz = t != null ? t.z : SiloZ;
-            return Math.Max(1f, (float)Math.Sqrt((tx - x) * (tx - x) + (tz - z) * (tz - z)));
+            // along the corner points (plan 17), else straight
+            var path = l.Hopper != null ? l.Hopper.path : l.Station.path;
+            double len = 0;
+            float px = x, pz = z;
+            if (path != null)
+                for (int i = 0; i + 2 < path.Length; i += 3)
+                {
+                    len += Math.Sqrt((path[i] - px) * (path[i] - px) + (path[i + 2] - pz) * (path[i + 2] - pz));
+                    px = path[i]; pz = path[i + 2];
+                }
+            len += Math.Sqrt((tx - px) * (tx - px) + (tz - pz) * (tz - pz));
+            return Math.Max(1f, (float)len);
         }
 
         /// <summary>Re-measures every line (a belt was turned to another target or a hopper moved).</summary>

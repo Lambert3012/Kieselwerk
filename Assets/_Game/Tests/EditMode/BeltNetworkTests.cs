@@ -302,6 +302,18 @@ namespace KW.Core.Tests
         }
 
         [Test]
+        public void ABeltWithCorners_IsAsLongAsItsSections()
+        {
+            var (_, net, h) = Setup(5f);                 // silo at (5, 0)
+            h.path = new[] { 0f, 0f, 4f, 5f, 0f, 4f };  // up 4 m, across 5 m, then down to the silo
+            net.Remeasure();
+            Assert.That(net.Line(h).Length, Is.EqualTo(13f).Within(1e-3f));
+            h.path = null;                               // old saves: straight
+            net.Remeasure();
+            Assert.That(net.Line(h).Length, Is.EqualTo(5f).Within(1e-3f));
+        }
+
+        [Test]
         public void MachineStones_StayMachineStones_UntilTheSilo()
         {
             var (_, net, h) = Setup(5f);
