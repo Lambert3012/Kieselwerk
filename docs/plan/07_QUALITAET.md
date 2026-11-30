@@ -1,5 +1,7 @@
 # Qualitätsmaßstab: hochwertiges Indie-Spiel
 
+> **Entscheidung 2026-11-30:** Richtung ist **„liebevoll realistisch“** – glaubwürdige, realistische Details und Materialien (Abnutzung, Kleinteile, echte Proportionen), dabei warme Farben und weiche Formen; kein Fotorealismus. Wo unten „stilisiert“ steht, gilt das für Licht/Farbe, nicht für Formen und Details. Siehe [13_GESAMTKONZEPT.md](13_GESAMTKONZEPT.md).
+
 Die Browser-Fassung war ein Prototyp für Mechanik und Balance. Die Unity-Fassung wird ein
 **Indie-Spiel mit hoher Qualität**: kleiner, klarer Umfang, stilisierter und entspannter Look,
 aber sorgfältig verarbeitet, mit gutem Licht, gutem Ton und einem Spielgefühl, das sich

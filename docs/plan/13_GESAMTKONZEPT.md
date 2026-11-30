@@ -122,10 +122,10 @@ hängen an Sorten); D nach E (Stapel kennt Sorten je Tiefe); Logistik nach C+E.
 Getroffen (30.11.):
 - **Silo verkauft sofort** – kein Füllstand, kein Lkw-Zwang; der Lkw bleibt Kulisse für Aufträge.
 - **Skilltree als Bauplan** – Blaupausen-Look passend zur Formensprache „Werk“ (Teil H).
+- **Stil „liebevoll realistisch“** – glaubwürdige Details und Materialien, warme Farben, weiche Formen; kein Fotorealismus. Ersetzt in 07_QUALITAET.md „stilisiert“ als Richtung für Modelle/Materialien.
 - **Bänder lassen sich upgraden** (mehr Spuren, schneller) – Stufen I–IV, siehe 12 Teil B.
 
 Noch offen:
-- Stil: „liebevoll realistisch“ wie oben in Ordnung?
 - Sorten-Mischung (90/8/1,8/0,2 %, Werte ×1/×3/×15/×100) und Geologie je Werk – passt die Richtung?
 - ~~Steingrößen~~ entschieden: jeder Stein braucht gleich viel Platz (30.11.).
 

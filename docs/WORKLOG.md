@@ -134,7 +134,8 @@ Befund (`UI/Hud.uss`): überall gleiche dunkle, abgerundete Pillen (radius 22–
 - [ ] Radlader-Schaufel: ~40 echte Steine statt 1.200
 - [ ] Körnungen durch Sorten ersetzen (Sieb trennt nach Sorte)
 - [x] Entschieden 30.11.: Silo verkauft sofort, Skilltree als Bauplan
-- [ ] Offen: Stil „liebevoll realistisch“, Sorten-Mischung/Geologien je Werk
+- [x] Entschieden 30.11.: Stil „liebevoll realistisch“ (echte Details/Materialien, warme Farben, weiche Formen)
+- [ ] Offen: Sorten-Mischung/Geologien je Werk
 
 **J – Risiken zuerst klären** (13_GESAMTKONZEPT.md Abschnitt 9) – vor dem großen Umbau kleine Prototypen
 - [ ] Prototyp Treppen: Säulen-Stapel auf 0,72-m-Stufen vs. Steine auf geglätteter Oberfläche vs. 0,5-m-Raster – Bilder vergleichen

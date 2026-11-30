@@ -252,7 +252,7 @@ graph LR
 - 7.1.1 Referenz → Detail-Checkliste → Fasen/Abnutzung → Beleg neben Foto ✅
 - 7.1.2 Formensprache „Werk“ für UI, diegetische Displays ✅ ⇄ 3.3.3, 6.1.3
 - 7.1.3 Nur freie Assets (0 €) ✅
-- 7.1.4 Stil „liebevoll realistisch“ – noch zu bestätigen
+- 7.1.4 Stil „liebevoll realistisch“ ✅ (entschieden 30.11.)
 
 ### 7.2 Leben ✅
 - 7.2.1 Requisiten mit Geschichte (Kaffeebecher, Warnweste, Radio …) ✅
