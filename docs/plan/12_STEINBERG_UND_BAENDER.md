@@ -131,3 +131,22 @@ Lösung in drei Richtungen:
 3. **Eigene Rolle**: jede Maschine kann etwas, das die Hand nicht kann (Brocken, Findlinge, Hänge lösen, Transport,
    Reichweite) – passt zu den Steingrößen (Teil E). Dazu Ausbaustufen I–III je Maschine und Hilfe für den Spieler
    (füllt Eimer/Schubkarre). Kein Tanken/Reparieren.
+
+---
+
+## Teil G – Handgemachter Look (Nutzer 30.11.)
+
+Befund: Viele Modelle entstehen per Blender-Skript aus Grundformen (Quader, Zylinder) mit harten Kanten und
+einfarbigem Lack. Das wirkt „wie aus Paint“: keine Fasen, keine Kleinteile, keine Gebrauchsspuren, kein Grund, warum
+etwas so aussieht. Gute Spiele erzählen mit Details, wie die Welt benutzt wird.
+
+Regeln für jedes Asset:
+1. **Referenz zuerst** (echte Fotos, Figma-Board), nicht aus dem Kopf modellieren.
+2. **Detail-Checkliste** (siehe WORKLOG Block G) – ein Asset ist erst fertig, wenn sie abgehakt ist.
+3. **Fasen + gebackene Karten** (Normal, AO, Krümmung) statt harter Kanten.
+4. **Abnutzung mit Logik**: wo Räder Schlamm werfen, wo Hände greifen, wo Regen läuft.
+5. **Bewegung**: jedes Kleinteil, das sich bewegen würde, bewegt sich (Rauch, Leuchten, Federung, Rollen).
+6. **Beleg neben dem Referenzfoto** – Vergleich entscheidet, nicht das Gefühl.
+
+Ehrliche Einschätzung: Für die Haupt-Assets lohnt sich Kauf/Lizenz oder ein menschlicher 3D-Artist; Skripte bleiben
+für Kleinteile, Varianten und Platzierung.

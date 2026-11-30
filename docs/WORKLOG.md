@@ -86,6 +86,18 @@ Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.); spät steht ein Bandste
 - [ ] Nachtschicht/Offline bleibt nur Maschinen-Leistung → macht Maschinen wertvoller
 - [ ] Keine Pflichtarbeit (kein Tanken/Reparieren)
 
+**G – Handgemachter Look statt „KI/Paint“** (Nutzer 30.11.: „weniger nach KI, liebevoll und detailliert wie von Menschenhand; Radlader ist nur ein gelber Block mit Schaufel, kein Auspuff, keine Schläuche“) – Spec Teil G
+- [ ] Referenz zuerst: je Asset ein Figma-Board mit echten Fotos (Radlader, Bagger, Silo, Baucontainer, Förderband; ohne Markenlogos) + Szenen aus Vorbildspielen (PowerWash Simulator, Satisfactory, Hydroneer, Baumaschinen-Simulatoren) – Proportionen und Details daraus ableiten
+- [ ] Detail-Checkliste je Maschine, erst fertig, wenn abgehakt: Auspuff (Ruß, Hitzeflimmern, Rauchstoß beim Gasgeben), Hydraulikschläuche mit Schellen, Zylinder mit Chromstange, Lüftungsgitter, Geländer/Haltegriffe, Trittstufen, Spiegel, Rundumleuchte, Arbeitsscheinwerfer, Scheibenwischer, Tankdeckel, Gegengewicht, Schrauben/Schweißnähte, Warnstreifen, Typenschild/Aufkleber, Reifen mit Profil und Schlamm
+- [ ] Keine harten Kisten-Kanten: Fasen (Bevel) an allen Kanten, gebackene Normal-/AO-/Krümmungs-Karten in Blender
+- [ ] Abnutzung erzählt Geschichte: Schmutz von unten nach oben, Staub auf Oberseiten, Lack an Kanten abgeplatzt, Rost an Nähten, Ölflecken unter Maschinen, verblasste Aufkleber, Schlamm im Profil
+- [ ] Reihenfolge Überarbeitung: 1. Radlader (fahrbar, nah dran) 2. Greifarm/Minibagger (erste Maschinen) 3. Förderband + Stationen 4. Silo + Baucontainer 5. Bagger/Großbagger 6. Rest
+- [ ] Lebendige Welt: Kaffeebecher/Thermoskanne auf der Containerstufe, Warnweste am Haken, Kabeltrommel, Pfützen, Reifenspuren im Sand, Unkraut am Zaun, Krähen auf dem Silo, Windsack, Fahne, Radio im Container, Whiteboard mit Schichtplan, Kalender, Lkw-Fahrer winkt
+- [ ] Bewegung mit Liebe: Rauch beim Anfahren, Federung wippt, Rundumleuchte dreht, Rückfahrpiepen, Kabine schaukelt, Schaufel schüttelt Steine ab, Band-Rollen drehen sichtbar
+- [ ] Horizont: Bäume, Nachbar-Gewerbe, Strommasten, Hügel mit Feldern
+- [ ] Vorher/Nachher-Belege je Asset neben dem Referenzfoto (`docs/screenshots`)
+- [ ] Ehrlich prüfen: für Haupt-Assets (Radlader, Bagger, Silo) gekaufte/lizenzierte Modelle (Asset Store, Sketchfab mit Lizenz, Poly Haven CC0) oder ein*e 3D-Artist (Budget `08_BUDGET.md`) – reine Skript-Modelle aus Grundformen erreichen den Look kaum
+
 **Danach**
 - [ ] Balance-Bot neu (Geld verzögert, Stau, Bandkosten je Meter): erstes Band < 15 min, längste Kaufpause Stunde 1 ≤ 300 s
 - [ ] Lernziele/Tutorial an Bauwerkzeug und Silo-Verkauf anpassen
