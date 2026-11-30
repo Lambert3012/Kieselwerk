@@ -40,6 +40,14 @@ richtigen Reihenfolge; das **Warum** steht in den Konzepten:
 
 Wenn 0.1 oder 0.3 scheitert: Teil D wird kleiner (echte Stapel nur im Nahbereich).
 
+**Ergebnis 0.1 (30.11., `AgentScripts/StairProto.cs`, Belege `docs/screenshots/unity-50…52`):** gleicher Hang (38°, gegrabenes
+Loch) aus echten Steinen in drei Varianten. **A** 1-m-Säulen: harte Terrassen mit dunklen Kastenwänden – scheidet aus.
+**C** 0,5-m-Säulen: feines Kästchenraster, wirkt technisch – scheidet aus. **B** Steine auf der geglätteten Fläche: natürlich,
+keine Stufen → **Variante B**. Folgen: Säule/Lage bleibt nur die *Buchführung* (welcher Stein liegt wo, Zählung exakt);
+gezeichnet wird auf der geglätteten Höhenfläche; Steine je Zelle nach **Fläche** (1/cos Hangneigung), damit steile
+Lochwände nicht kahl wirken (im Prototyp bei > 75° noch zu dünn → im Steinbett Obergrenze höher + Steine an Wänden
+hochkant).
+
 ## Phase 1 – Weg bis ins Silo (Blöcke A, B) · Kern ohne Unity möglich
 
 | Schritt | Was | Code heute | Fertig, wenn |
