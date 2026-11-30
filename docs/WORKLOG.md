@@ -74,6 +74,18 @@ Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.); spät steht ein Bandste
 - [ ] HUD weiter „Steine“ (Platz-Einheiten), Popup zeigt Größe („Findling! +2,40 €“)
 - [ ] Balance-Bot mit Größenmix
 
+**F – Maschinen nützlicher** (Nutzer 30.11.: „die Maschinen sollten nützlicher sein“; Bot: nach 2 h Hand 1,25 Mio. vs. Maschinen 0,78 Mio.)
+- [ ] Ziel im Bot messen: Anteil Maschinen am Einkommen ≥ 50 % nach 30 min, ≥ 75 % nach 1 h, ≥ 90 % nach 2 h; jede Maschine schlägt die Hand spätestens 10 min nach dem Kauf
+- [ ] Hand-Kurve spät abflachen (Goldschaufel/große Behälter: kleinerer Zuwachs, längere Abklingzeit) statt Hand stärker als Maschinen
+- [ ] Weniger Babysitten: Mulde ~40 s → größer; Maschine mit eingerastetem Band am Ausgang läuft endlos (passt zu A); Mulde voll = Hinweis im HUD, nicht nur „!“ an der Maschine
+- [ ] Maschinen fahren der Abbaukante selbst nach (Bagger/Minibagger rücken weiter, Radlader pendelt Kante ↔ Trichter), statt in einer Grube stehen zu bleiben
+- [ ] Eigene Rolle je Maschine statt nur „mehr Steine/s“ (mit E): Greifarm holt Brocken, Saugrohr nur Kiesel aber schnell, Bagger löst Hänge (Rutschen bringt Steine nach unten), Radlader = Transport großer Mengen zum Trichter, Seilbagger erreicht weit entfernte Felder, Sprengstelle löst Findlinge, Laser zerteilt Findlinge
+- [ ] Ausbau je Maschine (Stufe I–III wie Mk I/II in Moon Sweepers): Tempo, Mulde, Reichweite; sichtbar (größere Schaufel, anderer Lack)
+- [ ] Maschinen helfen dem Spieler: Bagger/Radlader füllt die Schubkarre/den Eimer, wenn man daneben steht
+- [ ] Maschinen-Info (E/Blick): gegraben, €/min, Auslastung, Wartegrund („Mulde voll“, „Band staut“, „kein Kies in Reichweite“); Fuhrpark zeigt Anteil am Einkommen
+- [ ] Nachtschicht/Offline bleibt nur Maschinen-Leistung → macht Maschinen wertvoller
+- [ ] Keine Pflichtarbeit (kein Tanken/Reparieren)
+
 **Danach**
 - [ ] Balance-Bot neu (Geld verzögert, Stau, Bandkosten je Meter): erstes Band < 15 min, längste Kaufpause Stunde 1 ≤ 300 s
 - [ ] Lernziele/Tutorial an Bauwerkzeug und Silo-Verkauf anpassen

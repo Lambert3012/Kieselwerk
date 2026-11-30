@@ -117,3 +117,17 @@ Brecher und Sieb. Nicht zu viel, wenn es bei 4 Größen bleibt und sie nach und 
 - Brecher zerlegt Brocken/Findlinge in Splitt → klarer Sinn der ersten Station.
 - Sieb sortiert nach echter Größe statt nach abstrakten Körnungen.
 - Risiko: mehr Regeln beim Greifen/Band/Stapeln – deshalb Findlinge selten und erst nach dem Eimer.
+
+---
+
+## Teil F – Maschinen nützlicher (Nutzer 30.11.)
+
+Befund: Im Bot bringt die Hand nach 2 h mehr als alle Maschinen (1,25 Mio. vs. 0,78 Mio.). Maschinen graben ~40 s in
+die eigene Mulde und stehen dann, Reichweite 1,6–4 m (früh) → sie brauchen Pflege und bleiben in ihrer Grube.
+
+Lösung in drei Richtungen:
+1. **Zahlen**: Maschinen-Anteil am Einkommen ≥ 50 % / 75 % / 90 % nach 30 min / 1 h / 2 h; Hand spät abflachen.
+2. **Selbstständig**: größere Mulde, endlos mit Band am Ausgang, fahren der Abbaukante nach, klarer Wartegrund.
+3. **Eigene Rolle**: jede Maschine kann etwas, das die Hand nicht kann (Brocken, Findlinge, Hänge lösen, Transport,
+   Reichweite) – passt zu den Steingrößen (Teil E). Dazu Ausbaustufen I–III je Maschine und Hilfe für den Spieler
+   (füllt Eimer/Schubkarre). Kein Tanken/Reparieren.
