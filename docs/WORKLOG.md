@@ -32,7 +32,7 @@ Erledigt heute: Phase 0 komplett · Phase 1.1–1.5 · 1.6 großteils (Bandstein
 - [x] 1.7 (30.11.): LED-Anzeigetafel am Silo (€/min, Steine/min, 7-Segment, `SiloBoard` + `tools/ui/build_silo_board.py`), Beleg unity-59.
 - [ ] 1.7 Rest: Klang je Stein im Silo zusammengefasst prüfen (Ton selbst anhören); Tafel-Sprache EN (Beschriftung ist deutsch im Bild).
 - [x] Radlader: Kippen am Trichter fährt übers Band (`WheelLoader.TipInto`, Test), Kippen am Silo bleibt sofort – 30.11.
-- [ ] Stationsbunker sichtbar füllen (Haufen im Bunker), rotes Stau-Licht am Bandende (Spec B).
+- [x] Stationsbunker füllt sich sichtbar (Haufen im Trichter), rote Stau-Lampe auf Mast blinkt bei vollem Bunker (30.11., Beleg unity-60).
 - [x] Stau-Lernhinweis (30.11.): voller Bunker → Meldung „STAU: Brecher schafft nur N Steine/s · ausbauen (E) oder Trichter mit B direkt ins Silo“ (höchstens alle 5 min).
 - [x] Altlast entfernt (30.11.): `Stations.Load/Deliver/Flow/Tick` weg, Fluss nur noch im `BeltNetwork`; `StationRecord.passed` bleibt im Spielstand lesbar.
 - [ ] Phase 2: Bauwerkzeug Bänder (Klick–ziehen–Klick, 0,50 €/m), Band-Stufen I–IV (machen die Bündelung kleiner), Bandwaage.
