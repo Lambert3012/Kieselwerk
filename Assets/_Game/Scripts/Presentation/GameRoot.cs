@@ -416,7 +416,7 @@ namespace KW.Presentation
             // interact
             string near = NearInteractable();
             bool use = playing && ((kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.buttonWest.wasPressedThisFrame));
-            if (Placing) Hud.SetPrompt(_placePrompt.text, _placePrompt.info);
+            if (Placing) Hud.SetPrompt(_placePrompt.text, _placePrompt.info, "LMB");   // placing = left click / RT
             else if (near == "driving")
             {
                 var bucketPos = Drive.BucketCentre;
@@ -493,7 +493,8 @@ namespace KW.Presentation
                 var line = Belts.Nearest(Player.transform.position, 2.8f);
                 if (playing && ((kb != null && kb.uKey.wasPressedThisFrame) || (pad != null && pad.dpad.right.wasPressedThisFrame))) UpgradeBelt(Session.Network.Line(line.Rec));
                 if (playing && ((kb != null && kb.rKey.wasPressedThisFrame) || (pad != null && pad.dpad.left.wasPressedThisFrame))) { BeginHopperMove(line); return; }
-                Hud.SetPrompt(State.bag > 0 ? Texts.L("In den Trichter kippen", "Tip into the hopper") : Texts.L($"Förderband · {InputGlyphs.Name("R")} umsetzen", $"Conveyor belt · {InputGlyphs.Name("R")} to move"),
+                if (playing && ((kb != null && kb.gKey.wasPressedThisFrame) || (pad != null && pad.leftShoulder.wasPressedThisFrame))) { BeginRoute(line); return; }
+                Hud.SetPrompt(State.bag > 0 ? Texts.L("In den Trichter kippen", "Tip into the hopper") : Texts.L($"Förderband · {InputGlyphs.Name("R")} umsetzen · {InputGlyphs.Name("G")} verlegen", $"Conveyor belt · {InputGlyphs.Name("R")} move · {InputGlyphs.Name("G")} route"),
                     State.bag > 0 ? Texts.Money(Session.Economy.BagValue) : (Session.Network.Backlog(line.Rec) > 0 ? HopperInfo(line.Rec).Substring(5) : Texts.Count(line.Rec.carried) + Texts.L(" Steine von Maschinen", " stones from machines")) + StageInfo(Session.Network.Line(line.Rec)));
                 if (use) Sell(line);
                 // B turns the belt: silo, then the stations nearby (processing chain)
@@ -1487,6 +1488,128 @@ namespace KW.Presentation
         MachineViews.Rig _moving;
         BeltView.Line _movingHopper;   // R at a hopper: the ghost moves it, its belt is rebuilt from the new spot
 
+        // ------------------------------------------------------------------ route tool (plan 17 step 3)
+        const string RouteType = "belt-route";
+        const float RoutePricePerMetre = 0.5f, RouteMaxSection = 30f, RouteMinSection = 1.5f, RouteMaxSlope = 40f;
+        BeltView.Line _routing;
+        readonly List<Vector3> _routePts = new List<Vector3>();
+        float _routeLift;
+        LineRenderer _routeLr;
+
+        void BeginRoute(BeltView.Line line)
+        {
+            if (line == null || line.Rec == null) return;
+            _routing = line;
+            _routePts.Clear();
+            _routeLift = 0;
+            BeginPlacement(RouteType, null);
+        }
+
+        static float RouteLength(Vector3 start, List<Vector3> pts, Vector3 end)
+        {
+            float len = 0; var a = start;
+            foreach (var p in pts) { len += Vector3.Distance(a, p); a = p; }
+            return len + Vector3.Distance(a, end);
+        }
+
+        static bool SectionOk(Vector3 a, Vector3 b)
+        {
+            float d = Vector3.Distance(a, b);
+            float horiz = new Vector2(b.x - a.x, b.z - a.z).magnitude;
+            return d >= RouteMinSection && d <= RouteMaxSection && Mathf.Abs(b.y - a.y) <= horiz * Mathf.Tan(RouteMaxSlope * Mathf.Deg2Rad) + 0.01f;
+        }
+
+        void UpdateRoute(Keyboard kb, Mouse mouse, Gamepad pad)
+        {
+            var line = _routing;
+            var rec = line.Rec;
+            var start = line.Tail;
+            var last = _routePts.Count > 0 ? _routePts[_routePts.Count - 1] : start;
+            var ray = new Ray(_cam.transform.position, _cam.transform.forward);
+            bool hit = Terrain.Raycast(ray, 40f, out var p);
+            // height: Ctrl + wheel (or LB/RB) in 0.5 m steps, relative to the last point
+            float wheel = mouse != null ? mouse.scroll.ReadValue().y : 0;
+            if (kb != null && kb.ctrlKey.isPressed && Mathf.Abs(wheel) > 0.01f) _routeLift += Mathf.Sign(wheel) * 0.5f;
+            if (pad != null && pad.rightShoulder.wasPressedThisFrame) _routeLift += 0.5f;
+            if (pad != null && pad.leftShoulder.wasPressedThisFrame) _routeLift -= 0.5f;
+            var head = Belts.HeadPoint(rec.target, last.x, last.z);
+            bool snapHead = hit && Flat(p, head) < 6f;
+            var cand = snapHead ? head : new Vector3(p.x, Mathf.Max(p.y + 0.9f, last.y + _routeLift), p.z);
+            bool valid = hit && SectionOk(last, cand);
+            bool canFinish = snapHead ? valid : SectionOk(last, head);
+            float total = RouteLength(start, _routePts, snapHead ? head : cand) + (snapHead ? 0 : Vector3.Distance(cand, head));
+            double cost = total * RoutePricePerMetre;
+            // ghost: the route so far (white) + the next section (green/red)
+            if (_routeLr == null)
+            {
+                _routeLr = new GameObject("RouteGhost").AddComponent<LineRenderer>();
+                _routeLr.widthMultiplier = 0.9f;
+                _routeLr.numCornerVertices = 2;
+                _routeLr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            _routeLr.enabled = hit;
+            _routeLr.sharedMaterial = valid ? GhostOk : GhostBad;
+            _routeLr.positionCount = _routePts.Count + 2 + (snapHead ? 0 : 1);
+            int k = 0;
+            _routeLr.SetPosition(k++, start + Vector3.up * 0.25f);
+            foreach (var q in _routePts) _routeLr.SetPosition(k++, q + Vector3.up * 0.25f);
+            _routeLr.SetPosition(k++, cand + Vector3.up * 0.25f);
+            if (!snapHead) _routeLr.SetPosition(k++, head + Vector3.up * 0.25f);
+            string why = !hit ? Texts.L("Auf den Boden zielen", "Aim at the ground")
+                : !valid ? Texts.L($"Abschnitt {Vector3.Distance(last, cand):0.0} m · erlaubt {RouteMinSection:0.#}–{RouteMaxSection:0} m, höchstens {RouteMaxSlope:0}° steil",
+                                   $"Section {Vector3.Distance(last, cand):0.0} m · allowed {RouteMinSection:0.#}–{RouteMaxSection:0} m, at most {RouteMaxSlope:0}° steep")
+                : snapHead ? Texts.L("Rastet am Ziel ein", "Snaps to the target")
+                : Texts.L($"Höhe {cand.y - p.y:0.0} m (Strg+Mausrad)", $"Height {cand.y - p.y:0.0} m (Ctrl+wheel)");
+            _placePrompt = (Texts.L($"Band verlegen · {total:0.0} m · {Texts.Money(cost)}", $"Route the belt · {total:0.0} m · {Texts.Money(cost)}")
+                            + Texts.L($" · Linksklick Ecke · {InputGlyphs.Name("Done")} fertig · Rechtsklick zurück", $" · Left click corner · {InputGlyphs.Name("Done")} done · Right click back"), why);
+            bool place = (mouse != null && mouse.leftButton.wasPressedThisFrame && Cursor.lockState == CursorLockMode.Locked)
+                         || (pad != null && pad.rightTrigger.wasPressedThisFrame);
+            bool back = (mouse != null && mouse.rightButton.wasPressedThisFrame) || (pad != null && pad.buttonEast.wasPressedThisFrame);
+            bool done = (kb != null && kb.spaceKey.wasPressedThisFrame) || (pad != null && pad.buttonSouth.wasPressedThisFrame);
+            if (back)
+            {
+                if (_routePts.Count > 0) { _routePts.RemoveAt(_routePts.Count - 1); _routeLift = 0; _snd.Play(_snd.Click, 0.3f, 0.9f); }
+                else EndPlacement(true);
+                return;
+            }
+            if (place)
+            {
+                if (!valid) { _snd.Play(_snd.Denied, 0.35f); return; }
+                if (snapHead) { FinishRoute(); return; }
+                if (_routePts.Count >= 8) { Hud.Toast(Texts.L("Höchstens 8 Ecken", "At most 8 corners")); return; }
+                _routePts.Add(cand);
+                _routeLift = 0;
+                _snd.Play(_snd.Click, 0.45f, 1.15f);
+                return;
+            }
+            if (done)
+            {
+                if (!canFinish) { _snd.Play(_snd.Denied, 0.35f); Hud.Toast(Texts.L("Letztes Stück zum Ziel zu lang oder zu steil", "Last piece to the target too long or too steep")); return; }
+                FinishRoute();
+            }
+        }
+
+        void FinishRoute()
+        {
+            var line = _routing;
+            var rec = line.Rec;
+            float total = RouteLength(line.Tail, _routePts, Belts.HeadPoint(rec.target, (_routePts.Count > 0 ? _routePts[_routePts.Count - 1] : line.Tail).x, (_routePts.Count > 0 ? _routePts[_routePts.Count - 1] : line.Tail).z));
+            double cost = total * RoutePricePerMetre;
+            if (State.money + 1e-9 < cost) { _snd.Play(_snd.Denied, 0.35f); Hud.Toast(Texts.L("Noch zu teuer", "Not enough money yet")); return; }
+            State.money -= cost;
+            var path = new float[_routePts.Count * 3];
+            for (int i = 0; i < _routePts.Count; i++) { path[i * 3] = _routePts[i].x; path[i * 3 + 1] = _routePts[i].y; path[i * 3 + 2] = _routePts[i].z; }
+            rec.path = path.Length > 0 ? path : null;
+            Belts.Rebuild(line);
+            CollectLadders();
+            EndPlacement(false);
+            Hud.SetMoney(State.money, 0); Hud.SnapMoney();
+            _snd.Play(_snd.Buy, 0.55f);
+            _snd.Play(_snd.Thud, 0.5f, 0.9f);
+            Hud.Toast(Texts.L($"Band verlegt · {total:0} m", $"Belt routed · {total:0} m"), true);
+            Save();
+        }
+
         void BeginHopperMove(BeltView.Line line)
         {
             if (line == null || line.Rec == null) return;
@@ -1704,6 +1827,8 @@ namespace KW.Presentation
             _placeType = null;
             _moving = null;
             _movingHopper = null;
+            _routing = null;
+            if (_routeLr != null) _routeLr.enabled = false;
             Machines.HideGhost();
             Belts?.HideGhost();
             Stations?.HideGhost();
@@ -1716,6 +1841,7 @@ namespace KW.Presentation
         {
             var type = _placeType;
             if (type == KW.Core.Economy.Belts.Type) { UpdateHopperPlacement(mouse, pad); return; }
+            if (type == RouteType) { UpdateRoute(kb, mouse, pad); return; }
             if (type.StartsWith(StationPrefix)) { UpdateStationPlacement(type.Substring(StationPrefix.Length), mouse, pad); return; }
             var d = _cfg.Machine(type);
             var ray = new Ray(_cam.transform.position, _cam.transform.forward);

@@ -23,7 +23,7 @@ namespace KW.Presentation.UI
         {
             { "E", "pad-x" }, { "T", "pad-y" }, { "B", "dpad-up" }, { "Space", "pad-a" },
             { "LMB", "pad-rt" }, { "RMB", "pad-b" }, { "Lift", "pad-rb" }, { "Lower", "pad-lb" },
-            { "R", "dpad-left" }, { "Q", "dpad-down" }, { "M", "pad-view" }, { "U", "dpad-right" },
+            { "R", "dpad-left" }, { "Q", "dpad-down" }, { "M", "pad-view" }, { "U", "dpad-right" }, { "G", "pad-lb" }, { "Done", "pad-a" },
         };
 
         static readonly Dictionary<string, string> Mouse = new Dictionary<string, string>
@@ -85,7 +85,7 @@ namespace KW.Presentation.UI
                     "LMB" => Texts.L("Linksklick", "left click"),
                     "RMB" or "Lift" => Texts.L("Rechtsklick", "right click"),
                     "Lower" => Texts.L("Linksklick", "left click"),
-                    "Space" => Texts.L("Leertaste", "Space"),
+                    "Space" or "Done" => Texts.L("Leertaste", "Space"),
                     _ => key,
                 };
             return key switch
@@ -95,6 +95,8 @@ namespace KW.Presentation.UI
                 "Q" => Texts.L("Steuerkreuz ↓", "D-pad ↓"),
                 "R" => Texts.L("Steuerkreuz ←", "D-pad ←"),
                 "U" => Texts.L("Steuerkreuz →", "D-pad →"),
+                "G" => "LB",
+                "Done" => "A",
                 "M" => "View",
                 _ => key,
             };

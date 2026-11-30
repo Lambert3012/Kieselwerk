@@ -240,6 +240,9 @@ namespace KW.Presentation.World
             return line;
         }
 
+        /// <summary>Where a belt with this target ends (public for the route tool).</summary>
+        public Vector3 HeadPoint(int target, float x, float z) => HeadOf(target, x, z);
+
         /// <summary>Where a belt with this target ends: a station's feed funnel, else above the silo roof.</summary>
         Vector3 HeadOf(int target, float x, float z)
         {
