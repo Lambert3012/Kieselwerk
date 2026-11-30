@@ -96,7 +96,7 @@ dem Figma-Board „Eingabe-Symbole“).
 
 | Aktion | Maus/Tastatur | Gamepad |
 |---|---|---|
-| Bauwerkzeug an/aus | Fuhrpark-Karte „Förderband“ oder **G** | Fuhrpark (Y) oder **Steuerkreuz →** |
+| Bauwerkzeug an/aus | Fuhrpark-Karte „Förderband“ oder **G** | Fuhrpark (Y) |
 | Startpunkt / nächsten Eckpunkt setzen | **Linksklick** | **RT** |
 | Letzten Punkt zurücknehmen, ohne Punkt: abbrechen | **Rechtsklick** | **B** |
 | Linie abschließen (frei enden) | **Leertaste** oder Doppelklick | **A** |
@@ -104,7 +104,7 @@ dem Figma-Board „Eingabe-Symbole“).
 | Richtung umdrehen | **F** | **Y** (nur im Bau-Modus) |
 | Band abbauen (Blick aufs Band) | **E halten 0,6 s** | **X halten** |
 | Ende neu ziehen | **R** | **Steuerkreuz ←** |
-| Band ausbauen (Stufe) | **U** am Band | **Steuerkreuz ↑ halten** |
+| Band ausbauen (Stufe) | **U** am Band/Trichter | **Steuerkreuz →** (umgesetzt 30.11.) |
 | Stein vom Band nehmen | **E** (kurz) | **X** (kurz) |
 
 Spielweit festgelegt (umgesetzt 30.11.): Karte **M** / View-Taste · Funkverkauf **Q** / Steuerkreuz ↓ ·

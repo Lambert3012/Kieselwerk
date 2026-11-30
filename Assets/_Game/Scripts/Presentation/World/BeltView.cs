@@ -25,6 +25,7 @@ namespace KW.Presentation.World
             public float Len;
             public readonly List<Vector2> Stones = new List<Vector2>();   // x = metres along the belt, y = stable id (colour/shape)
             public readonly List<int> Counts = new List<int>();            // stones one visible stone stands for (spec 12 B "×k")
+            public int Lanes = 1;                                          // belt stage III/IV: stones side by side
             public uint NextId;
             public float VisualAcc;
             public long CarriedSeen;
@@ -490,6 +491,7 @@ namespace KW.Presentation.World
                 l.Counts.Clear();
                 if (bl == null) continue;
                 float scale = bl.Length > 0.01f ? l.Len / bl.Length : 1f;
+                l.Lanes = KW.Core.Economy.BeltNetwork.LanesOf(bl);
                 foreach (var st in bl.Stones) { l.Stones.Add(new Vector2(st.Pos * scale, st.Id)); l.Counts.Add(st.Count); }
                 // the front stone left the head: it drops into the silo / station
                 bool dropped = before > 0 && (l.Stones.Count == 0 || (uint)l.Stones[0].y != frontBefore);
@@ -559,6 +561,8 @@ namespace KW.Presentation.World
                             uint h = Hash((uint)l.Stones[i].y + l.Seed);
                             if ((int)(h % (uint)C) != c || (int)((h >> 3) % (uint)S) != sh) continue;
                             float side = (((h >> 6) & 255) / 255f - 0.5f) * 0.46f;
+                            int lanes = l.Lanes;
+                            if (lanes > 1) side = ((int)((uint)l.Stones[i].y % (uint)lanes) - (lanes - 1) * 0.5f) * 0.34f + side * 0.25f;
                             var rot = Quaternion.Euler((h >> 8) % 360, (h >> 12) % 360, (h >> 16) % 360);
                             float size = 0.36f + ((h >> 20) & 15) / 15f * 0.22f;
                             // chippings are smaller and flatter, polished stones a bit smaller and rounder

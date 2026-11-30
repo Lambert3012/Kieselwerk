@@ -58,17 +58,58 @@ namespace KW.Core.Tests
         }
 
         [Test]
-        public void ABackedUpHopper_BundlesStones_SoTheBacklogDrains_WithoutLosingAny()
+        public void BeltStages_AreUnlockedByBeltMotors_AndCostPerMetre()
         {
-            var (_, net, h) = Setup(10f);
-            long arrived = 0; double money = 0;
-            net.ArrivedAtSilo += (hand, mach, v) => { arrived += hand + mach; money += v; };
-            net.Feed(h, 20000, 0.1, true);
-            Assert.That(BeltNetwork.BundleFor(20000, 10f, net.Gap), Is.GreaterThan(1));
-            Assert.That(BeltNetwork.BundleFor(40, 10f, net.Gap), Is.EqualTo(1));
-            Run(net, 300f);
-            Assert.That(arrived, Is.EqualTo(20000), "the backlog is gone after 5 min");
-            Assert.That(money, Is.EqualTo(2000).Within(1e-6));
+            var (s, net, h) = Setup(20f);
+            var l = net.Line(h);
+            s.State.money = 1e6;
+            Assert.That(net.CanUpgrade(l), Is.EqualTo(BuyResult.Locked), "stage II needs Belt motors 1");
+            s.State.SetLevel("bspd", 1);
+            Assert.That(net.CanUpgrade(l), Is.EqualTo(BuyResult.Ok));
+            double cost = net.UpgradeCost(l);
+            Assert.That(cost, Is.EqualTo(System.Math.Max(5, l.Length * 2)).Within(1e-6));
+            Assert.That(net.Upgrade(l), Is.True);
+            Assert.That(h.stage, Is.EqualTo(1));
+            Assert.That(s.State.money, Is.EqualTo(1e6 - cost).Within(1e-6));
+            Assert.That(net.CanUpgrade(l), Is.EqualTo(BuyResult.Locked), "stage III needs Belt motors 2");
+            Assert.That(net.Capacity(l), Is.GreaterThan(6.0));
+        }
+
+        static (long waiting, int maxBundle) SteadyFeed(BeltNetwork net, HopperRecord h, double perSecond, float seconds)
+        {
+            double acc = 0; int maxBundle = 0;
+            for (float t = 0; t < seconds; t += 0.05f)
+            {
+                acc += perSecond * 0.05;
+                int n = (int)acc; acc -= n;
+                net.Feed(h, n, 1, true);
+                net.Tick(0.05f);
+                foreach (var st in net.Line(h).Stones) maxBundle = System.Math.Max(maxBundle, st.Count);
+            }
+            return (net.Line(h).Waiting, maxBundle);
+        }
+
+        [Test]
+        public void AStageIBelt_CannotKeepUpWith6StonesPerSecond_StageII_Can()
+        {
+            var (_, a, ha) = Setup(15f);
+            var (_, b, hb) = Setup(15f);
+            hb.stage = 1;
+            var ra = SteadyFeed(a, ha, 6, 60);
+            var rb = SteadyFeed(b, hb, 6, 60);
+            Assert.That(ra.maxBundle, Is.EqualTo(1), "no bundling below what stage IV could carry");
+            Assert.That(ra.waiting, Is.GreaterThan(100), "stage I backs up");
+            Assert.That(rb.waiting, Is.LessThan(10), "stage II keeps up");
+        }
+
+        [Test]
+        public void OnlyBeyondStageIV_OneBeltStoneStandsForSeveral()
+        {
+            var (_, net, h) = Setup(15f);
+            h.stage = 3;
+            var r = SteadyFeed(net, h, 80, 60);   // stage IV carries ~36/s
+            Assert.That(r.maxBundle, Is.GreaterThan(1));
+            Assert.That(r.waiting, Is.LessThan(200), "bundles drain the flow");
         }
 
         [Test]

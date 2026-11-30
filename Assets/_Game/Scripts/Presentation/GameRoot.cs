@@ -475,7 +475,7 @@ namespace KW.Presentation
                 float pos = along * (line.Length / Mathf.Max(0.1f, bl.Len));
                 if (State.bag > 0)
                 {
-                    Hud.SetPrompt(Texts.L("Eimer aufs Band kippen", "Tip the bucket onto the belt"), Texts.Money(Session.Economy.BagValue * Session.Stations.ChainFactor(line.Target)));
+                    Hud.SetPrompt(Texts.L("Eimer aufs Band kippen", "Tip the bucket onto the belt"), Texts.Money(Session.Economy.BagValue * Session.Stations.ChainFactor(line.Target)) + StageInfo(line));
                     if (use) TipOntoBelt(bl, line, along, pos);
                 }
                 else
@@ -483,21 +483,23 @@ namespace KW.Presentation
                     bool any = false;
                     foreach (var st in line.Stones) if (Mathf.Abs(st.Pos - pos) < 0.8f) { any = true; break; }
                     Hud.SetPrompt(any ? Texts.L("Stein vom Band nehmen", "Take a stone off the belt") : Texts.L("Förderband · Eimer ist leer", "Conveyor belt · bucket is empty"),
-                        any ? Texts.L("Funde und Glitzer aussortieren", "pick out finds and glitter") : "");
+                        (any ? Texts.L("Funde und Glitzer aussortieren", "pick out finds and glitter") : "") + StageInfo(line));
                     if (use && any) TakeFromBelt(bl, line, pos);
                 }
+                if (playing && ((kb != null && kb.uKey.wasPressedThisFrame) || (pad != null && pad.dpad.right.wasPressedThisFrame))) UpgradeBelt(line);
             }
             else if (near == "hopper")
             {
                 var line = Belts.Nearest(Player.transform.position, 2.8f);
+                if (playing && ((kb != null && kb.uKey.wasPressedThisFrame) || (pad != null && pad.dpad.right.wasPressedThisFrame))) UpgradeBelt(Session.Network.Line(line.Rec));
                 Hud.SetPrompt(State.bag > 0 ? Texts.L("In den Trichter kippen", "Tip into the hopper") : Texts.L("Förderband · Eimer ist leer", "Conveyor belt · bucket is empty"),
-                    State.bag > 0 ? Texts.Money(Session.Economy.BagValue) : (Session.Network.Backlog(line.Rec) > 0 ? HopperInfo(line.Rec).Substring(5) : Texts.Count(line.Rec.carried) + Texts.L(" Steine von Maschinen", " stones from machines")));
+                    State.bag > 0 ? Texts.Money(Session.Economy.BagValue) : (Session.Network.Backlog(line.Rec) > 0 ? HopperInfo(line.Rec).Substring(5) : Texts.Count(line.Rec.carried) + Texts.L(" Steine von Maschinen", " stones from machines")) + StageInfo(Session.Network.Line(line.Rec)));
                 if (use) Sell(line);
                 // B turns the belt: silo, then the stations nearby (processing chain)
                 if (Stations != null && State.stations.Count > 0)
                 {
                     Hud.SetPrompt(State.bag > 0 ? Texts.L("In den Trichter kippen", "Tip into the hopper") : Texts.L("Förderband · Eimer ist leer", "Conveyor belt · bucket is empty"),
-                        (State.bag > 0 ? Texts.Money(Session.Economy.BagValue * Session.Stations.ChainFactor(line.Rec.target)) : (Session.Network.Backlog(line.Rec) > 0 ? HopperInfo(line.Rec).Substring(5) : Texts.Count(line.Rec.carried) + Texts.L(" Steine von Maschinen", " stones from machines")))
+                        (State.bag > 0 ? Texts.Money(Session.Economy.BagValue * Session.Stations.ChainFactor(line.Rec.target)) : (Session.Network.Backlog(line.Rec) > 0 ? HopperInfo(line.Rec).Substring(5) : Texts.Count(line.Rec.carried) + Texts.L(" Steine von Maschinen", " stones from machines")) + StageInfo(Session.Network.Line(line.Rec)))
                         + Texts.L($"  ·  {InputGlyphs.Name("B")} Band → ", $"  ·  {InputGlyphs.Name("B")} belt → ") + Stations.TargetName(line.Rec.target));
                     if (playing && ((kb != null && kb.bKey.wasPressedThisFrame) || (pad != null && pad.dpad.up.wasPressedThisFrame)))
                     {
@@ -1094,6 +1096,38 @@ namespace KW.Presentation
             var at = Belts.PointOn(bl, st.Pos * (bl.Len / Mathf.Max(0.1f, line.Length)));
             _fx.Fly(at, _cam.transform.TransformPoint(new Vector3(-0.3f, -0.4f, 0.7f)), 0.35f, 0.3f, 0f, 0.6f);
             _snd.Play(_snd.Click, 0.4f, 1.2f);
+        }
+
+        /// <summary>" · Stufe II · U → III: 120 €" – the belt's stage and what the next one costs (or what unlocks it).</summary>
+        string StageInfo(KW.Core.Economy.BeltLine line)
+        {
+            var net = Session.Network;
+            string st = Texts.L($"  ·  Stufe {KW.Core.Economy.BeltNetwork.StageName(line.Stage)}", $"  ·  stage {KW.Core.Economy.BeltNetwork.StageName(line.Stage)}");
+            if (line.Stage >= KW.Core.Economy.BeltNetwork.StageCount - 1) return st;
+            string next = KW.Core.Economy.BeltNetwork.StageName(line.Stage + 1);
+            var r = net.CanUpgrade(line);
+            if (r == KW.Core.Economy.BuyResult.Locked)
+                return st + Texts.L($" · {next} braucht „Bandmotoren“", $" · {next} needs \"Belt motors\"");
+            return st + Texts.L($" · {InputGlyphs.Name("U")} → {next}: {Texts.Money(net.UpgradeCost(line))}", $" · {InputGlyphs.Name("U")} → {next}: {Texts.Money(net.UpgradeCost(line))}");
+        }
+
+        void UpgradeBelt(KW.Core.Economy.BeltLine line)
+        {
+            var net = Session.Network;
+            var r = net.CanUpgrade(line);
+            if (r != KW.Core.Economy.BuyResult.Ok)
+            {
+                Hud.Toast(r == KW.Core.Economy.BuyResult.Locked ? Texts.L("Nächste Band-Stufe: erst „Bandmotoren“ im Skilltree", "Next belt stage: buy \"Belt motors\" in the skill tree first")
+                         : r == KW.Core.Economy.BuyResult.TooExpensive ? Texts.L("Noch zu teuer", "Not enough money yet") : Texts.L("Band ist voll ausgebaut", "Belt is fully upgraded"));
+                _snd.Play(_snd.Denied, 0.35f);
+                return;
+            }
+            double c = net.UpgradeCost(line);
+            net.Upgrade(line);
+            _snd.Play(_snd.Buy, 0.6f);
+            Hud.SetMoney(State.money, 0); Hud.SnapMoney();
+            Hud.Toast(Texts.L($"Band Stufe {KW.Core.Economy.BeltNetwork.StageName(line.Stage)} · {Texts.Rate(net.Capacity(line))} Steine/s", $"Belt stage {KW.Core.Economy.BeltNetwork.StageName(line.Stage)} · {Texts.Rate(net.Capacity(line))} stones/s"), true);
+            Save();
         }
 
         /// <summary>Hopper display: stones waiting for the belt, and whether machines have to wait.</summary>

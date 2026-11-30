@@ -114,6 +114,12 @@ Bündelung ×2…×1000 als Übergang bis Band-Stufen) · 1.3 ✔ (`StoneLedger`
 
 Kunst-Spur: Förderband + Stationen nach Checkliste, Stations-Displays, Silo-Tafel.
 
+**Stand 2.4 (30.11.):** Band-Stufen I–IV je Band umgesetzt (1,1/1,6/2,2/3,0 m/s, 1/1/2/3 Spuren), Ausbau mit U/Steuerkreuz →
+am Band oder Trichter, 2/8/30 € je Meter, freigeschaltet durch „Bandmotoren“ 1/2/3 (Stufe 4 = alle Bänder +15 %). Bündelung
+nur noch jenseits von Stufe IV. Bot 2 h: 432.000 € (alte „unendliche“ Bänder: 1,12 Mio.), Berg 24,8 %, erster Bandkauf 11,4 min,
+längste Pause 100 s → Plan-Ziele erfüllt; das Mittelspiel ist langsamer, der Band-Ausbau ist jetzt eine echte Entscheidung
+(Bericht `docs/balance/2026-11-30-bot-bandstufen.txt`). Offen: Stufen sichtbar (breiterer Gurt, Farbe, Motor-Ton), Bandwaage (2.5).
+
 ## Phase 3 – Sorten und Maschinenrollen (Blöcke E, F, Teile von L)
 
 | Schritt | Was | Fertig, wenn |

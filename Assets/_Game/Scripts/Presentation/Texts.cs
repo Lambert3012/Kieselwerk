@@ -90,6 +90,9 @@ namespace KW.Presentation
                 case "press": return L($"Steinblöcke: +{30 * n} % Wert", $"Stone blocks: +{30 * n}% value");
                 case "polish": return L($"Edelkies: +{20 * n} % Wert", $"Polished gravel: +{20 * n}% value");
                 case "market": return L($"Alle Preise +{10 * n} %", $"All prices +{10 * n}%");
+                case "bspd":
+                    if (n >= 1 && n <= 3) return L($"Band-Stufe {KW.Core.Economy.BeltNetwork.StageName(n)} bauen: schneller, {(n >= 2 ? (n == 2 ? "2 Spuren" : "3 Spuren") : "dichter")}", $"Build belt stage {KW.Core.Economy.BeltNetwork.StageName(n)}: faster, {(n >= 2 ? (n == 2 ? "2 lanes" : "3 lanes") : "denser")}");
+                    return L("Alle Bänder 15 % schneller", "All belts 15% faster");
                 case "bulk": return L($"Voller Behälter: +{5 * n} % Bonus", $"Full container: +{5 * n}% bonus");
                 default:
                     if (id.StartsWith("tech_")) return L($"Maschine +{cfg.techBonusPerLevel * 100 * n:0} % schneller", $"Machine +{cfg.techBonusPerLevel * 100 * n:0}% faster");

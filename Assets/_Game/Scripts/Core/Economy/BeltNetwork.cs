@@ -30,6 +30,7 @@ namespace KW.Core.Economy
         public double Inflow;           // stones per second fed recently (smoothed), sets the bundle size
         public long FedThisTick;
         public int Target => Hopper != null ? Hopper.target : Station.target;
+        public int Stage => System.Math.Max(0, System.Math.Min(BeltNetwork.StageCount - 1, Hopper != null ? Hopper.stage : Station.stage));
     }
 
     /// <summary>
@@ -51,8 +52,43 @@ namespace KW.Core.Economy
         readonly List<object> _gone = new List<object>();
         uint _nextId = 1;
 
-        public float Speed = 1.1f;      // m/s (band stage I)
-        public float Gap = 0.3f;        // m between stone centres
+        public float Speed = 1.1f;      // m/s of stage I (tests may change it; the stages scale from here)
+        public float Gap = 0.3f;        // m between stone centres at stage I
+
+        // ------------------------------------------------------------------ belt stages I–IV (spec 12 part B)
+        public const int StageCount = 4;
+        static readonly float[] StageSpeed = { 1f, 1.6f / 1.1f, 2.2f / 1.1f, 3.0f / 1.1f };   // × Speed
+        static readonly float[] StageGap = { 1f, 0.25f / 0.3f, 0.25f / 0.3f, 0.25f / 0.3f };  // × Gap
+        static readonly int[] StageLanes = { 1, 1, 2, 3 };
+        static readonly double[] StageCostPerMetre = { 0, 2, 8, 30 };                         // € per metre for the step up (bot-balanced 30.11.)
+        public static readonly int[] StageSkill = { 0, 1, 2, 3 };                              // "Bandmotoren" level needed (level 4: +15 % speed on every belt)
+
+        public static string StageName(int stage) => new[] { "I", "II", "III", "IV" }[Math.Max(0, Math.Min(3, stage))];
+        public float SpeedOf(BeltLine l) => Speed * StageSpeed[l.Stage] * (S.Level("bspd") >= 4 ? 1.15f : 1f);
+        /// <summary>Gap between stones along the belt (lanes side by side share it).</summary>
+        public float GapOf(BeltLine l) => Gap * StageGap[l.Stage] / StageLanes[l.Stage];
+        public static int LanesOf(BeltLine l) => StageLanes[l.Stage];
+        /// <summary>Stones per second the line carries without bundling.</summary>
+        public double Capacity(BeltLine l) => SpeedOf(l) / GapOf(l);
+        double MaxCapacity => Speed * StageSpeed[StageCount - 1] / (Gap * StageGap[StageCount - 1] / StageLanes[StageCount - 1]);
+
+        public double UpgradeCost(BeltLine l) =>
+            l.Stage >= StageCount - 1 ? double.PositiveInfinity : Math.Max(5, l.Length * StageCostPerMetre[l.Stage + 1]);
+
+        public BuyResult CanUpgrade(BeltLine l)
+        {
+            if (l == null || l.Stage >= StageCount - 1) return BuyResult.Unknown;
+            if (S.Level("bspd") < StageSkill[l.Stage + 1]) return BuyResult.Locked;
+            return S.money + 1e-9 < UpgradeCost(l) ? BuyResult.TooExpensive : BuyResult.Ok;
+        }
+
+        public bool Upgrade(BeltLine l)
+        {
+            if (CanUpgrade(l) != BuyResult.Ok) return false;
+            S.money = Math.Max(0, S.money - UpgradeCost(l));
+            if (l.Hopper != null) l.Hopper.stage++; else l.Station.stage++;
+            return true;
+        }
         public int StationOutlet = 2;   // stones a station may hold ready for its outgoing belt before it stops
         static readonly int[] Bundles = { 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000 };
 
@@ -159,9 +195,10 @@ namespace KW.Core.Economy
             pos = Math.Max(0f, Math.Min(pos, l.Length - 0.01f));
             l.FedThisTick += n;
             // stones trickle out around the spot: behind, ahead, further behind … (spread over at most 4 m)
-            for (int j = 0; n > 0 && j <= (int)(8f / Gap); j++)
+            float gap = GapOf(l);
+            for (int j = 0; n > 0 && j <= (int)(8f / gap); j++)
             {
-                float p = pos + ((j & 1) == 0 ? -(j / 2) : (j / 2 + 1)) * Gap;
+                float p = pos + ((j & 1) == 0 ? -(j / 2) : (j / 2 + 1)) * gap;
                 if (p < 0 || p > l.Length - 0.01f || Math.Abs(p - pos) > 4f || !Free(l, p)) continue;
                 Put(l, new BeltStone { Pos = p, Value = valuePerStone, Machine = machine, Count = 1, Id = _nextId++ });
                 n--;
@@ -180,7 +217,8 @@ namespace KW.Core.Economy
 
         bool Free(BeltLine l, float p)
         {
-            foreach (var s in l.Stones) if (Math.Abs(s.Pos - p) < Gap * 0.9f) return false;
+            float gap = GapOf(l);
+            foreach (var s in l.Stones) if (Math.Abs(s.Pos - p) < gap * 0.9f) return false;
             return true;
         }
 
@@ -354,7 +392,8 @@ namespace KW.Core.Economy
 
         void MoveLine(BeltLine l, float dt, ref long hand, ref long mach, ref double money)
         {
-            float step = Speed * dt;
+            float step = SpeedOf(l) * dt;
+            float gap = GapOf(l);
             float limit = l.Length;
             l.Inflow += (l.FedThisTick / dt - l.Inflow) * Math.Min(1.0, dt / 8.0);   // ~8 s smoothing
             l.FedThisTick = 0;
@@ -383,7 +422,7 @@ namespace KW.Core.Economy
                     l.Jammed = true;
                 }
                 s.Pos = Math.Min(p, limit);
-                limit = s.Pos - Gap;
+                limit = s.Pos - gap;
                 l.Stones[w++] = s;
             }
             if (w < l.Stones.Count) l.Stones.RemoveRange(w, l.Stones.Count - w);
@@ -392,10 +431,10 @@ namespace KW.Core.Economy
             {
                 // a new stone starts at the belt start (moved at most one tick's way), never ahead behind the last one
                 float pos = Math.Min(step, l.Length);
-                if (l.Stones.Count > 0) pos = Math.Min(pos, l.Stones[l.Stones.Count - 1].Pos - Gap);
+                if (l.Stones.Count > 0) pos = Math.Min(pos, l.Stones[l.Stones.Count - 1].Pos - gap);
                 if (l.Stones.Count > 0 && pos < 0) break;
                 pos = Math.Max(0, pos);
-                int k = (int)Math.Min(l.Waiting, Math.Max(BundleFor(l.Waiting, l.Length, Gap), BundleForFlow(l.Inflow, Speed, Gap)));
+                int k = (int)Math.Min(l.Waiting, BundleForFlow(l.Inflow * Capacity(l) / MaxCapacity, SpeedOf(l), GapOf(l)));
                 double v = l.WaitingValue / l.Waiting * k;
                 bool machine = l.WaitingMachine >= k;
                 l.Stones.Add(new BeltStone { Pos = pos, Value = v, Machine = machine, Count = k, Id = _nextId++ });

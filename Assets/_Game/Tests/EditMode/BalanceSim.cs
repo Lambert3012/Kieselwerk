@@ -134,6 +134,18 @@ namespace KW.Core.Tests
                         double cost = s.Belts.NextCost;
                         if (s.Belts.Buy(unbelted.x, unbelted.z - 3.5f) != null) { purchases.Add((t, "BELT", cost)); continue; }
                     }
+                    // belt stages (spec 12 B): a hopper that backs up or a station outlet slower than its station gets
+                    // the next stage – like a player who sees "hopper full, machines wait" or the red jam lamp
+                    var tight = s.Network.Lines.Where(l =>
+                            (l.Hopper != null && st.hoppers.Contains(l.Hopper) && (!s.Network.CanAccept(l.Hopper) || l.Waiting > 120))
+                            || (l.Station != null && st.stations.Contains(l.Station) && s.Network.BunkerFull(l.Station) && s.Network.Capacity(l) < s.Stations.Throughput(l.Station)))
+                        .Where(l => s.Network.CanUpgrade(l) == BuyResult.Ok)
+                        .OrderBy(l => s.Network.UpgradeCost(l)).FirstOrDefault();
+                    if (tight != null && (skill.id == null || s.Network.UpgradeCost(tight) <= skill.cost * 3))
+                    {
+                        double bc = s.Network.UpgradeCost(tight);
+                        if (s.Network.Upgrade(tight)) { purchases.Add((t, "B+" + BeltNetwork.StageName(tight.Stage), bc)); continue; }
+                    }
                     // processing chain: each new station type as soon as it is sensible, then upgrades where it jams
                     var station = s.Config.stations.Where(d => s.Stations.CanBuy(d.id) == BuyResult.Ok && s.Stations.Count(d.id) == 0)
                         .Select(d => (id: d.id, cost: s.Stations.NextCost(d.id))).FirstOrDefault();

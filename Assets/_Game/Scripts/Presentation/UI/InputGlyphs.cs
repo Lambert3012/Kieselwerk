@@ -23,7 +23,7 @@ namespace KW.Presentation.UI
         {
             { "E", "pad-x" }, { "T", "pad-y" }, { "B", "dpad-up" }, { "Space", "pad-a" },
             { "LMB", "pad-rt" }, { "RMB", "pad-b" }, { "Lift", "pad-rb" }, { "Lower", "pad-lb" },
-            { "R", "dpad-left" }, { "Q", "dpad-down" }, { "M", "pad-view" },
+            { "R", "dpad-left" }, { "Q", "dpad-down" }, { "M", "pad-view" }, { "U", "dpad-right" },
         };
 
         static readonly Dictionary<string, string> Mouse = new Dictionary<string, string>
@@ -94,6 +94,7 @@ namespace KW.Presentation.UI
                 "B" => Texts.L("Steuerkreuz ↑", "D-pad ↑"),
                 "Q" => Texts.L("Steuerkreuz ↓", "D-pad ↓"),
                 "R" => Texts.L("Steuerkreuz ←", "D-pad ←"),
+                "U" => Texts.L("Steuerkreuz →", "D-pad →"),
                 "M" => "View",
                 _ => key,
             };

@@ -36,6 +36,7 @@ namespace KW.Core.Economy
         public float x, z;
         public long carried;
         public int target;        // where its belt leads: 0 = silo, k + 1 = station k (Stations)
+        public int stage;         // belt stage 0..3 = I..IV (spec 12 part B)
     }
 
     /// <summary>A placed processing station (crusher, washer, sorter) - see Stations.</summary>
@@ -46,6 +47,7 @@ namespace KW.Core.Economy
         public float x, z, yaw;
         public int level;
         public int target;        // 0 = silo, k + 1 = station k
+        public int stage;         // stage of its outgoing belt 0..3 = I..IV
         public long processed;    // stones it refined
         public long passed;       // stones that rode through unprocessed (bottleneck)
     }
