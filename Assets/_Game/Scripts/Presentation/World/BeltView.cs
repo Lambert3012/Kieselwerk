@@ -532,10 +532,13 @@ namespace KW.Presentation.World
                 _rollerT -= dt;
                 if (_rollerT <= 0)
                 {
-                    _rollerT = 0.11f + Random.value * 0.05f;
                     float best = 0;
-                    foreach (var l in Lines) best = Mathf.Max(best, Near(ClosestOnBelt(l)));
-                    if (best > 0.05f) _snd.Play(_snd.Click, 0.05f * best, 0.42f + Random.value * 0.12f);
+                    Line nearest = null;
+                    foreach (var l in Lines) { float nb = Near(ClosestOnBelt(l)); if (nb > best) { best = nb; nearest = l; } }
+                    // faster stages rattle quicker, higher and a bit louder (the motor works harder)
+                    int st = nearest != null ? nearest.Stage : 0;
+                    _rollerT = (0.11f + Random.value * 0.05f) / (1f + 0.35f * st);
+                    if (best > 0.05f) _snd.Play(_snd.Click, 0.05f * best * (1f + 0.25f * st), 0.42f + 0.1f * st + Random.value * 0.12f);
                 }
             }
             _beltOffset = (_beltOffset + _s.Network.Speed * dt) % 0.8f;
