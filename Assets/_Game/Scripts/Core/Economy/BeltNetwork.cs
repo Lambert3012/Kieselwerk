@@ -29,6 +29,10 @@ namespace KW.Core.Economy
         public bool Jammed;             // the front stone stands at the end: the target is full
         public double Inflow;           // stones per second fed recently (smoothed), sets the bundle size
         public long FedThisTick;
+        public double Flow;             // belt scale (plan 16 step 2.5): stones per second leaving its head, smoothed
+        long _outThisTick;
+        internal void Out(long n) => _outThisTick += n;
+        internal void Weigh(float dt) { Flow += (_outThisTick / dt - Flow) * Math.Min(1.0, dt / 5.0); _outThisTick = 0; }
         public int Target => Hopper != null ? Hopper.target : Station.target;
         public int Stage => System.Math.Max(0, System.Math.Min(BeltNetwork.StageCount - 1, Hopper != null ? Hopper.stage : Station.stage));
     }
@@ -411,12 +415,14 @@ namespace KW.Core.Economy
                     {
                         if (s.Machine) mach += s.Count; else hand += s.Count;
                         money += s.Value;
+                        l.Out(s.Count);
                         continue;
                     }
                     var b = BunkerOf(target);
                     if (b.N == 0 || b.N + s.Count <= BunkerCapacity(target))
                     {
                         b.N += s.Count; b.Value += s.Value; if (s.Machine) b.Machine += s.Count;
+                        l.Out(s.Count);
                         continue;
                     }
                     l.Jammed = true;
@@ -426,6 +432,7 @@ namespace KW.Core.Economy
                 l.Stones[w++] = s;
             }
             if (w < l.Stones.Count) l.Stones.RemoveRange(w, l.Stones.Count - w);
+            l.Weigh(dt);
             // stones leave the hopper / outlet onto the belt start as soon as there is a gap
             while (l.Waiting > 0)
             {

@@ -54,6 +54,7 @@ namespace KW.Core.Tests
                 if (i == 600) arrived = 0;            // measure after the belt filled up
             }
             Assert.That(maxBundle, Is.EqualTo(1), "below capacity every belt stone is one stone");
+            Assert.That(net.Line(h).Flow, Is.EqualTo(3.0).Within(0.4), "the belt scale reads the flow");
             Assert.That(arrived / 60.0, Is.EqualTo(3.0).Within(0.3));
         }
 

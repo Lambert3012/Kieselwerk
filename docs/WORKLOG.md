@@ -37,7 +37,8 @@ Silo-LED-Tafel · Mitfahren · Stau-Lampe/Bunker · tote Skills gesperrt (Berich
 - [x] 2.4 Band-Stufen I–IV (30.11.): je Band, U/Steuerkreuz → am Band oder Trichter, 2/8/30 €/m, „Bandmotoren“ schaltet frei (Skill auf 4 Stufen gekürzt, vorher wirkungslos), Spuren sichtbar; Bündelung erst jenseits Stufe IV; Bot 432k € / 2 h, Ziele erfüllt.
 - [x] Stufe sichtbar (30.11., Beleg unity-72): Mitnehmer je Stufe schwarz/orange/blau/rot, breiter, laufen mit dem Bandtempo (waren vorher nie sichtbar: KW/Prop ohne Instancing).
 - [ ] 2.4 Rest: kräftigerer Motor-Ton je Stufe; Bandsieb/Festgeld/Wünschelrute/Fund-Drohne sind jetzt als „geplant“ gesperrt (vorher käuflich ohne Wirkung; Bot 2 h danach 611k €) → umsetzen oder streichen.
-- [ ] Phase 2.1–2.3, 2.5: Bauwerkzeug (Klick–ziehen–Klick, Einrasten, Ecken, Stützen, 0,50 €/m), Teleskop-Ende, Bandwaage-Display.
+- [x] 2.5 Bandwaage (30.11.): jedes Band misst seinen Durchsatz, Band-/Trichter-Hinweis zeigt „Stufe I · 3,7/3,7 Steine/s · U → II: Preis“.
+- [ ] Phase 2.1–2.3: Bauwerkzeug (Klick–ziehen–Klick, Einrasten, Ecken, Stützen, 0,50 €/m), Teleskop-Ende; Bandwaage zusätzlich als kleines Display am Band (Welt statt Hinweiszeile).
 - [ ] Phase 4 Leistung: Bandsteine und Steinbett auf GPU-Puffer (`RenderMeshIndirect`) – Benchmark `-kwbench` erneut laufen lassen.
 - [ ] Credits: 2 Poly-Haven-Slugs nachtragen (`docs/CREDITS.md`).
 - [ ] GitHub: 27 umgesetzte Issues schließen (#6–12, 16, 19, 21–24, 26–28, 30–34, 42, 43, 45, 46, 60, 80) – braucht Freigabe für `gh issue close`.
