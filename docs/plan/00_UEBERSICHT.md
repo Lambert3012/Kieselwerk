@@ -21,7 +21,8 @@ Mechanik und Balance, bis die Unity-Fassung ihn eingeholt hat.
 | [13_GESAMTKONZEPT.md](13_GESAMTKONZEPT.md) | „Der Weg des Steins“: roter Faden, Spielbogen, Phasen, offene Entscheidungen |
 | [14_UPGRADES_UND_FEATURES.md](14_UPGRADES_UND_FEATURES.md) | Ideen-Katalog: neue Upgrades, Möglichkeiten, Features mit Priorität |
 | [15_IDEEN_NETZ.md](15_IDEEN_NETZ.md) | Ideen-Netz als Mindmap: alle Ideen verzweigt, verknüpft und auf Sinn geprüft |
-| [18_LORE_UND_PAUSENRAUM.md](18_LORE_UND_PAUSENRAUM.md) | Kleine Geschichte (Chef-Anrufe, Lagebericht) + Pausenraum (Automat, Blackjack mit Chips) |
+| [17_BAUWERKZEUG.md](17_BAUWERKZEUG.md) | Bauplan Bauwerkzeug (Phase 2.1–2.3) mit Code-Stellen |
+| [18_LORE_UND_PAUSENRAUM.md](18_LORE_UND_PAUSENRAUM.md) | Kleine Geschichte (Chef-Anrufe, Lagebericht) + Pausenraum (Automat, Blackjack mit Spielgeld) |
 | [19_MEHRSPIELER.md](19_MEHRSPIELER.md) | Koop 2–4 Spieler: gemeinsames Werk, Koop-Momente, Technik ohne Kosten |
 | [16_UMSETZUNG.md](16_UMSETZUNG.md) | **Fahrplan zum Bauen:** Phasen 0–6 mit Schritten, Code-Stellen und Abnahme |
 
