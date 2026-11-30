@@ -19,7 +19,14 @@
 
 ## TO-DO
 
-### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-11-30, Planung abgeschlossen – als Nächstes wird gebaut)
+### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-11-30 abends, Bau-Sitzung)
+Erledigt: Phase 0 komplett, Phase 1.1–1.5, 1.6 teilweise (siehe Stand in `docs/plan/16_UMSETZUNG.md` unter Phase 1).
+Weiter mit: **1.6 Rest** (loser Stein auf dem Gurt wird Bandstein, Eimer über dem Band kippen, E am Band = Stein nehmen, Mitfahren,
+„×k“ für Bündel sichtbar) → **1.7** Silo-Moment (Steine fallen sichtbar ein, Münzen fliegen, Anzeigetafel) → **1.8** Balance-Bot mit
+Verzögerung/Stau/Trichter-Grenze 400 (Bot kennt Bänder bisher nicht!). Radlader kippt am Trichter noch direkt (verkauft sofort).
+Agent-Werkzeuge neu: `SiloCheck` (Geld/Ledger im Spiel), `Bench` (`-kwbench`), `JumpProbe`, `StairProto`, `MachineShot`.
+
+### ▶ Planung 2026-11-30 (abgeschlossen)
 Fahrplan: **`docs/plan/16_UMSETZUNG.md`** (Phase 0 Prototypen → Phase 1 Weg bis ins Silo → … → Phase 6). Konzept: `13_GESAMTKONZEPT.md`, Ideen mit Urteil: `15_IDEEN_NETZ.md`. Die Blöcke A–L unten sind die abhakbare Liste dazu.
 Bauen braucht eine Sitzung mit verbundenem PC (Unity/Blender/Figma). Reine Cloud-Sitzung: nur Kern-Schritte, vorher `dotnet` einrichten.
 
