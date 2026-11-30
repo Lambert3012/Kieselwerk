@@ -492,7 +492,7 @@ namespace KW.Presentation
                 double cap = Session.Stations.Throughput(v.Rec), up = Session.Stations.UpgradeCost(v.Rec);
                 long bun = Session.Network.Bunkered(v.Rec), bcap = Session.Network.BunkerCapacity(v.Rec);
                 string name = Texts.English ? d.nameEn : d.nameDe;
-                string jam = Session.Network.BunkerFull(v.Rec) ? Texts.L("  ·  STAU – ausbauen oder zweite Linie", "  ·  JAM – upgrade or build a second line") : "";
+                string jam = Session.Network.BunkerFull(v.Rec) ? Texts.L($"  ·  STAU – ausbauen, zweite Linie oder Trichter mit {InputGlyphs.Name("B")} ins Silo", $"  ·  JAM – upgrade, add a line or turn a hopper to the silo ({InputGlyphs.Name("B")})") : "";
                 Hud.SetPrompt(double.IsInfinity(up) ? name + Texts.L(" · voll ausgebaut", " · fully upgraded") : Texts.L($"{name} ausbauen (+60 %)", $"Upgrade {name} (+60%)"),
                     (double.IsInfinity(up) ? "" : Texts.Money(up) + "  ·  ") + Texts.L($"×{d.factor:0.0#} wert · {Texts.Rate(cap)} Steine/s · Bunker {bun}/{bcap}", $"×{d.factor:0.0#} value · {Texts.Rate(cap)} stones/s · bunker {bun}/{bcap}")
                     + jam + Texts.L($"  ·  {InputGlyphs.Name("B")} Band → ", $"  ·  {InputGlyphs.Name("B")} belt → ") + Stations.TargetName(v.Rec.target));
