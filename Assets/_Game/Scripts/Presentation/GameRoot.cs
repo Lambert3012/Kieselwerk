@@ -211,6 +211,20 @@ namespace KW.Presentation
             Cursor.visible = true;
         }
 
+        /// <summary>Plan 16 step 0.3: performance prototype (also started by `-kwbench` on the command line).</summary>
+        public Benchmark StartBenchmark()
+        {
+            if (Menu.IsOpen) { Menu.Show(MenuPanel.Page.None); CloseMenu(); }
+            var b = GetComponent<Benchmark>();
+            if (b != null) Destroy(b);
+            return gameObject.AddComponent<Benchmark>();
+        }
+
+        void Start()
+        {
+            if (Benchmark.Requested()) StartBenchmark();
+        }
+
         void CloseMenu()
         {
             Time.timeScale = 1f;

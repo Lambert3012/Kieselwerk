@@ -54,6 +54,20 @@ sobald die Zelle darunter sinkt (gemessen: ~120 Block-Neubauten/s, 10–16k bewe
 nachrückende Steine steigen von unten auf. Kosten im Editor nicht messbar (72 vs. 72 FPS, schlechtester Frame gleich).
 Für den gestapelten Berg (Phase 4.2) wird dieselbe Überblendung genutzt.
 
+**Zwischenstand 0.3 (30.11., `Benchmark.cs`, Start `Kieselwerk.exe -kwbench` oder `AgentScripts/Bench.cs`):** Stresstest am
+Hangfuß mit Blick den Berg hinauf, Bettsteine ×1,5, 3.000 Bandsteine, 50 Maschinen. **Editor** (RTX 3070, Ryzen 5 5600X,
+1468×746, mit Editor-Overhead):
+
+| Stufe | Bettsteine | FPS Ø | 1 % low |
+|---|---|---|---|
+| Niedrig | 24k | 59,5 | 46 |
+| Mittel | 40k | 50,6 | 41 |
+| Hoch | 75k | 38,9 | 32 |
+
+Vorläufige Folgerung: 70k sichtbare Steine mit CPU-Listen (`RenderMeshInstanced`, Listen je Frame kopiert) reichen auf
+„hoch“ nicht für 60 FPS → für Phase 4 **GPU-Puffer/`RenderMeshIndirect`** + Schatten nur im Nahring einplanen.
+**Offen:** dieselbe Messung im Windows-Build (`-kwbench` schreibt `benchmark.txt` in den Spielstand-Ordner), dann entscheiden.
+
 ## Phase 1 – Weg bis ins Silo (Blöcke A, B) · Kern ohne Unity möglich
 
 | Schritt | Was | Code heute | Fertig, wenn |
