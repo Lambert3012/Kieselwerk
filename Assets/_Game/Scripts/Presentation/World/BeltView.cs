@@ -191,6 +191,7 @@ namespace KW.Presentation.World
             body.transform.SetParent(line.Root.transform, false);
             body.transform.SetPositionAndRotation(line.Tail + line.F * (line.Len * 0.5f), Quaternion.LookRotation(line.F, line.N));
             body.AddComponent<BoxCollider>().size = new Vector3(1.3f, 0.5f, line.Len);
+            body.AddComponent<BeltSurface>().Velocity = line.F * (_s != null ? _s.Network.Speed : 1.1f);   // rides like a hopper belt
             Lines.Add(line);
             _s?.Network?.Remeasure();
             return line;
@@ -421,6 +422,8 @@ namespace KW.Presentation.World
             body.transform.rotation = Quaternion.LookRotation(l.F, l.N);
             var bc = body.AddComponent<BoxCollider>();
             bc.size = new Vector3(1.3f, 0.5f, l.Len);
+            var surf = body.AddComponent<BeltSurface>();   // the player rides on the running belt
+            surf.Velocity = l.F * (_s != null ? _s.Network.Speed : 1.1f);
             var hop = new GameObject("HopperCollider");
             hop.transform.SetParent(l.Root.transform, false);
             hop.transform.position = hopperAt + Vector3.up * (HopperTop * 0.5f);

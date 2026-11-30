@@ -26,7 +26,8 @@ Erledigt heute: Phase 0 komplett · Phase 1.1–1.5 · 1.6 großteils (Bandstein
 
 **Offen – in dieser Reihenfolge:**
 - [x] 1.6 (30.11.): Eimer am Band kippen (Steine rieseln um die Blickstelle ein, `BeltNetwork.InsertAt`), E am Band mit leerem Eimer = einen Stein herunternehmen (`TakeAt`, von Bündeln einzeln), Bündel als größere Brocken; Test + `AgentScripts/BeltHandCheck.cs` (Drift 0), Beleg unity-58.
-- [ ] 1.6 Rest: loser Physik-Stein, der auf dem Gurt liegen bleibt, wird Bandstein (`LooseStones` → `InsertAt`); Spieler fährt auf dem Band mit (Gurt-Kollider + Plattform-Geschwindigkeit im Controller); „×k“ zusätzlich als Zahl/kleiner Haufen; Funde/Glitzer auf dem Band erkennbar machen (heute nimmt E nur normale Steine).
+- [x] Mitfahren (30.11.): Gurt-Kollider tragen `BeltSurface`, der Controller nimmt die Bandgeschwindigkeit mit (`AgentScripts/RideCheck.cs`: 3,31 m in 3,01 s = Bandtempo).
+- [ ] 1.6 Rest: loser Physik-Stein, der auf dem Gurt liegen bleibt, wird Bandstein (`LooseStones` → `InsertAt`); „×k“ zusätzlich als Zahl/kleiner Haufen; Funde/Glitzer auf dem Band erkennbar machen; am Bandkopf nicht ins Silo „fallen“ (Spieler wird heute über den Kopf hinausgetragen).
 - [x] 1.7 (30.11.): Steine fallen am Bandkopf sichtbar herunter (Fx), Silo-Einnahmen fliegen als Münzen in den Zähler.
 - [x] 1.7 (30.11.): LED-Anzeigetafel am Silo (€/min, Steine/min, 7-Segment, `SiloBoard` + `tools/ui/build_silo_board.py`), Beleg unity-59.
 - [ ] 1.7 Rest: Klang je Stein im Silo zusammengefasst prüfen (Ton selbst anhören); Tafel-Sprache EN (Beschriftung ist deutsch im Bild).
