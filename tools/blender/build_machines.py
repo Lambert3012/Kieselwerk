@@ -388,82 +388,277 @@ def build_arm():
     export("Machine_arm")
 
 
+def _basis(d):
+    d = Vector(d).normalized()
+    u = d.cross(Vector((0, 0, 1)))
+    if u.length < 1e-4:
+        u = d.cross(Vector((1, 0, 0)))
+    u.normalize()
+    return d, u, d.cross(u).normalized()
+
+
+def tube(a, b, r, material, verts=24, bevel=0.004):
+    """Round tube from a to b (smooth, any direction)."""
+    a, b = Vector(a), Vector(b)
+    d = b - a
+    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=d.length, location=(0, 0, 0))
+    o = bpy.context.active_object
+    o.data.transform(Vector((0, 0, 1)).rotation_difference(d.normalized()).to_matrix().to_4x4())
+    o.location = (a + b) / 2
+    o.data.materials.append(mat(material))
+    for p in o.data.polygons:
+        p.use_smooth = True
+    return finish(o, bevel)
+
+
+def flange(c, d, r, bolts=8, material="Metal_Dark", depth=0.025):
+    """Pipe flange (disc) at c facing along d, with a ring of bolt heads on both sides."""
+    c = Vector(c)
+    d, u, v = _basis(d)
+    tube(c - d * depth / 2, c + d * depth / 2, r, material, verts=24, bevel=0.003)
+    for k in range(bolts):
+        a = k / bolts * math.tau
+        p = c + (u * math.cos(a) + v * math.sin(a)) * r * 0.8
+        tube(p - d * (depth / 2 + 0.012), p + d * (depth / 2 + 0.012), r * 0.09, "Metal_Grey", verts=6, bevel=0)
+
+
+def ring(c, d, r, thick, material, segs=24, minor=6):
+    """Torus around axis d (seams, wear rings, hose ribs)."""
+    bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=thick, major_segments=segs, minor_segments=minor, location=(0, 0, 0))
+    o = bpy.context.active_object
+    o.data.transform(Vector((0, 0, 1)).rotation_difference(Vector(d).normalized()).to_matrix().to_4x4())
+    o.location = c
+    o.data.materials.append(mat(material))
+    for p in o.data.polygons:
+        p.use_smooth = True
+    return o
+
+
+def _spline(points, per_seg):
+    """Catmull-Rom points through `points` (smooth hose paths)."""
+    p = [Vector(x) for x in points]
+    p = [p[0] * 2 - p[1]] + p + [p[-1] * 2 - p[-2]]
+    out = []
+    for i in range(1, len(p) - 2):
+        p0, p1, p2, p3 = p[i - 1], p[i], p[i + 1], p[i + 2]
+        for s in range(per_seg):
+            t = s / per_seg
+            t2, t3 = t * t, t * t * t
+            out.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3))
+    out.append(p[-2])
+    return out
+
+
+def corrugated(points, r, pitch=0.045, material="Rubber"):
+    """Corrugated suction hose along a smooth path: a core tube plus a rib every `pitch` metres."""
+    path = _spline(points, 4)
+    for p0, p1 in zip(path, path[1:]):
+        tube(p0, p1 + (p1 - p0).normalized() * 0.004, r * 0.86, material, verts=10, bevel=0)
+    acc, nxt = 0.0, 0.0
+    for p0, p1 in zip(path, path[1:]):
+        seg = (p1 - p0).length
+        while nxt <= acc + seg:
+            ring(p0 + (p1 - p0) * ((nxt - acc) / seg), p1 - p0, r * 0.9, r * 0.17, material, segs=10, minor=4)
+            nxt += pitch
+        acc += seg
+
+
 def build_vac():
-    """Saugrohr: a suction pipe on a slewing arm, cyclone separator with a gravel bin at the back."""
+    """Saugrohr v2: suction pipe on a tapered box boom, corrugated hose over the elbow and along the stick,
+    flared nozzle with wear ring; cyclone separator with seams, ladder and rotary valve over the gravel bin,
+    blower with silencer. Joint positions are unchanged (ArmRig solves the IK from them)."""
     reset()
     sh = Vector((0, 0.0, 1.3))
     l1, l2 = 1.2, 1.05
     el = sh + Vector((0, -l1, 0))
     wr = el + Vector((0, -l2, 0))
-    # ---- base
+    cy = 1.05
+    # ================================================================ base
     box((1.2, 2.3, 0.12), (0, 0.5, 0.1), "Metal_Dark", bevel=0.02)
     for x in (-0.57, 0.57):
         box((0.08, 2.35, 0.16), (x, 0.5, 0.09), "Paint_Yellow", bevel=0.015)
+        for y in (-0.2, 1.2):
+            box((0.1, 0.22, 0.09), (x, y, 0.09), "Metal_Dark", bevel=0.01)                   # fork pockets
+    for y in (-0.55, 1.6):
+        box((1.18, 0.08, 0.1), (0, y, 0.12), "Paint_Yellow", bevel=0.012)                     # cross members
+    for (x, y) in ((-0.55, -0.6), (0.55, -0.6), (-0.55, 1.62), (0.55, 1.62)):
+        ring((x, y, 0.2), (1, 0, 0), 0.035, 0.01, "Metal_Grey", segs=10)                     # tie-down eyes
+        box((0.18, 0.18, 0.05), (x * 0.95, y, 0.025), "Rubber", bevel=0.01)
     stripes(-0.6, 0.6, -0.66, 0.12, 0.1, 10)
+    # pedestal with bolt ring and the fixed half of the slewing ring
     cyl(0.32, 0.5, (0, 0, 0.41), "Paint_Yellow", verts=32, bevel=0.02)
     cyl(0.38, 0.06, (0, 0, 0.19), "Metal_Grey", verts=32)
+    for k in range(12):
+        a = k / 12 * math.tau
+        cyl(0.018, 0.04, (0.35 * math.cos(a), 0.35 * math.sin(a), 0.235), "Metal_Dark", verts=6, bevel=0)
     cyl(0.34, 0.04, (0, 0, 0.68), "Metal_Dark", verts=32)
-    # cyclone on four legs over the bin
-    cy = 1.05
-    for (x, y) in ((-0.3, cy - 0.3), (0.3, cy - 0.3), (-0.3, cy + 0.3), (0.3, cy + 0.3)):
-        box((0.06, 0.06, 1.3), (x, y, 0.8), "Paint_Yellow", bevel=0.008)
-    cyl(0.36, 0.7, (0, cy, 1.65), "Metal_Grey", verts=32, bevel=0.015)
-    cyl(0.36, 0.45, (0, cy, 1.08), "Metal_Grey", verts=32, r2=0.08, rot=(math.pi, 0, 0))
-    cyl(0.38, 0.05, (0, cy, 2.0), "Metal_Dark", verts=32)
-    cyl(0.12, 0.25, (0, cy, 2.12), "Metal_Dark", verts=16)
-    cyl(0.14, 0.18, (-0.3, cy - 0.12, 1.78), "Metal_Grey", verts=16, rot=(0, math.pi / 2, 0))     # inlet
-    box((0.7, 0.7, 0.04), (0, cy, 0.2), "Paint_Orange", bevel=0.01)                             # bin
+    # ---- gravel bin under the cyclone: ribbed walls, lifting lugs, heap of stones
+    W, D, H, bz = 0.78, 0.76, 0.44, 0.16
+    box((W, D, 0.04), (0, cy, bz + 0.02), "Paint_Orange", bevel=0.01)
     for s in (-1, 1):
-        box((0.04, 0.7, 0.38), (s * 0.35, cy, 0.39), "Paint_Orange", bevel=0.01)
-        box((0.7, 0.04, 0.38), (0, cy + s * 0.35, 0.39), "Paint_Orange", bevel=0.01)
-    box((0.64, 0.64, 0.14), (0, cy, 0.32), "Stone", bevel=0.05)
-    # blower with fan grille
-    box((0.36, 0.42, 0.36), (0.42, 0.35, 0.36), "Paint_Yellow", bevel=0.03)
-    cyl(0.14, 0.04, (0.61, 0.35, 0.38), "Metal_Dark", verts=20, rot=(0, math.pi / 2, 0))
-    for k in range(4):
-        box((0.01, 0.26, 0.012), (0.635, 0.35, 0.3 + k * 0.05), "Metal_Grey", bevel=0)
-    beam((0.42, 0.45, 0.55), (0.25, cy - 0.12, 1.75), 0.1, "Rubber", round_=True)                  # blower hose
-    beam((0, 0.0, 0.7), (-0.25, cy - 0.12, 1.7), 0.12, "Rubber", round_=True)                       # suction hose
-    empty("BinPoint", (-0.32, cy - 0.12, 1.85))
-    part("Base", (0, 0, 0))
-    # ---- turret
-    cyl(0.33, 0.08, (0, 0, 0.74), "Metal_Grey", verts=32)
-    box((0.5, 0.6, 0.36), (0, 0.08, 0.95), "Paint_Yellow", bevel=0.05)
-    cyl(0.16, 0.36, (0, 0.33, 0.98), "Metal_Dark", verts=20, rot=(0, math.pi / 2, 0))          # hose drum
-    for s in (-1, 1):
-        box((0.05, 0.28, 0.34), (s * 0.15, sh.y, sh.z - 0.08), "Paint_Yellow", bevel=0.015)
-    stripes(-0.25, 0.25, -0.225, 0.86, 0.06, 6)
-    cyl(0.045, 0.07, (0.15, 0.3, 1.2), "Light_Emissive", verts=12, bevel=0)
-    part("Turret", (0, 0, 0.7))
-    # ---- boom: steel pipe on a yellow truss
-    pin_x(0.05, 0.38, sh)
-    beam(sh + Vector((0, -0.05, 0.08)), el + Vector((0, 0.08, 0.08)), 0.13, "Metal_Grey", round_=True)
-    box((0.14, l1 - 0.1, 0.06), (0, sh.y - l1 / 2, sh.z - 0.04), "Paint_Yellow", bevel=0.015)
-    for k in range(5):
-        y = sh.y - 0.15 - k * 0.22
-        beam((0, y, sh.z - 0.02), (0, y - 0.11, sh.z + 0.08), 0.03, "Paint_Yellow")
-    for y in (sh.y - 0.35, sh.y - 0.8):
-        cyl(0.08, 0.04, (0, y, sh.z + 0.08), "Metal_Dark", verts=16, rot=(math.pi / 2, 0, 0))   # clamps
-    part("Boom", tuple(sh))
-    # ---- stick: corrugated hose on a slim arm
-    pin_x(0.045, 0.3, el)
-    box((0.1, l2 - 0.06, 0.07), (0, el.y - l2 / 2, el.z - 0.05), "Paint_Orange", bevel=0.015)
-    n = 14
-    for k in range(n + 1):
-        y = el.y - 0.05 - k * (l2 - 0.1) / n
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.06, minor_radius=0.022, location=(0, 0, 0))
+        box((0.04, D, H), (s * W / 2, cy, bz + H / 2), "Paint_Orange", bevel=0.01)
+        box((W, 0.04, H), (0, cy + s * D / 2, bz + H / 2), "Paint_Orange", bevel=0.01)
+        box((W + 0.06, 0.05, 0.05), (0, cy + s * D / 2, bz + H), "Metal_Dark", bevel=0.01)
+        box((0.05, D + 0.06, 0.05), (s * W / 2, cy, bz + H), "Metal_Dark", bevel=0.01)
+        for t in (-0.22, 0.22):
+            box((0.025, 0.04, H - 0.06), (s * (W / 2 + 0.02), cy + t, bz + H / 2), "Paint_Orange", bevel=0.006)  # ribs
+        ring((s * (W / 2 + 0.03), cy, bz + H - 0.06), (0, 1, 0), 0.04, 0.012, "Metal_Dark", segs=10)       # lugs
+    box((0.72, 0.7, 0.16), (0, cy, bz + 0.13), "Stone", bevel=0.05)
+    for k in range(11):
+        a = k * 2.3
+        rr = 0.05 + 0.24 * ((k * 0.41) % 1)
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.08 + 0.03 * (k % 3),
+                                              location=(rr * math.cos(a), cy + rr * math.sin(a), bz + 0.23 + 0.03 * (k % 2)))
         o = bpy.context.active_object
-        o.data.transform(Euler((math.pi / 2, 0, 0)).to_matrix().to_4x4())
-        o.location = (0, y, el.z + 0.07)
-        o.data.materials.append(mat("Rubber"))
-    beam((0, el.y - 0.03, el.z + 0.07), (0, wr.y + 0.05, el.z + 0.07), 0.1, "Rubber", round_=True)
+        o.data.transform(Matrix.Diagonal((1.2, 1.0, 0.55, 1)))
+        o.data.materials.append(mat("Stone"))
+        for p in o.data.polygons:
+            p.use_smooth = True
+    # ---- cyclone on a braced four-leg stand
+    legs4 = [(-0.32, cy - 0.32), (0.32, cy - 0.32), (-0.32, cy + 0.32), (0.32, cy + 0.32)]
+    for (x, y) in legs4:
+        box((0.07, 0.07, 1.42), (x, y, 0.86), "Paint_Yellow", bevel=0.008)
+        box((0.14, 0.14, 0.02), (x, y, 0.16), "Metal_Dark", bevel=0.004)                     # foot plates
+    for (x0, y0), (x1, y1) in ((legs4[0], legs4[1]), (legs4[2], legs4[3]), (legs4[0], legs4[2]), (legs4[1], legs4[3])):
+        box((abs(x1 - x0) + 0.07, abs(y1 - y0) + 0.07, 0.05), ((x0 + x1) / 2, (y0 + y1) / 2, 1.42), "Paint_Yellow", bevel=0.008)
+        if x0 == x1:                                                                            # side X-braces below the ring
+            beam((x0, y0, 0.66), (x1, y1, 1.36), 0.03, "Paint_Yellow")
+            beam((x0, y1, 0.66), (x1, y0, 1.36), 0.03, "Paint_Yellow")
+    cyl(0.36, 0.7, (0, cy, 1.73), "Metal_Grey", verts=40, bevel=0.012)                        # barrel
+    cyl(0.36, 0.5, (0, cy, 1.13), "Metal_Grey", verts=40, r2=0.09, rot=(math.pi, 0, 0))     # cone
+    for z in (1.39, 1.62, 1.86):
+        ring((0, cy, z), (0, 0, 1), 0.362, 0.012, "Metal_Dark", segs=40)                     # rolled seams
+    flange((0, cy, 2.08), (0, 0, 1), 0.4, bolts=16)
+    cyl(0.38, 0.05, (0, cy, 2.12), "Metal_Grey", verts=40)                                    # lid
+    box((0.18, 0.02, 0.24), (0.2, cy - 0.34, 1.7), "Metal_Dark", bevel=0.006)                # inspection hatch
+    for dz in (-0.08, 0.08):
+        cyl(0.015, 0.05, (0.12, cy - 0.352, 1.7 + dz), "Metal_Grey", verts=8, rot=(0, math.pi / 2, 0), bevel=0)
+    # rotary valve between cone and bin
+    cyl(0.1, 0.08, (0, cy, 0.86), "Metal_Dark", verts=16)
+    box((0.2, 0.18, 0.16), (0, cy, 0.76), "Paint_Yellow", bevel=0.02)
+    cyl(0.06, 0.16, (0.18, cy, 0.76), "Metal_Dark", verts=14, rot=(0, math.pi / 2, 0))     # valve motor
+    tube((0, cy, 0.68), (0, cy, 0.6), 0.08, "Metal_Grey")
+    # tangential inlet duct (the suction hose ends here) and the clean-air outlet to the blower
+    box((0.16, 0.42, 0.22), (-0.28, cy - 0.42, 1.84), "Metal_Grey", bevel=0.01)
+    flange((-0.28, cy - 0.64, 1.84), (0, 1, 0), 0.13, bolts=8)
+    tube((0, cy, 2.12), (0, cy, 2.38), 0.11, "Metal_Grey")                                    # vortex finder
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=0.11, location=(0, cy, 2.38))
+    bpy.context.active_object.data.materials.append(mat("Metal_Grey"))
+    tube((0, cy, 2.38), (0.42, cy - 0.35, 2.38), 0.11, "Metal_Grey")
+    flange((0.21, cy - 0.175, 2.38), (0.42, -0.35, 0), 0.14, bolts=8)
+    tube((0.42, cy - 0.35, 2.38), (0.42, 0.62, 0.72), 0.1, "Metal_Grey")
+    # ladder with safety hoops on the back of the stand
+    lx, ly = 0.0, cy + 0.42
+    for s in (-1, 1):
+        box((0.04, 0.04, 2.05), (lx + s * 0.19, ly, 1.13), "Paint_Yellow", bevel=0.006)
+    for k in range(9):
+        tube((lx - 0.19, ly, 0.36 + k * 0.22), (lx + 0.19, ly, 0.36 + k * 0.22), 0.014, "Metal_Grey", verts=8, bevel=0)
+    for z in (1.5, 1.8, 2.1):
+        ring((lx, ly + 0.2, z), (0, 0, 1), 0.28, 0.012, "Paint_Yellow", segs=20)
+    for a in (0.6, 1.57, 2.54):
+        p = Vector((lx + 0.28 * math.cos(a), ly + 0.2 + 0.28 * math.sin(a), 0))
+        box((0.025, 0.025, 0.7), (p.x, p.y, 1.8), "Paint_Yellow", bevel=0)
+    # ---- blower: scroll housing on a frame, motor with fins, silencer stack with rain cap
+    box((0.5, 0.5, 0.06), (0.42, 0.42, 0.2), "Metal_Dark", bevel=0.01)
+    cyl(0.24, 0.2, (0.42, 0.55, 0.47), "Paint_Yellow", verts=32, rot=(0, math.pi / 2, 0), bevel=0.02)   # scroll
+    box((0.2, 0.24, 0.24), (0.42, 0.36, 0.36), "Paint_Yellow", bevel=0.02)                                # outlet nose
+    cyl(0.13, 0.3, (0.42, 0.24, 0.36), "Metal_Dark", verts=20, rot=(math.pi / 2, 0, 0))                # motor
+    for k in range(8):
+        a = k / 8 * math.tau
+        box((0.012, 0.26, 0.03), (0.42 + 0.135 * math.cos(a), 0.24, 0.36 + 0.135 * math.sin(a)), "Metal_Grey", bevel=0)
+    cyl(0.09, 0.04, (0.42, 0.08, 0.36), "Metal_Grey", verts=16, rot=(math.pi / 2, 0, 0))
+    tube((0.6, 0.36, 0.36), (0.6, 0.36, 1.25), 0.08, "Metal_Grey")                                       # stack
+    cyl(0.13, 0.42, (0.6, 0.36, 0.95), "Metal_Dark", verts=24)                                           # silencer
+    cyl(0.12, 0.04, (0.6, 0.36, 1.32), "Metal_Dark", verts=20, r2=0.02)                                  # rain cap
+    box((0.12, 0.02, 0.08), (0.42, 0.79, 0.5), "Sign_Black", bevel=0)                                      # name plate
+    # suction hose: from the swivel joint behind the pedestal, sagging, up to the cyclone inlet
+    corrugated([(0, 0.3, 0.72), (-0.12, 0.45, 0.95), (-0.26, 0.62, 1.55), (-0.28, cy - 0.66, 1.84)], 0.11, pitch=0.05)
+    empty("BinPoint", (-0.28, cy - 0.5, 1.95))
+    part("Base", (0, 0, 0))
+
+    # ================================================================ turret
+    cyl(0.33, 0.08, (0, 0, 0.74), "Metal_Grey", verts=32)
+    for k in range(16):
+        a = k / 16 * math.tau
+        cyl(0.014, 0.03, (0.3 * math.cos(a), 0.3 * math.sin(a), 0.79), "Metal_Dark", verts=6, bevel=0)
+    box((0.5, 0.6, 0.36), (0, 0.08, 0.95), "Paint_Yellow", bevel=0.05)
+    box((0.52, 0.18, 0.26), (0, 0.4, 0.9), "Metal_Dark", bevel=0.04)                          # counterweight
+    cyl(0.16, 0.36, (0, 0.33, 1.12), "Metal_Dark", verts=20, rot=(0, math.pi / 2, 0))       # hose drum
+    for s in (-1, 1):
+        cyl(0.19, 0.02, (s * 0.18, 0.33, 1.12), "Paint_Orange", verts=24, rot=(0, math.pi / 2, 0))
+        box((0.05, 0.28, 0.34), (s * 0.15, sh.y, sh.z - 0.08), "Paint_Yellow", bevel=0.015)
+        cyl(0.075, 0.03, (s * 0.13, sh.y, sh.z), "Metal_Grey", verts=20, rot=(0, math.pi / 2, 0), bevel=0.004)
+    cyl(0.07, 0.18, (0.28, 0.06, 0.94), "Metal_Dark", verts=16, rot=(0, math.pi / 2, 0))     # slew motor
+    for k in range(4):
+        box((0.05, 0.012, 0.11), (0.37, 0.06 + (k - 1.5) * 0.028, 0.94), "Metal_Grey", bevel=0)
+    stripes(-0.25, 0.25, -0.225, 0.86, 0.06, 6)
+    cyl(0.05, 0.08, (0.15, 0.3, 1.16), "Metal_Dark", verts=12)
+    cyl(0.045, 0.07, (0.15, 0.3, 1.23), "Light_Emissive", verts=12, bevel=0)
+    part("Turret", (0, 0, 0.7))
+
+    # ================================================================ boom: tapered box beam, pipe on saddles
+    pin_x(0.05, 0.38, sh)
+    taper_beam(sh + Vector((0, 0.07, 0)), el + Vector((0, -0.05, 0)), 0.18, 0.24, 0.13, 0.13, "Paint_Yellow", arch=0.05)
+    for s in (-1, 1):
+        for t, rr, w in ((0.3, 0.045, 0.17), (0.6, 0.035, 0.155)):
+            c = sh + (el - sh) * t + Vector((s * (w / 2 + 0.003), 0, 0.05 * math.sin(math.pi * t)))
+            cyl(rr, 0.008, tuple(c), "Metal_Dark", verts=20, rot=(0, math.pi / 2, 0), bevel=0)
+        cyl(0.065, 0.03, (s * 0.1, el.y, el.z), "Metal_Grey", verts=20, rot=(0, math.pi / 2, 0), bevel=0.004)
+    pz = 0.2                                                                                     # pipe height over the axis
+    p0, p1 = sh + Vector((0, -0.02, pz)), el + Vector((0, 0.16, pz))
+    tube(p0, p1, 0.075, "Metal_Grey", verts=24)
+    for t in (0.0, 0.45, 1.0):
+        flange(p0 + (p1 - p0) * t, p1 - p0, 0.1, bolts=8)
+    for t in (0.22, 0.72):
+        c = p0 + (p1 - p0) * t
+        box((0.06, 0.06, pz - 0.09), tuple(c + Vector((0, 0, -(pz - 0.09) / 2 - 0.07))), "Paint_Yellow", bevel=0.006)   # saddle
+        ring(c, p1 - p0, 0.08, 0.012, "Metal_Dark", segs=20)                                                          # clamp
+    hydraulic(sh + Vector((0, -0.1, -0.16)), sh + Vector((0, -0.7, -0.07)), 0.034)
+    box((0.08, 0.07, 0.08), tuple(sh + Vector((0, -0.7, -0.04))), "Paint_Yellow", bevel=0.01)
+    hydraulic(sh + Vector((0.12, -0.25, -0.02)), el + Vector((0.12, 0.12, -0.04)), 0.022)        # stick cylinder (side)
+    for s in (-1, 1):
+        hose([(s * 0.1, sh.y + 0.02, sh.z + 0.05), (s * 0.1, sh.y - 0.4, sh.z + 0.09), (s * 0.1, el.y + 0.3, el.z + 0.06)], 0.01)
+    corrugated([(0, sh.y + 0.18, sh.z - 0.05), (0, sh.y + 0.16, sh.z + 0.16), (0, sh.y - 0.02, sh.z + pz)], 0.07, pitch=0.035)
+    part("Boom", tuple(sh))
+
+    # ================================================================ stick: slim beam, corrugated hose over the elbow
+    pin_x(0.045, 0.3, el)
+    for s in (-1, 1):
+        box((0.035, 0.22, 0.18), (s * 0.075, el.y + 0.02, el.z), "Paint_Orange", bevel=0.012)
+        box((0.025, 0.12, 0.12), (s * 0.055, wr.y + 0.02, wr.z), "Paint_Orange", bevel=0.008)
+    taper_beam(el + Vector((0, 0.08, 0)), wr + Vector((0, 0.03, 0)), 0.12, 0.15, 0.08, 0.09, "Paint_Orange", arch=-0.02)
+    for t in (0.35, 0.7):
+        c = el + (wr - el) * t
+        for s in (-1, 1):
+            cyl(0.028, 0.008, tuple(c + Vector((s * 0.052, 0, 0))), "Metal_Dark", verts=16, rot=(0, math.pi / 2, 0), bevel=0)
+        box((0.05, 0.04, 0.1), tuple(c + Vector((0, 0, 0.1))), "Metal_Dark", bevel=0.004)                         # hose bracket
+    corrugated([(0, el.y + 0.16, el.z + pz), (0, el.y + 0.02, el.z + 0.3), (0, el.y - 0.2, el.z + 0.2),
+                (0, (el.y + wr.y) / 2, el.z + 0.15), (0, wr.y + 0.22, wr.z + 0.16), (0, wr.y, wr.z + 0.06)], 0.065, pitch=0.035)
+    hydraulic(el + Vector((0, -0.12, -0.08)), wr + Vector((0, 0.16, -0.06)), 0.016)
     pin_x(0.04, 0.22, wr)
     part("Stick", tuple(el))
-    # ---- head: nozzle pointing down
-    cyl(0.07, 0.16, (wr.x, wr.y, wr.z - 0.1), "Metal_Grey", verts=16)
-    cyl(0.07, 0.3, (wr.x, wr.y, wr.z - 0.33), "Paint_Orange", verts=20, r2=0.13, rot=(math.pi, 0, 0))
-    cyl(0.14, 0.04, (wr.x, wr.y, wr.z - 0.5), "Metal_Dark", verts=24)
-    stripes(-0.07, 0.07, wr.y - 0.09, wr.z - 0.25, 0.05, 2, depth=0.01)
+
+    # ================================================================ head: swivel, flange, flared nozzle
+    cyl(0.06, 0.1, (wr.x, wr.y, wr.z - 0.02), "Metal_Dark", verts=20)
+    tube((wr.x, wr.y, wr.z - 0.06), (wr.x, wr.y, wr.z - 0.2), 0.07, "Metal_Grey")
+    flange((wr.x, wr.y, wr.z - 0.2), (0, 0, 1), 0.1, bolts=8)
+    cyl(0.072, 0.28, (wr.x, wr.y, wr.z - 0.35), "Paint_Orange", verts=28, r2=0.15, rot=(math.pi, 0, 0))
+    for k in range(6):                                                                       # stiffening ribs
+        a = k / 6 * math.tau
+        d = Vector((math.cos(a), math.sin(a), 0))
+        top = Vector((wr.x, wr.y, wr.z - 0.22)) + d * 0.075
+        bot = Vector((wr.x, wr.y, wr.z - 0.48)) + d * 0.152
+        beam(top, bot, 0.016, "Paint_Orange", bevel=0.003)
+    ring((wr.x, wr.y, wr.z - 0.5), (0, 0, 1), 0.15, 0.022, "Metal_Dark", segs=28)          # wear ring
+    for k in range(8):                                                                       # rake teeth
+        a = (k + 0.5) / 8 * math.tau
+        c = Vector((wr.x + 0.15 * math.cos(a), wr.y + 0.15 * math.sin(a), wr.z - 0.53))
+        cyl(0.018, 0.05, tuple(c), "Metal_Grey", verts=6, r2=0.006, rot=(math.pi, 0, 0), bevel=0)
+    for k in range(3):                                                                       # inner grate bars
+        x = (k - 1) * 0.07
+        box((0.012, 0.26, 0.012), (wr.x + x, wr.y, wr.z - 0.49), "Metal_Dark", bevel=0)
+    cyl(0.025, 0.06, (wr.x + 0.11, wr.y, wr.z - 0.3), "Metal_Grey", verts=10, rot=(0, math.pi / 2, 0))   # air bleed valve
+    stripes(-0.07, 0.07, wr.y - 0.11, wr.z - 0.36, 0.05, 2, depth=0.01)
     part("Head", tuple(wr))
     empty("ClawTip", (wr.x, wr.y, wr.z - 0.54))
     empty("Vacuum", (0, 0, 0))

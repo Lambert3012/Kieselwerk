@@ -305,6 +305,7 @@ namespace KW.Presentation
             var kb = Keyboard.current;
             var mouse = Mouse.current;
             var pad = Gamepad.current;
+            InputGlyphs.Track();
 
             // menus / cursor
             bool toggleShop = (kb != null && kb.tKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame);
@@ -416,9 +417,9 @@ namespace KW.Presentation
                 }
                 else
                 {
-                    Hud.SetPrompt(ld.Full ? Texts.L("Schaufel voll · Rechtsklick heben, zum Silo fahren", "Bucket full · right click to lift, drive to the silo")
-                                          : Texts.L("Radlader · Linksklick Schaufel runter, Rechtsklick hoch · E aussteigen", "Wheel loader · left click bucket down, right click up · E get out"),
-                        load, "E");
+                    Hud.SetPrompt(ld.Full ? Texts.L($"Schaufel voll · {InputGlyphs.Name("Lift")} heben, zum Silo fahren", $"Bucket full · {InputGlyphs.Name("Lift")} to lift, drive to the silo")
+                                          : Texts.L($"Radlader · {InputGlyphs.Name("Lower")} Schaufel runter, {InputGlyphs.Name("Lift")} hoch · {InputGlyphs.Name("E")} aussteigen", $"Wheel loader · {InputGlyphs.Name("Lower")} bucket down, {InputGlyphs.Name("Lift")} up · {InputGlyphs.Name("E")} get out"),
+                        load, ld.Full ? "Lift" : "E");
                     if (use) { Drive.Exit(); _snd.Play(_snd.Click, 0.4f, 0.7f); }
                 }
             }
@@ -449,7 +450,7 @@ namespace KW.Presentation
                 Hud.SetPrompt(top ? Texts.L("Leiter runter · nach unten schauen", "Down the ladder · look down") : Texts.L("Leiter hochklettern", "Climb the ladder"), "", "W");
             }
             else if (near == "climbing")
-                Hud.SetPrompt(Texts.L("klettern · Leertaste loslassen", "climb · Space to let go"), "", "W/S");
+                Hud.SetPrompt(Texts.L($"klettern · {InputGlyphs.Name("Space")} loslassen", $"climb · {InputGlyphs.Name("Space")} to let go"), "", "W/S");
             else if (near == "hopper")
             {
                 var line = Belts.Nearest(Player.transform.position, 2.8f);
@@ -461,7 +462,7 @@ namespace KW.Presentation
                 {
                     Hud.SetPrompt(State.bag > 0 ? Texts.L("In den Trichter kippen", "Tip into the hopper") : Texts.L("Förderband · Eimer ist leer", "Conveyor belt · bucket is empty"),
                         (State.bag > 0 ? Texts.Money(Session.Economy.BagValue * Session.Stations.ChainFactor(line.Rec.target)) : Texts.Count(line.Rec.carried) + Texts.L(" Steine von Maschinen", " stones from machines"))
-                        + Texts.L("  ·  B Band → ", "  ·  B belt → ") + Stations.TargetName(line.Rec.target));
+                        + Texts.L($"  ·  {InputGlyphs.Name("B")} Band → ", $"  ·  {InputGlyphs.Name("B")} belt → ") + Stations.TargetName(line.Rec.target));
                     if (playing && ((kb != null && kb.bKey.wasPressedThisFrame) || (pad != null && pad.dpad.up.wasPressedThisFrame)))
                     {
                         int t = Stations.NextTarget(null, new Vector3(line.Rec.x, 0, line.Rec.z), line.Rec.target);
@@ -478,7 +479,7 @@ namespace KW.Presentation
                 string jam = load > cap * 1.05 ? Texts.L("  ·  ENGPASS", "  ·  BOTTLENECK") : "";
                 Hud.SetPrompt(double.IsInfinity(up) ? name + Texts.L(" · voll ausgebaut", " · fully upgraded") : Texts.L($"{name} ausbauen (+60 %)", $"Upgrade {name} (+60%)"),
                     (double.IsInfinity(up) ? "" : Texts.Money(up) + "  ·  ") + Texts.L($"×{d.factor:0.0#} wert · {Texts.Rate(load)}/{Texts.Rate(cap)} Steine/s", $"×{d.factor:0.0#} value · {Texts.Rate(load)}/{Texts.Rate(cap)} stones/s")
-                    + jam + Texts.L("  ·  B Band → ", "  ·  B belt → ") + Stations.TargetName(v.Rec.target));
+                    + jam + Texts.L($"  ·  {InputGlyphs.Name("B")} Band → ", $"  ·  {InputGlyphs.Name("B")} belt → ") + Stations.TargetName(v.Rec.target));
                 if (use)
                 {
                     if (Session.Stations.Upgrade(v.Rec)) { _snd.Play(_snd.Buy, 0.6f); Hud.SetMoney(State.money, 0); Hud.SnapMoney(); _fx.Dust(v.Root.position + Vector3.up, 2f, new Color(0.88f, 0.8f, 0.66f, 0.5f), 6); Save(); }
@@ -525,7 +526,7 @@ namespace KW.Presentation
             else if (near == "plant")
             {
                 if (State.Level("sieb") <= 0)
-                    Hud.SetPrompt(Texts.L("Siebanlage · steht still", "Screening plant · idle"), Texts.L("„Sieb“ im Skilltree (T) kaufen", "Buy \"Sieve\" in the skill tree (T)"));
+                    Hud.SetPrompt(Texts.L("Siebanlage · steht still", "Screening plant · idle"), Texts.L($"„Sieb“ im Skilltree ({InputGlyphs.Name("T")}) kaufen", $"Buy \"Sieve\" in the skill tree ({InputGlyphs.Name("T")})"));
                 else
                 {
                     var st = State.gradeStock ?? new long[4];
@@ -623,7 +624,7 @@ namespace KW.Presentation
             int per = Session.Economy.Shovel.perScoop;
             if (Drive != null && Drive.Driving)
                 Hud.SetBag(Texts.L("Radlader-Schaufel", "Loader bucket"), Session.Loader.Load, Session.Loader.Capacity,
-                    Texts.L("Linksklick runter · Rechtsklick hoch", "Left click down · right click up"));
+                    Texts.L($"{InputGlyphs.Name("Lower")} runter · {InputGlyphs.Name("Lift")} hoch", $"{InputGlyphs.Name("Lower")} down · {InputGlyphs.Name("Lift")} up"));
             else
                 Hud.SetBag(Texts.Name(Session.Economy.Container), State.bag, Session.Economy.Capacity,
                     Texts.Name(Session.Economy.Shovel) + " · " + (per == 1 ? Texts.L("1 Stein pro Griff", "1 stone per grab") : per + Texts.L(" Steine pro Griff", " stones per grab")));
