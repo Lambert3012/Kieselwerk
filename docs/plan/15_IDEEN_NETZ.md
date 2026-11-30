@@ -52,6 +52,10 @@ mindmap
       7.1 Look
       7.2 Leben
       7.3 Zeit
+    10 Koop
+      10.1 Gemeinsames Werk
+      10.2 Koop-Momente
+      10.3 Technik
     9 Geschichte
       9.1 Chef-Anrufe
       9.2 Lagebericht
@@ -346,3 +350,21 @@ graph LR
 - 9.3.2 Diamant = Stein aus dem Ring seiner Frau ⇄ 1.4.2 (noch zu bestätigen)
 - 9.3.3 Finale: Herbert am Baggersee ⇄ 8.3.1 ✅
 - 9.3.4 Geschichte in der Welt: Fotos, Zeitung, Radio ⇄ 7.2 ✅
+
+## 10 Koop ✅ (Phase 7, Spec 18)
+### 10.1 Gemeinsames Werk
+- 10.1.1 Gemeinsam: Berg, Kasse, Skilltree, Fuhrpark, Chef ✅
+- 10.1.2 Persönlich: Figur, Werkzeug, Behälter, Kosmetik, Chips ⇄ 7.4.3 ✅
+- 10.1.3 Rollen ergeben sich (graben, bauen, sortieren, fahren) ⇄ 2, 3, 4.1, 3.4 ✅
+### 10.2 Koop-Momente
+- 10.2.1 Steine zuwerfen ⇄ 2.2 ✅
+- 10.2.2 Chef-Anruf über Lautsprecher, wer rangeht entscheidet ⇄ 9.2 ✅
+- 10.2.3 Blackjack als Mehrspieler-Tisch ⇄ 7.4.2 ✅
+- 10.2.4 Ping + Emotes ⇄ 4.4 ✅
+- 10.2.5 Gemeinsame große Momente (Diamant, Baggersee) ⇄ 1.4.2, 8.3 ✅
+### 10.3 Technik
+- 10.3.1 Befehle durch `GameSession` ab Phase 1 ✏️ (Sinn-Prüfung: sonst später Umbau aller Systeme) ✅
+- 10.3.2 Host-Autorität, Berg als Säulen-Anzahl ⇄ 1.1.1 ✅
+- 10.3.3 Physik-Steine nur beim Host ⇄ 1.1.5 ✅
+- 10.3.4 0 €: Netcode + EOS/Unity Relay, Einladungs-Code ✅
+- 10.3.5 Öffentliche Lobbys ⏸

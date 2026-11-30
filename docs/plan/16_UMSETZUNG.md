@@ -25,6 +25,7 @@ richtigen Reihenfolge; das **Warum** steht in den Konzepten:
 3. Tests nie abschalten; PlayMode-/Agent-Tests mit umbauen.
 4. Am Ende jedes Schritts: Abnahme-Satz prüfen, Beleg-Screenshot, WORKLOG abhaken.
 5. Neue Upgrades nur nach der Regel „Verb, Entscheidung oder Bild – keine reinen Prozent“.
+6. **Koop-fähig bauen (18_MEHRSPIELER.md):** jede Zustandsänderung als Befehl durch `GameSession`, jede Änderung als Ereignis – auch wenn Koop erst in Phase 7 kommt.
 
 ---
 
@@ -108,6 +109,18 @@ Pausenraum (17): Spielautomat + Blackjack mit Chips, Kosmetik; Fotos/Zeitung/Rad
 
 Renaturierung zum Baggersee, Werks-Rückblick mit Zeitraffer, Geologie je Werk (Flusskies, Kalkstein, Granit,
 Marmor), Tag/Nacht. Geschichte (17): Herbert am Baggersee, Diamant-Geschichte, Anrufe in neuen Werken. Kunst-Spur: Material-/Farbsätze je Geologie, Trailer-Bildmomente.
+
+---
+
+## Phase 7 – Koop (18_MEHRSPIELER.md)
+
+| Schritt | Was | Fertig, wenn |
+|---|---|---|
+| 7.1 | Netcode for GameObjects + EOS (oder Unity Relay), Einladungs-Code | zwei Rechner im selben Werk |
+| 7.2 | Host führt `GameSession`, Gäste schicken Befehle; Berg als Säulen-Anzahl | Gast gräbt, beide sehen dasselbe |
+| 7.3 | Bänder, Verkauf im Silo, Kauf, Bau, Maschinen im Netz | ganze Kette zu zweit spielbar |
+| 7.4 | Ping, Emotes, Zuwerfen, Chef über Lautsprecher, Blackjack-Tisch | Koop-Momente funktionieren |
+| 7.5 | Drop-in/out, Wiederverbinden, Balance je Spielerzahl, 4 Spieler | Abend zu viert ohne Abbruch |
 
 ---
 
