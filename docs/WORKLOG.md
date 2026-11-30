@@ -26,7 +26,7 @@ Erledigt heute: Phase 0 komplett · Phase 1.1–1.5 · 1.6 teilweise (Bandsteine
 **Offen – in dieser Reihenfolge:**
 - [ ] 1.6 Rest: loser Stein auf dem Gurt wird Bandstein (`LooseStones` → `BeltNetwork.InsertAt`), Eimer über dem Band kippen (Steine an der Blickstelle einsetzen), E am Band = Stein herunternehmen (Funde/Glitzer), Spieler auf dem Band mitfahren, „×k“ für Bündel sichtbar (größerer Stein oder kleiner Haufen + Zahl).
 - [ ] 1.7 Silo-Moment: Steine fallen am Bandkopf sichtbar ins Silo (Fx), Münzen fliegen vom Silo zum Zähler (heute: Popup alle 1,2 s), Anzeigetafel am Silo (Steine/min, €/min).
-- [ ] Radlader: Kippen am Trichter verkauft noch sofort → in den Trichter füttern (`Network.Feed`), Kippen am Silo bleibt sofort.
+- [x] Radlader: Kippen am Trichter fährt übers Band (`WheelLoader.TipInto`, Test), Kippen am Silo bleibt sofort – 30.11.
 - [ ] Stationsbunker sichtbar füllen (Haufen im Bunker), rotes Stau-Licht am Bandende (Spec B).
 - [ ] Bot: Belegung „Kette nur so weit wie die langsamste Station“ dem Spieler beibringen (Lernziel/Hinweis), sonst staut ein Spieler alles in eine Kette.
 - [ ] Alte Felder `Stations.Load/_load`, `Stations.Deliver/Flow`, `StationRecord.passed` aufräumen (nur noch Altlast; `passed` bleibt im Spielstand lesbar).

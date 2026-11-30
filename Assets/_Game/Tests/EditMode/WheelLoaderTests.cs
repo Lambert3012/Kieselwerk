@@ -39,6 +39,22 @@ namespace KW.Core.Tests
         }
 
         [Test]
+        public void TippingIntoAHopper_PaysInTheSilo_NotAtOnce()
+        {
+            var s = NewSession(1e6);
+            s.State.stats.earned = s.Loader.Cost;
+            Assert.That(s.Loader.Buy(), Is.EqualTo(BuyResult.Ok));
+            var h = new HopperRecord { x = 0, z = 0 };
+            s.State.hoppers.Add(h);
+            s.State.loaderLoad = 300;
+            double m0 = s.State.money;
+            Assert.That(s.Loader.TipInto(h, s.Network), Is.EqualTo(300));
+            Assert.That(s.State.loaderLoad, Is.EqualTo(0));
+            Assert.That(s.State.money, Is.EqualTo(m0), "nothing paid at the hopper");
+            Assert.That(s.Network.StonesOnBelts, Is.EqualTo(300));
+        }
+
+        [Test]
         public void TheLoader_IsTooExpensive_WithoutMoney()
         {
             var s = NewSession(10);

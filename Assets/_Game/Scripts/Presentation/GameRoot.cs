@@ -946,9 +946,11 @@ namespace KW.Presentation
         void DumpLoader(BeltView.Line hopper)
         {
             int n;
-            double v = Session.Loader.Dump(out n);
+            double v = 0;
+            if (hopper != null && hopper.Rec != null) n = Session.Loader.TipInto(hopper.Rec, Session.Network);   // paid in the silo
+            else v = Session.Loader.Dump(out n);
             if (n <= 0) return;
-            _earnLog.Enqueue((Time.time, v));
+            if (hopper == null) _earnLog.Enqueue((Time.time, v));
             Drive.Tip();
             Drive.SetLoad(0, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat });
             var target = hopper != null ? hopper.Intake : SiloChute != null ? SiloChute.position : Silo.position + Vector3.up * 1.5f;
@@ -963,8 +965,8 @@ namespace KW.Presentation
                 _fx.Fly(from + UnityEngine.Random.insideUnitSphere * 0.6f, target + UnityEngine.Random.insideUnitSphere * 0.5f,
                     0.7f + UnityEngine.Random.value * 0.2f, 2.4f, 0.35f + i * 0.02f, 1.0f, last ? (Action)(() =>
                     {
-                        SellLanded(target, v);
-                        if (hopper != null) Belts.Pour(hopper, Mathf.Clamp(n / 3, 6, 160));
+                        if (hopper == null) SellLanded(target, v);
+                        else _snd.PlayAt(_snd.Thud, target, 0.6f, 0.8f, 35f);
                     }) : null);
             }
             Player.Shake = Mathf.Max(Player.Shake, 0.06f);
