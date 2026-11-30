@@ -98,3 +98,22 @@ Wie die Spiele das technisch lösen, steht nirgends – Umsetzung unten ist eige
 - Silo-Kapazität: füllt sich das Silo und muss ein Lkw abholen? (Vorschlag: nein, Silo verkauft sofort; Lkw bleibt Deko
   für Aufträge.)
 - Mehrere Silos (Silo-Ring #25) je Körnung mit eigenem Preis – passt gut zur Weiche „nach Körnung“.
+
+---
+
+## Teil E – Steingrößen (Nutzer 30.11., Entwurf)
+
+Idee: Steine unterschiedlich groß, große bringen mehr → Abwechslung beim Graben und ein Grund für Werkzeuge,
+Brecher und Sieb. Nicht zu viel, wenn es bei 4 Größen bleibt und sie nach und nach auftauchen.
+
+| Größe | Plätze | Anteil (Vorschlag) | Wert | tragbar mit |
+|---|---|---|---|---|
+| Kiesel | ½ | ~55 % | ½ | Hand |
+| Stein | 1 | ~30 % | 1 | Hand |
+| Brocken | 2 | ~12 % | 2 × 1,15 | Eimer/Schubkarre |
+| Findling | 8 (2×2×2) | ~3 % | 8 × 1,3 | Maschine, Radlader, Hallenkran |
+
+- Gezählt wird in Platz-Einheiten: die 5 Mio. bleiben, HUD sagt weiter „Steine“.
+- Brecher zerlegt Brocken/Findlinge in Splitt → klarer Sinn der ersten Station.
+- Sieb sortiert nach echter Größe statt nach abstrakten Körnungen.
+- Risiko: mehr Regeln beim Greifen/Band/Stapeln – deshalb Findlinge selten und erst nach dem Eimer.

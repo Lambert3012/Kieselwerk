@@ -63,6 +63,17 @@ Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.); spät steht ein Bandste
 - [ ] Ferne > ~30 m: vereinfachte Darstellung aus denselben Steinen, weicher Übergang
 - [ ] Leistung: Nahbereich ~70k Instanzen (heute ~47k), Ziel 60 FPS auf „mittel“, „niedrig“ nur oberste Lage; im Windows-Build messen
 
+**E – Steingrößen** (Nutzer 30.11.: „große Steine bringen mehr als kleine – Variation?“; Entwurf, noch zu bestätigen)
+- [ ] 4 Größen, gezählt in Platz-Einheiten (Summe bleibt 5 Mio.): Kiesel ½ Platz (~55 %), Stein 1 (~30 %), Brocken 2 (~12 %), Findling 8 = 2×2×2 (~3 %)
+- [ ] Wert ≈ Größe × leichter Bonus für große (Brocken +15 %, Findling +30 %), damit der Schnitt der Wirtschaft gleich bleibt
+- [ ] Tragen als Fortschritt: Hand bis Stein, Brocken ab Eimer/Schubkarre, Findling nur mit Maschine/Radlader/Hallenkran → kleine Belohnungs-Momente
+- [ ] Backenbrecher zerlegt Brocken/Findlinge in Splitt (viele kleine, mehr wert) → Brecher bekommt einen klaren Sinn
+- [ ] Siebanlage sortiert nach echter Größe → ersetzt die abstrakten Körnungen Sand/Feinkies/Grobkies/Zierkiesel (Körnungs-Aufträge anpassen)
+- [ ] Band: große Steine brauchen mehr Platz auf dem Gurt (Findling = 3 Plätze), Greifarm/Saugrohr schaffen nur bis Stein
+- [ ] Stapel-Berg (D): große Steine belegen mehrere Plätze der Lage; Findlinge liegen eher unten (Kerne von Hängen)
+- [ ] HUD weiter „Steine“ (Platz-Einheiten), Popup zeigt Größe („Findling! +2,40 €“)
+- [ ] Balance-Bot mit Größenmix
+
 **Danach**
 - [ ] Balance-Bot neu (Geld verzögert, Stau, Bandkosten je Meter): erstes Band < 15 min, längste Kaufpause Stunde 1 ≤ 300 s
 - [ ] Lernziele/Tutorial an Bauwerkzeug und Silo-Verkauf anpassen
