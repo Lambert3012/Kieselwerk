@@ -150,3 +150,14 @@ Regeln für jedes Asset:
 
 Ehrliche Einschätzung: Für die Haupt-Assets lohnt sich Kauf/Lizenz oder ein menschlicher 3D-Artist; Skripte bleiben
 für Kleinteile, Varianten und Platzierung.
+
+---
+
+## Teil H – Hochwertige UI (Nutzer 30.11.)
+
+Befund: Die UI (`UI/Hud.uss`) besteht aus gleichförmigen dunklen, stark abgerundeten Flächen mit Türkis/Gold – sauber,
+aber austauschbar. Es fehlt eine Formensprache, die zum Kieswerk gehört.
+
+Richtung „Werk“: Stahlblech, Nieten, Typenschilder, Warnband, Stempel, Papier/Klemmbrett. Teile der UI wandern in die
+Welt (Klemmbrett, Funkgerät, Anzeigetafel am Silo, Displays an Stationen). Shop zeigt echte 3D-Vorschauen.
+Einheitliche Tokens, Schriften mit fester Ziffernbreite, ruhige, einheitliche Animationen. Details: WORKLOG Block H.

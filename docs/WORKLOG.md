@@ -98,6 +98,22 @@ Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.); spät steht ein Bandste
 - [ ] Vorher/Nachher-Belege je Asset neben dem Referenzfoto (`docs/screenshots`)
 - [ ] Ehrlich prüfen: für Haupt-Assets (Radlader, Bagger, Silo) gekaufte/lizenzierte Modelle (Asset Store, Sketchfab mit Lizenz, Poly Haven CC0) oder ein*e 3D-Artist (Budget `08_BUDGET.md`) – reine Skript-Modelle aus Grundformen erreichen den Look kaum
 
+**H – Hochwertige UI** (Nutzer 30.11.: „die UI sollte auch hochwertiger aussehen“) – Spec Teil H
+Befund (`UI/Hud.uss`): überall gleiche dunkle, abgerundete Pillen (radius 22–40 px, 82 % Schwarz), Türkis/Gold-Akzente, eine Schrift (Archivo) → wirkt wie ein generisches Web-Dashboard, nicht wie ein Kieswerk.
+- [ ] Referenz-Board in Figma: UI aus Vorbildspielen (Satisfactory, PowerWash Simulator, Hydroneer, Baumaschinen-Simulatoren) + echte Baustellen-Grafik (Typenschilder, Warnschilder, Lieferscheine, Klemmbretter, Bauzaun-Banner)
+- [ ] Eigene Formensprache „Werk“: Stahlblech-Platten mit Fase und Nieten, Warnband-Kanten (gelb/schwarz) nur für Wichtiges, gestempelte Etiketten, Papier/Klemmbrett für Aufträge, Typenschild-Look für Maschinenwerte; 9-Slice-Grafiken aus Figma statt nur Farbflächen
+- [ ] Schriften: kräftige schmale Industrie-Schrift für Titel (OFL, z. B. Barlow Condensed/Oswald – prüfen), ruhige Textschrift, Ziffern mit fester Breite für Geld/Zähler (springen nicht)
+- [ ] Design-Tokens in `KWTheme.tss`: Farben, Abstände (8-px-Raster), Schriftgrößen-Stufen, Radien – keine Einzelwerte mehr in `Hud.uss`
+- [ ] Teilweise in der Welt statt als Overlay: Aufträge auf dem Klemmbrett/Whiteboard im Container, Funkgerät zeigt Meldungen, Anzeigetafel am Silo (Verkauft heute), Displays an Stationen (Last/Stau)
+- [ ] Shop/Fuhrpark: Karten mit gerenderten 3D-Vorschaubildern der echten Modelle (dreht sich beim Hover) statt Vektor-Icons; Vergleich „+35 % ggü. jetzt“, gesperrt = verblasst mit Schloss-Etikett
+- [ ] Bewegung: einheitliche Kurven (Ease-out rein, Ease-in raus), gestaffeltes Einblenden, Zähler rollen hoch, Hover/Drücken mit Tiefe + Klang, nichts springt
+- [ ] Icons: ein einheitlicher Satz (gleiche Strichstärke/Perspektive), eher detaillierte Piktogramme wie auf Baustellenschildern
+- [ ] HUD aufräumen: nur Geld, Behälter, aktueller Auftrag dauerhaft; Rest erscheint bei Bedarf und blendet aus
+- [ ] Skilltree an die Formensprache anpassen (Bauplan/Blaupausen-Look statt Sternennebel?) – mit Nutzer abstimmen
+- [ ] Hauptmenü mit 3D-Hintergrund (Hof im Abendlicht, Kamera fährt langsam)
+- [ ] Qualität: UI-Skalierung (1080p–4K, 16:10/21:9), Gamepad-Fokus sichtbar, Kontrast prüfen, Farbenblind-tauglich (Status nicht nur über Farbe)
+- [ ] Vorher/Nachher-Belege je Bildschirm (HUD, Shop, Fuhrpark, Büro, Skilltree, Menü)
+
 **Danach**
 - [ ] Balance-Bot neu (Geld verzögert, Stau, Bandkosten je Meter): erstes Band < 15 min, längste Kaufpause Stunde 1 ≤ 300 s
 - [ ] Lernziele/Tutorial an Bauwerkzeug und Silo-Verkauf anpassen
