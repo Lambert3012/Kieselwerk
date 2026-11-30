@@ -10,8 +10,9 @@ gerade für Koop gelobt. Nur Planung, kein Code.
 
 **Koop für 2–4 Spieler in einem gemeinsamen Werk.** Kein Gegeneinander.
 - **Gemeinsam:** ein Berg, eine Kasse, ein Bauplan-Skilltree, ein Fuhrpark, ein Chef.
-- **Persönlich:** Spielfigur, Werkzeug in der Hand, Behälter-Inhalt, Kosmetik (Helm, Warnweste, Eimer-Skin aus den
-  Pausenraum-Chips), Chips selbst.
+- **Persönlich:** Spielfigur, Werkzeug in der Hand, Behälter-Inhalt, Kosmetik (Helm, Warnweste, Eimer-Skin).
+- **Entschieden 30.11.: 2–4 Spieler.**
+- Pausenraum mit gemeinsamer Werkskasse (Spielgeld, 17): Host-Einstellung „frei / nur Host / Limit pro Spieler“.
 - **Rollen entstehen von selbst** (nicht festgelegt): einer gräbt und wirft aufs Band, einer baut Linien, einer steht
   am Leseband und sortiert, einer fährt Radlader.
 - **Ohne Freunde voll spielbar**: Einzelspieler bleibt der Normalfall, Koop kommt dazu (Drop-in/Drop-out).
@@ -45,7 +46,7 @@ gerade für Koop gelobt. Nur Planung, kein Code.
 |---|---|
 | Lose Physik-Steine (geworfen, gerollt) laufen auf jedem Rechner anders | Physik-Steine rechnet nur der Host; andere sehen sie geglättet. Lokale Deko-Steine (Staub, kleine Kiesel) bleiben lokal |
 | Viele Systeme greifen heute direkt in den Zustand (Kauf, Graben, Bauen) | **Ab Phase 1 alles als Befehl** (`Befehl: Graben(x,z)`, `Kaufen(id)`, `BandBauen(a,b)`) durch eine Stelle in `GameSession` – auch im Einzelspieler. Dann ist Netz später „nur“ Befehle verschicken |
-| Spielstand gehört wem? | dem Host; Gäste behalten Kosmetik/Chips lokal |
+| Spielstand gehört wem? | dem Host; Gäste behalten ihre Kosmetik lokal |
 | Balance: 4 Spieler räumen den Berg schneller | Kosten und Ziele skalieren leicht mit Spielerzahl, oder Option „großer Berg“ für Koop |
 | Testen braucht mehrere Spieler | Unity 6 „Multiplayer Play Mode“ (mehrere Instanzen im Editor) + Bot als Mitspieler |
 | Leistung: zusätzliche Figuren, Werkzeuge, Netz-Updates | Budget in 13 Abschnitt 6 um Koop erweitern |
@@ -74,6 +75,5 @@ gerade für Koop gelobt. Nur Planung, kein Code.
   zäh an.
 
 ## Offene Fragen an den Nutzer
-- 2–4 Spieler oder mehr?
 - Kosten skalieren mit Spielerzahl, oder lieber „größerer Berg“ im Koop?
 - Erst nur mit Freunden per Code (empfohlen), oder auch öffentliche Lobbys?

@@ -74,27 +74,38 @@ Im Baucontainer eine **Pausenecke**: Kaffeemaschine, Kicker-Poster – und als G
 | **Blackjack** | klassisch, Spieler gegen Geber, Hit/Stand/Double | Geber-Hand mit Steinchen als Chips |
 | optional später | Würfelbecher / Schnick-Schnack-Schnuck mit dem Lkw-Fahrer | Mini-Gag |
 
-### Sinn-Prüfung (wichtig)
-1. **Wirtschaft darf nicht kippen.** Glücksspiel mit Spielgeld kann den Fortschritt überspringen (Glückssträhne) oder
-   frustrieren (alles verspielt).
-   → Einsatz **gedeckelt** (z. B. höchstens ~2 min aktuelles Einkommen pro Runde), **leichter Hausvorteil** (Geld-Senke,
-   kein Geldautomat), Jackpot **nicht** als Geld, sondern **kosmetisch/Sammlung**: goldener Eimer, Automaten-Plakette
-   in der Vitrine, Erfolg.
-2. **Kein echtes Geld, keine Käufe, keine Lootboxen** – nur Spielgeld, rein zum Spaß. Das bleibt so.
-3. **Alterseinstufung:** simuliertes Glücksspiel kann die Einstufung anheben (PEGI/USK, Store-Angaben). → Vor dem Release
-   prüfen; Plan B: **Chips statt Euro** (eigene Pausen-Chips, die man nicht in Geld tauschen kann) – entschärft Einstufung
-   und Wirtschaft zugleich. **Empfehlung: Plan B von Anfang an.**
-4. **Ausschaltbar:** Einstellung „Pausenraum-Spiele ausblenden“ (Automat/Tisch werden zu Kaffeemaschine/Werkbank).
-5. **Running Gag statt Sucht-Schleife:** keine Belohnung fürs Dauerspielen; nach einigen Runden ruft Herbert an:
-   „Ich hör doch den Automaten bimmeln! Zurück an den Berg!“
+### Entscheidung (Nutzer 30.11.): **mit echtem Spielgeld**
+> „Ich würde das Spielgeld nehmen, dadurch kann man alles verlieren und keinen Fortschritt machen oder schnell
+> vorankommen. Das gibt dem Spiel einen Reiz.“
 
-### Chips (Plan B)
-- Chips bekommt man **für Arbeit**, nicht für Geld: z. B. je erledigtem Lagebericht-Ziel, je geräumtem Feld, als
-  Tagesbonus. Damit wird der Pausenraum eine kleine **Belohnungsecke** für Ziele.
-- Chips gewinnt/verliert man im Pausenraum; gegen Chips gibt es nur **Kosmetik** (Lackfarben für Maschinen, Helm, Eimer-
-  Skins, Poster für den Container, Musik fürs Radio) und Vitrinen-Plaketten.
-- So bleibt die Wirtschaft unberührt, und Kosmetik hat endlich eine Quelle (passt zu „liebevoll realistisch“: Lackfarben,
-  Aufkleber).
+Der Pausenraum ist damit bewusst ein **Risiko-Werkzeug**: Wer will, setzt die Werkskasse aufs Spiel, um schneller
+voranzukommen – oder verliert sie. Der erste Plan (Chips, nur Kosmetik) ist verworfen.
+
+### Damit der Reiz bleibt und nichts kaputtgeht
+1. **Kein Sackgassen-Zustand.** Selbst mit 0 € geht es weiter: Hand graben kostet nichts, Maschinen und Bänder laufen
+   weiter, gekaufte Skills/Maschinen bleiben. Man verliert **Bargeld**, nie Gebautes. (Test im Bot: Spielstand mit 0 €
+   erreicht wieder den nächsten Kauf in < 5 min.)
+2. **Kein Neu-Laden-Trick.** Nach jeder Runde wird sofort gespeichert – sonst wäre das Risiko keins (Speichern vor dem
+   Spiel, bei Verlust neu laden).
+3. **Ehrliche Quoten**, wie echt: Blackjack mit kleinem Hausvorteil (~1–2 %), Automat mit ~92–95 % Auszahlung. Auf lange
+   Sicht verliert man leicht – kurzfristig sind große Gewinne möglich. Quoten stehen offen am Automaten (Typenschild).
+4. **„Alles setzen“ erlaubt** (das ist der Reiz), mit kurzem Bestätigungs-Dialog („Wirklich die ganze Kasse?“). Höchst-
+   einsatz am Automaten durch Münzschacht begrenzt (Automat = kleines Risiko, Blackjack = großes).
+5. **Jackpot** zahlt Geld **und** gibt eine Plakette für die Vitrine + Erfolg.
+6. **Herbert als Gewissen:** ruft nach großen Verlusten/Gewinnen an („Hab gehört, du hast die Kasse verzockt …“), mit
+   Humor, ohne Strafe. Lagebericht-Option „ehrlich zugeben“.
+7. **Wirtschaft:** Balance-Bot spielt nicht im Pausenraum; Zielzeiten gelten ohne Glücksspiel. Der Pausenraum ist ein
+   freiwilliger Hebel daneben.
+8. **Kein echtes Geld, keine Käufe, keine Lootboxen** – nur Spielgeld. Das bleibt so.
+9. **Alterseinstufung:** simuliertes Glücksspiel hebt die Einstufung meist an (PEGI/USK; auf itch.io/Steam als Angabe in
+   der Selbsteinstufung). → bewusst in Kauf genommen; vor dem Release korrekt angeben, Store-Text erwähnt es.
+10. **Ausschaltbar:** Einstellung „Pausenraum-Spiele ausblenden“.
+
+### Koop (18_MEHRSPIELER.md)
+- Die Kasse ist gemeinsam → einer kann die Werkskasse verspielen. Das ist Chaos-Spaß, kann aber nerven. Daher
+  **Host-Einstellung**: „Pausenraum mit Werkskasse: frei / nur Host / Limit pro Spieler“ (Standard: frei, mit Ansage
+  im Chat „Kim setzt 40.000 € auf Blackjack!“).
+- Blackjack-Tisch für alle gleichzeitig; Mitspieler können zuschauen und anfeuern.
 
 ### Umsetzung (Darstellung)
 - Automat: Blender-Modell (alter Wandautomat, Glühbirnen, Hebel), echte Walzen-Physik/Animation, Klingeln, Münzschacht.
@@ -107,10 +118,10 @@ Im Baucontainer eine **Pausenecke**: Kaffeemaschine, Kicker-Poster – und als G
 ## Einordnung in die Phasen (16_UMSETZUNG.md)
 - **Phase 1:** erstes Telefonat als Einstieg (Text + Brabbel-Stimme), Wandtelefon im Container.
 - **Phase 3:** Lageberichte mit Antwort-Wahl + Ziel bis zum nächsten Anruf; Mailbox.
-- **Phase 5:** Pausenraum (Automat, Blackjack) mit Chips + Kosmetik; Fotos/Zeitung/Radio.
+- **Phase 5:** Pausenraum (Automat, Blackjack) mit Spielgeld, sofortigem Speichern, Herbert als Gewissen; Fotos/Zeitung/Radio.
 - **Phase 6:** Herberts Besuch am Baggersee, Diamant-Geschichte, Anrufe in neuen Werken.
 
 ## Offene Fragen an den Nutzer
 - Name und Art des Chefs (Herbert, brummig mit Herz) – passt das?
 - Diamant = Stein aus dem Ring seiner Frau – zu kitschig oder genau richtig?
-- Pausenraum mit Chips statt Euro (empfohlen) – einverstanden?
+- ~~Chips statt Euro~~ → entschieden 30.11.: **mit Spielgeld** (Risiko ist gewollt).

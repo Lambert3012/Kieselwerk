@@ -103,7 +103,7 @@ Kunst-Spur: Silo/Container, lebendige Welt (Requisiten), Werkstatt als Einbau-Or
 Weichen + Zusammenführung, Silo je Sorte, Sortieranlage, Sorten-Aufträge mit Kunde, Vitrine + Sets, Sammler,
 Werkzeuggürtel (Hammer/Lupe/Greifzange), Kernfels-Leiter, Steinsäge + Druse, Anbaugeräte.
 Kunst-Spur: Klemmbrett/Funkgerät, Bauplan-Skilltree, Hauptmenü 3D.
-Pausenraum (17): Spielautomat + Blackjack mit Chips, Kosmetik; Fotos/Zeitung/Radio.
+Pausenraum (17): Spielautomat + Blackjack mit Spielgeld (sofort speichern, kein Sackgassen-Zustand); Fotos/Zeitung/Radio.
 
 ## Phase 6 – Werks-Ende und neue Werke
 

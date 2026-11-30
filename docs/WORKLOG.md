@@ -182,21 +182,22 @@ Regel: jedes neue Upgrade ändert ein Verb, eine Entscheidung oder das Bild/den 
 - [ ] Bogen je Werk an die Akte gekoppelt; Diamant = Stein aus dem Ring seiner Frau; Finale: Herbert kommt zum Baggersee
 - [ ] Geschichte in der Welt: Fotos, Zeitungsausschnitte (ändern sich mit Fortschritt), Radio-Lokalsender, alte Mailbox-Nachrichten
 - [ ] Pausenraum im Container: Spielautomat „Steinreich“ (Sorten-Symbole) + Blackjack-Tisch, Blender-Modelle, Bedienung in der Welt
-- [ ] Mit **Chips statt Euro** (Chips für erfüllte Ziele/Felder, nur gegen Kosmetik: Lackfarben, Eimer-Skins, Poster, Radio-Musik) – Wirtschaft bleibt unberührt
-- [ ] Einsatzgrenze, kein Echtgeld/keine Käufe, Einstellung „Pausenraum-Spiele ausblenden“, Alterseinstufung vor Release prüfen
+- [ ] **Mit Spielgeld** (Nutzer 30.11.: „alles verlieren oder schnell vorankommen – das gibt den Reiz“): „Alles setzen“ mit Bestätigung, ehrliche Quoten (Blackjack ~1–2 % Hausvorteil, Automat 92–95 %), Jackpot = Geld + Vitrinen-Plakette
+- [ ] Kein Sackgassen-Zustand (mit 0 € geht es weiter, Gebautes bleibt; Bot-Test 0 € → nächster Kauf < 5 min), sofort speichern nach jeder Runde (kein Neu-Laden-Trick), kein Echtgeld/keine Käufe, ausblendbar, Alterseinstufung beim Release angeben
 - [ ] Running Gag: Herbert ruft an, wenn man zu lange am Automaten steht
-- [ ] Offen: Name/Art des Chefs, Diamant-Geschichte, Chips statt Euro bestätigen
+- [x] Entschieden 30.11.: Pausenraum mit Spielgeld
+- [ ] Offen: Name/Art des Chefs, Diamant-Geschichte
 
 **N – Mehrspieler/Koop** (Nutzer 30.11.: „natürlich Mehrspieler, dann macht das Ganze viel mehr Spaß“) → `docs/plan/18_MEHRSPIELER.md`
 - [ ] **Ab Phase 1:** Architektur-Regel „jede Änderung als Befehl durch `GameSession`“ (Graben, Kaufen, Bauen, Werfen …) + Ereignisse – auch im Einzelspieler
-- [ ] Koop 2–4 Spieler in einem Werk: gemeinsame Kasse/Berg/Skilltree/Chef, persönliche Figur/Werkzeug/Behälter/Kosmetik/Chips; Einzelspieler bleibt Normalfall, Drop-in/out
+- [ ] Koop 2–4 Spieler in einem Werk: gemeinsame Kasse/Berg/Skilltree/Chef, persönliche Figur/Werkzeug/Behälter/Kosmetik (entschieden: **2–4 Spieler**); Pausenraum im Koop: Host-Einstellung „Werkskasse frei / nur Host / Limit pro Spieler“; Einzelspieler bleibt Normalfall, Drop-in/out
 - [ ] Host-Autorität mit `KW.Core`; Berg im Netz nur als Säulen-Anzahl (Steine aus Hash), Bänder deterministisch, Physik-Steine nur beim Host
 - [ ] Netzwerk 0 €: Netcode for GameObjects + Epic Online Services (oder Unity Relay/Lobby, Kontingent prüfen); Einladungs-Code; später Steam-Lobbys
 - [ ] Koop-Momente: Steine zuwerfen, zusammen Band fahren, Leseband zu zweit, Chef-Anruf über Lautsprecher, Blackjack als Mehrspieler-Tisch, Ping, Emotes
 - [ ] Graben beim Gast lokal vorhersagen (fühlt sich sofort an), Host bestätigt
 - [ ] Balance je Spielerzahl (Kosten/Ziele skalieren oder „großer Berg“), Tests mit Multiplayer Play Mode + Bot-Mitspieler
 - [ ] Phase 7 Koop-Prototyp (2 Spieler: graben, verkaufen, Band) → Ausbau → Feinschliff
-- [ ] Offen: Spielerzahl, Skalierung, nur Freunde per Code oder auch öffentliche Lobbys
+- [ ] Offen: Skalierung je Spielerzahl (Kosten/Ziele oder größerer Berg), nur Freunde per Code oder auch öffentliche Lobbys
 
 **Danach**
 - [ ] Balance-Bot neu (Geld verzögert, Stau, Bandkosten je Meter): erstes Band < 15 min, längste Kaufpause Stunde 1 ≤ 300 s
