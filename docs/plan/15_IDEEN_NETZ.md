@@ -52,6 +52,10 @@ mindmap
       7.1 Look
       7.2 Leben
       7.3 Zeit
+    9 Geschichte
+      9.1 Chef-Anrufe
+      9.2 Lagebericht
+      9.3 Bogen je Werk
     8 Fortschritt
       8.1 Bauplan-Skilltree
       8.2 Sammlung
@@ -315,3 +319,30 @@ graph LR
 - Bagger-Anbaugerät als echte Entscheidung Sortieren vs. Hammer (5.3.2)
 - Renaturierungs-Bild hängt im nächsten Werk (8.3.1.2)
 - Skilltree-Äste nach dem Weg des Steins (8.1.3)
+
+---
+
+## 7.4 Pausenraum ✅ (Phase 5, Spec 17)
+- 7.4.1 Spielautomat „Steinreich“ (Sorten als Symbole) ⇄ 1.3 ✅
+- 7.4.2 Blackjack-Tisch ✅
+- 7.4.3 **Chips statt Euro** ✏️ (Sinn-Prüfung: Spielgeld würde Wirtschaft kippen + Alterseinstufung) → Chips für Ziele ⇄ 9.2, nur Kosmetik ⇄ 7.1
+  - 7.4.3.1 Kosmetik-Quelle: Lackfarben, Eimer-Skins, Poster, Radio-Musik ✅
+- 7.4.4 Ausschaltbar, Einsatzgrenze, kein Echtgeld ✅
+- 7.4.5 Herbert ruft an, wenn man zu lange spielt ⇄ 9.1 ✅
+
+## 9 Geschichte ✅ (Spec 17)
+### 9.1 Chef-Anrufe
+- 9.1.1 Erstes Telefonat = Einstieg (ersetzt Einstiegstext) ✅ (Phase 1)
+- 9.1.2 Wandtelefon im Container → später Funkgerät ⇄ 7.2.2 ✅
+- 9.1.3 Brabbel-Stimme + Untertitel (0 €) ✅
+- 9.1.4 Anrufbeantworter, wenn man nicht rangeht ✅
+### 9.2 Lagebericht
+- 9.2.1 Antwort-Wahl ehrlich / angeben / Problem ✅ (Phase 3)
+- 9.2.2 Ziel bis zum nächsten Anruf, keine Strafe ⇄ 6.2 ✅
+- 9.2.3 „Problem melden“ ersetzt Tutorial-Texte ⇄ 4.4 ✅
+- 9.2.4 Herbert reagiert auf echte Zahlen (Stau, Stillstand, Rekord, Vitrine) ⇄ 5.2.3, 8.2 ✅
+### 9.3 Bogen je Werk
+- 9.3.1 an die 8 Akte gekoppelt ⇄ 13 Abschnitt 3 ✅
+- 9.3.2 Diamant = Stein aus dem Ring seiner Frau ⇄ 1.4.2 (noch zu bestätigen)
+- 9.3.3 Finale: Herbert am Baggersee ⇄ 8.3.1 ✅
+- 9.3.4 Geschichte in der Welt: Fotos, Zeitung, Radio ⇄ 7.2 ✅

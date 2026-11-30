@@ -55,6 +55,8 @@ Wenn 0.1 oder 0.3 scheitert: Teil D wird kleiner (echte Stapel nur im Nahbereich
 
 Kunst-Spur parallel: UI-Tokens + Schriften (`KWTheme.tss`), Referenz-Boards in Figma, **Radlader nach Detail-Checkliste**.
 
+Geschichte (17): erstes Telefonat als Einstieg, Wandtelefon im Container.
+
 ## Phase 2 – Weg bauen (Block C + Band-Stufen)
 
 | Schritt | Was | Fertig, wenn |
@@ -80,6 +82,7 @@ Kunst-Spur: Förderband + Stationen nach Checkliste, Stations-Displays, Silo-Taf
 | 3.6 | Rollen je Maschine, Stufen I–III, Hand-Kurve spät flacher | Bot: Maschinen 50/75/90 % |
 
 Kunst-Spur: Greifarm/Minibagger nach Checkliste; Shop mit 3D-Vorschau.
+Geschichte (17): Lageberichte mit Antwort-Wahl, Ziel bis zum nächsten Anruf, Anrufbeantworter.
 
 ## Phase 4 – Gestapelter Berg (Block D) · eigener Zweig
 
@@ -99,11 +102,12 @@ Kunst-Spur: Silo/Container, lebendige Welt (Requisiten), Werkstatt als Einbau-Or
 Weichen + Zusammenführung, Silo je Sorte, Sortieranlage, Sorten-Aufträge mit Kunde, Vitrine + Sets, Sammler,
 Werkzeuggürtel (Hammer/Lupe/Greifzange), Kernfels-Leiter, Steinsäge + Druse, Anbaugeräte.
 Kunst-Spur: Klemmbrett/Funkgerät, Bauplan-Skilltree, Hauptmenü 3D.
+Pausenraum (17): Spielautomat + Blackjack mit Chips, Kosmetik; Fotos/Zeitung/Radio.
 
 ## Phase 6 – Werks-Ende und neue Werke
 
 Renaturierung zum Baggersee, Werks-Rückblick mit Zeitraffer, Geologie je Werk (Flusskies, Kalkstein, Granit,
-Marmor), Tag/Nacht. Kunst-Spur: Material-/Farbsätze je Geologie, Trailer-Bildmomente.
+Marmor), Tag/Nacht. Geschichte (17): Herbert am Baggersee, Diamant-Geschichte, Anrufe in neuen Werken. Kunst-Spur: Material-/Farbsätze je Geologie, Trailer-Bildmomente.
 
 ---
 

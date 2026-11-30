@@ -175,6 +175,18 @@ Regel: jedes neue Upgrade ändert ein Verb, eine Entscheidung oder das Bild/den 
 - [ ] Skilltree-Äste nach dem Weg des Steins (Berg, Spieler, Transport, Verarbeitung, Maschinen, Verkauf)
 - [ ] Gestrichen: Kiepe, Lorenbahn, Abdeckhaube, Personal-System, Dumper; Wetter ohne Gratis-Wäsche
 
+**M – Kleine Geschichte + Pausenraum** (Nutzer 30.11.: „Telefonat mit dem Chef, Lagebericht; Blackjack-Tisch/Spielautomat in der Hütte“) → `docs/plan/17_LORE_UND_PAUSENRAUM.md`
+- [ ] Einstieg: erstes Telefonat mit dem Chef (Herbert, brummig mit Herz) statt Einstiegstext; Wandtelefon im Container
+- [ ] Lagebericht alle ~15–25 min: 2–3 Antworten (ehrlich / angeben / Problem melden) → Ziel bis zum nächsten Anruf, Bonus + Ruf, keine Strafe; Herbert reagiert auf echte Zahlen
+- [ ] Nicht rangehen → Anrufbeantworter; Brabbel-Stimme + Untertitel DE/EN (0 €)
+- [ ] Bogen je Werk an die Akte gekoppelt; Diamant = Stein aus dem Ring seiner Frau; Finale: Herbert kommt zum Baggersee
+- [ ] Geschichte in der Welt: Fotos, Zeitungsausschnitte (ändern sich mit Fortschritt), Radio-Lokalsender, alte Mailbox-Nachrichten
+- [ ] Pausenraum im Container: Spielautomat „Steinreich“ (Sorten-Symbole) + Blackjack-Tisch, Blender-Modelle, Bedienung in der Welt
+- [ ] Mit **Chips statt Euro** (Chips für erfüllte Ziele/Felder, nur gegen Kosmetik: Lackfarben, Eimer-Skins, Poster, Radio-Musik) – Wirtschaft bleibt unberührt
+- [ ] Einsatzgrenze, kein Echtgeld/keine Käufe, Einstellung „Pausenraum-Spiele ausblenden“, Alterseinstufung vor Release prüfen
+- [ ] Running Gag: Herbert ruft an, wenn man zu lange am Automaten steht
+- [ ] Offen: Name/Art des Chefs, Diamant-Geschichte, Chips statt Euro bestätigen
+
 **Danach**
 - [ ] Balance-Bot neu (Geld verzögert, Stau, Bandkosten je Meter): erstes Band < 15 min, längste Kaufpause Stunde 1 ≤ 300 s
 - [ ] Lernziele/Tutorial an Bauwerkzeug und Silo-Verkauf anpassen
