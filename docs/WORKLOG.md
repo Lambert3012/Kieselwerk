@@ -22,7 +22,7 @@
 ### ▶ NEU 2026-11-30: Gestapelter Steinberg + Bänder wie Moon Sweepers (Spec `docs/plan/12_STEINBERG_UND_BAENDER.md`)
 **Gesamtkonzept + Phasen-Reihenfolge: `docs/plan/13_GESAMTKONZEPT.md` („Der Weg des Steins“) – dort steht, welcher Block wann dran ist (Spiel-Spur A→B→C→E/F→D→Logistik→Prestige-Geologien, Kunst-Spur G/H parallel).**
 Nutzer 30.11.: „schreibe nie Code, sondern leg das Ganze auf eine To-do-Liste im Repo ab“ → diese Sitzung nur geplant, nichts umgesetzt.
-Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.), jeder Stein braucht gleich viel Platz; spät steht ein Bandstein für mehrere + Bandstufen. Offen: Silo verkauft sofort (Vorschlag) oder füllt sich und braucht Lkw?
+Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.), jeder Stein braucht gleich viel Platz; spät steht ein Bandstein für mehrere + Bandstufen. Entschieden 30.11.: **Silo verkauft sofort** (kein Füllstand, kein Lkw-Zwang; Lkw bleibt Kulisse für Aufträge) · **Skilltree als Bauplan** (Blaupausen-Look).
 
 **A – Verkauf nur im Silo** (geht ohne Unity)
 - [ ] Trichter verkauft nicht mehr; Geld erst, wenn ein Stein in den Silo-Einlass fällt (Hand-Verkauf direkt am Silo bleibt)
@@ -109,7 +109,7 @@ Befund (`UI/Hud.uss`): überall gleiche dunkle, abgerundete Pillen (radius 22–
 - [ ] Bewegung: einheitliche Kurven (Ease-out rein, Ease-in raus), gestaffeltes Einblenden, Zähler rollen hoch, Hover/Drücken mit Tiefe + Klang, nichts springt
 - [ ] Icons: ein einheitlicher Satz (gleiche Strichstärke/Perspektive), eher detaillierte Piktogramme wie auf Baustellenschildern
 - [ ] HUD aufräumen: nur Geld, Behälter, aktueller Auftrag dauerhaft; Rest erscheint bei Bedarf und blendet aus
-- [ ] Skilltree an die Formensprache anpassen (Bauplan/Blaupausen-Look statt Sternennebel?) – mit Nutzer abstimmen
+- [ ] Skilltree als Bauplan (Nutzer 30.11.): Blaupausen-Papier mit Raster, weiße Strichzeichnungen der Werkzeuge/Maschinen statt Glyphen, Äste als Leitungen/Bemaßungslinien, gekaufte Knoten werden „ausgeführt“ (Farbe, Stempel „FREIGEGEBEN“), Pan/Zoom bleibt, Notizen am Rand mit Handschrift-Schrift
 - [ ] Hauptmenü mit 3D-Hintergrund (Hof im Abendlicht, Kamera fährt langsam)
 - [ ] Qualität: UI-Skalierung (1080p–4K, 16:10/21:9), Gamepad-Fokus sichtbar, Kontrast prüfen, Farbenblind-tauglich (Status nicht nur über Farbe)
 - [ ] Vorher/Nachher-Belege je Bildschirm (HUD, Shop, Fuhrpark, Büro, Skilltree, Menü)
