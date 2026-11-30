@@ -73,7 +73,7 @@ namespace KW.Presentation
                 case "sprint": return L($"Rennen {10 * n} % schneller", $"Run {10 * n}% faster");
                 case "magnet": return L($"Zieht alle {(cfg.magnetBaseInterval / (1 + 0.3 * n)).ToString("0.#", C)} s Steine in den Behälter", $"Pulls pebbles into your container every {(cfg.magnetBaseInterval / (1 + 0.3 * n)).ToString("0.#", C)} s");
                 case "pockets": return L("Kram braucht keinen Platz im Behälter", "Junk takes no space in the container");
-                case "radio": return L("Taste Q verkauft von überall", "Press Q to sell from anywhere");
+                case "radio": return L($"Taste {UI.InputGlyphs.Name("Q")} verkauft von überall", $"Press {UI.InputGlyphs.Name("Q")} to sell from anywhere");
                 case "truck": return L($"Maschinen-Mulden fassen +{cfg.binBonusPerLevel * n * 100:0} %", $"Machine skips hold +{cfg.binBonusPerLevel * n * 100:0}%");
                 case "crew": return L($"Alle Maschinen +{cfg.crewBonusPerLevel * 100 * n:0} % schneller", $"All machines +{cfg.crewBonusPerLevel * 100 * n:0}% faster");
                 case "mR": return L($"Maschinen-Reichweite +{cfg.boomReachPerLevel * 100 * n:0} %", $"Machine reach +{cfg.boomReachPerLevel * 100 * n:0}%");

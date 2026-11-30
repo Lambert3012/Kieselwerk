@@ -14,3 +14,10 @@
 | Stil wirkt zu einfach oder uneinheitlich | mittel | „billig“-Eindruck | Art Direction mit klaren Do/Don'ts, Target Renders, Referenz-Asset zuerst |
 | Umfang zu groß für ein kleines Team | hoch | nichts wird richtig fertig | Bewusst begrenzter Umfang: ein Werk, ein Berg, 10 Maschinen – lieber weniger, dafür gut |
 | Outsourcing-Qualität schwankt | mittel | uneinheitlicher Look | Style Guide, Asset-Prüfung per Skript, Referenzmodell zuerst |
+| Treppen-Look beim gestapelten Berg (Säulen auf 0,72-m-Stufen) | hoch | Berg wirkt künstlich | Prototyp 0.1 vergleicht drei Varianten vor dem Umbau |
+| Springende Steine beim Nachrücken | mittel | Greifen fühlt sich billig an | Prototyp 0.2: Nachrücken weich animieren |
+| Buchführung über viele Orte (Berg, Hand, Mulde, Band, Station, unterwegs) | mittel | Steine verschwinden/entstehen, Ränge/Erfolge falsch | `StoneLedger` + Test „Summe konstant“ (0.4, umgesetzt 30.11.), später Laufzeit-Prüfung im Dev-Build |
+| Leistung: 70k Bergsteine + 3.000 Bandsteine + 50 Maschinen | mittel | unter 60 FPS auf „mittel“ | Prototyp 0.3 im Windows-Build; Fallback RenderMeshIndirect, Stapel nur im Nahbereich |
+| Spielstand v4 bricht alte Stände | mittel | Spieler verlieren Fortschritt | Umwandlung beschrieben (12 Teil A), Test mit echtem v3-Stand |
+| Umfang des Gesamtkonzepts (Phasen 0–6) | hoch | nichts wird fertig | je Phase spielbarer Stand, Abnahme-Satz, Kunst-Spur nur parallel |
+

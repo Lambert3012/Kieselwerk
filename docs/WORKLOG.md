@@ -144,12 +144,12 @@ Befund (`UI/Hud.uss`): überall gleiche dunkle, abgerundete Pillen (radius 22–
 **J – Risiken zuerst klären** (13_GESAMTKONZEPT.md Abschnitt 9) – vor dem großen Umbau kleine Prototypen
 - [ ] Prototyp Treppen: Säulen-Stapel auf 0,72-m-Stufen vs. Steine auf geglätteter Oberfläche vs. 0,5-m-Raster – Bilder vergleichen
 - [ ] Prototyp Springen: Stein aus der Säulenmitte nehmen, Nachrücken weich animieren
-- [ ] Buchführung „unterwegs“: Summe Berg + Hand + Physik + Band + Mulden + Stationen = Start-Summe, Test
+- [x] Buchführung „unterwegs“: `KW.Core.StoneLedger` (Berg/Hand/Mulden/Radlader/Band/Station/unterwegs/verkauft) + `StoneLedgerTests` (Summe konstant über Hand, Maschinen, Entladen, Radlader, Rutschen) – 30.11.
 - [ ] Leistungs-Prototyp: 70k Steine + 3.000 Bandsteine + 50 Maschinen im Windows-Build, „niedrig/mittel/hoch“
-- [ ] Gamepad-/Tastenbelegung für Bau-Modus festlegen
-- [ ] Spielstand-v4-Umwandlung beschreiben (Trichter, Halden, Radlader-Schaufel)
-- [ ] Credits-/Lizenzliste für freie Assets anlegen
-- [ ] 04_RISIKEN.md um diese Punkte ergänzen
+- [x] Gamepad-/Tastenbelegung für Bau-Modus festlegen → Tabelle in 12 Teil C; dazu Gamepad-Lücken geschlossen (Karte View, Funk ↓, Umsetzen ←) + Eingabe-Symbole in den Prompts – 30.11.
+- [x] Spielstand-v4-Umwandlung beschreiben → 12 Teil A „Spielstand v3 → v4“ – 30.11.
+- [x] Credits-/Lizenzliste für freie Assets anlegen → `docs/CREDITS.md` (2 Slugs nachtragen) – 30.11.
+- [x] 04_RISIKEN.md um diese Punkte ergänzen – 30.11.
 
 **K – Mehr Upgrades/Möglichkeiten/Features** (Nutzer 30.11.; Katalog `docs/plan/14_UPGRADES_UND_FEATURES.md`)
 Regel: jedes neue Upgrade ändert ein Verb, eine Entscheidung oder das Bild/den Ton – keine reinen Prozent-Boni mehr (nur noch als kleine Zwischenknoten).

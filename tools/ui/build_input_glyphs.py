@@ -46,12 +46,20 @@ def trigger():
             f'<path d="{p}" fill="{CREAM}" stroke="{INK}" stroke-opacity="0.2" stroke-width="1.5"/>')
 
 
-def dpad():
+def dpad(rot=0):
+    """D-pad with one arm highlighted: rot 0 = up, 90 = right, 180 = down, 270 = left."""
     p = "M32 8 H56 V32 H80 V56 H56 V80 H32 V56 H8 V32 H32 Z"
+    arm = (f'<g transform="rotate({rot} 44 44)"><path d="M33 9 H55 V32 H33 Z" fill="{GOLD}"/>'
+           f'<path d="M44 14 L52 26 H36 Z" fill="{INK}"/></g>')
     return (f'<path d="{p}" transform="translate(0 4)" fill="{EDGE}"/>'
             f'<path d="{p}" fill="{CREAM}" stroke="{INK}" stroke-opacity="0.25" stroke-width="1.5" stroke-linejoin="round"/>'
-            f'<path d="M33 9 H55 V32 H33 Z" fill="{GOLD}"/><path d="M44 14 L52 26 H36 Z" fill="{INK}"/>'
-            f'<circle cx="44" cy="44" r="5" fill="{INK}" fill-opacity="0.25"/>')
+            + arm + f'<circle cx="44" cy="44" r="5" fill="{INK}" fill-opacity="0.25"/>')
+
+
+def view_button():
+    """Xbox View / Select: small pill with two overlapping windows."""
+    return (disc() + f'<rect x="30" y="30" width="20" height="15" rx="3" stroke="{INK}" stroke-width="4" fill="none"/>'
+            f'<rect x="38" y="38" width="20" height="15" rx="3" fill="{CREAM}" stroke="{INK}" stroke-width="4"/>')
 
 
 def label(text, color, size, y):
@@ -65,7 +73,8 @@ GLYPHS = {
     "pad-x": disc() + label("X", "#2F6FD8", 38, 43), "pad-y": disc() + label("Y", "#D9A21B", 38, 43),
     "pad-rt": trigger() + label("RT", INK, 26, 44), "pad-lt": trigger() + label("LT", INK, 26, 44),
     "pad-rb": bumper() + label("RB", INK, 26, 43), "pad-lb": bumper() + label("LB", INK, 26, 43),
-    "dpad-up": dpad(),
+    "dpad-up": dpad(0), "dpad-right": dpad(90), "dpad-down": dpad(180), "dpad-left": dpad(270),
+    "pad-view": view_button(),
 }
 
 

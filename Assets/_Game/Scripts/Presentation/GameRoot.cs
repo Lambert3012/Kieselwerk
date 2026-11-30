@@ -318,7 +318,7 @@ namespace KW.Presentation
                 if (kb.digit3Key.wasPressedThisFrame) Shop.Show(ShopPanel.Tab.Office);
                 if (kb.fKey.wasPressedThisFrame && Shop.Current == ShopPanel.Tab.Skills) Shop.Tree.Fit();
             }
-            if (kb != null && kb.mKey.wasPressedThisFrame && !Menu.IsOpen && !Shop.IsOpen) { Map.Toggle(); _snd.Play(_snd.Click, 0.35f, Map.IsOpen ? 1.1f : 0.85f); }
+            if (((kb != null && kb.mKey.wasPressedThisFrame) || (pad != null && pad.selectButton.wasPressedThisFrame)) && !Menu.IsOpen && !Shop.IsOpen) { Map.Toggle(); _snd.Play(_snd.Click, 0.35f, Map.IsOpen ? 1.1f : 0.85f); }
             if (esc)
             {
                 if (Placing) EndPlacement(true);
@@ -511,7 +511,7 @@ namespace KW.Presentation
                 {
                     // the machine's bin is emptied by hand into the bucket (sell it at the silo or a hopper)
                     Hud.SetPrompt(Texts.L("Mulde leeren", "Empty the skip") + $" · {Texts.Count(r.Rec.stock)} / {Texts.Count(cap)}",
-                        Session.Economy.BagFull ? Texts.L("Eimer voll!", "Bucket full!") : Texts.Name(d) + Texts.L(" · R umsetzen", " · R to move"));
+                        Session.Economy.BagFull ? Texts.L("Eimer voll!", "Bucket full!") : Texts.Name(d) + Texts.L($" · {InputGlyphs.Name("R")} umsetzen", $" · {InputGlyphs.Name("R")} to move"));
                     if (use) UnloadMachine(r);
                 }
                 else
@@ -521,7 +521,7 @@ namespace KW.Presentation
                                : Texts.L($"Mulde {Texts.Count(r.Rec.stock)} / {Texts.Count(cap)} · Förderband baut sie automatisch ab", $"Skip {Texts.Count(r.Rec.stock)} / {Texts.Count(cap)} · a belt empties it automatically"));
                     if (use) BeginPlacement(r.Rec.type, r);
                 }
-                if (playing && kb != null && kb.rKey.wasPressedThisFrame) BeginPlacement(r.Rec.type, r);
+                if (playing && ((kb != null && kb.rKey.wasPressedThisFrame) || (pad != null && pad.dpad.left.wasPressedThisFrame))) BeginPlacement(r.Rec.type, r);
             }
             else if (near == "plant")
             {
@@ -594,7 +594,7 @@ namespace KW.Presentation
             else Hud.SetPrompt(null, null);
 
             // radio: sell from anywhere
-            if (playing && State.Level("radio") > 0 && kb != null && kb.qKey.wasPressedThisFrame) RadioSell();
+            if (playing && State.Level("radio") > 0 && ((kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && pad.dpad.down.wasPressedThisFrame))) RadioSell();
             // pebble magnet
             var pp = Player.transform.position;
             int mag = Session.MagnetTick(dt, pp.x, pp.z);
