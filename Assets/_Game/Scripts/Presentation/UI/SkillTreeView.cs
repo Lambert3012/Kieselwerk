@@ -413,7 +413,9 @@ namespace KW.Presentation.UI
                 _tipNow.text = n.Level > 0 ? Texts.L("Jetzt: ", "Now: ") + Texts.Effect(_eco.Cfg, n.Id, n.Level) : "";
                 _tipNext.text = n.State == State.Max ? Texts.L("Voll ausgebaut", "Fully upgraded")
                     : (n.Level > 0 ? Texts.L("Nächste: ", "Next: ") : "") + Texts.Effect(_eco.Cfg, n.Id, n.Level + 1);
-                if (n.State == State.Locked)
+                if (n.State == State.Locked && n.Def.planned)
+                    _tipCost.text = Texts.L("In Arbeit · noch nicht kaufbar", "In the works · not for sale yet");
+                else if (n.State == State.Locked)
                     _tipCost.text = Texts.L("Braucht ", "Needs ") + string.Join(", ", n.Def.requires.Select(r => Texts.Name(_eco.Cfg.Skill(r))));
                 else if (n.State == State.Max) _tipCost.text = "";
                 else _tipCost.text = Texts.Money(_eco.NextCost(n.Id)) + (n.State == State.Affordable ? "" : Texts.L("  · noch zu teuer", "  · not enough cash"));

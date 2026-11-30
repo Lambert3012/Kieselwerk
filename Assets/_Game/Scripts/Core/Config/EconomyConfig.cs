@@ -48,6 +48,7 @@ namespace KW.Core.Config
         public double factor;
         public double[] costs;      // explicit cost per level; overrides baseCost*factor^level when present
         public string[] requires;
+        public bool planned;        // shown in the tree, not for sale yet (its effect is not built)
 
         public double CostForLevel(int currentLevel)
         {

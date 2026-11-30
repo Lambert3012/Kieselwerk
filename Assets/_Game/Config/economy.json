@@ -422,7 +422,7 @@
       "requires": []
     },
     {
-      "id": "beltB",
+      "id": "beltB", "planned": true,
       "branch": "ops",
       "row": 1,
       "col": 0,
@@ -641,7 +641,7 @@
       ]
     },
     {
-      "id": "interest",
+      "id": "interest", "planned": true,
       "branch": "trade",
       "row": 2,
       "col": 1,
@@ -699,7 +699,7 @@
       ]
     },
     {
-      "id": "dowse",
+      "id": "dowse", "planned": true,
       "branch": "explore",
       "row": 2,
       "col": 0,
@@ -718,7 +718,7 @@
       ]
     },
     {
-      "id": "drone",
+      "id": "drone", "planned": true,
       "branch": "explore",
       "row": 2,
       "col": 1,

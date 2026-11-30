@@ -81,7 +81,7 @@ namespace KW.Core.Economy
         public bool IsUnlocked(string id)
         {
             var d = Cfg.Skill(id);
-            if (d == null) return false;
+            if (d == null || d.planned) return false;
             foreach (var r in d.requires ?? Array.Empty<string>()) if (S.Level(r) < 1) return false;
             return true;
         }

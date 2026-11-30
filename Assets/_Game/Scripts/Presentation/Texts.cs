@@ -105,6 +105,6 @@ namespace KW.Presentation
             id is "shov" or "bin" or "pow" or "reach" or "wide" or "hand" or "shoes" or "jump" or "sprint"
                 or "trade" or "sieb" or "silo" or "shake" or "wash" or "press" or "polish" or "market" or "bulk"
                 or "crit" or "magnet" or "pockets" or "radio" or "det" or "treasure" or "glitter" or "junkV" or "sorter"
-                or "truck" or "crew" or "mR" || id.StartsWith("tech_");
+                or "truck" or "crew" or "mR" or "bspd" || id.StartsWith("tech_");
     }
 }

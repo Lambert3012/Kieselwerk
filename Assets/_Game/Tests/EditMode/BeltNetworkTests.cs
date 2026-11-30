@@ -271,6 +271,16 @@ namespace KW.Core.Tests
         }
 
         [Test]
+        public void PlannedSkills_WithoutEffect_CannotBeBought()
+        {
+            var s = new GameSession(TestData.Config(), TestData.SmallWorld());
+            s.State.money = 1e9;
+            s.State.SetLevel("bspd", 4);
+            foreach (var id in new[] { "beltB", "interest", "dowse", "drone" })
+                Assert.That(s.Economy.CanBuy(id), Is.EqualTo(BuyResult.Locked), id + " is planned, not built");
+        }
+
+        [Test]
         public void MachineStones_StayMachineStones_UntilTheSilo()
         {
             var (_, net, h) = Setup(5f);

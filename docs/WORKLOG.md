@@ -36,7 +36,7 @@ Erledigt heute: Phase 0 komplett · Phase 1.1–1.5 · 1.6 großteils (Bandstein
 - [x] Stau-Lernhinweis (30.11.): voller Bunker → Meldung „STAU: Brecher schafft nur N Steine/s · ausbauen (E) oder Trichter mit B direkt ins Silo“ (höchstens alle 5 min).
 - [x] Altlast entfernt (30.11.): `Stations.Load/Deliver/Flow/Tick` weg, Fluss nur noch im `BeltNetwork`; `StationRecord.passed` bleibt im Spielstand lesbar.
 - [x] 2.4 Band-Stufen I–IV (30.11.): je Band, U/Steuerkreuz → am Band oder Trichter, 2/8/30 €/m, „Bandmotoren“ schaltet frei (Skill auf 4 Stufen gekürzt, vorher wirkungslos), Spuren sichtbar; Bündelung erst jenseits Stufe IV; Bot 432k € / 2 h, Ziele erfüllt.
-- [ ] 2.4 Rest: Stufe sichtbar machen (breiterer Gurt, Seitenbleche/Farbe, kräftigerer Motor-Ton), „Bandsieb“ (beltB) hat weiter keine Wirkung → neue Bedeutung geben oder entfernen.
+- [ ] 2.4 Rest: Stufe sichtbar machen (breiterer Gurt, Seitenbleche/Farbe, kräftigerer Motor-Ton), Bandsieb/Festgeld/Wünschelrute/Fund-Drohne sind jetzt als „geplant“ gesperrt (vorher käuflich ohne Wirkung; Bot 2 h danach 611k €) → umsetzen oder streichen.
 - [ ] Phase 2.1–2.3, 2.5: Bauwerkzeug (Klick–ziehen–Klick, Einrasten, Ecken, Stützen, 0,50 €/m), Teleskop-Ende, Bandwaage-Display.
 - [ ] Phase 4 Leistung: Bandsteine und Steinbett auf GPU-Puffer (`RenderMeshIndirect`) – Benchmark `-kwbench` erneut laufen lassen.
 - [ ] Credits: 2 Poly-Haven-Slugs nachtragen (`docs/CREDITS.md`).
