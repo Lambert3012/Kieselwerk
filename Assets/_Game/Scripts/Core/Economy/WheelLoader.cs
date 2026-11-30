@@ -72,7 +72,19 @@ namespace KW.Core.Economy
             return got;
         }
 
-        /// <summary>Tips the bucket into the silo or a hopper: sells everything at the silo price. Returns the money.</summary>
+        /// <summary>Tips the bucket into a hopper: the stones ride the belt and are paid in the silo (plan 16 step 1.1).
+        /// Returns how many went in.</summary>
+        public int TipInto(HopperRecord h, BeltNetwork net)
+        {
+            int n = S.loaderLoad;
+            if (n <= 0 || h == null || net == null) return 0;
+            S.loaderLoad = 0;
+            _carry = 0;
+            net.Feed(h, n, _eco.PricePerPebble, false);
+            return n;
+        }
+
+        /// <summary>Tips the bucket into the silo: sells everything at the silo price. Returns the money.</summary>
         public double Dump(out int stones)
         {
             stones = S.loaderLoad;

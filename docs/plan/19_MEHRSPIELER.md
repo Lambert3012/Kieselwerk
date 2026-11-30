@@ -12,7 +12,7 @@ gerade für Koop gelobt. Nur Planung, kein Code.
 - **Gemeinsam:** ein Berg, eine Kasse, ein Bauplan-Skilltree, ein Fuhrpark, ein Chef.
 - **Persönlich:** Spielfigur, Werkzeug in der Hand, Behälter-Inhalt, Kosmetik (Helm, Warnweste, Eimer-Skin).
 - **Entschieden 30.11.: 2–4 Spieler.**
-- Pausenraum mit gemeinsamer Werkskasse (Spielgeld, 17): Host-Einstellung „frei / nur Host / Limit pro Spieler“.
+- Pausenraum mit gemeinsamer Werkskasse (Spielgeld, 18): Host-Einstellung „frei / nur Host / Limit pro Spieler“.
 - **Rollen entstehen von selbst** (nicht festgelegt): einer gräbt und wirft aufs Band, einer baut Linien, einer steht
   am Leseband und sortiert, einer fährt Radlader.
 - **Ohne Freunde voll spielbar**: Einzelspieler bleibt der Normalfall, Koop kommt dazu (Drop-in/Drop-out).
@@ -25,8 +25,8 @@ gerade für Koop gelobt. Nur Planung, kein Code.
 | **Mitfahren auf dem Band** | gemeinsam aufs Silodach fahren, Unsinn machen | 12 B |
 | **Linie gemeinsam bauen** | einer zieht das Band, der andere stellt Stationen | 12 C |
 | **Leseband zu zweit** | einer sortiert, einer ruft „Achat!“ | 15: 4.1.1 |
-| **Chef-Anruf über Lautsprecher** | wer rangeht, entscheidet die Antwort – die anderen hören mit (lustig bei „angeben“) | 17 Lagebericht |
-| **Blackjack-Tisch** | wird ein echter Mehrspieler-Tisch (alle gegen den Geber), Automat bleibt allein | 17 Pausenraum |
+| **Chef-Anruf über Lautsprecher** | wer rangeht, entscheidet die Antwort – die anderen hören mit (lustig bei „angeben“) | 18 Lagebericht |
+| **Blackjack-Tisch** | wird ein echter Mehrspieler-Tisch (alle gegen den Geber), Automat bleibt allein | 18 Pausenraum |
 | **Ping/Markierung** | auf Stein/Maschine/Stau zeigen: „Hier!“ | 12 B Stau |
 | **Gemeinsame Momente** | Diamant-Fund, Feld geräumt, Baggersee-Finale – alle sehen es zugleich | 13 |
 | **Emotes/Winken** | Daumen hoch, Schulterzucken, Werkzeug heben | – |

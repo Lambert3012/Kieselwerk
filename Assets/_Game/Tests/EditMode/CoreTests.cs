@@ -281,7 +281,7 @@ namespace KW.Core.Tests
         {
             var a = new GameSession(TestData.Config(), TestData.SmallWorld());
             var file = SaveSystem.Capture(a.State, a.Field, DateTime.UtcNow);
-            Assert.That(file.version, Is.EqualTo(3));
+            Assert.That(file.version, Is.EqualTo(4));
             file.version = 1;
             var e = Assert.Throws<InvalidDataException>(() => SaveSystem.Restore(file, a.Field));
             Assert.That(e.Message, Does.Contain("25-million"));

@@ -326,7 +326,7 @@ graph LR
 
 ---
 
-## 7.4 Pausenraum ✅ (Phase 5, Spec 17)
+## 7.4 Pausenraum ✅ (Phase 5, Spec 18)
 - 7.4.1 Spielautomat „Steinreich“ (Sorten als Symbole) ⇄ 1.3 ✅
 - 7.4.2 Blackjack-Tisch ✅
 - 7.4.3 **Mit Spielgeld** ✅ (Nutzer 30.11.: Risiko ist der Reiz; Chips-Idee verworfen) – kein Sackgassen-Zustand, sofort speichern, ehrliche Quoten, „Alles setzen“ ⇄ 9.1 (Herbert als Gewissen)
@@ -335,7 +335,7 @@ graph LR
 - 7.4.4 Ausschaltbar, Einsatzgrenze, kein Echtgeld ✅
 - 7.4.5 Herbert ruft an, wenn man zu lange spielt ⇄ 9.1 ✅
 
-## 9 Geschichte ✅ (Spec 17)
+## 9 Geschichte ✅ (Spec 18)
 ### 9.1 Chef-Anrufe
 - 9.1.1 Erstes Telefonat = Einstieg (ersetzt Einstiegstext) ✅ (Phase 1)
 - 9.1.2 Wandtelefon im Container → später Funkgerät ⇄ 7.2.2 ✅
@@ -352,7 +352,7 @@ graph LR
 - 9.3.3 Finale: Herbert am Baggersee ⇄ 8.3.1 ✅
 - 9.3.4 Geschichte in der Welt: Fotos, Zeitung, Radio ⇄ 7.2 ✅
 
-## 10 Koop ✅ (Phase 7, Spec 18)
+## 10 Koop ✅ (Phase 7, Spec 19)
 ### 10.1 Gemeinsames Werk
 - 10.1.1 Gemeinsam: Berg, Kasse, Skilltree, Fuhrpark, Chef ✅
 - 10.1.2 Persönlich: Figur, Werkzeug, Behälter, Kosmetik ✅ · 2–4 Spieler (entschieden)

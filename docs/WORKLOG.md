@@ -19,7 +19,37 @@
 
 ## TO-DO
 
-### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-11-30, Planung abgeschlossen – als Nächstes wird gebaut)
+### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-12-01, Bau-Sitzung; alles gepusht, Tests dotnet 105/105, PlayMode 13/13)
+Erledigt heute: Phase 0 komplett · Phase 1 (1.1–1.8) bis auf Kleinigkeiten · 2.4 Band-Stufen I–IV (sichtbar, Bot 611k € / 2 h) ·
+Silo-LED-Tafel · Mitfahren · Stau-Lampe/Bunker · Bandwaage · Trichter umsetzen · Wünschelrute · Fund-Drohne · tote Skills gesperrt ·
+**Als Nächstes: Bauwerkzeug Schritt 2 nach `docs/plan/17_BAUWERKZEUG.md`** (Bericht `docs/balance/2026-11-30-bot-bandnetz.txt`). Details: `docs/plan/16_UMSETZUNG.md` unter Phase 0/1.
+
+**Offen – in dieser Reihenfolge:**
+- [x] 1.6 (30.11.): Eimer am Band kippen (Steine rieseln um die Blickstelle ein, `BeltNetwork.InsertAt`), E am Band mit leerem Eimer = einen Stein herunternehmen (`TakeAt`, von Bündeln einzeln), Bündel als größere Brocken; Test + `AgentScripts/BeltHandCheck.cs` (Drift 0), Beleg unity-69.
+- [x] Mitfahren (30.11.): Gurt-Kollider tragen `BeltSurface`, der Controller nimmt die Bandgeschwindigkeit mit (`AgentScripts/RideCheck.cs`: 3,31 m in 3,01 s = Bandtempo).
+- [ ] 1.6 Rest: loser Physik-Stein, der auf dem Gurt liegen bleibt, wird Bandstein (`LooseStones` → `InsertAt`); „×k“ zusätzlich als Zahl/kleiner Haufen; Funde/Glitzer auf dem Band erkennbar machen; am Bandkopf nicht ins Silo „fallen“ (Spieler wird heute über den Kopf hinausgetragen).
+- [x] 1.7 (30.11.): Steine fallen am Bandkopf sichtbar herunter (Fx), Silo-Einnahmen fliegen als Münzen in den Zähler.
+- [x] 1.7 (30.11.): LED-Anzeigetafel am Silo (€/min, Steine/min, 7-Segment, `SiloBoard` + `tools/ui/build_silo_board.py`), Beleg unity-70.
+- [ ] 1.7 Rest: Klang je Stein im Silo zusammengefasst prüfen (Ton selbst anhören); Tafel-Sprache EN (Beschriftung ist deutsch im Bild).
+- [x] Radlader: Kippen am Trichter fährt übers Band (`WheelLoader.TipInto`, Test), Kippen am Silo bleibt sofort – 30.11.
+- [x] Stationsbunker füllt sich sichtbar (Haufen im Trichter), rote Stau-Lampe auf Mast blinkt bei vollem Bunker (30.11., Beleg unity-71).
+- [x] Stau-Lernhinweis (30.11.): voller Bunker → Meldung „STAU: Brecher schafft nur N Steine/s · ausbauen (E) oder Trichter mit B direkt ins Silo“ (höchstens alle 5 min).
+- [x] Altlast entfernt (30.11.): `Stations.Load/Deliver/Flow/Tick` weg, Fluss nur noch im `BeltNetwork`; `StationRecord.passed` bleibt im Spielstand lesbar.
+- [x] 2.4 Band-Stufen I–IV (30.11.): je Band, U/Steuerkreuz → am Band oder Trichter, 2/8/30 €/m, „Bandmotoren“ schaltet frei (Skill auf 4 Stufen gekürzt, vorher wirkungslos), Spuren sichtbar; Bündelung erst jenseits Stufe IV; Bot 432k € / 2 h, Ziele erfüllt.
+- [x] Stufe sichtbar (30.11., Beleg unity-72): Mitnehmer je Stufe schwarz/orange/blau/rot, breiter, laufen mit dem Bandtempo (waren vorher nie sichtbar: KW/Prop ohne Instancing).
+- [x] Band-Ton je Stufe (30.11.): Rollen rasseln schneller, höher, kräftiger (ungehört – Ton selbst prüfen).
+- [ ] Wünschelrute umgesetzt (30.11., Beleg unity-73: Feldkarte markiert 7×7/5×5/3×3-Suchgebiet um den Diamanten, versetzt); Fund-Drohne umgesetzt (30.11.: holt freiliegende Funde und bringt sie zu dir, `AgentScripts/DroneCheck.cs`); Bandsieb/Festgeld sind als „geplant“ gesperrt (vorher käuflich ohne Wirkung; Bot 2 h danach 611k €) → umsetzen oder streichen.
+- [x] 2.5 Bandwaage (30.11.): jedes Band misst seinen Durchsatz, Band-/Trichter-Hinweis zeigt „Stufe I · 3,7/3,7 Steine/s · U → II: Preis“.
+- [x] Trichter umsetzen (30.11.): R / Steuerkreuz ← am Trichter, Platzierungs-Geist, kostenlos, Band wird von der neuen Stelle neu gebaut, Bandsteine bleiben (`AgentScripts/HopperMoveCheck.cs`, Drift 0).
+- [ ] Phase 2.1–2.3: Bauwerkzeug – **Bauplan mit Code-Stellen: `docs/plan/17_BAUWERKZEUG.md`** (6 Schritte; Schritt 1 `path`-Feld + Längenmessung erledigt 01.12.); Bandwaage zusätzlich als kleines Display am Band (Welt statt Hinweiszeile).
+- [ ] Phase 4 Leistung: Bandsteine und Steinbett auf GPU-Puffer (`RenderMeshIndirect`) – Benchmark `-kwbench` erneut laufen lassen.
+- [ ] Credits: 2 Poly-Haven-Slugs nachtragen (`docs/CREDITS.md`).
+- [ ] GitHub: 27 umgesetzte Issues schließen (#6–12, 16, 19, 21–24, 26–28, 30–34, 42, 43, 45, 46, 60, 80) – braucht Freigabe für `gh issue close`.
+- [ ] Nutzer: Ton/Musik einmal selbst anhören (Tests laufen stumm), alte Test-Spielstände in `AppData\LocalLow\Kieselwerk` löschen.
+Agent-Werkzeuge: `SiloCheck` (Geld/Ledger im Spiel, tickt die Session direkt), `Bench` / `-kwbench`, `JumpProbe`, `StairProto`, `MachineShot`, `StationCheck`.
+Hinweis: Editor im Hintergrund drosselt die Spielzeit → Session direkt ticken statt warten. Unity-Play schreibt manchmal Material-Keywords (`M_T_*`, `M_Light_Emissive`) → vor Commit `git checkout -- Assets/_Game/Materials/`.
+
+### ▶ Planung 2026-11-30 (abgeschlossen)
 Fahrplan: **`docs/plan/16_UMSETZUNG.md`** (Phase 0 Prototypen → Phase 1 Weg bis ins Silo → … → Phase 6). Konzept: `13_GESAMTKONZEPT.md`, Ideen mit Urteil: `15_IDEEN_NETZ.md`. Die Blöcke A–L unten sind die abhakbare Liste dazu.
 Bauen braucht eine Sitzung mit verbundenem PC (Unity/Blender/Figma). Reine Cloud-Sitzung: nur Kern-Schritte, vorher `dotnet` einrichten.
 
@@ -28,18 +58,18 @@ Bauen braucht eine Sitzung mit verbundenem PC (Unity/Blender/Figma). Reine Cloud
 Nutzer 30.11.: „schreibe nie Code, sondern leg das Ganze auf eine To-do-Liste im Repo ab“ → diese Sitzung nur geplant, nichts umgesetzt.
 Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.), jeder Stein braucht gleich viel Platz; spät steht ein Bandstein für mehrere + Bandstufen. Entschieden 30.11.: **Silo verkauft sofort** (kein Füllstand, kein Lkw-Zwang; Lkw bleibt Kulisse für Aufträge) · **Skilltree als Bauplan** (Blaupausen-Look).
 
-**A – Verkauf nur im Silo** (geht ohne Unity)
-- [ ] Trichter verkauft nicht mehr; Geld erst, wenn ein Stein in den Silo-Einlass fällt (Hand-Verkauf direkt am Silo bleibt)
-- [ ] Jeder Bandstein trägt seinen Wert (Grundpreis × Faktoren der durchlaufenen Stationen)
+**A – Verkauf nur im Silo** (geht ohne Unity) · 30.11.: `BeltNetwork` verdrahtet (d272be3 + Folge-Commit), Bündelung ×2…×1000 bei Rückstau als Übergang bis Band-Stufen; Bandinhalte überleben das Speichern als Summe (`beltPending`) bis Spielstand v4 · im Spiel bestätigt (SiloCheck) · Bot 2 h (docs/balance/2026-11-30-bot-bandnetz.txt): Tempo wie vorher (1,09 Mio. € vs. 1,12 Mio., Berg 40 % vs. 38 %, keine Pause > 180 s), weil der Bot Ketten nur so weit belegt, wie die langsamste Station schafft, und Rest direkt ins Silo lenkt · Radlader kippt am Trichter noch direkt
+- [x] Trichter verkauft nicht mehr; Geld erst, wenn ein Stein in den Silo-Einlass fällt (Hand-Verkauf direkt am Silo bleibt)
+- [x] Jeder Bandstein trägt seinen Wert (Grundpreis × Faktoren der durchlaufenen Stationen)
 - [ ] Maschinen legen über eine Schurre aufs Band, wenn ein Band an ihrem Ausgang eingerastet ist; sonst Mulde von Hand leeren
-- [ ] Kern `BeltNetwork` (reines C#): Abschnitte, Stein-Warteschlangen, Tick, Ereignis „im Silo angekommen“
+- [x] Kern `BeltNetwork` (reines C#): Abschnitte, Stein-Warteschlangen, Tick, Ereignis „im Silo angekommen“
 - [ ] Nachtschicht/Offline: Durchsatz = min(Zufluss, Bandkapazität, Stationsdurchsatz)
-- [ ] Spielstand v4: Bandinhalte speichern; alte Trichter → Trichter + Abschnitt(e) zum alten Ziel
-- [ ] Tests: Geld erst bei Ankunft, Stau ohne Verlust, Kette multipliziert, Laden/Speichern mit vollen Bändern
+- [x] Spielstand v4 (30.11.): Bandinhalte je Linie + Stationsbunker gespeichert (Anzahl, Wert, Maschinen-Anteil), v3 lädt weiter, Rundlauf-Test; alte Trichter → Trichter + Abschnitt(e) zum alten Ziel
+- [x] Tests: Geld erst bei Ankunft, Stau ohne Verlust, Kette multipliziert, Laden/Speichern mit vollen Bändern (BeltNetworkTests, 30.11.)
 - [ ] dotnet in der Cloud-Umgebung einrichten (fehlt dort), damit Tests auch ohne PC laufen
 
 **B – Einzelsteine auf dem Band** (braucht Unity)
-- [ ] Bandsteine als Einzelstücke: Abstand 0,3 m, Tempo 1,1 m/s (≈ 3,7 Steine/s je Band Stufe 1)
+- [x] (30.11., Beleg unity-68) Bandsteine als Einzelstücke aus dem Kern (`BeltView` zeigt die Netz-Steine, Länge = echtes Band, Stau steht sichtbar): Abstand 0,3 m, Tempo 1,1 m/s (≈ 3,7 Steine/s je Band Stufe 1)
 - [ ] Werfen aufs Band: loser Stein, der auf dem Gurt liegt, wird Bandstein; Eimer über dem Band kippen = Steine rieseln einzeln
 - [ ] Stau: Steine rücken auf und bleiben stehen, staut bis zum Trichter zurück; rotes Licht + „Stau: Waschanlage voll“ (ersetzt „Rest läuft unverarbeitet durch“)
 - [ ] E am Band: einen Stein herunternehmen (Funde/Glitzerkiesel aussortieren)
@@ -142,14 +172,14 @@ Befund (`UI/Hud.uss`): überall gleiche dunkle, abgerundete Pillen (radius 22–
 - [ ] Offen: Sorten-Mischung/Geologien je Werk
 
 **J – Risiken zuerst klären** (13_GESAMTKONZEPT.md Abschnitt 9) – vor dem großen Umbau kleine Prototypen
-- [ ] Prototyp Treppen: Säulen-Stapel auf 0,72-m-Stufen vs. Steine auf geglätteter Oberfläche vs. 0,5-m-Raster – Bilder vergleichen
-- [ ] Prototyp Springen: Stein aus der Säulenmitte nehmen, Nachrücken weich animieren
-- [ ] Buchführung „unterwegs“: Summe Berg + Hand + Physik + Band + Mulden + Stationen = Start-Summe, Test
-- [ ] Leistungs-Prototyp: 70k Steine + 3.000 Bandsteine + 50 Maschinen im Windows-Build, „niedrig/mittel/hoch“
-- [ ] Gamepad-/Tastenbelegung für Bau-Modus festlegen
-- [ ] Spielstand-v4-Umwandlung beschreiben (Trichter, Halden, Radlader-Schaufel)
-- [ ] Credits-/Lizenzliste für freie Assets anlegen
-- [ ] 04_RISIKEN.md um diese Punkte ergänzen
+- [x] Prototyp Treppen: Säulen-Stapel auf 0,72-m-Stufen vs. Steine auf geglätteter Oberfläche vs. 0,5-m-Raster – Bilder vergleichen → **Variante B (geglättete Fläche)**, Säulen nur Buchführung; Belege unity-61…63, `AgentScripts/StairProto.cs` – 30.11.
+- [x] Prototyp Springen: Nachrücken weich animieren → `PebbleScatter` blendet Neubauten 0,22 s über (Sprung 1,6–4,6 cm gemessen, kein FPS-Verlust), `AgentScripts/JumpProbe.cs` – 30.11.
+- [x] Buchführung „unterwegs“: `KW.Core.StoneLedger` (Berg/Hand/Mulden/Radlader/Band/Station/unterwegs/verkauft) + `StoneLedgerTests` (Summe konstant über Hand, Maschinen, Entladen, Radlader, Rutschen) – 30.11.
+- [x] Leistungs-Prototyp: 70k Steine + 3.000 Bandsteine + 50 Maschinen → `Benchmark.cs` (`-kwbench`); Build: Hoch 57 FPS (1 % low 44) schon bei 39k → Entscheidung GPU-Puffer/`RenderMeshIndirect` für Phase 4 und Bandsteine (Tabelle in 16) – 30.11.
+- [x] Gamepad-/Tastenbelegung für Bau-Modus festlegen → Tabelle in 12 Teil C; dazu Gamepad-Lücken geschlossen (Karte View, Funk ↓, Umsetzen ←) + Eingabe-Symbole in den Prompts – 30.11.
+- [x] Spielstand-v4-Umwandlung beschreiben → 12 Teil A „Spielstand v3 → v4“ – 30.11.
+- [x] Credits-/Lizenzliste für freie Assets anlegen → `docs/CREDITS.md` (2 Slugs nachtragen) – 30.11.
+- [x] 04_RISIKEN.md um diese Punkte ergänzen – 30.11.
 
 **K – Mehr Upgrades/Möglichkeiten/Features** (Nutzer 30.11.; Katalog `docs/plan/14_UPGRADES_UND_FEATURES.md`)
 Regel: jedes neue Upgrade ändert ein Verb, eine Entscheidung oder das Bild/den Ton – keine reinen Prozent-Boni mehr (nur noch als kleine Zwischenknoten).
@@ -175,7 +205,7 @@ Regel: jedes neue Upgrade ändert ein Verb, eine Entscheidung oder das Bild/den 
 - [ ] Skilltree-Äste nach dem Weg des Steins (Berg, Spieler, Transport, Verarbeitung, Maschinen, Verkauf)
 - [ ] Gestrichen: Kiepe, Lorenbahn, Abdeckhaube, Personal-System, Dumper; Wetter ohne Gratis-Wäsche
 
-**M – Kleine Geschichte + Pausenraum** (Nutzer 30.11.: „Telefonat mit dem Chef, Lagebericht; Blackjack-Tisch/Spielautomat in der Hütte“) → `docs/plan/17_LORE_UND_PAUSENRAUM.md`
+**M – Kleine Geschichte + Pausenraum** (Nutzer 30.11.: „Telefonat mit dem Chef, Lagebericht; Blackjack-Tisch/Spielautomat in der Hütte“) → `docs/plan/18_LORE_UND_PAUSENRAUM.md`
 - [ ] Einstieg: erstes Telefonat mit dem Chef (Herbert, brummig mit Herz) statt Einstiegstext; Wandtelefon im Container
 - [ ] Lagebericht alle ~15–25 min: 2–3 Antworten (ehrlich / angeben / Problem melden) → Ziel bis zum nächsten Anruf, Bonus + Ruf, keine Strafe; Herbert reagiert auf echte Zahlen
 - [ ] Nicht rangehen → Anrufbeantworter; Brabbel-Stimme + Untertitel DE/EN (0 €)
@@ -188,7 +218,7 @@ Regel: jedes neue Upgrade ändert ein Verb, eine Entscheidung oder das Bild/den 
 - [x] Entschieden 30.11.: Pausenraum mit Spielgeld
 - [x] Entschieden 30.11.: Chef Herbert (brummig mit Herz), Diamant = Stein aus dem Ring seiner Frau, Geschichte wie in 17
 
-**N – Mehrspieler/Koop** (Nutzer 30.11.: „natürlich Mehrspieler, dann macht das Ganze viel mehr Spaß“) → `docs/plan/18_MEHRSPIELER.md`
+**N – Mehrspieler/Koop** (Nutzer 30.11.: „natürlich Mehrspieler, dann macht das Ganze viel mehr Spaß“) → `docs/plan/19_MEHRSPIELER.md`
 - [ ] **Ab Phase 1:** Architektur-Regel „jede Änderung als Befehl durch `GameSession`“ (Graben, Kaufen, Bauen, Werfen …) + Ereignisse – auch im Einzelspieler
 - [ ] Koop 2–4 Spieler in einem Werk: gemeinsame Kasse/Berg/Skilltree/Chef, persönliche Figur/Werkzeug/Behälter/Kosmetik (entschieden: **2–4 Spieler**); Pausenraum im Koop: Host-Einstellung „Werkskasse frei / nur Host / Limit pro Spieler“; Einzelspieler bleibt Normalfall, Drop-in/out
 - [ ] Host-Autorität mit `KW.Core`; Berg im Netz nur als Säulen-Anzahl (Steine aus Hash), Bänder deterministisch, Physik-Steine nur beim Host

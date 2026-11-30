@@ -25,7 +25,7 @@ richtigen Reihenfolge; das **Warum** steht in den Konzepten:
 3. Tests nie abschalten; PlayMode-/Agent-Tests mit umbauen.
 4. Am Ende jedes Schritts: Abnahme-Satz prüfen, Beleg-Screenshot, WORKLOG abhaken.
 5. Neue Upgrades nur nach der Regel „Verb, Entscheidung oder Bild – keine reinen Prozent“.
-6. **Koop-fähig bauen (18_MEHRSPIELER.md):** jede Zustandsänderung als Befehl durch `GameSession`, jede Änderung als Ereignis – auch wenn Koop erst in Phase 7 kommt.
+6. **Koop-fähig bauen (19_MEHRSPIELER.md):** jede Zustandsänderung als Befehl durch `GameSession`, jede Änderung als Ereignis – auch wenn Koop erst in Phase 7 kommt.
 
 ---
 
@@ -40,6 +40,46 @@ richtigen Reihenfolge; das **Warum** steht in den Konzepten:
 | 0.5 | Tastenbelegung Bau-Modus + Gamepad | Tabelle in 12 Teil C |
 
 Wenn 0.1 oder 0.3 scheitert: Teil D wird kleiner (echte Stapel nur im Nahbereich).
+
+**Ergebnis 0.1 (30.11., `AgentScripts/StairProto.cs`, Belege `docs/screenshots/unity-61…63`):** gleicher Hang (38°, gegrabenes
+Loch) aus echten Steinen in drei Varianten. **A** 1-m-Säulen: harte Terrassen mit dunklen Kastenwänden – scheidet aus.
+**C** 0,5-m-Säulen: feines Kästchenraster, wirkt technisch – scheidet aus. **B** Steine auf der geglätteten Fläche: natürlich,
+keine Stufen → **Variante B**. Folgen: Säule/Lage bleibt nur die *Buchführung* (welcher Stein liegt wo, Zählung exakt);
+gezeichnet wird auf der geglätteten Höhenfläche; Steine je Zelle nach **Fläche** (1/cos Hangneigung), damit steile
+Lochwände nicht kahl wirken (im Prototyp bei > 75° noch zu dünn → im Steinbett Obergrenze höher + Steine an Wänden
+hochkant).
+
+**Ergebnis 0.2 (30.11., `AgentScripts/JumpProbe.cs`):** Beim Graben springen Steine im Bett um bis zu 1,6–4,6 cm,
+sobald die Zelle darunter sinkt (gemessen: ~120 Block-Neubauten/s, 10–16k bewegte Steine in 3–4 s). Lösung im
+`PebbleScatter`: Neubau merkt die alte Lage je Stein-Schlüssel und blendet 0,22 s mit Ease-out (≈ 1 cm je Frame),
+nachrückende Steine steigen von unten auf. Kosten im Editor nicht messbar (72 vs. 72 FPS, schlechtester Frame gleich).
+Für den gestapelten Berg (Phase 4.2) wird dieselbe Überblendung genutzt.
+
+**Zwischenstand 0.3 (30.11., `Benchmark.cs`, Start `Kieselwerk.exe -kwbench` oder `AgentScripts/Bench.cs`):** Stresstest am
+Hangfuß mit Blick den Berg hinauf, Bettsteine ×1,5, 3.000 Bandsteine, 50 Maschinen. **Editor** (RTX 3070, Ryzen 5 5600X,
+1468×746, mit Editor-Overhead):
+
+| Stufe | Bettsteine | FPS Ø | 1 % low |
+|---|---|---|---|
+| Niedrig | 24k | 59,5 | 46 |
+| Mittel | 40k | 50,6 | 41 |
+| Hoch | 75k | 38,9 | 32 |
+
+Vorläufige Folgerung: 70k sichtbare Steine mit CPU-Listen (`RenderMeshInstanced`, Listen je Frame kopiert) reichen auf
+„hoch“ nicht für 60 FPS → für Phase 4 **GPU-Puffer/`RenderMeshIndirect`** + Schatten nur im Nahring einplanen.
+**Windows-Build** (frische Welt, 1600×900, gleiche Szene; `-kwbench` schaltet Speichern ab und schreibt `benchmark.txt`
+in den Spielstand-Ordner):
+
+| Stufe | Bettsteine | FPS Ø | 1 % low |
+|---|---|---|---|
+| Niedrig | 15k | 88,0 | 62 |
+| Mittel | 24k | 68,0 | 46 |
+| Hoch | 39k | 56,6 | 44 |
+
+**Entscheidung 0.3:** Schon 39k Bettsteine + 3.000 Bandsteine + 50 Maschinen schaffen auf „hoch“ keine 60 FPS, die
+1-%-Tiefs liegen überall unter 60. Der gestapelte Berg (Phase 4, Ziel 70k nah) kommt deshalb nur mit
+**GPU-residenten Puffern (`RenderMeshIndirect`, Matrizen nur bei Änderung hochladen statt Listen je Frame)**, Schatten nur
+im Nahring und LOD-Mesh ab 4,5 m. Bis dahin bleibt die heutige Dichte. Bandsteine (Phase 1) gleich als GPU-Puffer bauen.
 
 ## Phase 1 – Weg bis ins Silo (Blöcke A, B) · Kern ohne Unity möglich
 
@@ -56,7 +96,13 @@ Wenn 0.1 oder 0.3 scheitert: Teil D wird kleiner (echte Stapel nur im Nahbereich
 
 Kunst-Spur parallel: UI-Tokens + Schriften (`KWTheme.tss`), Referenz-Boards in Figma, **Radlader nach Detail-Checkliste**.
 
-Geschichte (17): erstes Telefonat als Einstieg, Wandtelefon im Container.
+**Stand Phase 1 (30.11.):** 1.1 ✔ (`BeltNetwork`, im Spiel bestätigt mit `AgentScripts/SiloCheck.cs`: Geld erst bei Ankunft,
+Steinzählung Drift 0) · 1.2 ✔ (echter Stau, Trichter fasst 400, dann füllen Maschinen ihre Mulde und warten sichtbar;
+Bündelung ×2…×1000 als Übergang bis Band-Stufen) · 1.3 ✔ (`StoneLedger` zählt Band + Bunker) · 1.4 ✔ (Spielstand v4) ·
+1.5 ✔ (Nachtschicht über dieselbe Simulation) · 1.6 zum Teil ✔ (sichtbare Bandsteine = Netz-Steine, Beleg unity-68) ·
+**offen:** Werfen aufs Band, Stein vom Band nehmen, Mitfahren, „×k“-Anzeige für Bündel, 1.7 Silo-Moment, 1.8 Balance-Bot.
+
+Geschichte (18): erstes Telefonat als Einstieg, Wandtelefon im Container.
 
 ## Phase 2 – Weg bauen (Block C + Band-Stufen)
 
@@ -71,6 +117,12 @@ Geschichte (17): erstes Telefonat als Einstieg, Wandtelefon im Container.
 
 Kunst-Spur: Förderband + Stationen nach Checkliste, Stations-Displays, Silo-Tafel.
 
+**Stand 2.4 (30.11.):** Band-Stufen I–IV je Band umgesetzt (1,1/1,6/2,2/3,0 m/s, 1/1/2/3 Spuren), Ausbau mit U/Steuerkreuz →
+am Band oder Trichter, 2/8/30 € je Meter, freigeschaltet durch „Bandmotoren“ 1/2/3 (Stufe 4 = alle Bänder +15 %). Bündelung
+nur noch jenseits von Stufe IV. Bot 2 h: 432.000 € (alte „unendliche“ Bänder: 1,12 Mio.), Berg 24,8 %, erster Bandkauf 11,4 min,
+längste Pause 100 s → Plan-Ziele erfüllt; das Mittelspiel ist langsamer, der Band-Ausbau ist jetzt eine echte Entscheidung
+(Bericht `docs/balance/2026-11-30-bot-bandstufen.txt`). Offen: Stufen sichtbar (breiterer Gurt, Farbe, Motor-Ton), Bandwaage (2.5).
+
 ## Phase 3 – Sorten und Maschinenrollen (Blöcke E, F, Teile von L)
 
 | Schritt | Was | Fertig, wenn |
@@ -83,7 +135,7 @@ Kunst-Spur: Förderband + Stationen nach Checkliste, Stations-Displays, Silo-Taf
 | 3.6 | Rollen je Maschine, Stufen I–III, Hand-Kurve spät flacher | Bot: Maschinen 50/75/90 % |
 
 Kunst-Spur: Greifarm/Minibagger nach Checkliste; Shop mit 3D-Vorschau.
-Geschichte (17): Lageberichte mit Antwort-Wahl, Ziel bis zum nächsten Anruf, Anrufbeantworter.
+Geschichte (18): Lageberichte mit Antwort-Wahl, Ziel bis zum nächsten Anruf, Anrufbeantworter.
 
 ## Phase 4 – Gestapelter Berg (Block D) · eigener Zweig
 
@@ -103,16 +155,16 @@ Kunst-Spur: Silo/Container, lebendige Welt (Requisiten), Werkstatt als Einbau-Or
 Weichen + Zusammenführung, Silo je Sorte, Sortieranlage, Sorten-Aufträge mit Kunde, Vitrine + Sets, Sammler,
 Werkzeuggürtel (Hammer/Lupe/Greifzange), Kernfels-Leiter, Steinsäge + Druse, Anbaugeräte.
 Kunst-Spur: Klemmbrett/Funkgerät, Bauplan-Skilltree, Hauptmenü 3D.
-Pausenraum (17): Spielautomat + Blackjack mit Spielgeld (sofort speichern, kein Sackgassen-Zustand); Fotos/Zeitung/Radio.
+Pausenraum (18): Spielautomat + Blackjack mit Spielgeld (sofort speichern, kein Sackgassen-Zustand); Fotos/Zeitung/Radio.
 
 ## Phase 6 – Werks-Ende und neue Werke
 
 Renaturierung zum Baggersee, Werks-Rückblick mit Zeitraffer, Geologie je Werk (Flusskies, Kalkstein, Granit,
-Marmor), Tag/Nacht. Geschichte (17): Herbert am Baggersee, Diamant-Geschichte, Anrufe in neuen Werken. Kunst-Spur: Material-/Farbsätze je Geologie, Trailer-Bildmomente.
+Marmor), Tag/Nacht. Geschichte (18): Herbert am Baggersee, Diamant-Geschichte, Anrufe in neuen Werken. Kunst-Spur: Material-/Farbsätze je Geologie, Trailer-Bildmomente.
 
 ---
 
-## Phase 7 – Koop (18_MEHRSPIELER.md)
+## Phase 7 – Koop (19_MEHRSPIELER.md)
 
 | Schritt | Was | Fertig, wenn |
 |---|---|---|

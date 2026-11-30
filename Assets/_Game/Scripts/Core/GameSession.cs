@@ -25,6 +25,7 @@ namespace KW.Core
         public readonly Machines Machines;
         public readonly Belts Belts;
         public readonly Stations Stations;
+        public readonly BeltNetwork Network;   // belts carry, stations process, the silo pays (plan 16 step 1.1)
         public readonly Crane Crane;
         public readonly WheelLoader Loader;
         public readonly Sectors Sectors;
@@ -65,6 +66,10 @@ namespace KW.Core
             Stations = new Stations(config, Economy);
             Machines.Stations = Stations;
             if (State.stations == null) State.stations = new System.Collections.Generic.List<StationRecord>();
+            Network = new BeltNetwork(config, Economy, Stations);
+            Machines.Network = Network;
+            Network.ArrivedAtSilo += (hand, machine, v) => Economy.SellArrived(hand, machine, v);
+            RestoreBeltContents();
             Crane = new Crane(config, Economy);
             Loader = new WheelLoader(config, Economy, Field, Slide);
             Rng = new Random(seed);
@@ -82,14 +87,51 @@ namespace KW.Core
         {
             int n = State.bag;
             if (n <= 0 || h == null) return Economy.SellBag();
-            double eq = Stations.Deliver(h.target, n);
-            return Economy.SellBag(eq / n);
+            if (State.Level("sorter") > 0) Economy.SortJunk();
+            n = State.bag;
+            if (n <= 0) return 0;
+            Network.Feed(h, n, Economy.BagValue / n, false);
+            State.bag = 0;
+            State.stats.sales++;
+            return 0;   // paid when the stones fall into the silo (Network.ArrivedAtSilo)
+        }
+
+        /// <summary>Before a save: what rides on belts and waits in bunkers is written into the state (count + value),
+        /// so nothing is lost until spec 12 part A's full v4 format stores every belt (plan 16 step 1.4).</summary>
+        public void FlushForSave()
+        {
+            State.beltLines ??= new System.Collections.Generic.List<BeltContent>();
+            State.bunkers ??= new System.Collections.Generic.List<BeltContent>();
+            Network.Export(State.beltLines, State.bunkers);
+            State.beltPending = 0;
+            State.beltPendingValue = 0;
+        }
+
+        /// <summary>Puts saved belt/bunker stones back into the network (constructor, and after a load into this session).</summary>
+        public void RestoreBeltContents()
+        {
+            Network.Import(State.beltLines, State.bunkers, (hand, machine, v) => Economy.SellArrived(hand, machine, v));
+            State.beltLines?.Clear();
+            State.bunkers?.Clear();
+            long n = State.beltPending;   // interim saves of 30.11. (v3 with one sum)
+            double v = State.beltPendingValue;
+            State.beltPending = 0;
+            State.beltPendingValue = 0;
+            if (n <= 0) return;
+            if (State.hoppers.Count > 0)
+            {
+                var h = State.hoppers[0];
+                long carried = h.carried;
+                Network.Feed(h, n, v / n, false);
+                h.carried = carried;   // not newly carried, only put back
+            }
+            else Economy.SellArrived(n, 0, v);
         }
 
         public long Tick(float dt)
         {
-            Stations.Tick(dt);
             long dug = Machines.Tick(dt);
+            Network.Tick(dt);
             Crane.Tick(dt, Machines);
             if (dug > 0) CheckMilestones();
             return dug;
@@ -313,6 +355,27 @@ namespace KW.Core
             Math.Round(Sectors.Initial(s) * Config.basePrice * Config.sectorRewardShare * Economy.PrestigeMult, 2);
 
         /// <summary>The field the diamond is buried in (-1 = none / outside every field).</summary>
+        /// <summary>Dowsing rod (skill "dowse"): the fields of a square search area that surely holds the diamond –
+        /// 7×7 / 5×5 / 3×3 fields at level 1/2/3, shifted at random so the diamond is not simply its middle.
+        /// Null without the skill or once the diamond lies open.</summary>
+        public System.Collections.Generic.List<int> DowseArea()
+        {
+            int lvl = State.Level("dowse");
+            int ds = DiamondSector;
+            if (lvl <= 0 || State.diamondState != 0 || ds < 0) return null;
+            int r = Math.Max(1, 4 - lvl);
+            uint h = unchecked((uint)State.diamondCell * 2654435761u ^ (uint)lvl * 40503u);
+            int ox = (int)(h % (uint)(2 * r + 1)) - r, oz = (int)((h >> 11) % (uint)(2 * r + 1)) - r;
+            float size = KW.Core.World.Sectors.Size;
+            float ax = Sectors.CenterX(ds) + ox * size, az = Sectors.CenterZ(ds) + oz * size, lim = r * size + 0.1f;
+            var area = new System.Collections.Generic.List<int>();
+            for (int s = 0; s < Sectors.Count; s++)
+                if (Math.Abs(Sectors.CenterX(s) - ax) <= lim && Math.Abs(Sectors.CenterZ(s) - az) <= lim && !State.sectorsDone.Contains(s))
+                    area.Add(s);
+            if (!area.Contains(ds)) area.Add(ds);   // safety: the diamond's field is always in it
+            return area;
+        }
+
         public int DiamondSector => State.diamondCell < 0 ? -1 : Sectors.At(Field.CellX(State.diamondCell), Field.CellZ(State.diamondCell));
 
         public void CheckSectors()

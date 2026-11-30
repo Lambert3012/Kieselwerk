@@ -73,7 +73,7 @@ namespace KW.Presentation
                 case "sprint": return L($"Rennen {10 * n} % schneller", $"Run {10 * n}% faster");
                 case "magnet": return L($"Zieht alle {(cfg.magnetBaseInterval / (1 + 0.3 * n)).ToString("0.#", C)} s Steine in den Behälter", $"Pulls pebbles into your container every {(cfg.magnetBaseInterval / (1 + 0.3 * n)).ToString("0.#", C)} s");
                 case "pockets": return L("Kram braucht keinen Platz im Behälter", "Junk takes no space in the container");
-                case "radio": return L("Taste Q verkauft von überall", "Press Q to sell from anywhere");
+                case "radio": return L($"Taste {UI.InputGlyphs.Name("Q")} verkauft von überall", $"Press {UI.InputGlyphs.Name("Q")} to sell from anywhere");
                 case "truck": return L($"Maschinen-Mulden fassen +{cfg.binBonusPerLevel * n * 100:0} %", $"Machine skips hold +{cfg.binBonusPerLevel * n * 100:0}%");
                 case "crew": return L($"Alle Maschinen +{cfg.crewBonusPerLevel * 100 * n:0} % schneller", $"All machines +{cfg.crewBonusPerLevel * 100 * n:0}% faster");
                 case "mR": return L($"Maschinen-Reichweite +{cfg.boomReachPerLevel * 100 * n:0} %", $"Machine reach +{cfg.boomReachPerLevel * 100 * n:0}%");
@@ -90,6 +90,11 @@ namespace KW.Presentation
                 case "press": return L($"Steinblöcke: +{30 * n} % Wert", $"Stone blocks: +{30 * n}% value");
                 case "polish": return L($"Edelkies: +{20 * n} % Wert", $"Polished gravel: +{20 * n}% value");
                 case "market": return L($"Alle Preise +{10 * n} %", $"All prices +{10 * n}%");
+                case "drone": return L("Eine Drohne holt freiliegende Funde und bringt sie dir", "A drone fetches finds lying in the open and brings them to you");
+                case "dowse": { int r = 4 - Math.Min(3, Math.Max(1, n)); int w = 2 * r + 1; return L($"Feldkarte (M): Suchgebiet {w}×{w} Felder, in dem der Diamant liegt", $"Field map (M): a {w}×{w} search area that holds the diamond"); }
+                case "bspd":
+                    if (n >= 1 && n <= 3) return L($"Band-Stufe {KW.Core.Economy.BeltNetwork.StageName(n)} bauen: schneller, {(n >= 2 ? (n == 2 ? "2 Spuren" : "3 Spuren") : "dichter")}", $"Build belt stage {KW.Core.Economy.BeltNetwork.StageName(n)}: faster, {(n >= 2 ? (n == 2 ? "2 lanes" : "3 lanes") : "denser")}");
+                    return L("Alle Bänder 15 % schneller", "All belts 15% faster");
                 case "bulk": return L($"Voller Behälter: +{5 * n} % Bonus", $"Full container: +{5 * n}% bonus");
                 default:
                     if (id.StartsWith("tech_")) return L($"Maschine +{cfg.techBonusPerLevel * 100 * n:0} % schneller", $"Machine +{cfg.techBonusPerLevel * 100 * n:0}% faster");
@@ -102,6 +107,6 @@ namespace KW.Presentation
             id is "shov" or "bin" or "pow" or "reach" or "wide" or "hand" or "shoes" or "jump" or "sprint"
                 or "trade" or "sieb" or "silo" or "shake" or "wash" or "press" or "polish" or "market" or "bulk"
                 or "crit" or "magnet" or "pockets" or "radio" or "det" or "treasure" or "glitter" or "junkV" or "sorter"
-                or "truck" or "crew" or "mR" || id.StartsWith("tech_");
+                or "truck" or "crew" or "mR" or "bspd" or "dowse" or "drone" || id.StartsWith("tech_");
     }
 }

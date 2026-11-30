@@ -189,7 +189,9 @@ namespace KW.Presentation.Player
                 if (jump) { _vel.y = JumpVelocity(); Jumped?.Invoke(); }
             }
             _vel.y += Physics.gravity.y * 1.25f * dt;
-            _cc.Move(_vel * dt);
+            // standing on a running belt carries you along (spec 12 part B)
+            var carry = Time.time - _onBeltAt < 0.15f && _belt != null ? _belt.Velocity : Vector3.zero;
+            _cc.Move((_vel + carry) * dt);
 
             if (!_wasGrounded && _cc.isGrounded && _prevVy < -2.5f)
             {
@@ -228,9 +230,15 @@ namespace KW.Presentation.Player
             Head.localRotation = Quaternion.Euler(Pitch + shakeOff.y * 20f + _landDip * 18f, 0, Mathf.Cos(_bobT * 0.5f) * bobAmp * 12f + _lean);
         }
 
-        /// <summary>Walking into a loose prop pushes it (barrels roll, cones tip over).</summary>
-        void OnControllerColliderHit(ControllerColliderHit hit) =>
+        KW.Presentation.World.BeltSurface _belt;
+        float _onBeltAt = -1f;
+
+        /// <summary>Walking into a loose prop pushes it (barrels roll, cones tip over); a belt underfoot carries.</summary>
+        void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            if (hit.normal.y > 0.6f && hit.collider.TryGetComponent<KW.Presentation.World.BeltSurface>(out var b)) { _belt = b; _onBeltAt = Time.time; }
             KW.Presentation.World.PropUse.Push(hit, new Vector2(_vel.x, _vel.z).magnitude);
+        }
 
         public void Teleport(Vector3 pos, float yaw, float pitch)
         {

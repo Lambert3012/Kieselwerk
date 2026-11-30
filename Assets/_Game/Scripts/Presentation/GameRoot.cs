@@ -99,7 +99,7 @@ namespace KW.Presentation
         void Awake()
         {
             Instance = this;
-            if (Application.isBatchMode) { SavesDisabled = true; AudioListener.volume = 0f; }   // batch/test runs must never make noise
+            if (Application.isBatchMode || Benchmark.Requested()) { SavesDisabled = true; AudioListener.volume = 0f; }   // batch/test/benchmark runs never save and never make noise
             Settings = GameSettings.Load();
             Texts.English = Settings.english;
             _cfg = JsonUtility.FromJson<EconomyConfig>(EconomyJson.text);
@@ -211,6 +211,20 @@ namespace KW.Presentation
             Cursor.visible = true;
         }
 
+        /// <summary>Plan 16 step 0.3: performance prototype (also started by `-kwbench` on the command line).</summary>
+        public Benchmark StartBenchmark()
+        {
+            if (Menu.IsOpen) { Menu.Show(MenuPanel.Page.None); CloseMenu(); }
+            var b = GetComponent<Benchmark>();
+            if (b != null) Destroy(b);
+            return gameObject.AddComponent<Benchmark>();
+        }
+
+        void Start()
+        {
+            if (Benchmark.Requested()) StartBenchmark();
+        }
+
         void CloseMenu()
         {
             Time.timeScale = 1f;
@@ -305,6 +319,8 @@ namespace KW.Presentation
             var kb = Keyboard.current;
             var mouse = Mouse.current;
             var pad = Gamepad.current;
+            InputGlyphs.Track();
+            ShowSiloIncome();
 
             // menus / cursor
             bool toggleShop = (kb != null && kb.tKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame);
@@ -317,7 +333,7 @@ namespace KW.Presentation
                 if (kb.digit3Key.wasPressedThisFrame) Shop.Show(ShopPanel.Tab.Office);
                 if (kb.fKey.wasPressedThisFrame && Shop.Current == ShopPanel.Tab.Skills) Shop.Tree.Fit();
             }
-            if (kb != null && kb.mKey.wasPressedThisFrame && !Menu.IsOpen && !Shop.IsOpen) { Map.Toggle(); _snd.Play(_snd.Click, 0.35f, Map.IsOpen ? 1.1f : 0.85f); }
+            if (((kb != null && kb.mKey.wasPressedThisFrame) || (pad != null && pad.selectButton.wasPressedThisFrame)) && !Menu.IsOpen && !Shop.IsOpen) { Map.Toggle(); _snd.Play(_snd.Click, 0.35f, Map.IsOpen ? 1.1f : 0.85f); }
             if (esc)
             {
                 if (Placing) EndPlacement(true);
@@ -416,9 +432,9 @@ namespace KW.Presentation
                 }
                 else
                 {
-                    Hud.SetPrompt(ld.Full ? Texts.L("Schaufel voll · Rechtsklick heben, zum Silo fahren", "Bucket full · right click to lift, drive to the silo")
-                                          : Texts.L("Radlader · Linksklick Schaufel runter, Rechtsklick hoch · E aussteigen", "Wheel loader · left click bucket down, right click up · E get out"),
-                        load, "E");
+                    Hud.SetPrompt(ld.Full ? Texts.L($"Schaufel voll · {InputGlyphs.Name("Lift")} heben, zum Silo fahren", $"Bucket full · {InputGlyphs.Name("Lift")} to lift, drive to the silo")
+                                          : Texts.L($"Radlader · {InputGlyphs.Name("Lower")} Schaufel runter, {InputGlyphs.Name("Lift")} hoch · {InputGlyphs.Name("E")} aussteigen", $"Wheel loader · {InputGlyphs.Name("Lower")} bucket down, {InputGlyphs.Name("Lift")} up · {InputGlyphs.Name("E")} get out"),
+                        load, ld.Full ? "Lift" : "E");
                     if (use) { Drive.Exit(); _snd.Play(_snd.Click, 0.4f, 0.7f); }
                 }
             }
@@ -449,19 +465,43 @@ namespace KW.Presentation
                 Hud.SetPrompt(top ? Texts.L("Leiter runter · nach unten schauen", "Down the ladder · look down") : Texts.L("Leiter hochklettern", "Climb the ladder"), "", "W");
             }
             else if (near == "climbing")
-                Hud.SetPrompt(Texts.L("klettern · Leertaste loslassen", "climb · Space to let go"), "", "W/S");
+                Hud.SetPrompt(Texts.L($"klettern · {InputGlyphs.Name("Space")} loslassen", $"climb · {InputGlyphs.Name("Space")} to let go"), "", "W/S");
+            else if (near == "belt")
+            {
+                // plan 16 step 1.6: tip the bucket onto the belt right here, or take a stone off it
+                Belts.NearBelt(_cam.transform.position, 1.9f, out var bl, out var along);
+                var net = Session.Network;
+                var line = bl.Rec != null ? net.Line(bl.Rec) : net.Line(bl.Station);
+                float pos = along * (line.Length / Mathf.Max(0.1f, bl.Len));
+                if (State.bag > 0)
+                {
+                    Hud.SetPrompt(Texts.L("Eimer aufs Band kippen", "Tip the bucket onto the belt"), Texts.Money(Session.Economy.BagValue * Session.Stations.ChainFactor(line.Target)) + StageInfo(line));
+                    if (use) TipOntoBelt(bl, line, along, pos);
+                }
+                else
+                {
+                    bool any = false;
+                    foreach (var st in line.Stones) if (Mathf.Abs(st.Pos - pos) < 0.8f) { any = true; break; }
+                    Hud.SetPrompt(any ? Texts.L("Stein vom Band nehmen", "Take a stone off the belt") : Texts.L("Förderband", "Conveyor belt"),
+                        (any ? Texts.L("Funde und Glitzer aussortieren", "pick out finds and glitter") : "") + StageInfo(line));
+                    if (use && any) TakeFromBelt(bl, line, pos);
+                }
+                if (playing && ((kb != null && kb.uKey.wasPressedThisFrame) || (pad != null && pad.dpad.right.wasPressedThisFrame))) UpgradeBelt(line);
+            }
             else if (near == "hopper")
             {
                 var line = Belts.Nearest(Player.transform.position, 2.8f);
-                Hud.SetPrompt(State.bag > 0 ? Texts.L("In den Trichter kippen", "Tip into the hopper") : Texts.L("Förderband · Eimer ist leer", "Conveyor belt · bucket is empty"),
-                    State.bag > 0 ? Texts.Money(Session.Economy.BagValue) : Texts.Count(line.Rec.carried) + Texts.L(" Steine von Maschinen", " stones from machines"));
+                if (playing && ((kb != null && kb.uKey.wasPressedThisFrame) || (pad != null && pad.dpad.right.wasPressedThisFrame))) UpgradeBelt(Session.Network.Line(line.Rec));
+                if (playing && ((kb != null && kb.rKey.wasPressedThisFrame) || (pad != null && pad.dpad.left.wasPressedThisFrame))) { BeginHopperMove(line); return; }
+                Hud.SetPrompt(State.bag > 0 ? Texts.L("In den Trichter kippen", "Tip into the hopper") : Texts.L($"Förderband · {InputGlyphs.Name("R")} umsetzen", $"Conveyor belt · {InputGlyphs.Name("R")} to move"),
+                    State.bag > 0 ? Texts.Money(Session.Economy.BagValue) : (Session.Network.Backlog(line.Rec) > 0 ? HopperInfo(line.Rec).Substring(5) : Texts.Count(line.Rec.carried) + Texts.L(" Steine von Maschinen", " stones from machines")) + StageInfo(Session.Network.Line(line.Rec)));
                 if (use) Sell(line);
                 // B turns the belt: silo, then the stations nearby (processing chain)
                 if (Stations != null && State.stations.Count > 0)
                 {
-                    Hud.SetPrompt(State.bag > 0 ? Texts.L("In den Trichter kippen", "Tip into the hopper") : Texts.L("Förderband · Eimer ist leer", "Conveyor belt · bucket is empty"),
-                        (State.bag > 0 ? Texts.Money(Session.Economy.BagValue * Session.Stations.ChainFactor(line.Rec.target)) : Texts.Count(line.Rec.carried) + Texts.L(" Steine von Maschinen", " stones from machines"))
-                        + Texts.L("  ·  B Band → ", "  ·  B belt → ") + Stations.TargetName(line.Rec.target));
+                    Hud.SetPrompt(State.bag > 0 ? Texts.L("In den Trichter kippen", "Tip into the hopper") : Texts.L("Förderband", "Conveyor belt"),
+                        (State.bag > 0 ? Texts.Money(Session.Economy.BagValue * Session.Stations.ChainFactor(line.Rec.target)) : (Session.Network.Backlog(line.Rec) > 0 ? HopperInfo(line.Rec).Substring(5) : Texts.Count(line.Rec.carried) + Texts.L(" Steine von Maschinen", " stones from machines")) + StageInfo(Session.Network.Line(line.Rec)))
+                        + Texts.L($"  ·  {InputGlyphs.Name("B")} Band → ", $"  ·  {InputGlyphs.Name("B")} belt → ") + Stations.TargetName(line.Rec.target));
                     if (playing && ((kb != null && kb.bKey.wasPressedThisFrame) || (pad != null && pad.dpad.up.wasPressedThisFrame)))
                     {
                         int t = Stations.NextTarget(null, new Vector3(line.Rec.x, 0, line.Rec.z), line.Rec.target);
@@ -473,12 +513,13 @@ namespace KW.Presentation
             {
                 var v = Stations.Nearest(Player.transform.position, 3.2f);
                 var d = _cfg.Station(v.Rec.type);
-                double load = Session.Stations.Load(v.Rec), cap = Session.Stations.Throughput(v.Rec), up = Session.Stations.UpgradeCost(v.Rec);
+                double cap = Session.Stations.Throughput(v.Rec), up = Session.Stations.UpgradeCost(v.Rec);
+                long bun = Session.Network.Bunkered(v.Rec), bcap = Session.Network.BunkerCapacity(v.Rec);
                 string name = Texts.English ? d.nameEn : d.nameDe;
-                string jam = load > cap * 1.05 ? Texts.L("  ·  ENGPASS", "  ·  BOTTLENECK") : "";
+                string jam = Session.Network.BunkerFull(v.Rec) ? Texts.L($"  ·  STAU – ausbauen, zweite Linie oder Trichter mit {InputGlyphs.Name("B")} ins Silo", $"  ·  JAM – upgrade, add a line or turn a hopper to the silo ({InputGlyphs.Name("B")})") : "";
                 Hud.SetPrompt(double.IsInfinity(up) ? name + Texts.L(" · voll ausgebaut", " · fully upgraded") : Texts.L($"{name} ausbauen (+60 %)", $"Upgrade {name} (+60%)"),
-                    (double.IsInfinity(up) ? "" : Texts.Money(up) + "  ·  ") + Texts.L($"×{d.factor:0.0#} wert · {Texts.Rate(load)}/{Texts.Rate(cap)} Steine/s", $"×{d.factor:0.0#} value · {Texts.Rate(load)}/{Texts.Rate(cap)} stones/s")
-                    + jam + Texts.L("  ·  B Band → ", "  ·  B belt → ") + Stations.TargetName(v.Rec.target));
+                    (double.IsInfinity(up) ? "" : Texts.Money(up) + "  ·  ") + Texts.L($"×{d.factor:0.0#} wert · {Texts.Rate(cap)} Steine/s · Bunker {bun}/{bcap}", $"×{d.factor:0.0#} value · {Texts.Rate(cap)} stones/s · bunker {bun}/{bcap}")
+                    + jam + Texts.L($"  ·  {InputGlyphs.Name("B")} Band → ", $"  ·  {InputGlyphs.Name("B")} belt → ") + Stations.TargetName(v.Rec.target));
                 if (use)
                 {
                     if (Session.Stations.Upgrade(v.Rec)) { _snd.Play(_snd.Buy, 0.6f); Hud.SetMoney(State.money, 0); Hud.SnapMoney(); _fx.Dust(v.Root.position + Vector3.up, 2f, new Color(0.88f, 0.8f, 0.66f, 0.5f), 6); Save(); }
@@ -510,7 +551,7 @@ namespace KW.Presentation
                 {
                     // the machine's bin is emptied by hand into the bucket (sell it at the silo or a hopper)
                     Hud.SetPrompt(Texts.L("Mulde leeren", "Empty the skip") + $" · {Texts.Count(r.Rec.stock)} / {Texts.Count(cap)}",
-                        Session.Economy.BagFull ? Texts.L("Eimer voll!", "Bucket full!") : Texts.Name(d) + Texts.L(" · R umsetzen", " · R to move"));
+                        Session.Economy.BagFull ? Texts.L("Eimer voll!", "Bucket full!") : Texts.Name(d) + Texts.L($" · {InputGlyphs.Name("R")} umsetzen", $" · {InputGlyphs.Name("R")} to move"));
                     if (use) UnloadMachine(r);
                 }
                 else
@@ -520,12 +561,12 @@ namespace KW.Presentation
                                : Texts.L($"Mulde {Texts.Count(r.Rec.stock)} / {Texts.Count(cap)} · Förderband baut sie automatisch ab", $"Skip {Texts.Count(r.Rec.stock)} / {Texts.Count(cap)} · a belt empties it automatically"));
                     if (use) BeginPlacement(r.Rec.type, r);
                 }
-                if (playing && kb != null && kb.rKey.wasPressedThisFrame) BeginPlacement(r.Rec.type, r);
+                if (playing && ((kb != null && kb.rKey.wasPressedThisFrame) || (pad != null && pad.dpad.left.wasPressedThisFrame))) BeginPlacement(r.Rec.type, r);
             }
             else if (near == "plant")
             {
                 if (State.Level("sieb") <= 0)
-                    Hud.SetPrompt(Texts.L("Siebanlage · steht still", "Screening plant · idle"), Texts.L("„Sieb“ im Skilltree (T) kaufen", "Buy \"Sieve\" in the skill tree (T)"));
+                    Hud.SetPrompt(Texts.L("Siebanlage · steht still", "Screening plant · idle"), Texts.L($"„Sieb“ im Skilltree ({InputGlyphs.Name("T")}) kaufen", $"Buy \"Sieve\" in the skill tree ({InputGlyphs.Name("T")})"));
                 else
                 {
                     var st = State.gradeStock ?? new long[4];
@@ -593,7 +634,7 @@ namespace KW.Presentation
             else Hud.SetPrompt(null, null);
 
             // radio: sell from anywhere
-            if (playing && State.Level("radio") > 0 && kb != null && kb.qKey.wasPressedThisFrame) RadioSell();
+            if (playing && State.Level("radio") > 0 && ((kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && pad.dpad.down.wasPressedThisFrame))) RadioSell();
             // pebble magnet
             var pp = Player.transform.position;
             int mag = Session.MagnetTick(dt, pp.x, pp.z);
@@ -623,7 +664,7 @@ namespace KW.Presentation
             int per = Session.Economy.Shovel.perScoop;
             if (Drive != null && Drive.Driving)
                 Hud.SetBag(Texts.L("Radlader-Schaufel", "Loader bucket"), Session.Loader.Load, Session.Loader.Capacity,
-                    Texts.L("Linksklick runter · Rechtsklick hoch", "Left click down · right click up"));
+                    Texts.L($"{InputGlyphs.Name("Lower")} runter · {InputGlyphs.Name("Lift")} hoch", $"{InputGlyphs.Name("Lower")} down · {InputGlyphs.Name("Lift")} up"));
             else
                 Hud.SetBag(Texts.Name(Session.Economy.Container), State.bag, Session.Economy.Capacity,
                     Texts.Name(Session.Economy.Shovel) + " · " + (per == 1 ? Texts.L("1 Stein pro Griff", "1 stone per grab") : per + Texts.L(" Steine pro Griff", " stones per grab")));
@@ -795,6 +836,7 @@ namespace KW.Presentation
             if (Player.Climbing) return "climbing";
             if (Player.LadderNearby(out _) != null) return "ladder";
             if (Belts != null && Belts.Nearest(p, 2.8f) != null) return "hopper";
+            if (Belts != null && Belts.NearBelt(_cam.transform.position, 1.9f, out _, out _)) return "belt";
             if (!Placing && Stations != null && Stations.Nearest(p, 3.2f) != null) return "station";
             if (Silo != null && Flat(p, Silo.position) < 6f) return "silo";
             if (SiteContainer != null && Flat(p, SiteContainer.position) < 5.6f) return "container";
@@ -843,7 +885,7 @@ namespace KW.Presentation
             }
             int n = State.bag;
             double v = hopper != null && hopper.Rec != null ? Session.SellBagInto(hopper.Rec) : eco.SellBag();
-            _earnLog.Enqueue((Time.time, v));
+            if (hopper == null) _earnLog.Enqueue((Time.time, v));   // belt stones are logged when they reach the silo
             _tool.Pour();
             var target = hopper != null ? hopper.Intake : SiloChute != null ? SiloChute.position : Silo.position + Vector3.up * 1.5f;
             var from = _cam.transform.TransformPoint(new Vector3(-0.3f, -0.4f, 0.7f));
@@ -856,8 +898,8 @@ namespace KW.Presentation
                 _fx.Fly(from + UnityEngine.Random.insideUnitSphere * 0.15f, target + UnityEngine.Random.insideUnitSphere * 0.3f,
                     0.55f + UnityEngine.Random.value * 0.15f, 1.6f, i * 0.03f, 0.6f, last ? (Action)(() =>
                     {
-                        SellLanded(target, v);
-                        if (hopper != null) Belts.Pour(hopper, Mathf.Clamp(n / 2, 3, 120));
+                        if (hopper == null) SellLanded(target, v);
+                        else { Belts.Pour(hopper, Mathf.Clamp(n / 2, 3, 120)); _snd.PlayAt(_snd.Thud, target, 0.4f, 0.9f, 30f); }
                     }) : null);
             }
             Save();
@@ -929,9 +971,11 @@ namespace KW.Presentation
         void DumpLoader(BeltView.Line hopper)
         {
             int n;
-            double v = Session.Loader.Dump(out n);
+            double v = 0;
+            if (hopper != null && hopper.Rec != null) n = Session.Loader.TipInto(hopper.Rec, Session.Network);   // paid in the silo
+            else v = Session.Loader.Dump(out n);
             if (n <= 0) return;
-            _earnLog.Enqueue((Time.time, v));
+            if (hopper == null) _earnLog.Enqueue((Time.time, v));
             Drive.Tip();
             Drive.SetLoad(0, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat });
             var target = hopper != null ? hopper.Intake : SiloChute != null ? SiloChute.position : Silo.position + Vector3.up * 1.5f;
@@ -946,12 +990,156 @@ namespace KW.Presentation
                 _fx.Fly(from + UnityEngine.Random.insideUnitSphere * 0.6f, target + UnityEngine.Random.insideUnitSphere * 0.5f,
                     0.7f + UnityEngine.Random.value * 0.2f, 2.4f, 0.35f + i * 0.02f, 1.0f, last ? (Action)(() =>
                     {
-                        SellLanded(target, v);
-                        if (hopper != null) Belts.Pour(hopper, Mathf.Clamp(n / 3, 6, 160));
+                        if (hopper == null) SellLanded(target, v);
+                        else _snd.PlayAt(_snd.Thud, target, 0.6f, 0.8f, 35f);
                     }) : null);
             }
             Player.Shake = Mathf.Max(Player.Shake, 0.06f);
             Save();
+        }
+
+        // stones arriving in the silo over belts: summed up and shown every 1.2 s (big effect only for hand stones)
+        double _siloAcc;
+        long _siloHand;
+        float _siloShowAt;
+
+        void OnArrivedAtSilo(long hand, long machine, double v)
+        {
+            _siloAcc += v;
+            _siloHand += hand;
+            _earnLog.Enqueue((Time.time, v));
+        }
+
+        // plan 16 step 1.7: stones visibly fall off the belt head (into the silo or a station's hopper)
+        float _dropFxBudget;
+
+        void OnBeltDropped(BeltView.Line l)
+        {
+            if (_dropFxBudget < 1f) return;
+            if ((l.Head - _cam.transform.position).sqrMagnitude > 45f * 45f) return;
+            _dropFxBudget -= 1f;
+            var from = l.Head + l.N * 0.25f;
+            var to = from + l.F * 0.5f + Vector3.down * (l.Station == null && l.Rec != null && l.Rec.target == 0 ? 2.2f : 1.3f);
+            _fx.Fly(from, to, 0.42f, 0.25f, 0f, 0.55f);
+        }
+
+        // a station's bunker runs full: tell the player once in a while what jams and how to get out of it
+        float _jamHintAt = 20f;
+
+        void CheckJams()
+        {
+            if (Time.time < _jamHintAt || Stations == null) return;
+            foreach (var st in State.stations)
+            {
+                if (!Session.Network.BunkerFull(st)) continue;
+                var d = _cfg.Station(st.type);
+                string name = Texts.English ? d.nameEn : d.nameDe;
+                Hud.Toast(Texts.L($"STAU: {name} schafft nur {Texts.Rate(Session.Stations.Throughput(st))} Steine/s · ausbauen (E) oder einen Trichter mit {InputGlyphs.Name("B")} direkt ins Silo lenken",
+                                  $"JAM: {name} handles only {Texts.Rate(Session.Stations.Throughput(st))} stones/s · upgrade it (E) or turn a hopper straight to the silo ({InputGlyphs.Name("B")})"), true, 5f);
+                _snd.Play(_snd.Denied, 0.25f, 0.8f);
+                _jamHintAt = Time.time + 300f;
+                return;
+            }
+            _jamHintAt = Time.time + 5f;
+        }
+
+        void ShowSiloIncome()
+        {
+            CheckJams();
+            _dropFxBudget = Mathf.Min(_dropFxBudget + Time.deltaTime * 10f, 10f);
+            if (_siloAcc <= 0 || Time.time < _siloShowAt) return;
+            var at = SiloChute != null ? SiloChute.position : Silo.position + Vector3.up * 1.5f;
+            if (_siloHand > 0) SellLanded(at, _siloAcc);
+            else
+            {
+                var sp = _cam.WorldToViewportPoint(at + Vector3.up * 1.5f);
+                bool onScreen = sp.z > 0 && sp.x > 0.05f && sp.x < 0.95f && sp.y > 0.1f && sp.y < 0.9f;
+                var from = onScreen ? new Vector2(sp.x, sp.y) : new Vector2(0.5f, 0.62f);
+                if (onScreen) Hud.Popup("+" + Texts.Money(_siloAcc), from);
+                // a few coins fly into the counter, quieter than a hand sale
+                int fly = Mathf.Clamp(2 + Mathf.RoundToInt(Mathf.Log(1 + (float)_siloAcc * 10, 2) * 0.8f), 2, 8);
+                Hud.CoinsToCounter(from, fly, i => _snd.PlayUi(_snd.Coin[i % _snd.Coin.Length], 0.12f, 1.1f + i * 0.04f));
+                Hud.SetMoney(State.money, 0);
+            }
+            _siloAcc = 0;
+            _siloHand = 0;
+            _siloShowAt = Time.time + 1.2f;
+        }
+
+        void TipOntoBelt(BeltView.Line bl, KW.Core.Economy.BeltLine line, float along, float pos)
+        {
+            var eco = Session.Economy;
+            if (State.Level("sorter") > 0) eco.SortJunk();
+            int n = State.bag;
+            if (n <= 0) return;
+            double each = eco.BagValue / n;
+            Session.Network.InsertAt(line, pos, n, each, false);
+            State.bag = 0;
+            State.stats.sales++;
+            _tool.Pour();
+            var target = Belts.PointOn(bl, along);
+            var from = _cam.transform.TransformPoint(new Vector3(-0.3f, -0.4f, 0.7f));
+            int k = Mathf.Clamp(4 + Mathf.CeilToInt(Mathf.Log(1 + n, 2) * 1.6f), 4, 18);
+            for (int i = 0; i < k; i++)
+                _fx.Fly(from + UnityEngine.Random.insideUnitSphere * 0.12f, target + bl.F * UnityEngine.Random.Range(-0.6f, 0.2f), 0.4f + UnityEngine.Random.value * 0.1f, 0.6f, i * 0.025f, 0.5f);
+            _snd.Play(_snd.Pour, 0.6f, 1.05f);
+            Save();
+        }
+
+        void TakeFromBelt(BeltView.Line bl, KW.Core.Economy.BeltLine line, float pos)
+        {
+            var eco = Session.Economy;
+            if (eco.BagFull) { Hud.Toast(Texts.Name(eco.Container) + Texts.L(" ist voll", " is full")); _snd.Play(_snd.Denied, 0.35f); return; }
+            if (!Session.Network.TakeAt(line, pos, 0.8f, out var st)) return;
+            int fit = Mathf.Min(st.Count, eco.Room);
+            State.bag += fit;
+            if (st.Count > fit) Session.Network.InsertAt(line, st.Pos, st.Count - fit, st.Value / st.Count, st.Machine);   // the rest stays on
+            var at = Belts.PointOn(bl, st.Pos * (bl.Len / Mathf.Max(0.1f, line.Length)));
+            _fx.Fly(at, _cam.transform.TransformPoint(new Vector3(-0.3f, -0.4f, 0.7f)), 0.35f, 0.3f, 0f, 0.6f);
+            _snd.Play(_snd.Click, 0.4f, 1.2f);
+        }
+
+        /// <summary>" · Stufe II · U → III: 120 €" – the belt's stage and what the next one costs (or what unlocks it).</summary>
+        string StageInfo(KW.Core.Economy.BeltLine line)
+        {
+            var net = Session.Network;
+            // belt scale: what it carries now of what it could (the slowest belt in a chain is the bottleneck)
+            string st = Texts.L($"  ·  Stufe {KW.Core.Economy.BeltNetwork.StageName(line.Stage)} · {Texts.Rate(line.Flow)}/{Texts.Rate(net.Capacity(line))} Steine/s",
+                                $"  ·  stage {KW.Core.Economy.BeltNetwork.StageName(line.Stage)} · {Texts.Rate(line.Flow)}/{Texts.Rate(net.Capacity(line))} stones/s");
+            if (line.Stage >= KW.Core.Economy.BeltNetwork.StageCount - 1) return st;
+            string next = KW.Core.Economy.BeltNetwork.StageName(line.Stage + 1);
+            var r = net.CanUpgrade(line);
+            if (r == KW.Core.Economy.BuyResult.Locked)
+                return st + Texts.L($" · {next} braucht „Bandmotoren“", $" · {next} needs \"Belt motors\"");
+            return st + Texts.L($" · {InputGlyphs.Name("U")} → {next}: {Texts.Money(net.UpgradeCost(line))}", $" · {InputGlyphs.Name("U")} → {next}: {Texts.Money(net.UpgradeCost(line))}");
+        }
+
+        void UpgradeBelt(KW.Core.Economy.BeltLine line)
+        {
+            var net = Session.Network;
+            var r = net.CanUpgrade(line);
+            if (r != KW.Core.Economy.BuyResult.Ok)
+            {
+                Hud.Toast(r == KW.Core.Economy.BuyResult.Locked ? Texts.L("Nächste Band-Stufe: erst „Bandmotoren“ im Skilltree", "Next belt stage: buy \"Belt motors\" in the skill tree first")
+                         : r == KW.Core.Economy.BuyResult.TooExpensive ? Texts.L("Noch zu teuer", "Not enough money yet") : Texts.L("Band ist voll ausgebaut", "Belt is fully upgraded"));
+                _snd.Play(_snd.Denied, 0.35f);
+                return;
+            }
+            double c = net.UpgradeCost(line);
+            net.Upgrade(line);
+            _snd.Play(_snd.Buy, 0.6f);
+            Hud.SetMoney(State.money, 0); Hud.SnapMoney();
+            Hud.Toast(Texts.L($"Band Stufe {KW.Core.Economy.BeltNetwork.StageName(line.Stage)} · {Texts.Rate(net.Capacity(line))} Steine/s", $"Belt stage {KW.Core.Economy.BeltNetwork.StageName(line.Stage)} · {Texts.Rate(net.Capacity(line))} stones/s"), true);
+            Save();
+        }
+
+        /// <summary>Hopper display: stones waiting for the belt, and whether machines have to wait.</summary>
+        string HopperInfo(KW.Core.Economy.HopperRecord h)
+        {
+            long w = Session.Network.Backlog(h);
+            if (w <= 0) return "";
+            return Texts.L($"  ·  im Trichter {Texts.Count(w)}", $"  ·  {Texts.Count(w)} in the hopper")
+                   + (Session.Network.CanAccept(h) ? "" : Texts.L(" – voll, Maschinen warten", " – full, machines wait"));
         }
 
         void SellLanded(Vector3 at, double v)
@@ -1296,6 +1484,14 @@ namespace KW.Presentation
         float _machineLogTimer, _popupCd;
         string _placeType;
         MachineViews.Rig _moving;
+        BeltView.Line _movingHopper;   // R at a hopper: the ghost moves it, its belt is rebuilt from the new spot
+
+        void BeginHopperMove(BeltView.Line line)
+        {
+            if (line == null || line.Rec == null) return;
+            _movingHopper = line;
+            BeginPlacement(KW.Core.Economy.Belts.Type, null);
+        }
         bool Placing => _placeType != null;
 
         void BuildMachines()
@@ -1315,6 +1511,15 @@ namespace KW.Presentation
             _machineEarnedSeen = State.stats.machineEarned;
             Machines.Init(Session, _fx, _snd, Terrain, Scatter, Player.transform);
             Machines.Delivered += OnMachineDelivered;
+            Session.Network.ArrivedAtSilo += OnArrivedAtSilo;
+            if (Silo != null) KW.Presentation.World.SiloBoard.Create(Silo, State);   // LED board: euros and stones per minute
+            if (Silo != null)
+            {
+                var intake = SiloChute != null ? SiloChute.position : Silo.position;
+                Session.Network.SiloX = intake.x;
+                Session.Network.SiloZ = intake.z;
+                Session.Network.Remeasure();
+            }
             Machines.Explosion += (p, k) => { if (k > 0) Player.Shake = Mathf.Max(Player.Shake, 0.09f * k); };
             Belts = new GameObject("Belts").AddComponent<BeltView>();
             Belts.transform.SetParent(transform, false);
@@ -1349,6 +1554,9 @@ namespace KW.Presentation
             if (State.loaderParked) Drive.Park(State.loaderX, State.loaderZ, State.loaderYaw);   // where the player left it
             Belts.SetAudio(_snd, Player.transform);
             Belts.Init(Session, Silo, beltMats, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat }, GhostOk, GhostBad);
+            Session.Network.LengthOf = Belts.LengthFor;   // the core measures along the real belts
+            Belts.Dropped += OnBeltDropped;
+            Session.Network.Remeasure();
             Stations = new GameObject("Stations").AddComponent<StationViews>();
             Stations.transform.SetParent(transform, false);
             Stations.GhostOk = GhostOk; Stations.GhostBad = GhostBad;
@@ -1494,6 +1702,7 @@ namespace KW.Presentation
             if (_moving != null) _moving.Root.gameObject.SetActive(true);
             _placeType = null;
             _moving = null;
+            _movingHopper = null;
             Machines.HideGhost();
             Belts?.HideGhost();
             Stations?.HideGhost();
@@ -1591,7 +1800,7 @@ namespace KW.Presentation
         {
             var ray = new Ray(_cam.transform.position, _cam.transform.forward);
             bool hit = Terrain.Raycast(ray, 18f, out var p);
-            bool valid = hit && HopperSpotOk(p);
+            bool valid = hit && HopperSpotOk(p, _movingHopper?.Rec);
             if (hit) Belts.ShowGhost(p, valid);
             else Belts.HideGhost();
             int feeding = 0;
@@ -1600,7 +1809,7 @@ namespace KW.Presentation
             string info = !hit ? Texts.L("Auf den Boden zielen", "Aim at the ground")
                 : !valid ? Texts.L("Hier geht kein Trichter hin (flach, nicht zu nah am Silo)", "No hopper here (flat ground, not too close to the silo)")
                 : Texts.L($"Band {len:0} m · {feeding} Maschinen im Umkreis", $"Belt {len:0} m · {feeding} machines in range");
-            _placePrompt = (Texts.L("Förderband", "Conveyor belt") + " · " + Texts.Money(Session.Belts.NextCost)
+            _placePrompt = ((_movingHopper != null ? Texts.L("Trichter umsetzen · kostenlos", "Move the hopper · free") : Texts.L("Förderband", "Conveyor belt") + " · " + Texts.Money(Session.Belts.NextCost))
                             + Texts.L(" · Linksklick setzen · Rechtsklick abbrechen", " · Left click place · Right click cancel"), info);
             bool place = (mouse != null && mouse.leftButton.wasPressedThisFrame && Cursor.lockState == CursorLockMode.Locked)
                          || (pad != null && pad.rightTrigger.wasPressedThisFrame);
@@ -1611,8 +1820,8 @@ namespace KW.Presentation
             PlaceHopper(p);
         }
 
-        public bool HopperSpotOk(Vector3 p) =>
-            Silo != null && Session.Belts.SpotOk(p.x, p.z, Silo.position.x, Silo.position.z)
+        public bool HopperSpotOk(Vector3 p, KW.Core.Economy.HopperRecord ignore = null) =>
+            Silo != null && Session.Belts.SpotOk(p.x, p.z, Silo.position.x, Silo.position.z, ignore)
             && (SiteContainer == null || Flat(p, SiteContainer.position) > 5f)
             && (SortingTable == null || Flat(p, SortingTable.position) > 3f)
             && (ScreenPlant == null || Flat(p, ScreenPlant.position) > 4.5f)
@@ -1622,6 +1831,21 @@ namespace KW.Presentation
 
         void PlaceHopper(Vector3 p)
         {
+            if (_movingHopper != null)
+            {
+                // move: same record, same belt contents, new spot; the belt is rebuilt to its target
+                var old = _movingHopper;
+                old.Rec.x = p.x;
+                old.Rec.z = p.z;
+                Belts.Rebuild(old);
+                CollectLadders();
+                EndPlacement(false);
+                _snd.Play(_snd.Thud, 0.6f, 0.9f);
+                _fx.Dust(p + Vector3.up * 0.2f, 2.2f, new Color(0.88f, 0.8f, 0.66f, 0.55f), 10);
+                Hud.Toast(Texts.L("Trichter umgesetzt · das Band läuft von hier", "Hopper moved · the belt runs from here"), true);
+                Save();
+                return;
+            }
             var rec = Session.Belts.Buy(p.x, p.z);
             if (rec == null) { _snd.Play(_snd.Denied, 0.4f); EndPlacement(false); return; }
             Belts.Build(rec);
@@ -1794,6 +2018,7 @@ namespace KW.Presentation
                 var file = JsonUtility.FromJson<SaveFile>(File.ReadAllText(SavePath));
                 var state = SaveSystem.Restore(file, Session.Field);
                 CopyState(state, Session.State);
+                Session.RestoreBeltContents();   // save v4: stones on belts and in bunkers ride on
                 Session.Slide.SettleAll(50);
                 if (DateTime.TryParse(file.savedAtUtc, null, System.Globalization.DateTimeStyles.RoundtripKind, out var at))
                     _offlineSeconds = Math.Max(0, (DateTime.UtcNow - at.ToUniversalTime()).TotalSeconds);
@@ -1825,6 +2050,7 @@ namespace KW.Presentation
                 State.loaderParked = true;
                 State.loaderX = Drive.Vehicle.position.x; State.loaderZ = Drive.Vehicle.position.z; State.loaderYaw = Drive.Yaw;
             }
+            Session.FlushForSave();
             var json = JsonUtility.ToJson(SaveSystem.Capture(State, Session.Field, DateTime.UtcNow));
             var tmp = SavePath + ".tmp";
             File.WriteAllText(tmp, json);

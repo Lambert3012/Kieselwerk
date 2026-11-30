@@ -402,7 +402,7 @@
       "col": 0,
       "nameDe": "Bandmotoren",
       "nameEn": "Belt motors",
-      "max": 10,
+      "max": 4,
       "baseCost": 12,
       "factor": 2.4,
       "costs": [],
@@ -422,7 +422,7 @@
       "requires": []
     },
     {
-      "id": "beltB",
+      "id": "beltB", "planned": true,
       "branch": "ops",
       "row": 1,
       "col": 0,
@@ -641,7 +641,7 @@
       ]
     },
     {
-      "id": "interest",
+      "id": "interest", "planned": true,
       "branch": "trade",
       "row": 2,
       "col": 1,

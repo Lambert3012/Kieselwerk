@@ -25,6 +25,61 @@ namespace KW.Presentation.World
             public float Activity, Spin, Fx;
             public long Seen;
             public BeltView.Line Belt;
+            public Transform Pile, Lamp;   // feed bunker heap (fill) and red jam lamp (spec 12 part B)
+        }
+
+        Material _lampMat;
+
+        /// <summary>The feed bunker shows how full it is; a red lamp blinks while the station jams its belt.</summary>
+        void BunkerAndLamp(View v)
+        {
+            if (v.In == null) return;
+            long n = _s.Network.Bunkered(v.Rec), cap = _s.Network.BunkerCapacity(v.Rec);
+            float f = Mathf.Clamp01(n / (float)Mathf.Max(1, cap));
+            if (v.Pile == null)
+            {
+                var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Destroy(go.GetComponent<Collider>());
+                go.name = "BunkerPile";
+                go.transform.SetParent(v.Root, true);
+                if (_mats.TryGetValue("Stone", out var stone)) go.GetComponent<Renderer>().sharedMaterial = stone;
+                v.Pile = go.transform;
+            }
+            v.Pile.gameObject.SetActive(f > 0.01f);
+            float s = Mathf.Lerp(0.3f, 1.0f, f);
+            v.Pile.localScale = new Vector3(s, s * Mathf.Lerp(0.25f, 0.6f, f), s);
+            v.Pile.position = v.In.position + Vector3.down * (0.55f - 0.35f * f);
+            bool jam = _s.Network.BunkerFull(v.Rec);
+            if (v.Lamp == null)
+            {
+                if (_lampMat == null && _mats.TryGetValue("Light_Emissive", out var em))
+                {
+                    _lampMat = new Material(em) { name = "M_JamLamp" };
+                    _lampMat.SetColor("_BaseColor", new Color(1f, 0.12f, 0.08f));
+                    _lampMat.SetColor("_EmissionColor", new Color(1f, 0.08f, 0.04f) * 5f);
+                }
+                // a beacon on a short mast at the hopper rim (always there, glows only while jammed)
+                var side = Vector3.ProjectOnPlane(v.Root.right, Vector3.up).normalized;
+                var foot = v.In.position + side * 0.75f + Vector3.down * 0.2f;
+                var mast = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Destroy(mast.GetComponent<Collider>());
+                mast.name = "JamLampMast";
+                mast.transform.SetParent(v.Root, true);
+                mast.transform.position = foot + Vector3.up * 0.45f;
+                mast.transform.localScale = new Vector3(0.05f, 0.45f, 0.05f);
+                if (_mats.TryGetValue("Metal_Dark", out var dark)) mast.GetComponent<Renderer>().sharedMaterial = dark;
+                var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Destroy(go.GetComponent<Collider>());
+                go.name = "JamLamp";
+                go.transform.SetParent(v.Root, true);
+                go.transform.position = foot + Vector3.up * 1.0f;
+                go.transform.localScale = new Vector3(0.2f, 0.24f, 0.2f);
+                v.Lamp = go.transform;
+            }
+            bool lit = jam && Mathf.Repeat(Time.time, 0.8f) < 0.5f;
+            var lr = v.Lamp.GetComponent<Renderer>();
+            var want = lit && _lampMat != null ? _lampMat : (_mats.TryGetValue("Metal_Dark", out var off) ? off : lr.sharedMaterial);
+            if (lr.sharedMaterial != want) lr.sharedMaterial = want;
         }
 
         readonly List<View> _views = new List<View>();
@@ -216,13 +271,14 @@ namespace KW.Presentation.World
             float dt = Time.deltaTime;
             foreach (var v in _views)
             {
+                BunkerAndLamp(v);
                 long done = v.Rec.processed;
                 long delta = done - v.Seen;
                 v.Seen = done;
                 double cap = _s.Stations.Throughput(v.Rec);
                 float target = cap > 0 ? Mathf.Clamp01((float)(delta / Mathf.Max(dt, 1e-3f) / cap)) : 0f;
                 // the plant runs as long as stones come in; it winds down slowly (heavy flywheels)
-                v.Activity = Mathf.MoveTowards(v.Activity, Mathf.Max(target, _s.Stations.Load(v.Rec) > 0.05 ? 0.35f : 0f), dt * (target > v.Activity ? 1.5f : 0.25f));
+                v.Activity = Mathf.MoveTowards(v.Activity, Mathf.Max(target, _s.Network.Bunkered(v.Rec) > 0 ? 0.35f : 0f), dt * (target > v.Activity ? 1.5f : 0.25f));
                 float a = v.Activity;
                 v.Spin += dt * (40f + 520f * a);
                 if (v.FlyL != null) v.FlyL.localRotation = v.FlyLRest * Quaternion.AngleAxis(v.Spin, Vector3.right);

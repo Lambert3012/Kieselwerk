@@ -147,7 +147,7 @@ Noch offen:
 | 10 | **Spielstand v4** | Alte Stände haben Trichter, Halden je Körnung, Radlader-Schaufel mit 1.200 | Umwandlung je Feld beschreiben + Test mit echten alten Ständen; zur Not alten Stand beiseitelegen (wie bei v2) |
 | 11 | **Look aus freien Quellen** (G) | 0 €: Scans und eigene Modelle passen im Stil oft nicht zusammen; CC-BY braucht Namensnennung | Gemeinsame Material-/Farbregeln, alle Assets durch denselben Shader; Liste der Lizenzen (Credits-Seite) |
 | 12 | **Funde wandern** (D) | Diamant steckt in einem Stein; Rutschen ändert Säule/Nummer | Fund an die Stein-Identität binden und beim Rutschen mitnehmen; Test |
-| 14 | **Koop nachrüsten** (18) | Systeme ändern heute den Zustand direkt; Netz später = Umbau überall | Ab Phase 1 jede Änderung als Befehl durch `GameSession`; Koop erst nach dem Kern (Phase 7) |
+| 14 | **Koop nachrüsten** (19) | Systeme ändern heute den Zustand direkt; Netz später = Umbau überall | Ab Phase 1 jede Änderung als Befehl durch `GameSession`; Koop erst nach dem Kern (Phase 7) |
 | 13 | **Tests brechen** | PlayMode-/Agent-Tests (FeelTest, StationCheck …) bauen auf heutigen Bändern/Verkauf auf | Tests je Phase mit umbauen, nie abschalten |
 
 **Zuerst klären (kleine Prototypen vor dem Umbau):** #1 Treppen, #2 Springen, #3 Buchführung, #4 Leistung.

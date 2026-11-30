@@ -32,6 +32,17 @@ Wie die Spiele das technisch lösen, steht nirgends – Umsetzung unten ist eige
 - Tests: Stein läuft vom Trichter ins Silo → Geld erst bei Ankunft; Stau → kein Verlust; Kette Brecher → Silo
   multipliziert; Laden/Speichern mit vollen Bändern.
 
+### Spielstand v3 → v4 (beschrieben 30.11., Block J)
+| v3 | v4 | Regel |
+|---|---|---|
+| `hoppers[i]` (x, z, target, carried) | Trichter + Linie aus einem geraden Abschnitt zum alten Ziel (Silo oder Station) | Weg entlang der heutigen Band-Geometrie (`BeltView.Build`), Stützen neu; `carried` bleibt Statistik |
+| Stationen (Stufe, Ziel, processed/passed) | unverändert + leerer Bunker | Bunker = 0 Steine |
+| Maschinen-Mulden `stock` | unverändert | Maschine mit Band am Auslass legt ab dem ersten Tick aufs Band |
+| Radlader-Schaufel `loaderLoad` | unverändert | Kippen nur noch ins Silo/auf ein Band |
+| Halden `gradeStock` (Siebanlage) | unverändert | werden später zu Sorten-Silos (Phase 5) |
+| – | `belts[]` mit Inhalt je Abschnitt (Anzahl, Wertsumme, Aussehen) | neu, leer |
+Prüfung: `StoneLedger.Drift == 0` direkt nach dem Laden eines umgewandelten Stands (Test mit echter v3-Datei).
+
 ## Teil B – Einzelsteine auf dem Band, Werfen, Stau
 
 - Bandsteine sind Einzelstücke mit festem Mindestabstand (Start 0,3 m, ein Stein ist ~20 cm) und Bandtempo
@@ -78,8 +89,31 @@ Wie die Spiele das technisch lösen, steht nirgends – Umsetzung unten ist eige
   lassen (Trichter umsetzen nimmt das erste Teilstück mit), sonst wird das Band zur Last.
 - Kreise erlaubt (laufen einfach weiter), kein Verbot mehr nötig.
 
+### Tastenbelegung (Schritt 0.5, festgelegt 30.11.)
+Grundsatz: dieselben Rollen wie beim Maschinen-Platzieren (RT/Linksklick setzt, B/Rechtsklick bricht ab), damit
+nichts neu gelernt werden muss. Prompts zeigen die Taste des gerade benutzten Geräts (`InputGlyphs`, Symbole aus
+dem Figma-Board „Eingabe-Symbole“).
+
+| Aktion | Maus/Tastatur | Gamepad |
+|---|---|---|
+| Bauwerkzeug an/aus | Fuhrpark-Karte „Förderband“ oder **G** | Fuhrpark (Y) |
+| Startpunkt / nächsten Eckpunkt setzen | **Linksklick** | **RT** |
+| Letzten Punkt zurücknehmen, ohne Punkt: abbrechen | **Rechtsklick** | **B** |
+| Linie abschließen (frei enden) | **Leertaste** oder Doppelklick | **A** |
+| Höhe ± 0,5 m | **Strg + Mausrad** | **LB / RB** |
+| Richtung umdrehen | **F** | **Y** (nur im Bau-Modus) |
+| Band abbauen (Blick aufs Band) | **E halten 0,6 s** | **X halten** |
+| Ende neu ziehen | **R** | **Steuerkreuz ←** |
+| Band ausbauen (Stufe) | **U** am Band/Trichter | **Steuerkreuz →** (umgesetzt 30.11.) |
+| Stein vom Band nehmen | **E** (kurz) | **X** (kurz) |
+
+Spielweit festgelegt (umgesetzt 30.11.): Karte **M** / View-Taste · Funkverkauf **Q** / Steuerkreuz ↓ ·
+Maschine umsetzen **R** / Steuerkreuz ← · Band umlenken **B** / Steuerkreuz ↑ · Radlader-Schaufel Rechts-/Linksklick / RB / LB.
+
 ## Teil D – Berg aus gestapelten Einzelsteinen
 
+- **Entscheidung 0.1 (30.11.): Darstellung auf der geglätteten Fläche (Variante B), nicht als sichtbare Säulen** – Säule/Lage
+  dient nur der Buchführung. Steine je Zelle nach Fläche, steile Wände dichter. Belege `docs/screenshots/unity-61…63`.
 - Jeder gezählte Stein ist ein sichtbarer Stein mit festem Platz: Säule q (1 × 1 m), Stein k liegt in Lage k / 16
   (4 × 4 je Lage, je Lage versetzt), Lage, Drehung, Form, Farbe aus Hash(q, k). Nichts zusätzlich gespeichert.
 - Gezeichnet werden nur sichtbare Steine: obersten 2 Lagen jeder Säule + Seitensteine, wo die Nachbarsäule tiefer

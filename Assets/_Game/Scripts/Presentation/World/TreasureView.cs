@@ -185,6 +185,123 @@ namespace KW.Presentation.World
                 }
             }
             TickGlitter(dt, ratePerSec);
+            TickDrone(dt);
+        }
+
+        // ------------------------------------------------------------------ finder drone (skill "drone")
+        // flies from the player to the nearest find lying in the open, picks it up and brings it back
+        enum DroneState { Idle, Out, Back }
+        DroneState _droneState;
+        Transform _drone, _carried;
+        Transform[] _rotors;
+        FindRecord _droneRec;
+        Vector3 _droneFrom;
+        float _droneT, _droneDur, _droneWait = 4f;
+
+        void TickDrone(float dt)
+        {
+            if (_s.State.Level("drone") <= 0) return;
+            var p = _player.position;
+            if (_drone != null && _rotors != null) foreach (var r in _rotors) r.Rotate(0, dt * 1800f, 0, Space.Self);
+            switch (_droneState)
+            {
+                case DroneState.Idle:
+                    _droneWait -= dt;
+                    if (_droneWait > 0 || _items.Count == 0) return;
+                    int best = -1; float bd = float.MaxValue;
+                    for (int i = 0; i < _items.Count; i++)
+                    {
+                        float d = (CellPos(_items[i].rec.cell) - p).sqrMagnitude;
+                        if (d < bd) { bd = d; best = i; }
+                    }
+                    if (best < 0 || bd > 120f * 120f) { _droneWait = 3f; return; }
+                    _droneRec = _items[best].rec;
+                    EnsureDrone();
+                    _droneFrom = p + Vector3.up * 3f;
+                    _drone.position = _droneFrom;
+                    _drone.gameObject.SetActive(true);
+                    _droneDur = Mathf.Clamp(Mathf.Sqrt(bd) / 9f, 1.2f, 8f);
+                    _droneT = 0;
+                    _droneState = DroneState.Out;
+                    return;
+                case DroneState.Out:
+                {
+                    int idx = _items.FindIndex(x => x.rec == _droneRec);
+                    if (idx < 0) { _drone.gameObject.SetActive(false); _droneState = DroneState.Idle; _droneWait = 2f; return; }   // picked up meanwhile
+                    var target = CellPos(_droneRec.cell) + Vector3.up * 0.9f;
+                    _droneT += dt / _droneDur;
+                    _drone.position = Fly(_droneFrom, target, _droneT);
+                    if (_droneT < 1f) return;
+                    _carried = _items[idx].t;
+                    _items.RemoveAt(idx);
+                    _droneFrom = _drone.position;
+                    _droneDur = Mathf.Clamp(Vector3.Distance(_droneFrom, p) / 9f, 1.2f, 8f);
+                    _droneT = 0;
+                    _droneState = DroneState.Back;
+                    return;
+                }
+                case DroneState.Back:
+                {
+                    var target = p + Vector3.up * 2.4f + _player.forward * 1.2f;
+                    _droneT += dt / _droneDur;
+                    _drone.position = Fly(_droneFrom, target, _droneT);
+                    if (_carried != null) _carried.position = _drone.position + Vector3.down * 0.35f;
+                    if (_droneT < 1f) return;
+                    double v = _s.PickUp(_droneRec);
+                    var where = _drone.position;
+                    if (_carried != null) Destroy(_carried.gameObject);
+                    _carried = null;
+                    _drone.gameObject.SetActive(false);
+                    _droneState = DroneState.Idle;
+                    _droneWait = 8f;
+                    if (v > 0) PickedUp?.Invoke(_droneRec, v, where);
+                    return;
+                }
+            }
+        }
+
+        static Vector3 Fly(Vector3 a, Vector3 b, float t)
+        {
+            t = Mathf.Clamp01(t);
+            float e = t * t * (3f - 2f * t);
+            return Vector3.Lerp(a, b, e) + Vector3.up * Mathf.Sin(t * Mathf.PI) * 2.5f;
+        }
+
+        void EnsureDrone()
+        {
+            if (_drone != null) return;
+            _drone = new GameObject("FinderDrone").transform;
+            _drone.SetParent(transform, false);
+            var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(body.GetComponent<Collider>());
+            body.transform.SetParent(_drone, false);
+            body.transform.localScale = new Vector3(0.42f, 0.12f, 0.42f);
+            if (Dark != null) body.GetComponent<Renderer>().sharedMaterial = Dark;
+            _rotors = new Transform[4];
+            for (int i = 0; i < 4; i++)
+            {
+                var arm = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Destroy(arm.GetComponent<Collider>());
+                arm.transform.SetParent(_drone, false);
+                float a = (45f + i * 90f) * Mathf.Deg2Rad;
+                var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                arm.transform.localPosition = dir * 0.3f;
+                arm.transform.localRotation = Quaternion.LookRotation(dir);
+                arm.transform.localScale = new Vector3(0.05f, 0.04f, 0.36f);
+                if (Dark != null) arm.GetComponent<Renderer>().sharedMaterial = Dark;
+                var rotor = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Destroy(rotor.GetComponent<Collider>());
+                rotor.transform.SetParent(_drone, false);
+                rotor.transform.localPosition = dir * 0.5f + Vector3.up * 0.07f;
+                rotor.transform.localScale = new Vector3(0.3f, 0.005f, 0.3f);
+                if (Silver != null) rotor.GetComponent<Renderer>().sharedMaterial = Silver;
+                _rotors[i] = rotor.transform;
+            }
+            var l = new GameObject("DroneLight").AddComponent<Light>();
+            l.transform.SetParent(_drone, false);
+            l.transform.localPosition = Vector3.down * 0.15f;
+            l.type = LightType.Point; l.range = 3; l.intensity = 1.5f; l.color = new Color(0.5f, 0.85f, 1f);
+            _drone.gameObject.SetActive(false);
         }
 
         void TickGlitter(float dt, double ratePerSec)

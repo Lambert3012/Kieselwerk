@@ -3,6 +3,16 @@ using System.Collections.Generic;
 
 namespace KW.Core.Economy
 {
+    /// <summary>Save v4: what one belt line or one station bunker held (count, money value, machine stones).
+    /// hopper/station = index of the source in GameState.hoppers / stations (-1 = not that kind).</summary>
+    [Serializable]
+    public class BeltContent
+    {
+        public int hopper = -1, station = -1;
+        public long n, machine;
+        public double value;
+    }
+
     [Serializable]
     public class SkillLevel
     {
@@ -26,6 +36,8 @@ namespace KW.Core.Economy
         public float x, z;
         public long carried;
         public int target;        // where its belt leads: 0 = silo, k + 1 = station k (Stations)
+        public int stage;         // belt stage 0..3 = I..IV (spec 12 part B)
+        public float[] path;      // corner points between hopper and target as x, y, z triples (empty = straight belt; plan 17)
     }
 
     /// <summary>A placed processing station (crusher, washer, sorter) - see Stations.</summary>
@@ -36,6 +48,8 @@ namespace KW.Core.Economy
         public float x, z, yaw;
         public int level;
         public int target;        // 0 = silo, k + 1 = station k
+        public int stage;         // stage of its outgoing belt 0..3 = I..IV
+        public float[] path;      // corner points of its outgoing belt (x, y, z triples; empty = straight)
         public long processed;    // stones it refined
         public long passed;       // stones that rode through unprocessed (bottleneck)
     }
@@ -94,6 +108,10 @@ namespace KW.Core.Economy
         public bool loaderParked;                                // the drivable wheel loader was moved by the player
         public float loaderX, loaderZ, loaderYaw;               // its parking spot
         public bool loaderOwned;                                // bought with money (WheelLoader)
+        public long beltPending;                                 // v3 interim: stones on belts/in bunkers as one sum (read only)
+        public double beltPendingValue;
+        public List<BeltContent> beltLines = new List<BeltContent>();      // v4: every belt line's stones
+        public List<BeltContent> bunkers = new List<BeltContent>();        // v4: every station's feed bunker
         public int loaderLoad;                                  // stones in its bucket
         public List<int> sectorsDone = new List<int>();   // cleared mountain fields of this run
         public OrderRecord order;                          // current delivery order (after the tutorial)

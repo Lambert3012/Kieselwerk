@@ -101,7 +101,7 @@ voranzukommen – oder verliert sie. Der erste Plan (Chips, nur Kosmetik) ist ve
    der Selbsteinstufung). → bewusst in Kauf genommen; vor dem Release korrekt angeben, Store-Text erwähnt es.
 10. **Ausschaltbar:** Einstellung „Pausenraum-Spiele ausblenden“.
 
-### Koop (18_MEHRSPIELER.md)
+### Koop (19_MEHRSPIELER.md)
 - Die Kasse ist gemeinsam → einer kann die Werkskasse verspielen. Das ist Chaos-Spaß, kann aber nerven. Daher
   **Host-Einstellung**: „Pausenraum mit Werkskasse: frei / nur Host / Limit pro Spieler“ (Standard: frei, mit Ansage
   im Chat „Kim setzt 40.000 € auf Blackjack!“).

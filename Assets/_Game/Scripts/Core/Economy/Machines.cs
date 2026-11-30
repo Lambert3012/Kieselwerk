@@ -19,7 +19,8 @@ namespace KW.Core.Economy
         readonly PebbleField _field;
         readonly SlideSimulation _slide;
         public Belts Belts;   // set by the session; null = trucks only
-        public Stations Stations;   // processing chain behind the hoppers (null = straight to the silo)
+        public Stations Stations;
+        public BeltNetwork Network;  // set by the session: belt stones are paid in the silo, not here   // processing chain behind the hoppers (null = straight to the silo)
         readonly Dictionary<MachineRecord, (int cell, float age)> _targets = new Dictionary<MachineRecord, (int, float)>();
         readonly Dictionary<MachineRecord, (float x, float z, float age)> _goals = new Dictionary<MachineRecord, (float, float, float)>();
         public const float CreepRange = 20f, CreepSpeed = 0.9f;
@@ -141,7 +142,7 @@ namespace KW.Core.Economy
         public bool OnBelt(MachineRecord m) => Belts != null && Belts.Feeding(m.x, m.z) != null;
 
         /// <summary>Money per stone this machine earns right now (belt = full price, else 0 until unloaded).</summary>
-        public double PriceFor(MachineRecord m) => OnBelt(m) ? _eco.PricePerPebble : 0;
+        public double PriceFor(MachineRecord m) => OnBelt(m) && Network == null ? _eco.PricePerPebble : 0;
 
         /// <summary>The cell a machine digs at next, or -1 if no gravel is in reach.</summary>
         public int Target(MachineRecord m)
@@ -219,8 +220,9 @@ namespace KW.Core.Economy
 
         void SellOverBelt(HopperRecord hopper, int n, double price)
         {
+            if (Network != null) { Network.Feed(hopper, n, price, true); return; }   // paid when it reaches the silo
             hopper.carried += n;
-            double v = (Stations != null ? Stations.Deliver(hopper.target, n) : n) * price;
+            double v = n * price;   // only without a BeltNetwork (never in the game): straight to the silo
             S.money += v;
             S.stats.earned += v;
             S.stats.runEarned += v;
@@ -237,17 +239,20 @@ namespace KW.Core.Economy
             {
                 if (_targets.TryGetValue(m, out var t)) _targets[m] = (t.cell, t.age + dt);
                 var hopper = Belts?.Feeding(m.x, m.z);
-                if (hopper != null && m.stock > 0)
+                // a full hopper (its belt or the stations behind it cannot keep up) takes nothing: the machine fills
+                // its own skip and finally stands still with "!" – a visible reason instead of a hidden backlog
+                bool belt = hopper != null && (Network == null || Network.CanAccept(hopper));
+                if (belt && m.stock > 0)
                 {
                     // the belt also empties what piled up before it was built
                     int drain = (int)Math.Min(m.stock, Math.Max(1, Math.Ceiling(Rate(m.type) * 2 * dt)));
                     m.stock -= drain;
                     SellOverBelt(hopper, drain, beltPrice);
                 }
-                if (hopper == null && m.stock >= Capacity(m)) { m.acc = 0; continue; }   // full bin: waits for the player
+                if (!belt && m.stock >= Capacity(m)) { m.acc = 0; continue; }   // full bin: waits for the player
                 m.acc += Rate(m.type) * dt;
                 int n = (int)Math.Floor(m.acc);
-                if (hopper == null) n = (int)Math.Min(n, Capacity(m) - m.stock);
+                if (!belt) n = (int)Math.Min(n, Capacity(m) - m.stock);
                 if (n <= 0) continue;
                 int q = Target(m);
                 if (q < 0) { m.acc = Math.Min(m.acc, 1); Creep(m, hopper, dt); continue; }   // idle: drive after the gravel
@@ -257,7 +262,7 @@ namespace KW.Core.Economy
                 if (got <= 0) { _targets.Remove(m); continue; }
                 m.dug += got;
                 S.stats.dugByMachines += got;
-                if (hopper != null) SellOverBelt(hopper, got, beltPrice);
+                if (belt) SellOverBelt(hopper, got, beltPrice);
                 else m.stock += got;
                 total += got;
                 Dug?.Invoke(m, got, tx, tz);

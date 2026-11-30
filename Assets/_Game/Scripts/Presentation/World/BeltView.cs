@@ -24,6 +24,10 @@ namespace KW.Presentation.World
             public Vector3 Tail, Head, F, R, N;
             public float Len;
             public readonly List<Vector2> Stones = new List<Vector2>();   // x = metres along the belt, y = stable id (colour/shape)
+            public readonly List<int> Counts = new List<int>();            // stones one visible stone stands for (spec 12 B "×k")
+            public int Lanes = 1;                                          // belt stage III/IV: stones side by side
+            public int Stage;                                              // 0..3 = I..IV: cleat colour
+            public float Speed = 1.1f, CleatOffset;                        // this belt's speed (stage) and cleat phase
             public uint NextId;
             public float VisualAcc;
             public long CarriedSeen;
@@ -41,6 +45,7 @@ namespace KW.Presentation.World
         Material[][] _lookMats;
         Material[] _stoneMats;
         Material _cleatMat;
+        Material[] _cleatMats;
         Mesh _cube, _cyl;
         float _beltOffset;
         GameObject _ghost;
@@ -105,6 +110,18 @@ namespace KW.Presentation.World
                 }
             }
             _cleatMat = new Material(Mat("Rubber")) { enableInstancing = true, name = "M_BeltCleats" };
+            // belt stages I–IV show in the cleats: black rubber, orange, blue, red. KW/Prop has no GPU instancing (the
+            // cleats were never drawn): use a URP Lit copy (Light_Emissive is URP Lit and in the build) with emission off
+            var stageCol = new[] { new Color(0.09f, 0.09f, 0.1f), new Color(0.95f, 0.5f, 0.08f), new Color(0.15f, 0.45f, 0.95f), new Color(0.9f, 0.16f, 0.12f) };
+            var lit = Mat("Light_Emissive");
+            _cleatMats = new Material[4];
+            for (int i = 0; i < 4; i++)
+            {
+                _cleatMats[i] = new Material(lit != null ? lit : _cleatMat) { enableInstancing = true, name = "M_BeltCleats_" + i };
+                _cleatMats[i].SetColor("_BaseColor", stageCol[i]);
+                _cleatMats[i].SetColor("_EmissionColor", Color.black);
+                _cleatMats[i].SetFloat("_Smoothness", 0.3f);
+            }
             var tmp = GameObject.CreatePrimitive(PrimitiveType.Cube);
             _cube = tmp.GetComponent<MeshFilter>().sharedMesh;
             Destroy(tmp);
@@ -156,6 +173,7 @@ namespace KW.Presentation.World
             Merge(line.Root, parts);
             Colliders(line, new Vector3(h.x, g, h.z));
             Lines.Add(line);
+            _s?.Network?.Remeasure();
             return line;
         }
 
@@ -189,7 +207,9 @@ namespace KW.Presentation.World
             body.transform.SetParent(line.Root.transform, false);
             body.transform.SetPositionAndRotation(line.Tail + line.F * (line.Len * 0.5f), Quaternion.LookRotation(line.F, line.N));
             body.AddComponent<BoxCollider>().size = new Vector3(1.3f, 0.5f, line.Len);
+            body.AddComponent<BeltSurface>().Velocity = line.F * (_s != null ? _s.Network.Speed : 1.1f);   // rides like a hopper belt
             Lines.Add(line);
+            _s?.Network?.Remeasure();
             return line;
         }
 
@@ -202,10 +222,29 @@ namespace KW.Presentation.World
             var n = l.Rec != null ? Build(l.Rec) : BuildStation(l.Station, outlet);
             n.Stones.AddRange(l.Stones.FindAll(st => st.x < n.Len));
             Rebuilt?.Invoke();
+            _s?.Network?.Remeasure();
             return n;
         }
 
         /// <summary>Flat distance from p to the nearest belt (for placement: nothing stands across a belt).</summary>
+        /// <summary>The belt surface nearest to `eye` within `reach` (3D): its line and metres along it.</summary>
+        public bool NearBelt(Vector3 eye, float reach, out Line line, out float along)
+        {
+            line = null; along = 0;
+            float best = reach;
+            foreach (var l in Lines)
+            {
+                var top = l.Tail + l.N * 0.2f;
+                float s = Mathf.Clamp(Vector3.Dot(eye - top, l.F), 0.3f, l.Len - 0.3f);
+                float d = Vector3.Distance(eye, top + l.F * s);
+                if (d < best) { best = d; line = l; along = s; }
+            }
+            return line != null;
+        }
+
+        /// <summary>World point on the belt surface `along` metres from the start.</summary>
+        public Vector3 PointOn(Line l, float along) => l.Tail + l.N * 0.2f + l.F * along;
+
         public float DistanceToBelts(Vector3 p)
         {
             float best = float.MaxValue;
@@ -399,6 +438,8 @@ namespace KW.Presentation.World
             body.transform.rotation = Quaternion.LookRotation(l.F, l.N);
             var bc = body.AddComponent<BoxCollider>();
             bc.size = new Vector3(1.3f, 0.5f, l.Len);
+            var surf = body.AddComponent<BeltSurface>();   // the player rides on the running belt
+            surf.Velocity = l.F * (_s != null ? _s.Network.Speed : 1.1f);
             var hop = new GameObject("HopperCollider");
             hop.transform.SetParent(l.Root.transform, false);
             hop.transform.position = hopperAt + Vector3.up * (HopperTop * 0.5f);
@@ -438,11 +479,46 @@ namespace KW.Presentation.World
             return null;
         }
 
-        /// <summary>Puts n visible stones on the belt at the tail (a sale tipped into the hopper).</summary>
-        public void Pour(Line l, int n)
+        /// <summary>Kept for callers: the stones on the belt now come from the core BeltNetwork (plan 16 step 1.6).</summary>
+        public void Pour(Line l, int n) { }
+
+        /// <summary>Belt length the core uses for a source: the real belt from tail to head.</summary>
+        public float LengthFor(KW.Core.Economy.BeltLine bl)
         {
-            n = Mathf.Min(n, 120);
-            for (int i = 0; i < n; i++) l.Stones.Add(new Vector2(-i * 0.16f, l.NextId++));
+            foreach (var l in Lines)
+                if ((bl.Hopper != null && l.Rec == bl.Hopper) || (bl.Station != null && l.Station == bl.Station)) return l.Len;
+            return 0f;
+        }
+
+        /// <summary>A stone left the head of a belt (into the silo or a station): the presentation shows it falling.</summary>
+        public event System.Action<Line> Dropped;
+
+        /// <summary>Copies the core's belt stones (position, stable id) into the visible lists, every frame.</summary>
+        void SyncFromNetwork()
+        {
+            var net = _s.Network;
+            foreach (var l in Lines)
+            {
+                var bl = net.Find(l.Rec != null ? (object)l.Rec : l.Station);
+                int before = l.Stones.Count;
+                uint frontBefore = before > 0 ? (uint)l.Stones[0].y : 0;
+                l.Stones.Clear();
+                l.Counts.Clear();
+                if (bl == null) continue;
+                float scale = bl.Length > 0.01f ? l.Len / bl.Length : 1f;
+                l.Lanes = KW.Core.Economy.BeltNetwork.LanesOf(bl);
+                l.Stage = bl.Stage;
+                l.Speed = net.SpeedOf(bl);
+                foreach (var st in bl.Stones) { l.Stones.Add(new Vector2(st.Pos * scale, st.Id)); l.Counts.Add(st.Count); }
+                // the front stone left the head: it drops into the silo / station
+                bool dropped = before > 0 && (l.Stones.Count == 0 || (uint)l.Stones[0].y != frontBefore);
+                if (dropped) Dropped?.Invoke(l);
+                if (dropped && _snd != null && _dropBudget >= 1f)
+                {
+                    float n = Near(l.Head);
+                    if (n > 0.02f) { _snd.PlayAny(_snd.Pebble, 0.16f * n, 0.25f); _dropBudget -= 1f; }
+                }
+            }
         }
 
         void Update()
@@ -456,39 +532,18 @@ namespace KW.Presentation.World
                 _rollerT -= dt;
                 if (_rollerT <= 0)
                 {
-                    _rollerT = 0.11f + Random.value * 0.05f;
                     float best = 0;
-                    foreach (var l in Lines) best = Mathf.Max(best, Near(ClosestOnBelt(l)));
-                    if (best > 0.05f) _snd.Play(_snd.Click, 0.05f * best, 0.42f + Random.value * 0.12f);
+                    Line nearest = null;
+                    foreach (var l in Lines) { float nb = Near(ClosestOnBelt(l)); if (nb > best) { best = nb; nearest = l; } }
+                    // faster stages rattle quicker, higher and a bit louder (the motor works harder)
+                    int st = nearest != null ? nearest.Stage : 0;
+                    _rollerT = (0.11f + Random.value * 0.05f) / (1f + 0.35f * st);
+                    if (best > 0.05f) _snd.Play(_snd.Click, 0.05f * best * (1f + 0.25f * st), 0.42f + 0.1f * st + Random.value * 0.12f);
                 }
             }
-            _beltOffset = (_beltOffset + v * dt) % 0.8f;
-            foreach (var l in Lines)
-            {
-                // machines feeding this hopper: one visible stone per few real ones
-                long carried = l.Rec != null ? l.Rec.carried : l.Station.processed + l.Station.passed;
-                long delta = carried - l.CarriedSeen;
-                l.CarriedSeen = carried;
-                if (delta > 0) l.VisualAcc = Mathf.Min(l.VisualAcc + delta * 0.35f, 12f);
-                while (l.VisualAcc >= 1f) { l.Stones.Add(new Vector2(-Random.value * 0.3f, l.NextId++)); l.VisualAcc -= 1f; }
-                for (int i = l.Stones.Count - 1; i >= 0; i--)
-                {
-                    var st = l.Stones[i];
-                    st.x += v * dt;
-                    if (st.x > l.Len)
-                    {
-                        l.Stones.RemoveAt(i);
-                        // stones drop off the head into the silo
-                        if (_snd != null && _dropBudget >= 1f)
-                        {
-                            float n = Near(l.Head);
-                            if (n > 0.02f) { _snd.PlayAny(_snd.Pebble, 0.16f * n, 0.25f); _dropBudget -= 1f; }
-                        }
-                        continue;
-                    }
-                    l.Stones[i] = st;
-                }
-            }
+            _beltOffset = (_beltOffset + _s.Network.Speed * dt) % 0.8f;
+            foreach (var l in Lines) l.CleatOffset = (l.CleatOffset + l.Speed * dt) % 0.8f;
+            SyncFromNetwork();
             DrawInstanced();
         }
 
@@ -497,17 +552,23 @@ namespace KW.Presentation.World
             if (_cube == null) return;
             // cleats on the top run
             int n = 0;
-            var rpC = new RenderParams(_cleatMat) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off };
-            foreach (var l in Lines)
+            for (int stage = 0; stage < 4; stage++)
             {
-                var rot = Quaternion.LookRotation(l.F, l.N);
-                for (float s = _beltOffset; s < l.Len - 0.2f; s += 0.8f)
+                var rpC = new RenderParams(_cleatMats != null ? _cleatMats[stage] : _cleatMat) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off };
+                n = 0;
+                foreach (var l in Lines)
                 {
-                    _batch[n++] = Matrix4x4.TRS(l.Tail + l.F * s + l.N * 0.155f, rot, new Vector3(0.76f, 0.025f, 0.05f));
-                    if (n == _batch.Length) { Graphics.RenderMeshInstanced(rpC, _cube, 0, _batch, n); n = 0; }
+                    if (l.Stage != stage) continue;
+                    var rot = Quaternion.LookRotation(l.F, l.N);
+                    float w = 0.76f + 0.12f * stage;   // wider belts at higher stages
+                    for (float s = l.CleatOffset; s < l.Len - 0.2f; s += 0.8f)
+                    {
+                        _batch[n++] = Matrix4x4.TRS(l.Tail + l.F * s + l.N * 0.2f, rot, new Vector3(Mathf.Min(w, 1.1f), 0.035f, 0.05f));   // on top of the belt surface
+                        if (n == _batch.Length) { Graphics.RenderMeshInstanced(rpC, _cube, 0, _batch, n); n = 0; }
+                    }
                 }
+                if (n > 0) Graphics.RenderMeshInstanced(rpC, _cube, 0, _batch, n);
             }
-            if (n > 0) Graphics.RenderMeshInstanced(rpC, _cube, 0, _batch, n);
             if (_pebbles == null || _pebbles.Length == 0 || _stoneMats == null || _stoneMats.Length == 0) return;
             // one batch per (colour, shape) pair: every stone keeps its colour and shape while it rides up
             int C = _stoneMats.Length, S = Mathf.Min(4, _pebbles.Length);
@@ -527,9 +588,14 @@ namespace KW.Presentation.World
                             uint h = Hash((uint)l.Stones[i].y + l.Seed);
                             if ((int)(h % (uint)C) != c || (int)((h >> 3) % (uint)S) != sh) continue;
                             float side = (((h >> 6) & 255) / 255f - 0.5f) * 0.46f;
+                            int lanes = l.Lanes;
+                            if (lanes > 1) side = ((int)((uint)l.Stones[i].y % (uint)lanes) - (lanes - 1) * 0.5f) * 0.34f + side * 0.25f;
                             var rot = Quaternion.Euler((h >> 8) % 360, (h >> 12) % 360, (h >> 16) % 360);
                             float size = 0.36f + ((h >> 20) & 15) / 15f * 0.22f;
                             // chippings are smaller and flatter, polished stones a bit smaller and rounder
+                            // a bundle (one belt stone for k stones) is a bigger chunk: ×2 a little, ×1000 about twice as big
+                            int k = i < l.Counts.Count ? l.Counts[i] : 1;
+                            if (k > 1) size *= 1f + 0.33f * Mathf.Log10(k);
                             var scl = look == 1 ? new Vector3(0.8f, 0.5f, 0.68f) * size : look == 3 ? Vector3.one * size * 0.82f : Vector3.one * size;
                             _batch[n++] = Matrix4x4.TRS(l.Tail + l.F * s + l.R * side + l.N * 0.2f, rot, scl);
                             if (n == _batch.Length) { Graphics.RenderMeshInstanced(rpS, _pebbles[sh], 0, _batch, n); n = 0; }

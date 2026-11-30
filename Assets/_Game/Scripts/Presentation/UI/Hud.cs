@@ -198,6 +198,10 @@ namespace KW.Presentation.UI
             pb.AddToClassList("prompt-box");
             _promptKey = L("key-cap", "E");
             pb.Add(_promptKey);
+            _promptGlyph = new Image { scaleMode = ScaleMode.ScaleToFit };
+            _promptGlyph.AddToClassList("key-glyph");
+            _promptGlyph.style.display = DisplayStyle.None;
+            pb.Insert(1, _promptGlyph);
             pb.Add(_promptText = L("prompt-text", ""));
             pb.Add(_promptValue = L("prompt-value", ""));
             _prompt.Add(pb);
@@ -367,11 +371,24 @@ namespace KW.Presentation.UI
         }
 
         Label _promptKey;
+        Image _promptGlyph;
 
-        /// <summary>Action line above the bottom panels; key = the key cap shown in front (E by default).</summary>
+        /// <summary>Action line above the bottom panels; key = the key cap shown in front (E by default), in keyboard
+        /// terms – on a gamepad or for mouse buttons it turns into a glyph (InputGlyphs).</summary>
         public void SetPrompt(string text, string value, string key = "E")
         {
-            if (_promptKey != null) _promptKey.text = key ?? "E";
+            if (_promptKey != null)
+            {
+                key ??= "E";
+                var g = InputGlyphs.Glyph(key);
+                if (_promptGlyph != null)
+                {
+                    if (_promptGlyph.image != g) _promptGlyph.image = g;
+                    _promptGlyph.style.display = g != null ? DisplayStyle.Flex : DisplayStyle.None;
+                }
+                _promptKey.style.display = g != null ? DisplayStyle.None : DisplayStyle.Flex;
+                _promptKey.text = InputGlyphs.Letter(key);
+            }
             _prompt.style.display = string.IsNullOrEmpty(text) ? DisplayStyle.None : DisplayStyle.Flex;
             _promptText.text = text ?? "";
             _promptValue.text = value ?? "";
