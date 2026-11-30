@@ -492,7 +492,8 @@ namespace KW.Presentation
             {
                 var line = Belts.Nearest(Player.transform.position, 2.8f);
                 if (playing && ((kb != null && kb.uKey.wasPressedThisFrame) || (pad != null && pad.dpad.right.wasPressedThisFrame))) UpgradeBelt(Session.Network.Line(line.Rec));
-                Hud.SetPrompt(State.bag > 0 ? Texts.L("In den Trichter kippen", "Tip into the hopper") : Texts.L("Förderband", "Conveyor belt"),
+                if (playing && ((kb != null && kb.rKey.wasPressedThisFrame) || (pad != null && pad.dpad.left.wasPressedThisFrame))) { BeginHopperMove(line); return; }
+                Hud.SetPrompt(State.bag > 0 ? Texts.L("In den Trichter kippen", "Tip into the hopper") : Texts.L($"Förderband · {InputGlyphs.Name("R")} umsetzen", $"Conveyor belt · {InputGlyphs.Name("R")} to move"),
                     State.bag > 0 ? Texts.Money(Session.Economy.BagValue) : (Session.Network.Backlog(line.Rec) > 0 ? HopperInfo(line.Rec).Substring(5) : Texts.Count(line.Rec.carried) + Texts.L(" Steine von Maschinen", " stones from machines")) + StageInfo(Session.Network.Line(line.Rec)));
                 if (use) Sell(line);
                 // B turns the belt: silo, then the stations nearby (processing chain)
@@ -1483,6 +1484,14 @@ namespace KW.Presentation
         float _machineLogTimer, _popupCd;
         string _placeType;
         MachineViews.Rig _moving;
+        BeltView.Line _movingHopper;   // R at a hopper: the ghost moves it, its belt is rebuilt from the new spot
+
+        void BeginHopperMove(BeltView.Line line)
+        {
+            if (line == null || line.Rec == null) return;
+            _movingHopper = line;
+            BeginPlacement(KW.Core.Economy.Belts.Type, null);
+        }
         bool Placing => _placeType != null;
 
         void BuildMachines()
@@ -1693,6 +1702,7 @@ namespace KW.Presentation
             if (_moving != null) _moving.Root.gameObject.SetActive(true);
             _placeType = null;
             _moving = null;
+            _movingHopper = null;
             Machines.HideGhost();
             Belts?.HideGhost();
             Stations?.HideGhost();
@@ -1790,7 +1800,7 @@ namespace KW.Presentation
         {
             var ray = new Ray(_cam.transform.position, _cam.transform.forward);
             bool hit = Terrain.Raycast(ray, 18f, out var p);
-            bool valid = hit && HopperSpotOk(p);
+            bool valid = hit && HopperSpotOk(p, _movingHopper?.Rec);
             if (hit) Belts.ShowGhost(p, valid);
             else Belts.HideGhost();
             int feeding = 0;
@@ -1799,7 +1809,7 @@ namespace KW.Presentation
             string info = !hit ? Texts.L("Auf den Boden zielen", "Aim at the ground")
                 : !valid ? Texts.L("Hier geht kein Trichter hin (flach, nicht zu nah am Silo)", "No hopper here (flat ground, not too close to the silo)")
                 : Texts.L($"Band {len:0} m · {feeding} Maschinen im Umkreis", $"Belt {len:0} m · {feeding} machines in range");
-            _placePrompt = (Texts.L("Förderband", "Conveyor belt") + " · " + Texts.Money(Session.Belts.NextCost)
+            _placePrompt = ((_movingHopper != null ? Texts.L("Trichter umsetzen · kostenlos", "Move the hopper · free") : Texts.L("Förderband", "Conveyor belt") + " · " + Texts.Money(Session.Belts.NextCost))
                             + Texts.L(" · Linksklick setzen · Rechtsklick abbrechen", " · Left click place · Right click cancel"), info);
             bool place = (mouse != null && mouse.leftButton.wasPressedThisFrame && Cursor.lockState == CursorLockMode.Locked)
                          || (pad != null && pad.rightTrigger.wasPressedThisFrame);
@@ -1810,8 +1820,8 @@ namespace KW.Presentation
             PlaceHopper(p);
         }
 
-        public bool HopperSpotOk(Vector3 p) =>
-            Silo != null && Session.Belts.SpotOk(p.x, p.z, Silo.position.x, Silo.position.z)
+        public bool HopperSpotOk(Vector3 p, KW.Core.Economy.HopperRecord ignore = null) =>
+            Silo != null && Session.Belts.SpotOk(p.x, p.z, Silo.position.x, Silo.position.z, ignore)
             && (SiteContainer == null || Flat(p, SiteContainer.position) > 5f)
             && (SortingTable == null || Flat(p, SortingTable.position) > 3f)
             && (ScreenPlant == null || Flat(p, ScreenPlant.position) > 4.5f)
@@ -1821,6 +1831,21 @@ namespace KW.Presentation
 
         void PlaceHopper(Vector3 p)
         {
+            if (_movingHopper != null)
+            {
+                // move: same record, same belt contents, new spot; the belt is rebuilt to its target
+                var old = _movingHopper;
+                old.Rec.x = p.x;
+                old.Rec.z = p.z;
+                Belts.Rebuild(old);
+                CollectLadders();
+                EndPlacement(false);
+                _snd.Play(_snd.Thud, 0.6f, 0.9f);
+                _fx.Dust(p + Vector3.up * 0.2f, 2.2f, new Color(0.88f, 0.8f, 0.66f, 0.55f), 10);
+                Hud.Toast(Texts.L("Trichter umgesetzt · das Band läuft von hier", "Hopper moved · the belt runs from here"), true);
+                Save();
+                return;
+            }
             var rec = Session.Belts.Buy(p.x, p.z);
             if (rec == null) { _snd.Play(_snd.Denied, 0.4f); EndPlacement(false); return; }
             Belts.Build(rec);

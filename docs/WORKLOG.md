@@ -38,6 +38,7 @@ Silo-LED-Tafel · Mitfahren · Stau-Lampe/Bunker · tote Skills gesperrt (Berich
 - [x] Stufe sichtbar (30.11., Beleg unity-72): Mitnehmer je Stufe schwarz/orange/blau/rot, breiter, laufen mit dem Bandtempo (waren vorher nie sichtbar: KW/Prop ohne Instancing).
 - [ ] 2.4 Rest: kräftigerer Motor-Ton je Stufe; Bandsieb/Festgeld/Wünschelrute/Fund-Drohne sind jetzt als „geplant“ gesperrt (vorher käuflich ohne Wirkung; Bot 2 h danach 611k €) → umsetzen oder streichen.
 - [x] 2.5 Bandwaage (30.11.): jedes Band misst seinen Durchsatz, Band-/Trichter-Hinweis zeigt „Stufe I · 3,7/3,7 Steine/s · U → II: Preis“.
+- [x] Trichter umsetzen (30.11.): R / Steuerkreuz ← am Trichter, Platzierungs-Geist, kostenlos, Band wird von der neuen Stelle neu gebaut, Bandsteine bleiben (`AgentScripts/HopperMoveCheck.cs`, Drift 0).
 - [ ] Phase 2.1–2.3: Bauwerkzeug (Klick–ziehen–Klick, Einrasten, Ecken, Stützen, 0,50 €/m), Teleskop-Ende; Bandwaage zusätzlich als kleines Display am Band (Welt statt Hinweiszeile).
 - [ ] Phase 4 Leistung: Bandsteine und Steinbett auf GPU-Puffer (`RenderMeshIndirect`) – Benchmark `-kwbench` erneut laufen lassen.
 - [ ] Credits: 2 Poly-Haven-Slugs nachtragen (`docs/CREDITS.md`).
