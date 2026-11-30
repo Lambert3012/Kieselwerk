@@ -40,7 +40,7 @@ Silo-LED-Tafel · Mitfahren · Stau-Lampe/Bunker · tote Skills gesperrt (Berich
 - [ ] Wünschelrute umgesetzt (30.11., Beleg unity-73: Feldkarte markiert 7×7/5×5/3×3-Suchgebiet um den Diamanten, versetzt); Fund-Drohne umgesetzt (30.11.: holt freiliegende Funde und bringt sie zu dir, `AgentScripts/DroneCheck.cs`); Bandsieb/Festgeld sind als „geplant“ gesperrt (vorher käuflich ohne Wirkung; Bot 2 h danach 611k €) → umsetzen oder streichen.
 - [x] 2.5 Bandwaage (30.11.): jedes Band misst seinen Durchsatz, Band-/Trichter-Hinweis zeigt „Stufe I · 3,7/3,7 Steine/s · U → II: Preis“.
 - [x] Trichter umsetzen (30.11.): R / Steuerkreuz ← am Trichter, Platzierungs-Geist, kostenlos, Band wird von der neuen Stelle neu gebaut, Bandsteine bleiben (`AgentScripts/HopperMoveCheck.cs`, Drift 0).
-- [ ] Phase 2.1–2.3: Bauwerkzeug (Klick–ziehen–Klick, Einrasten, Ecken, Stützen, 0,50 €/m), Teleskop-Ende; Bandwaage zusätzlich als kleines Display am Band (Welt statt Hinweiszeile).
+- [ ] Phase 2.1–2.3: Bauwerkzeug – **Bauplan mit Code-Stellen: `docs/plan/17_BAUWERKZEUG.md`** (6 Schritte: path-Feld, Linienzug in BeltView, Werkzeug-Modus, Bearbeiten, Teleskop-Ende, Bot); Bandwaage zusätzlich als kleines Display am Band (Welt statt Hinweiszeile).
 - [ ] Phase 4 Leistung: Bandsteine und Steinbett auf GPU-Puffer (`RenderMeshIndirect`) – Benchmark `-kwbench` erneut laufen lassen.
 - [ ] Credits: 2 Poly-Haven-Slugs nachtragen (`docs/CREDITS.md`).
 - [ ] GitHub: 27 umgesetzte Issues schließen (#6–12, 16, 19, 21–24, 26–28, 30–34, 42, 43, 45, 46, 60, 80) – braucht Freigabe für `gh issue close`.
