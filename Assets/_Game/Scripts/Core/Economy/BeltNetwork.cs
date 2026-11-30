@@ -27,6 +27,8 @@ namespace KW.Core.Economy
         public double WaitingValue;     // money value of all waiting stones
         public long WaitingMachine;     // how many of them a machine dug
         public bool Jammed;             // the front stone stands at the end: the target is full
+        public double Inflow;           // stones per second fed recently (smoothed), sets the bundle size
+        public long FedThisTick;
         public int Target => Hopper != null ? Hopper.target : Station.target;
     }
 
@@ -61,6 +63,16 @@ namespace KW.Core.Economy
             double slots = Math.Max(1.0, length / gap);
             foreach (var k in Bundles)
                 if (waiting / (double)k <= slots * 2) return k;
+            return Bundles[Bundles.Length - 1];
+        }
+
+        /// <summary>Bundle size so that a belt carries at least `inflow` stones/s (until band stages exist, the belt
+        /// itself is never the bottleneck – stations are).</summary>
+        public static int BundleForFlow(double inflow, float speed, float gap)
+        {
+            double perSlot = inflow * gap / Math.Max(0.01f, speed);   // stones that must share one slot
+            foreach (var k in Bundles)
+                if (k >= perSlot * 1.15) return k;
             return Bundles[Bundles.Length - 1];
         }
         public float SiloX, SiloZ;      // where target 0 is (the presentation sets it from the yard)
@@ -134,6 +146,7 @@ namespace KW.Core.Economy
             l.Waiting += n;
             l.WaitingValue += n * valuePerStone;
             if (machine) l.WaitingMachine += n;
+            l.FedThisTick += n;
             h.carried += n;
         }
 
@@ -264,6 +277,7 @@ namespace KW.Core.Economy
             if (b.N == 0) { b.Value = 0; b.Machine = 0; }
             st.processed += k;
             outLine.Waiting += k;
+            outLine.FedThisTick += k;
             outLine.WaitingValue += vEach * k * factor;
             outLine.WaitingMachine += m;
         }
@@ -272,6 +286,8 @@ namespace KW.Core.Economy
         {
             float step = Speed * dt;
             float limit = l.Length;
+            l.Inflow += (l.FedThisTick / dt - l.Inflow) * Math.Min(1.0, dt / 8.0);   // ~8 s smoothing
+            l.FedThisTick = 0;
             var target = _stations.TargetStation(l.Target);
             l.Jammed = false;
             int w = 0;
@@ -304,10 +320,12 @@ namespace KW.Core.Economy
             // stones leave the hopper / outlet onto the belt start as soon as there is a gap
             while (l.Waiting > 0)
             {
-                float pos = l.Stones.Count == 0 ? Math.Min(step, l.Length) : l.Stones[l.Stones.Count - 1].Pos - Gap;
+                // a new stone starts at the belt start (moved at most one tick's way), never ahead behind the last one
+                float pos = Math.Min(step, l.Length);
+                if (l.Stones.Count > 0) pos = Math.Min(pos, l.Stones[l.Stones.Count - 1].Pos - Gap);
                 if (l.Stones.Count > 0 && pos < 0) break;
                 pos = Math.Max(0, pos);
-                int k = (int)Math.Min(l.Waiting, BundleFor(l.Waiting, l.Length, Gap));
+                int k = (int)Math.Min(l.Waiting, Math.Max(BundleFor(l.Waiting, l.Length, Gap), BundleForFlow(l.Inflow, Speed, Gap)));
                 double v = l.WaitingValue / l.Waiting * k;
                 bool machine = l.WaitingMachine >= k;
                 l.Stones.Add(new BeltStone { Pos = pos, Value = v, Machine = machine, Count = k, Id = _nextId++ });

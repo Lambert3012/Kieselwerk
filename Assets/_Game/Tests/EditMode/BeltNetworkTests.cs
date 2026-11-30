@@ -37,17 +37,24 @@ namespace KW.Core.Tests
         }
 
         [Test]
-        public void ABelt_CarriesAboutSpeedOverGapStonesPerSecond_WhileItKeepsUp()
+        public void ASteadyFlowBelowCapacity_RidesAsSingleStones_AndArrivesAtTheSameRate()
         {
-            var (_, net, h) = Setup(30f);
+            var (_, net, h) = Setup(20f);
             long arrived = 0;
             net.ArrivedAtSilo += (hand, mach, v) => arrived += hand + mach;
-            net.Feed(h, 150, 1, false);   // fits into two belt lengths: single stones
-            Run(net, 30f / net.Speed + 1f);
-            long a0 = arrived;
-            Run(net, 20f);
-            double rate = (arrived - a0) / 20.0;
-            Assert.That(rate, Is.EqualTo(net.Speed / net.Gap).Within(0.1 * net.Speed / net.Gap));
+            int maxBundle = 0;
+            double acc = 0;
+            for (int i = 0; i < 1800; i++)            // 90 s at 3 stones/s (belt carries ~3.7/s)
+            {
+                acc += 3.0 * 0.05;
+                int n = (int)acc; acc -= n;
+                net.Feed(h, n, 1, true);
+                net.Tick(0.05f);
+                foreach (var st in net.Line(h).Stones) maxBundle = System.Math.Max(maxBundle, st.Count);
+                if (i == 600) arrived = 0;            // measure after the belt filled up
+            }
+            Assert.That(maxBundle, Is.EqualTo(1), "below capacity every belt stone is one stone");
+            Assert.That(arrived / 60.0, Is.EqualTo(3.0).Within(0.3));
         }
 
         [Test]

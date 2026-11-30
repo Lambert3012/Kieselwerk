@@ -142,9 +142,9 @@ namespace KW.Core.Tests
                         var rec2 = s.Stations.Buy(station.id, 6 + st.stations.Count * 6, -8, 0);
                         if (rec2 != null) { purchases.Add((t, "S:" + station.id, station.cost)); LinkChain(s); continue; }
                     }
-                    var jam = st.stations.Where(x => s.Stations.Load(x) > s.Stations.Throughput(x) * 1.1)
+                    var jam = st.stations.Where(x => s.Network.BunkerFull(x))
                         .OrderBy(x => s.Stations.UpgradeCost(x)).FirstOrDefault();
-                    var maxed = st.stations.FirstOrDefault(x => s.Stations.Load(x) > s.Stations.Throughput(x) * 1.1 && double.IsInfinity(s.Stations.UpgradeCost(x)));
+                    var maxed = st.stations.FirstOrDefault(x => s.Network.BunkerFull(x) && double.IsInfinity(s.Stations.UpgradeCost(x)));
                     if (maxed != null && !lineBought && s.Stations.Count(maxed.type) < st.hoppers.Count && s.Stations.CanBuy(maxed.type) == BuyResult.Ok
                         && (skill.id == null || s.Stations.NextCost(maxed.type) <= skill.cost * 3))
                     {
@@ -265,8 +265,27 @@ namespace KW.Core.Tests
                     int next = k + 1 < byType.Count ? s.Stations.IndexOf(byType[k + 1][Math.Min(lane, byType[k + 1].Count - 1)]) + 1 : 0;
                     s.Stations.Link(cur, next);
                 }
+            // with real jams (plan 16 step 1.2) a chain carries only what its slowest station manages: hoppers go into
+            // a lane while that lane has room for their machines' flow, all others straight to the silo
+            var laneRoom = new double[lanes];
+            for (int lane = 0; lane < lanes; lane++)
+            {
+                double room = double.MaxValue;
+                for (int k = 0; k < byType.Count; k++) room = Math.Min(room, s.Stations.Throughput(byType[k][Math.Min(lane, byType[k].Count - 1)]));
+                laneRoom[lane] = room;
+            }
             for (int i = 0; i < s.State.hoppers.Count; i++)
-                s.Stations.Link(s.State.hoppers[i], s.Stations.IndexOf(byType[0][i % byType[0].Count]) + 1);
+            {
+                var h = s.State.hoppers[i];
+                double flow = s.Network.Line(h).Inflow;
+                if (flow <= 0) flow = s.State.machines.Where(m => s.Belts.Feeding(m.x, m.z) == h).Sum(m => s.Machines.Rate(m.type));
+                int best = -1;
+                for (int lane = 0; lane < lanes; lane++)
+                    if (laneRoom[lane] >= flow && (best < 0 || laneRoom[lane] > laneRoom[best])) best = lane;
+                if (best < 0) { s.Stations.Link(h, 0); continue; }
+                laneRoom[best] -= flow;
+                s.Stations.Link(h, s.Stations.IndexOf(byType[0][Math.Min(best, byType[0].Count - 1)]) + 1);
+            }
         }
     }
 }
