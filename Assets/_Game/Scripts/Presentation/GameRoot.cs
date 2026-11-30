@@ -466,6 +466,27 @@ namespace KW.Presentation
             }
             else if (near == "climbing")
                 Hud.SetPrompt(Texts.L($"klettern · {InputGlyphs.Name("Space")} loslassen", $"climb · {InputGlyphs.Name("Space")} to let go"), "", "W/S");
+            else if (near == "belt")
+            {
+                // plan 16 step 1.6: tip the bucket onto the belt right here, or take a stone off it
+                Belts.NearBelt(_cam.transform.position, 1.9f, out var bl, out var along);
+                var net = Session.Network;
+                var line = bl.Rec != null ? net.Line(bl.Rec) : net.Line(bl.Station);
+                float pos = along * (line.Length / Mathf.Max(0.1f, bl.Len));
+                if (State.bag > 0)
+                {
+                    Hud.SetPrompt(Texts.L("Eimer aufs Band kippen", "Tip the bucket onto the belt"), Texts.Money(Session.Economy.BagValue * Session.Stations.ChainFactor(line.Target)));
+                    if (use) TipOntoBelt(bl, line, along, pos);
+                }
+                else
+                {
+                    bool any = false;
+                    foreach (var st in line.Stones) if (Mathf.Abs(st.Pos - pos) < 0.8f) { any = true; break; }
+                    Hud.SetPrompt(any ? Texts.L("Stein vom Band nehmen", "Take a stone off the belt") : Texts.L("Förderband · Eimer ist leer", "Conveyor belt · bucket is empty"),
+                        any ? Texts.L("Funde und Glitzer aussortieren", "pick out finds and glitter") : "");
+                    if (use && any) TakeFromBelt(bl, line, pos);
+                }
+            }
             else if (near == "hopper")
             {
                 var line = Belts.Nearest(Player.transform.position, 2.8f);
@@ -812,6 +833,7 @@ namespace KW.Presentation
             if (Player.Climbing) return "climbing";
             if (Player.LadderNearby(out _) != null) return "ladder";
             if (Belts != null && Belts.Nearest(p, 2.8f) != null) return "hopper";
+            if (Belts != null && Belts.NearBelt(_cam.transform.position, 1.9f, out _, out _)) return "belt";
             if (!Placing && Stations != null && Stations.Nearest(p, 3.2f) != null) return "station";
             if (Silo != null && Flat(p, Silo.position) < 6f) return "silo";
             if (SiteContainer != null && Flat(p, SiteContainer.position) < 5.6f) return "container";
@@ -1018,6 +1040,39 @@ namespace KW.Presentation
             _siloAcc = 0;
             _siloHand = 0;
             _siloShowAt = Time.time + 1.2f;
+        }
+
+        void TipOntoBelt(BeltView.Line bl, KW.Core.Economy.BeltLine line, float along, float pos)
+        {
+            var eco = Session.Economy;
+            if (State.Level("sorter") > 0) eco.SortJunk();
+            int n = State.bag;
+            if (n <= 0) return;
+            double each = eco.BagValue / n;
+            Session.Network.InsertAt(line, pos, n, each, false);
+            State.bag = 0;
+            State.stats.sales++;
+            _tool.Pour();
+            var target = Belts.PointOn(bl, along);
+            var from = _cam.transform.TransformPoint(new Vector3(-0.3f, -0.4f, 0.7f));
+            int k = Mathf.Clamp(4 + Mathf.CeilToInt(Mathf.Log(1 + n, 2) * 1.6f), 4, 18);
+            for (int i = 0; i < k; i++)
+                _fx.Fly(from + UnityEngine.Random.insideUnitSphere * 0.12f, target + bl.F * UnityEngine.Random.Range(-0.6f, 0.2f), 0.4f + UnityEngine.Random.value * 0.1f, 0.6f, i * 0.025f, 0.5f);
+            _snd.Play(_snd.Pour, 0.6f, 1.05f);
+            Save();
+        }
+
+        void TakeFromBelt(BeltView.Line bl, KW.Core.Economy.BeltLine line, float pos)
+        {
+            var eco = Session.Economy;
+            if (eco.BagFull) { Hud.Toast(Texts.Name(eco.Container) + Texts.L(" ist voll", " is full")); _snd.Play(_snd.Denied, 0.35f); return; }
+            if (!Session.Network.TakeAt(line, pos, 0.8f, out var st)) return;
+            int fit = Mathf.Min(st.Count, eco.Room);
+            State.bag += fit;
+            if (st.Count > fit) Session.Network.InsertAt(line, st.Pos, st.Count - fit, st.Value / st.Count, st.Machine);   // the rest stays on
+            var at = Belts.PointOn(bl, st.Pos * (bl.Len / Mathf.Max(0.1f, line.Length)));
+            _fx.Fly(at, _cam.transform.TransformPoint(new Vector3(-0.3f, -0.4f, 0.7f)), 0.35f, 0.3f, 0f, 0.6f);
+            _snd.Play(_snd.Click, 0.4f, 1.2f);
         }
 
         /// <summary>Hopper display: stones waiting for the belt, and whether machines have to wait.</summary>

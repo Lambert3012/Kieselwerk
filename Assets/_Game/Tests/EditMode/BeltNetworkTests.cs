@@ -196,6 +196,40 @@ namespace KW.Core.Tests
         }
 
         [Test]
+        public void TippingOntoTheBelt_FillsGapsBehindTheSpot_AndTakingOneOff_Works()
+        {
+            var (_, net, h) = Setup(20f);
+            var l = net.Line(h);
+            net.InsertAt(l, 10f, 12, 0.5, false);
+            Assert.That(net.StonesOnBelts, Is.EqualTo(12));
+            for (int i = 1; i < l.Stones.Count; i++)
+                Assert.That(l.Stones[i - 1].Pos - l.Stones[i].Pos, Is.GreaterThanOrEqualTo(net.Gap * 0.9f - 1e-4f), "gap kept, front first");
+            Assert.That(l.Stones[0].Pos, Is.LessThanOrEqualTo(14f), "spread around the spot");
+            Assert.That(net.TakeAt(l, 9.1f, 0.5f, out var st), Is.True);
+            Assert.That(st.Count, Is.EqualTo(1));
+            Assert.That(net.StonesOnBelts, Is.EqualTo(11));
+            Assert.That(net.TakeAt(l, 19.5f, 0.3f, out _), Is.False, "nothing there");
+            long arrived = 0; double paid = 0;
+            net.ArrivedAtSilo += (x, y, v) => { arrived += x + y; paid += v; };
+            for (int i = 0; i < 400; i++) net.Tick(0.05f);
+            Assert.That(arrived, Is.EqualTo(11));
+            Assert.That(paid, Is.EqualTo(5.5).Within(1e-9));
+        }
+
+        [Test]
+        public void TippingMoreThanTheBeltHasRoomFor_RidesAsOneBundle()
+        {
+            var (_, net, h) = Setup(3f);
+            var l = net.Line(h);
+            net.InsertAt(l, 1f, 200, 1, false);
+            Assert.That(net.StonesOnBelts, Is.EqualTo(200));
+            Assert.That(l.Stones.Count, Is.LessThan(12));
+            Assert.That(net.TakeAt(l, 1f, 3f, out var one), Is.True);
+            Assert.That(one.Count, Is.EqualTo(1), "one stone off a bundle");
+            Assert.That(net.StonesOnBelts, Is.EqualTo(199));
+        }
+
+        [Test]
         public void MachineStones_StayMachineStones_UntilTheSilo()
         {
             var (_, net, h) = Setup(5f);

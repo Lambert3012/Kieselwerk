@@ -150,6 +150,76 @@ namespace KW.Core.Economy
             h.carried += n;
         }
 
+        // ------------------------------------------------------------------ by hand on the belt (spec 12 B)
+        /// <summary>The player tips n stones onto the belt at `pos` (metres from its start): they fill free gaps
+        /// around that spot, what does not fit joins the stone at the spot as a bundle. Nothing is paid here.</summary>
+        public void InsertAt(BeltLine l, float pos, long n, double valuePerStone, bool machine)
+        {
+            if (l == null || n <= 0) return;
+            pos = Math.Max(0f, Math.Min(pos, l.Length - 0.01f));
+            l.FedThisTick += n;
+            // stones trickle out around the spot: behind, ahead, further behind … (spread over at most 4 m)
+            for (int j = 0; n > 0 && j <= (int)(8f / Gap); j++)
+            {
+                float p = pos + ((j & 1) == 0 ? -(j / 2) : (j / 2 + 1)) * Gap;
+                if (p < 0 || p > l.Length - 0.01f || Math.Abs(p - pos) > 4f || !Free(l, p)) continue;
+                Put(l, new BeltStone { Pos = p, Value = valuePerStone, Machine = machine, Count = 1, Id = _nextId++ });
+                n--;
+            }
+            if (n <= 0) return;
+            // no gap left behind the spot: the rest joins the stone nearest to it as a bundle
+            int at = 0;
+            for (int i = 1; i < l.Stones.Count; i++)
+                if (Math.Abs(l.Stones[i].Pos - pos) < Math.Abs(l.Stones[at].Pos - pos)) at = i;
+            var b = l.Stones[at];
+            b.Count = (int)Math.Min((long)b.Count + n, int.MaxValue);
+            b.Value += valuePerStone * n;
+            b.Machine &= machine;
+            l.Stones[at] = b;
+        }
+
+        bool Free(BeltLine l, float p)
+        {
+            foreach (var s in l.Stones) if (Math.Abs(s.Pos - p) < Gap * 0.9f) return false;
+            return true;
+        }
+
+        static void Put(BeltLine l, BeltStone s)
+        {
+            int i = 0;
+            while (i < l.Stones.Count && l.Stones[i].Pos >= s.Pos) i++;   // [0] = front (largest Pos)
+            l.Stones.Insert(i, s);
+        }
+
+        /// <summary>The player takes one stone nearest to `pos` off the belt (within `reach` metres along it; from a
+        /// bundle only one). Returns false if there is none.</summary>
+        public bool TakeAt(BeltLine l, float pos, float reach, out BeltStone taken)
+        {
+            taken = default;
+            if (l == null) return false;
+            int best = -1;
+            float bd = reach;
+            for (int i = 0; i < l.Stones.Count; i++)
+            {
+                float d = Math.Abs(l.Stones[i].Pos - pos);
+                if (d <= bd) { bd = d; best = i; }
+            }
+            if (best < 0) return false;
+            var st = l.Stones[best];
+            if (st.Count > 1)
+            {
+                // one stone off a bundle; the bundle rides on with the rest
+                double each = st.Value / st.Count;
+                taken = new BeltStone { Pos = st.Pos, Value = each, Machine = st.Machine, Count = 1, Id = st.Id };
+                st.Count--; st.Value -= each;
+                l.Stones[best] = st;
+                return true;
+            }
+            taken = st;
+            l.Stones.RemoveAt(best);
+            return true;
+        }
+
         // ------------------------------------------------------------------ counts (StoneLedger, displays)
         public long StonesOnBelts
         {

@@ -210,6 +210,24 @@ namespace KW.Presentation.World
         }
 
         /// <summary>Flat distance from p to the nearest belt (for placement: nothing stands across a belt).</summary>
+        /// <summary>The belt surface nearest to `eye` within `reach` (3D): its line and metres along it.</summary>
+        public bool NearBelt(Vector3 eye, float reach, out Line line, out float along)
+        {
+            line = null; along = 0;
+            float best = reach;
+            foreach (var l in Lines)
+            {
+                var top = l.Tail + l.N * 0.2f;
+                float s = Mathf.Clamp(Vector3.Dot(eye - top, l.F), 0.3f, l.Len - 0.3f);
+                float d = Vector3.Distance(eye, top + l.F * s);
+                if (d < best) { best = d; line = l; along = s; }
+            }
+            return line != null;
+        }
+
+        /// <summary>World point on the belt surface `along` metres from the start.</summary>
+        public Vector3 PointOn(Line l, float along) => l.Tail + l.N * 0.2f + l.F * along;
+
         public float DistanceToBelts(Vector3 p)
         {
             float best = float.MaxValue;

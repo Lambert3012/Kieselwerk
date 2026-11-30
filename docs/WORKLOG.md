@@ -24,8 +24,10 @@ Erledigt heute: Phase 0 komplett · Phase 1.1–1.5 · 1.6 teilweise (Bandsteine
 `docs/balance/2026-11-30-bot-bandnetz.txt`). Details: `docs/plan/16_UMSETZUNG.md` unter Phase 0/1.
 
 **Offen – in dieser Reihenfolge:**
-- [ ] 1.6 Rest: loser Stein auf dem Gurt wird Bandstein (`LooseStones` → `BeltNetwork.InsertAt`), Eimer über dem Band kippen (Steine an der Blickstelle einsetzen), E am Band = Stein herunternehmen (Funde/Glitzer), Spieler auf dem Band mitfahren, „×k“ für Bündel sichtbar (größerer Stein oder kleiner Haufen + Zahl).
-- [ ] 1.7 Silo-Moment: Steine fallen am Bandkopf sichtbar ins Silo (Fx), Münzen fliegen vom Silo zum Zähler (heute: Popup alle 1,2 s), Anzeigetafel am Silo (Steine/min, €/min).
+- [x] 1.6 (30.11.): Eimer am Band kippen (Steine rieseln um die Blickstelle ein, `BeltNetwork.InsertAt`), E am Band mit leerem Eimer = einen Stein herunternehmen (`TakeAt`, von Bündeln einzeln), Bündel als größere Brocken; Test + `AgentScripts/BeltHandCheck.cs` (Drift 0), Beleg unity-58.
+- [ ] 1.6 Rest: loser Physik-Stein, der auf dem Gurt liegen bleibt, wird Bandstein (`LooseStones` → `InsertAt`); Spieler fährt auf dem Band mit (Gurt-Kollider + Plattform-Geschwindigkeit im Controller); „×k“ zusätzlich als Zahl/kleiner Haufen; Funde/Glitzer auf dem Band erkennbar machen (heute nimmt E nur normale Steine).
+- [x] 1.7 (30.11.): Steine fallen am Bandkopf sichtbar herunter (Fx), Silo-Einnahmen fliegen als Münzen in den Zähler.
+- [ ] 1.7 Rest: Anzeigetafel am Silo (Steine/min, €/min) als Welt-Display; Klang je Stein im Silo zusammengefasst prüfen (Ton selbst anhören).
 - [x] Radlader: Kippen am Trichter fährt übers Band (`WheelLoader.TipInto`, Test), Kippen am Silo bleibt sofort – 30.11.
 - [ ] Stationsbunker sichtbar füllen (Haufen im Bunker), rotes Stau-Licht am Bandende (Spec B).
 - [ ] Bot: Belegung „Kette nur so weit wie die langsamste Station“ dem Spieler beibringen (Lernziel/Hinweis), sonst staut ein Spieler alles in eine Kette.
