@@ -107,7 +107,8 @@ Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.), jeder Stein braucht gle
 **E – Steinsorten statt Größen** (Nutzer 30.11.: „jeder Stein braucht gleich viel Platz, dann sind einige Probleme gelöst“ → Größen-Entwurf mit ½/2/8 Plätzen verworfen)
 - [ ] Jeder Stein = genau 1 Platz überall: im Berg (4 × 4 je Lage), auf dem Band (fester Abstand), im Behälter, in der Mulde, im Silo; Zählung 5 Mio. bleibt 1:1
 - [ ] Größe nur noch Optik: Form und Größe schwanken innerhalb des Platzes (~15–25 cm), damit der Berg lebendig aussieht
-- [ ] Abwechslung über die Sorte (Vorschlag): gewöhnlich ~90 % ×1, Quarz ~8 % ×3 (glitzert), Achat ~1,8 % ×15 (gebändert), Fossil ~0,2 % ×100 (Ammonit-Abdruck) – Schnitt der Wirtschaft im Bot halten
+- [x] Sorten im Kern (01.12.): Quarz 4 % ×3, Achat 0,8 % ×15, Fossil 0,1 % ×100 werden beim Graben/Entladen per Hand gewürfelt, Aufschlag sofort mit Popup/Meldung; Handstein-Grundpreis = Silopreis / Sortenschnitt → im Mittel neutral (Test, Bot 628k €). Werte in economy.json `sorts`.
+- [ ] Sorten sichtbar im Berg (Glanz/Bänderung/Abdruck) und auf dem Band herauspickbar; eigene Klänge (3.2)
 - [ ] Seltene Sorten erkennbar: Glanz/Farbe im Berg, eigener Ton beim Greifen, Popup „Achat! +6,00 €“, auf dem Band herauspickbar
 - [ ] Kernfels: unterste Lagen hart (dunkel, rissig) – erst nach Sprengen/Laser greifbar → Sprengstelle und Laser bekommen eine Rolle
 - [ ] Brecher: macht aus 1 Stein 1 Splitt-Stein (gleicher Platz, mehr wert); Sieb sortiert nach Sorte statt Größe → je Sorte ein Silo

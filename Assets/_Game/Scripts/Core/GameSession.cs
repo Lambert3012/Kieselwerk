@@ -160,6 +160,34 @@ namespace KW.Core
 
         // ------------------------------------------------------------------ digging
         /// <summary>One scoop at (x, z) with the current shovel (mult/radiusMul: the wheel loader's big bucket). Returns pebbles put into the bag.</summary>
+        /// <summary>A rare sort turned up among hand-dug stones: sort, how many, bonus money paid at once.</summary>
+        public event Action<StoneSortDef, int, double> RareStones;
+
+        /// <summary>Rolls the rare sorts among n hand-dug stones and pays their extra value at once (the stones go into
+        /// the bucket as ordinary stones). Returns the bonus paid.</summary>
+        public double RollSorts(int n)
+        {
+            if (n <= 0 || Config.sorts == null) return 0;
+            double total = 0;
+            foreach (var d in Config.sorts)
+            {
+                int k = 0;
+                if (n <= 400) { for (int i = 0; i < n; i++) if (Rng.NextDouble() < d.chance) k++; }
+                else
+                {
+                    double mean = n * d.chance, sd = Math.Sqrt(n * d.chance * (1 - d.chance));
+                    double u1 = 1.0 - Rng.NextDouble(), u2 = Rng.NextDouble();
+                    k = Math.Max(0, (int)Math.Round(mean + sd * Math.Sqrt(-2 * Math.Log(u1)) * Math.Cos(2 * Math.PI * u2)));
+                }
+                if (k <= 0) continue;
+                double v = k * (d.mult - 1) * Economy.HandStonePrice;
+                Economy.Earn(v);
+                total += v;
+                RareStones?.Invoke(d, k, v);
+            }
+            return total;
+        }
+
         public int Scoop(float x, float z, int mult = 1, float radiusMul = 1f)
         {
             var r = new ScoopResult();
@@ -175,6 +203,7 @@ namespace KW.Core
             }
             r.Pebbles = Economy.AddToBag(got);
             if (r.Pebbles > 0) RollJunk(r.Pebbles, ref r);
+            if (r.Pebbles > 0) RollSorts(r.Pebbles);
             LastScoop = r;
             CheckMilestones();
             return r.Pebbles;

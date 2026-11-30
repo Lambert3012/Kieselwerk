@@ -334,6 +334,20 @@ namespace KW.Core.Tests
         }
 
         [Test]
+        public void RareSorts_PayTheirBonus_AndOnAverageAHandStoneIsWorthTheSiloPrice()
+        {
+            var s = new GameSession(TestData.Config(), TestData.SmallWorld());
+            Assert.That(s.Economy.SortAverage, Is.GreaterThan(1.0));
+            int rares = 0; double bonus = 0;
+            s.RareStones += (d, k, v) => { rares += k; bonus += v; };
+            const int n = 200000;
+            for (int i = 0; i < n / 100; i++) s.RollSorts(100);
+            double perStone = (n * s.Economy.HandStonePrice + bonus) / n;
+            Assert.That(perStone, Is.EqualTo(s.Economy.PricePerPebble).Within(s.Economy.PricePerPebble * 0.04), "neutral on average");
+            Assert.That(rares, Is.GreaterThan(n * 0.04), "rare sorts do turn up");
+        }
+
+        [Test]
         public void MachineStones_StayMachineStones_UntilTheSilo()
         {
             var (_, net, h) = Setup(5f);

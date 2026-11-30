@@ -58,6 +58,17 @@ namespace KW.Core.Config
         }
     }
 
+    /// <summary>A rarer stone sort (plan 16 step 3.1): chance per hand-dug stone and its value multiplier.</summary>
+    [Serializable]
+    public class StoneSortDef
+    {
+        public string id;
+        public string nameDe;
+        public string nameEn;
+        public double chance;
+        public double mult;
+    }
+
     [Serializable]
     public class PriceMultiplierDef
     {
@@ -135,6 +146,7 @@ namespace KW.Core.Config
         public SkillDef[] skills;
         public PriceMultiplierDef[] priceMultipliers;
         public double siebMultiplier;
+        public StoneSortDef[] sorts = new StoneSortDef[0];   // rare sorts among hand-dug stones (spec 12 part E)
         public double handBonusPerLevel;
         public double bulkBonusPerLevel;
         public double bulkThreshold;

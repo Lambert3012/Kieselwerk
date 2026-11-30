@@ -763,6 +763,11 @@
       "perLevel": 0.1
     }
   ],
+  "sorts": [
+    { "id": "quartz", "nameDe": "Quarz", "nameEn": "Quartz", "chance": 0.04, "mult": 3 },
+    { "id": "agate", "nameDe": "Achat", "nameEn": "Agate", "chance": 0.008, "mult": 15 },
+    { "id": "fossil", "nameDe": "Fossil", "nameEn": "Fossil", "chance": 0.001, "mult": 100 }
+  ],
   "siebMultiplier": 2,
   "handBonusPerLevel": 0.2,
   "bulkBonusPerLevel": 0.05,

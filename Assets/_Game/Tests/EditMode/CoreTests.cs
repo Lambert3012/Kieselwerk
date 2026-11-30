@@ -205,7 +205,7 @@ namespace KW.Core.Tests
             var e = Fresh();
             e.S.SetLevel("bin", 2);
             Assert.That(e.AddToBag(25), Is.EqualTo(10), "bucket holds 10");
-            Assert.That(e.SellBag(), Is.EqualTo(0.5).Within(1e-9));
+            Assert.That(e.SellBag(), Is.EqualTo(10 * e.HandStonePrice).Within(1e-9), "a common hand stone: silo price / sort average");
             Assert.That(e.S.bag, Is.EqualTo(0));
             Assert.That(e.S.stats.sold, Is.EqualTo(10));
         }

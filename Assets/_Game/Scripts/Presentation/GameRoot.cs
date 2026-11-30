@@ -483,7 +483,7 @@ namespace KW.Presentation
                     bool any = false;
                     foreach (var st in line.Stones) if (Mathf.Abs(st.Pos - pos) < 0.8f) { any = true; break; }
                     Hud.SetPrompt(any ? Texts.L("Stein vom Band nehmen", "Take a stone off the belt") : Texts.L("Förderband", "Conveyor belt"),
-                        (any ? Texts.L("Funde und Glitzer aussortieren", "pick out finds and glitter") : "") + StageInfo(line));
+                        any ? Texts.L("Funde und Glitzer aussortieren", "pick out finds and glitter") + StageInfo(line) : StageInfo(line).Substring(5));
                     if (use && any) TakeFromBelt(bl, line, pos);
                 }
                 if (playing && ((kb != null && kb.uKey.wasPressedThisFrame) || (pad != null && pad.dpad.right.wasPressedThisFrame))) UpgradeBelt(line);
@@ -874,6 +874,7 @@ namespace KW.Presentation
             int got = Session.Machines.Unload(r.Rec, eco.Room);
             int added = eco.AddToBag(got);
             if (added < got) r.Rec.stock += got - added;   // never lose stones
+            Session.RollSorts(added);                      // rare sorts turn up while unloading too
             var bucket = _cam.transform.TransformPoint(new Vector3(-0.36f, -0.5f, 0.62f));
             var from = r.Arm != null ? r.Arm.BinWorld : r.Root.position + Vector3.up * 1.2f;
             int k = Mathf.Clamp(3 + Mathf.CeilToInt(Mathf.Log(1 + added, 2) * 2f), 3, 22);
@@ -1033,6 +1034,30 @@ namespace KW.Presentation
             var from = l.Head + hs.N * 0.25f;
             var to = from + hs.F * 0.5f + Vector3.down * (l.Station == null && l.Rec != null && l.Rec.target == 0 ? 2.2f : 1.3f);
             _fx.Fly(from, to, 0.42f, 0.25f, 0f, 0.55f);
+        }
+
+        // rare stone sorts (plan 16 step 3.1): a popup at the crosshair, more fuss the rarer it is
+        float _rareCd;
+
+        void OnRareStones(KW.Core.Config.StoneSortDef d, int k, double v)
+        {
+            string name = Texts.English ? d.nameEn : d.nameDe;
+            string txt = (k > 1 ? $"{k}× " : "") + name + "! +" + Texts.Money(v);
+            if (d.mult >= 50)
+            {
+                Hud.Toast(Texts.L($"FOSSIL! Ein Ammonit im Kies · +{Texts.Money(v)}", $"FOSSIL! An ammonite in the gravel · +{Texts.Money(v)}"), true, 3.5f);
+                _snd.Play(_snd.Ring, 0.6f, 1.2f);
+                _snd.Play(_snd.Buy, 0.6f, 0.8f);
+                FovPunch(1.5f);
+            }
+            else if (Time.time >= _rareCd)
+            {
+                Hud.Popup(txt, new Vector2(0.5f, d.mult >= 10 ? 0.6f : 0.56f), true);
+                _snd.PlayUi(_snd.Coin[0], d.mult >= 10 ? 0.45f : 0.25f, d.mult >= 10 ? 1.6f : 1.35f);
+                if (d.mult >= 10) _snd.PlayUi(_snd.Coin[1 % _snd.Coin.Length], 0.35f, 1.9f, 0.08f);
+                _rareCd = Time.time + 0.35f;
+            }
+            Hud.SetMoney(State.money, 0);
         }
 
         // a station's bunker runs full: tell the player once in a while what jams and how to get out of it
@@ -1664,6 +1689,7 @@ namespace KW.Presentation
             Machines.Init(Session, _fx, _snd, Terrain, Scatter, Player.transform);
             Machines.Delivered += OnMachineDelivered;
             Session.Network.ArrivedAtSilo += OnArrivedAtSilo;
+            Session.RareStones += OnRareStones;
             if (Silo != null) KW.Presentation.World.SiloBoard.Create(Silo, State);   // LED board: euros and stones per minute
             if (Silo != null)
             {

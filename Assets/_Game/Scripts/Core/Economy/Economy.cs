@@ -57,13 +57,28 @@ namespace KW.Core.Economy
             }
         }
 
+        /// <summary>Average value factor of a hand-dug stone with the rare sorts (1 + Σ chance × (mult − 1)).</summary>
+        public double SortAverage
+        {
+            get
+            {
+                double a = 1;
+                if (Cfg.sorts != null) foreach (var d in Cfg.sorts) a += d.chance * (d.mult - 1);
+                return a;
+            }
+        }
+
+        /// <summary>A common hand-dug stone: the silo price divided by the sort average, so that common stones plus the
+        /// bonus of the rare ones pay exactly the silo price on average (the economy stays where the bot put it).</summary>
+        public double HandStonePrice => PricePerPebble / SortAverage;
+
         /// <summary>What selling the current bag at the silo would earn.</summary>
         public double BagValue
         {
             get
             {
                 if (S.bag <= 0) return 0;
-                double v = S.bag * PricePerPebble * (1 + Cfg.handBonusPerLevel * S.Level("hand"));
+                double v = S.bag * HandStonePrice * (1 + Cfg.handBonusPerLevel * S.Level("hand"));
                 if (S.bag >= Cfg.bulkThreshold * Capacity) v *= 1 + Cfg.bulkBonusPerLevel * S.Level("bulk");
                 return v;
             }

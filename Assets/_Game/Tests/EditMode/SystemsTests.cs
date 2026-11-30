@@ -108,7 +108,7 @@ namespace KW.Core.Tests
             s.Economy.AddToBag(4);
             s.Economy.SellBag();
             Assert.That(s.Economy.JunkCount, Is.EqualTo(0));
-            Assert.That(s.State.money, Is.EqualTo(4 * 0.05 + 2 * 1.0).Within(1e-9));
+            Assert.That(s.State.money, Is.EqualTo(4 * s.Economy.HandStonePrice + 2 * 1.0).Within(1e-9));
         }
 
         [Test]
