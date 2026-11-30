@@ -148,7 +148,7 @@ Regeln für jedes Asset:
 5. **Bewegung**: jedes Kleinteil, das sich bewegen würde, bewegt sich (Rauch, Leuchten, Federung, Rollen).
 6. **Beleg neben dem Referenzfoto** – Vergleich entscheidet, nicht das Gefühl.
 
-Ehrliche Einschätzung: Für die Haupt-Assets lohnt sich Kauf/Lizenz oder ein menschlicher 3D-Artist; Skripte bleiben
+Ehrliche Einschätzung: Reine Skript-Modelle aus Grundformen erreichen den Look kaum. Budget ist 0 € (09_ENTSCHEIDUNGEN.md): Haupt-Assets aus kostenlosen Vorlagen (CC0/CC-BY) oder sorgfältig von Hand in Blender nach Checkliste; Skripte bleiben
 für Kleinteile, Varianten und Platzierung.
 
 ---

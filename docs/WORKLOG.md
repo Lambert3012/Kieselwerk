@@ -20,6 +20,7 @@
 ## TO-DO
 
 ### ▶ NEU 2026-11-30: Gestapelter Steinberg + Bänder wie Moon Sweepers (Spec `docs/plan/12_STEINBERG_UND_BAENDER.md`)
+**Gesamtkonzept + Phasen-Reihenfolge: `docs/plan/13_GESAMTKONZEPT.md` („Der Weg des Steins“) – dort steht, welcher Block wann dran ist (Spiel-Spur A→B→C→E/F→D→Logistik→Prestige-Geologien, Kunst-Spur G/H parallel).**
 Nutzer 30.11.: „schreibe nie Code, sondern leg das Ganze auf eine To-do-Liste im Repo ab“ → diese Sitzung nur geplant, nichts umgesetzt.
 Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.); spät steht ein Bandstein für mehrere + Bandstufen. Offen: Silo verkauft sofort (Vorschlag) oder füllt sich und braucht Lkw?
 
@@ -96,7 +97,7 @@ Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.); spät steht ein Bandste
 - [ ] Bewegung mit Liebe: Rauch beim Anfahren, Federung wippt, Rundumleuchte dreht, Rückfahrpiepen, Kabine schaukelt, Schaufel schüttelt Steine ab, Band-Rollen drehen sichtbar
 - [ ] Horizont: Bäume, Nachbar-Gewerbe, Strommasten, Hügel mit Feldern
 - [ ] Vorher/Nachher-Belege je Asset neben dem Referenzfoto (`docs/screenshots`)
-- [ ] Ehrlich prüfen: für Haupt-Assets (Radlader, Bagger, Silo) gekaufte/lizenzierte Modelle (Asset Store, Sketchfab mit Lizenz, Poly Haven CC0) oder ein*e 3D-Artist (Budget `08_BUDGET.md`) – reine Skript-Modelle aus Grundformen erreichen den Look kaum
+- [ ] Haupt-Assets (Radlader, Bagger, Silo): kostenlose Vorlagen prüfen (Poly Haven, Kenney, Quaternius CC0; Sketchfab nur CC0/CC-BY) oder eigene Blender-Modelle nach Checkliste – Budget 0 € (09_ENTSCHEIDUNGEN.md), also mehr Zeit statt Kauf
 
 **H – Hochwertige UI** (Nutzer 30.11.: „die UI sollte auch hochwertiger aussehen“) – Spec Teil H
 Befund (`UI/Hud.uss`): überall gleiche dunkle, abgerundete Pillen (radius 22–40 px, 82 % Schwarz), Türkis/Gold-Akzente, eine Schrift (Archivo) → wirkt wie ein generisches Web-Dashboard, nicht wie ein Kieswerk.
@@ -113,6 +114,22 @@ Befund (`UI/Hud.uss`): überall gleiche dunkle, abgerundete Pillen (radius 22–
 - [ ] Hauptmenü mit 3D-Hintergrund (Hof im Abendlicht, Kamera fährt langsam)
 - [ ] Qualität: UI-Skalierung (1080p–4K, 16:10/21:9), Gamepad-Fokus sichtbar, Kontrast prüfen, Farbenblind-tauglich (Status nicht nur über Farbe)
 - [ ] Vorher/Nachher-Belege je Bildschirm (HUD, Shop, Fuhrpark, Büro, Skilltree, Menü)
+
+**I – Aus dem Gesamtkonzept** (13_GESAMTKONZEPT.md)
+- [ ] Geologie in Schichten: oben Sand/Kiesel, Mitte Steine, unten Brocken, Kern Findlinge + Funde
+- [ ] Prestige: jedes Werk eine andere Geologie (Flusskies, Kalkstein, Granit, Marmor) mit eigener Optik/Mischung
+- [ ] Größen-Aufträge auf dem Klemmbrett („40 Brocken gewaschen“) → eigene Linien
+- [ ] Ton je Steingröße (klickern, klacken, poltern, dröhnen), auch auf dem Band
+- [ ] Silo als Bühne: Anzeigetafel (heute verkauft, Rekord, Strom/min)
+- [ ] Maschinen als Kollegen: Fahrer-Name am Typenschild, Funkspruch bei Stillstand
+- [ ] Lernziele erzählen den Weg (Stein ins Silo → aufs Band werfen → Weg bauen)
+- [ ] Erfolge am Weg orientiert (eigene Namen)
+- [ ] Spielstand v4 als eine Umstellung für alles
+- [ ] Liste „Bildmomente“ für Trailer/Store führen
+- [ ] Korrektur Block G: nur kostenlose Assets (0-€-Entscheidung), kein Kauf/Artist
+- [ ] Radlader-Schaufel: 20–60 echte Steine statt 1.200
+- [ ] Körnungen durch Größen ersetzen, Sand als Nebenprodukt im Brecher
+- [ ] Offene Entscheidungen klären: Silo sofort/Lkw, Skilltree-Stil, „liebevoll realistisch“, Größen-Mischung/Geologien
 
 **Danach**
 - [ ] Balance-Bot neu (Geld verzögert, Stau, Bandkosten je Meter): erstes Band < 15 min, längste Kaufpause Stunde 1 ≤ 300 s
