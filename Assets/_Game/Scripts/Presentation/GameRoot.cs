@@ -1020,8 +1020,29 @@ namespace KW.Presentation
             _fx.Fly(from, to, 0.42f, 0.25f, 0f, 0.55f);
         }
 
+        // a station's bunker runs full: tell the player once in a while what jams and how to get out of it
+        float _jamHintAt = 20f;
+
+        void CheckJams()
+        {
+            if (Time.time < _jamHintAt || Stations == null) return;
+            foreach (var st in State.stations)
+            {
+                if (!Session.Network.BunkerFull(st)) continue;
+                var d = _cfg.Station(st.type);
+                string name = Texts.English ? d.nameEn : d.nameDe;
+                Hud.Toast(Texts.L($"STAU: {name} schafft nur {Texts.Rate(Session.Stations.Throughput(st))} Steine/s · ausbauen (E) oder einen Trichter mit {InputGlyphs.Name("B")} direkt ins Silo lenken",
+                                  $"JAM: {name} handles only {Texts.Rate(Session.Stations.Throughput(st))} stones/s · upgrade it (E) or turn a hopper straight to the silo ({InputGlyphs.Name("B")})"), true, 5f);
+                _snd.Play(_snd.Denied, 0.25f, 0.8f);
+                _jamHintAt = Time.time + 300f;
+                return;
+            }
+            _jamHintAt = Time.time + 5f;
+        }
+
         void ShowSiloIncome()
         {
+            CheckJams();
             _dropFxBudget = Mathf.Min(_dropFxBudget + Time.deltaTime * 10f, 10f);
             if (_siloAcc <= 0 || Time.time < _siloShowAt) return;
             var at = SiloChute != null ? SiloChute.position : Silo.position + Vector3.up * 1.5f;
