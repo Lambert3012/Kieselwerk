@@ -66,9 +66,13 @@ namespace KW.Core.Tests
             var fieldTimes = new List<double>();
             s.SectorCleared += (f, r) => fieldTimes.Add(t);
             double walkTime = 0, digTime = 0;
+            // income samples every 10 min: machine share of what was earned in the last 10 minutes (block F goal)
+            var samples = new List<(double t, double earned, double machine)> { (0, 0, 0) };
+            double nextSample = 600;
 
             while (t < Hours * 3600 && s.Field.Total > 50000)
             {
+                while (t >= nextSample) { samples.Add((nextSample, st.stats.earned, st.stats.machineEarned)); nextSample += 600; }
                 // ---- one trip: dig until the container is full, walk to the silo (unless radio), sell, walk back
                 // focus like a player who watches the field HUD: the open field with the fewest pebbles near the yard
                 int target = -1;
@@ -222,6 +226,13 @@ namespace KW.Core.Tests
             {
                 int n = purchases.Count(p => p.t <= minute * 60);
                 log.AppendLine($"  after {minute,3} min: {n,3} purchases");
+            }
+            log.AppendLine("Machine share of income in the 10 min before (goal: >= 50 % at 30 min, 75 % at 60, 90 % at 120):");
+            for (int i = 1; i < samples.Count; i++)
+            {
+                double de = samples[i].earned - samples[i - 1].earned, dm = samples[i].machine - samples[i - 1].machine;
+                int min = (int)(samples[i].t / 60);
+                if (min % 30 == 0 || min == 10) log.AppendLine($"  at {min,3} min: {(de > 0 ? dm / de : 0):P0} of {de:0} €");
             }
             log.AppendLine("Long waits (> 180 s):");
             foreach (var g in gaps.Where(g => g.gap > 180)) log.AppendLine($"  at {g.from / 60:0.0} min: {g.gap:0} s");

@@ -43,7 +43,7 @@
       "id": "big",
       "nameDe": "Großschaufel",
       "nameEn": "Big shovel",
-      "perScoop": 25,
+      "perScoop": 20,
       "radius": 1.5,
       "cost": 700
     },
@@ -51,7 +51,7 @@
       "id": "bucket",
       "nameDe": "Baggerschaufel",
       "nameEn": "Digger bucket",
-      "perScoop": 50,
+      "perScoop": 30,
       "radius": 1.9,
       "cost": 6000
     },
@@ -59,7 +59,7 @@
       "id": "motor",
       "nameDe": "Motorschaufel",
       "nameEn": "Power shovel",
-      "perScoop": 100,
+      "perScoop": 45,
       "radius": 2.4,
       "cost": 50000
     },
@@ -67,7 +67,7 @@
       "id": "gold",
       "nameDe": "Goldschaufel",
       "nameEn": "Golden shovel",
-      "perScoop": 200,
+      "perScoop": 70,
       "radius": 3.0,
       "cost": 500000
     }
@@ -422,7 +422,8 @@
       "requires": []
     },
     {
-      "id": "beltB", "planned": true,
+      "id": "beltB",
+      "planned": true,
       "branch": "ops",
       "row": 1,
       "col": 0,
@@ -641,7 +642,8 @@
       ]
     },
     {
-      "id": "interest", "planned": true,
+      "id": "interest",
+      "planned": true,
       "branch": "trade",
       "row": 2,
       "col": 1,
@@ -764,9 +766,27 @@
     }
   ],
   "sorts": [
-    { "id": "quartz", "nameDe": "Quarz", "nameEn": "Quartz", "chance": 0.04, "mult": 3 },
-    { "id": "agate", "nameDe": "Achat", "nameEn": "Agate", "chance": 0.008, "mult": 15 },
-    { "id": "fossil", "nameDe": "Fossil", "nameEn": "Fossil", "chance": 0.001, "mult": 100 }
+    {
+      "id": "quartz",
+      "nameDe": "Quarz",
+      "nameEn": "Quartz",
+      "chance": 0.04,
+      "mult": 3
+    },
+    {
+      "id": "agate",
+      "nameDe": "Achat",
+      "nameEn": "Agate",
+      "chance": 0.008,
+      "mult": 15
+    },
+    {
+      "id": "fossil",
+      "nameDe": "Fossil",
+      "nameEn": "Fossil",
+      "chance": 0.001,
+      "mult": 100
+    }
   ],
   "siebMultiplier": 2,
   "handBonusPerLevel": 0.2,
@@ -783,7 +803,7 @@
       "id": "arm",
       "nameDe": "Greifarm",
       "nameEn": "Grabber arm",
-      "rate": 0.5,
+      "rate": 2.0,
       "reach": 1.6,
       "cost": 10,
       "techRequires": "",
@@ -793,7 +813,7 @@
       "id": "vac",
       "nameDe": "Saugrohr",
       "nameEn": "Suction pipe",
-      "rate": 1.2,
+      "rate": 4.8,
       "reach": 2.2,
       "cost": 30,
       "techRequires": "arm"
@@ -802,7 +822,7 @@
       "id": "mini",
       "nameDe": "Minibagger",
       "nameEn": "Mini digger",
-      "rate": 3,
+      "rate": 12.0,
       "reach": 3,
       "cost": 220,
       "techRequires": "arm"
@@ -811,7 +831,7 @@
       "id": "bag",
       "nameDe": "Bagger",
       "nameEn": "Excavator",
-      "rate": 10,
+      "rate": 40,
       "reach": 4,
       "cost": 1600,
       "techRequires": "vac"
@@ -820,7 +840,7 @@
       "id": "loader",
       "nameDe": "Radlader",
       "nameEn": "Wheel loader",
-      "rate": 25,
+      "rate": 100,
       "reach": 9,
       "cost": 12000,
       "techRequires": "mini"
@@ -829,7 +849,7 @@
       "id": "big",
       "nameDe": "Großbagger",
       "nameEn": "Big excavator",
-      "rate": 60,
+      "rate": 240,
       "reach": 6,
       "cost": 90000,
       "techRequires": "bag"
@@ -838,7 +858,7 @@
       "id": "drag",
       "nameDe": "Seilbagger",
       "nameEn": "Dragline",
-      "rate": 150,
+      "rate": 600,
       "reach": 12,
       "cost": 150000,
       "techRequires": "loader"
@@ -847,7 +867,7 @@
       "id": "wheel",
       "nameDe": "Schaufelradbagger",
       "nameEn": "Bucket-wheel excavator",
-      "rate": 350,
+      "rate": 1400,
       "reach": 9,
       "cost": 600000,
       "techRequires": "big"
@@ -856,7 +876,7 @@
       "id": "blast",
       "nameDe": "Sprengstelle",
       "nameEn": "Blast site",
-      "rate": 800,
+      "rate": 3200,
       "reach": 5,
       "cost": 2500000,
       "techRequires": "drag"
@@ -865,7 +885,7 @@
       "id": "laser",
       "nameDe": "Abbau-Laser",
       "nameEn": "Mining laser",
-      "rate": 1800,
+      "rate": 7200,
       "reach": 14,
       "cost": 9000000,
       "techRequires": "wheel"

@@ -109,9 +109,10 @@ namespace KW.Core.Tests
             s.State.milestone = 99;                      // keep milestone rewards out of the sum
             double money0 = s.State.money;
             long before = s.Field.Total;
-            for (int i = 0; i < 100; i++) s.Tick(0.1f);  // 10 s at 0.5 stones/s
-            Assert.That(before - s.Field.Total, Is.EqualTo(5));
-            Assert.That(m.stock, Is.EqualTo(5), "the stones wait in the machine's bin");
+            for (int i = 0; i < 100; i++) s.Tick(0.1f);  // 10 s at the arm's rate
+            long expect = (long)System.Math.Round(s.Machines.Rate("arm") * 10);
+            Assert.That(before - s.Field.Total, Is.EqualTo(expect).Within(1));
+            Assert.That(m.stock, Is.EqualTo(before - s.Field.Total), "the stones wait in the machine's bin");
             Assert.That(s.State.money, Is.EqualTo(money0), "no money until unloaded");
             for (int i = 0; i < 2000; i++) s.Tick(0.1f); // long enough to fill the bin
             Assert.That(m.stock, Is.EqualTo(s.Machines.Capacity(m)));
@@ -176,7 +177,8 @@ namespace KW.Core.Tests
             s.Belts.Buy(0, 26);                                    // only belted machines earn while away
             double money0 = s.State.money;
             double v = s.RunOffline(10 * 3600);                    // 10 h away, 2 h allowed
-            Assert.That(before - s.Field.Total, Is.EqualTo(3600).Within(2), "0.5 stones/s for 2 h");
+            double twoHours = s.Machines.Rate("arm") * 7200;
+            Assert.That(before - s.Field.Total, Is.EqualTo(twoHours).Within(twoHours * 0.002 + 2), "the arm's rate for 2 h");
             // paid is what reached the silo; the rest still rides on the belt (nothing lost)
             Assert.That(v, Is.EqualTo(s.State.stats.machineSold * s.Economy.PricePerPebble).Within(1e-6));
             Assert.That(s.State.stats.machineSold + s.Network.StonesOnBelts, Is.EqualTo(before - s.Field.Total));
@@ -197,7 +199,7 @@ namespace KW.Core.Tests
             Assert.That(s.Machines.IncomePerSecond, Is.EqualTo(baseIncome * 1.3 * 1.1).Within(1e-9));
             long cap = s.Machines.Capacity(m);
             s.State.SetLevel("truck", 2);
-            Assert.That(s.Machines.Capacity(m), Is.GreaterThanOrEqualTo(cap * 2));
+            Assert.That(s.Machines.Capacity(m), Is.GreaterThanOrEqualTo(cap * 2 - 1), "twice the skip (rounding)");
         }
     }
 }

@@ -116,7 +116,8 @@ Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.), jeder Stein braucht gle
 - [ ] Balance-Bot mit Sortenmix
 
 **F – Maschinen nützlicher** (Nutzer 30.11.: „die Maschinen sollten nützlicher sein“; Bot: nach 2 h Hand 1,25 Mio. vs. Maschinen 0,78 Mio.)
-- [ ] Ziel im Bot messen: Anteil Maschinen am Einkommen ≥ 50 % nach 30 min, ≥ 75 % nach 1 h, ≥ 90 % nach 2 h; jede Maschine schlägt die Hand spätestens 10 min nach dem Kauf
+- [x] Messen (01.12.): Bot-Bericht zeigt „Machine share of income“ je 10 min. Erste Runde Balance: Maschinen-Raten ×4, späte Schaufeln flacher (Großschaufel 20, Eimer 30, Motor 45, Gold 70) → 2 h: 973k € (vorher 628k), Berg 47 % (28 %), erstes Band 13,7 min, längste Pause 79 s; Maschinen-Anteil 25 % (30 min) / 32 % (60) / 68 % (90) – **Ziel 50/75/90 noch nicht erreicht** (`docs/balance/2026-12-01-bot-maschinen.txt`).
+- [ ] Maschinen-Anteil weiter heben: früh begrenzt das Band Stufe I (3,7/s) die stärkeren frühen Maschinen (Versuch arm/vac/mini ×8 wurde schlechter: Mulden voll → Hand-Entladen); Ideen: Stufe I dichter/schneller, „Bandmotoren 1“ früher/billiger, per Hand entladene Maschinensteine als Maschinen-Einnahme zählen, Hand-Bonus-Skills spät schwächer
 - [ ] Hand-Kurve spät abflachen (Goldschaufel/große Behälter: kleinerer Zuwachs, längere Abklingzeit) statt Hand stärker als Maschinen
 - [ ] Weniger Babysitten: Mulde ~40 s → größer; Maschine mit eingerastetem Band am Ausgang läuft endlos (passt zu A); Mulde voll = Hinweis im HUD, nicht nur „!“ an der Maschine
 - [ ] Maschinen fahren der Abbaukante selbst nach (Bagger/Minibagger rücken weiter, Radlader pendelt Kante ↔ Trichter), statt in einer Grube stehen zu bleiben
