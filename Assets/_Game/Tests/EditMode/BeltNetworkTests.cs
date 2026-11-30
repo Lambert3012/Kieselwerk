@@ -1,0 +1,128 @@
+using KW.Core.Economy;
+using NUnit.Framework;
+
+namespace KW.Core.Tests
+{
+    /// <summary>Plan 16 step 1.1 / spec 12 part A: belts carry, stations process, money only in the silo.</summary>
+    public class BeltNetworkTests
+    {
+        static (GameSession s, BeltNetwork net, HopperRecord h) Setup(float length = 12f)
+        {
+            var s = new GameSession(TestData.Config(), TestData.SmallWorld());
+            var h = new HopperRecord { x = 0, z = 0, target = 0 };
+            s.State.hoppers.Add(h);
+            var net = new BeltNetwork(s.Config, s.Economy, s.Stations) { SiloX = length, SiloZ = 0 };
+            return (s, net, h);
+        }
+
+        static void Run(BeltNetwork net, float seconds, float dt = 0.05f)
+        {
+            for (float t = 0; t < seconds; t += dt) net.Tick(dt);
+        }
+
+        [Test]
+        public void Stones_EarnNothing_UntilTheyFallIntoTheSilo()
+        {
+            var (_, net, h) = Setup(12f);
+            long arrived = 0; double money = 0;
+            net.ArrivedAtSilo += (hand, mach, v) => { arrived += hand + mach; money += v; };
+            net.Feed(h, 10, 0.5, false);
+            Run(net, 12f / net.Speed - 0.5f);
+            Assert.That(arrived, Is.EqualTo(0), "still on the belt");
+            Assert.That(net.StonesOnBelts, Is.EqualTo(10));
+            Run(net, 10 * net.Gap / net.Speed + 2f);
+            Assert.That(arrived, Is.EqualTo(10));
+            Assert.That(money, Is.EqualTo(5.0).Within(1e-9));
+            Assert.That(net.StonesOnBelts, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void ABelt_CarriesAboutSpeedOverGapStonesPerSecond()
+        {
+            var (_, net, h) = Setup(6f);
+            long arrived = 0;
+            net.ArrivedAtSilo += (hand, mach, v) => arrived += hand + mach;
+            net.Feed(h, 100000, 1, false);
+            Run(net, 10f);            // fill the belt
+            long a0 = arrived;
+            Run(net, 60f);
+            double rate = (arrived - a0) / 60.0;
+            Assert.That(rate, Is.EqualTo(net.Speed / net.Gap).Within(0.1 * net.Speed / net.Gap));
+        }
+
+        [Test]
+        public void BigTicks_GiveTheSameThroughput_AsSmallTicks()
+        {
+            var (_, a, ha) = Setup(6f);
+            var (_, b, hb) = Setup(6f);
+            long na = 0, nb = 0;
+            a.ArrivedAtSilo += (x, y, v) => na += x + y;
+            b.ArrivedAtSilo += (x, y, v) => nb += x + y;
+            a.Feed(ha, 5000, 1, false);
+            b.Feed(hb, 5000, 1, false);
+            Run(a, 120f, 0.02f);
+            Run(b, 120f, 2f);         // night shift steps
+            Assert.That(nb, Is.EqualTo(na).Within(na * 0.08));
+        }
+
+        [Test]
+        public void TheChain_MultipliesTheValue_OnTheWayToTheSilo()
+        {
+            var (s, net, h) = Setup();
+            var crusher = new StationRecord { type = "crusher", x = 8, z = 0, target = 0 };
+            s.State.stations.Add(crusher);
+            h.target = 1;
+            net.Remeasure();
+            double money = 0; long arrived = 0;
+            net.ArrivedAtSilo += (hand, mach, v) => { money += v; arrived += hand + mach; };
+            net.Feed(h, 20, 1.0, false);
+            Run(net, 120f);
+            double f = s.Stations.Def("crusher").factor;
+            Assert.That(arrived, Is.EqualTo(20));
+            Assert.That(money, Is.EqualTo(20 * f).Within(1e-6));
+            Assert.That(crusher.processed, Is.EqualTo(20));
+        }
+
+        [Test]
+        public void ASlowStation_Jams_TheBeltBacksUp_AndNoStoneIsLost()
+        {
+            var (s, net, h) = Setup();
+            var crusher = new StationRecord { type = "crusher", x = 6, z = 0, target = 0 };
+            s.State.stations.Add(crusher);
+            h.target = 1;
+            net.Remeasure();
+            long arrived = 0;
+            net.ArrivedAtSilo += (hand, mach, v) => arrived += hand + mach;
+            // a second hopper on the same crusher: 2 belts in (~7.3 stones/s), one belt out (~3.7/s) -> it must jam
+            var h2 = new HopperRecord { x = 0, z = 3, target = 1 };
+            s.State.hoppers.Add(h2);
+            const long fed = 3000;
+            net.Feed(h, fed / 2, 1.0, true);
+            net.Feed(h2, fed / 2, 1.0, false);
+            bool jammed = false;
+            for (int i = 0; i < 1200; i++)
+            {
+                net.Tick(0.05f);
+                jammed |= net.Line(h).Jammed || net.Line(h2).Jammed;
+                Assert.That(arrived + net.StonesOnBelts + net.StonesInStations, Is.EqualTo(fed), "conserved at tick " + i);
+                Assert.That(net.Bunkered(crusher), Is.LessThanOrEqualTo(net.BunkerCapacity(crusher)));
+            }
+            Assert.That(jammed, Is.True, "more stones arrive than leave: the incoming belts jam");
+            Assert.That(net.Bunkered(crusher), Is.EqualTo(net.BunkerCapacity(crusher)), "the bunker is full while it jams");
+            Assert.That(crusher.passed, Is.EqualTo(0), "nothing rides through unprocessed any more");
+        }
+
+        [Test]
+        public void MachineStones_StayMachineStones_UntilTheSilo()
+        {
+            var (_, net, h) = Setup(5f);
+            long hand = 0, mach = 0;
+            net.ArrivedAtSilo += (x, y, v) => { hand += x; mach += y; };
+            net.Feed(h, 7, 1, true);
+            net.Feed(h, 3, 1, false);
+            Run(net, 30f);
+            Assert.That(mach + hand, Is.EqualTo(10));
+            Assert.That(mach, Is.EqualTo(7));
+        }
+    }
+}

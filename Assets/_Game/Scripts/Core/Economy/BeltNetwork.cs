@@ -1,0 +1,238 @@
+using System;
+using System.Collections.Generic;
+using KW.Core.Config;
+
+namespace KW.Core.Economy
+{
+    /// <summary>One stone riding on a belt: distance from the belt start, its money value at the silo (already
+    /// multiplied by the stations it went through) and whether a machine dug it.</summary>
+    public struct BeltStone
+    {
+        public float Pos;
+        public double Value;
+        public bool Machine;
+    }
+
+    /// <summary>The belt that leaves one source (a hopper or a station) towards its target (silo or station).</summary>
+    public sealed class BeltLine
+    {
+        public HopperRecord Hopper;     // source is a hopper …
+        public StationRecord Station;   // … or a station's outlet
+        public float Length = 10f;
+        public readonly List<BeltStone> Stones = new List<BeltStone>();   // [0] = front, nearest to the target
+        public long Waiting;            // in the hopper / station outlet, not on the belt yet
+        public double WaitingValue;     // money value of all waiting stones
+        public long WaitingMachine;     // how many of them a machine dug
+        public bool Jammed;             // the front stone stands at the end: the target is full
+        public int Target => Hopper != null ? Hopper.target : Station.target;
+    }
+
+    /// <summary>
+    /// Plan 16 step 1.1 / spec 12 part A+B: belts only carry and process; money comes when a stone falls into the
+    /// silo. Stones keep a minimum gap and the belt speed, so a belt carries about speed / gap stones per second.
+    /// A station takes stones into its feed bunker (stationBufferSeconds of work); when the bunker is full the front
+    /// stone stops, the belt jams and backs up into the hopper – nothing is lost and nothing rides through
+    /// unprocessed. Pure C#, no Unity.
+    /// </summary>
+    public sealed class BeltNetwork
+    {
+        sealed class Bunker { public long N, Machine; public double Value, Work; }
+
+        readonly EconomyConfig _cfg;
+        readonly EconomyRules _eco;
+        readonly Stations _stations;
+        readonly Dictionary<object, BeltLine> _lines = new Dictionary<object, BeltLine>();
+        readonly Dictionary<StationRecord, Bunker> _bunkers = new Dictionary<StationRecord, Bunker>();
+        readonly List<object> _gone = new List<object>();
+
+        public float Speed = 1.1f;      // m/s (band stage I)
+        public float Gap = 0.3f;        // m between stone centres
+        public int StationOutlet = 2;   // stones a station may hold ready for its outgoing belt before it stops
+        public float SiloX, SiloZ;      // where target 0 is (the presentation sets it from the yard)
+
+        /// <summary>Belt length of a source; set by the presentation (real belt path). Default: straight line.</summary>
+        public Func<BeltLine, float> LengthOf;
+
+        /// <summary>Stones that fell into the silo this tick: hand stones, machine stones, their money.</summary>
+        public event Action<long, long, double> ArrivedAtSilo;
+
+        public BeltNetwork(EconomyConfig cfg, EconomyRules eco, Stations stations)
+        {
+            _cfg = cfg;
+            _eco = eco;
+            _stations = stations;
+        }
+
+        GameState S => _eco.S;
+
+        public IEnumerable<BeltLine> Lines => _lines.Values;
+
+        /// <summary>The line leaving a hopper (created on demand).</summary>
+        public BeltLine Line(HopperRecord h) => GetLine(h, h, null);
+
+        /// <summary>The line leaving a station's outlet (created on demand).</summary>
+        public BeltLine Line(StationRecord st) => GetLine(st, null, st);
+
+        BeltLine GetLine(object key, HopperRecord h, StationRecord st)
+        {
+            if (!_lines.TryGetValue(key, out var l))
+            {
+                l = new BeltLine { Hopper = h, Station = st };
+                l.Length = Measure(l);
+                _lines[key] = l;
+            }
+            return l;
+        }
+
+        float Measure(BeltLine l)
+        {
+            if (LengthOf != null) return Math.Max(1f, LengthOf(l));
+            float x = l.Hopper != null ? l.Hopper.x : l.Station.x, z = l.Hopper != null ? l.Hopper.z : l.Station.z;
+            var t = _stations.TargetStation(l.Target);
+            float tx = t != null ? t.x : SiloX, tz = t != null ? t.z : SiloZ;
+            return Math.Max(1f, (float)Math.Sqrt((tx - x) * (tx - x) + (tz - z) * (tz - z)));
+        }
+
+        /// <summary>Re-measures every line (a belt was turned to another target or a hopper moved).</summary>
+        public void Remeasure()
+        {
+            foreach (var l in _lines.Values) l.Length = Measure(l);
+        }
+
+        /// <summary>n stones go into a hopper (tipped bucket, machine chute). valuePerStone = money at the silo.</summary>
+        public void Feed(HopperRecord h, long n, double valuePerStone, bool machine)
+        {
+            if (n <= 0 || h == null) return;
+            var l = Line(h);
+            l.Waiting += n;
+            l.WaitingValue += n * valuePerStone;
+            if (machine) l.WaitingMachine += n;
+            h.carried += n;
+        }
+
+        // ------------------------------------------------------------------ counts (StoneLedger, displays)
+        public long StonesOnBelts
+        {
+            get { long n = 0; foreach (var l in _lines.Values) n += l.Stones.Count + l.Waiting; return n; }
+        }
+
+        public long StonesInStations
+        {
+            get { long n = 0; foreach (var b in _bunkers.Values) n += b.N; return n; }
+        }
+
+        public long Bunkered(StationRecord st) => _bunkers.TryGetValue(st, out var b) ? b.N : 0;
+        public long BunkerCapacity(StationRecord st) => Math.Max(1, (long)Math.Floor(_stations.Throughput(st) * _cfg.stationBufferSeconds));
+        public bool BunkerFull(StationRecord st) => Bunkered(st) >= BunkerCapacity(st);
+
+        /// <summary>Money of everything still on its way (bunkers and belts), e.g. for a save or a display.</summary>
+        public double ValueInTransit
+        {
+            get
+            {
+                double v = 0;
+                foreach (var l in _lines.Values) { v += l.WaitingValue; foreach (var s in l.Stones) v += s.Value; }
+                foreach (var b in _bunkers.Values) v += b.Value;
+                return v;
+            }
+        }
+
+        // ------------------------------------------------------------------ simulation
+        public void Tick(float dt)
+        {
+            if (dt <= 0) return;
+            DropStaleLines();
+            long hand = 0, mach = 0;
+            double money = 0;
+            // stations work first: they free room in their bunker for the arriving stones
+            foreach (var st in S.stations) WorkStation(st, dt);
+            foreach (var l in _lines.Values) MoveLine(l, dt, ref hand, ref mach, ref money);
+            if (hand + mach > 0) ArrivedAtSilo?.Invoke(hand, mach, money);
+        }
+
+        void DropStaleLines()
+        {
+            _gone.Clear();
+            foreach (var kv in _lines)
+            {
+                bool alive = kv.Value.Hopper != null ? S.hoppers.Contains(kv.Value.Hopper) : S.stations.Contains(kv.Value.Station);
+                if (!alive && kv.Value.Stones.Count == 0 && kv.Value.Waiting == 0) _gone.Add(kv.Key);
+            }
+            foreach (var k in _gone) _lines.Remove(k);
+        }
+
+        Bunker BunkerOf(StationRecord st)
+        {
+            if (!_bunkers.TryGetValue(st, out var b)) { b = new Bunker(); _bunkers[st] = b; }
+            return b;
+        }
+
+        void WorkStation(StationRecord st, float dt)
+        {
+            var b = BunkerOf(st);
+            double rate = _stations.Throughput(st);
+            b.Work = Math.Min(b.Work + rate * dt, Math.Max(1, rate * dt * 2));   // no banking of idle time
+            var outLine = Line(st);
+            long room = Math.Max(0, StationOutlet - outLine.Waiting);
+            long k = Math.Min(Math.Min((long)Math.Floor(b.Work), b.N), room);
+            if (k <= 0) return;
+            double factor = _stations.Def(st.type)?.factor ?? 1;
+            double vEach = b.Value / b.N;
+            long m = (long)Math.Round((double)b.Machine * k / b.N);
+            b.N -= k; b.Value -= vEach * k; b.Machine -= m; b.Work -= k;
+            if (b.N == 0) { b.Value = 0; b.Machine = 0; }
+            st.processed += k;
+            outLine.Waiting += k;
+            outLine.WaitingValue += vEach * k * factor;
+            outLine.WaitingMachine += m;
+        }
+
+        void MoveLine(BeltLine l, float dt, ref long hand, ref long mach, ref double money)
+        {
+            float step = Speed * dt;
+            float limit = l.Length;
+            var target = _stations.TargetStation(l.Target);
+            l.Jammed = false;
+            int w = 0;
+            for (int i = 0; i < l.Stones.Count; i++)
+            {
+                var s = l.Stones[i];
+                float p = s.Pos + step;
+                if (p >= l.Length && w == 0)
+                {
+                    // the front stone reaches the end: silo always takes it, a station only if its bunker has room
+                    if (target == null)
+                    {
+                        if (s.Machine) mach++; else hand++;
+                        money += s.Value;
+                        continue;
+                    }
+                    if (!BunkerFull(target))
+                    {
+                        var b = BunkerOf(target);
+                        b.N++; b.Value += s.Value; if (s.Machine) b.Machine++;
+                        continue;
+                    }
+                    l.Jammed = true;
+                }
+                s.Pos = Math.Min(p, limit);
+                limit = s.Pos - Gap;
+                l.Stones[w++] = s;
+            }
+            if (w < l.Stones.Count) l.Stones.RemoveRange(w, l.Stones.Count - w);
+            // stones leave the hopper / outlet onto the belt start as soon as there is a gap
+            while (l.Waiting > 0)
+            {
+                float pos = l.Stones.Count == 0 ? Math.Min(step, l.Length) : l.Stones[l.Stones.Count - 1].Pos - Gap;
+                if (l.Stones.Count > 0 && pos < 0) break;
+                pos = Math.Max(0, pos);
+                double v = l.WaitingValue / l.Waiting;
+                bool machine = l.WaitingMachine > 0;
+                l.Stones.Add(new BeltStone { Pos = pos, Value = v, Machine = machine });
+                l.Waiting--; l.WaitingValue -= v; if (machine) l.WaitingMachine--;
+                if (l.Waiting == 0) { l.WaitingValue = 0; l.WaitingMachine = 0; }
+                if (l.Stones.Count > 1 && pos <= 0) break;   // one stone per gap at the start
+            }
+        }
+    }
+}
