@@ -13,6 +13,7 @@ namespace KW.Core.Economy
         public double Value;   // of the whole bundle
         public bool Machine;
         public int Count;
+        public uint Id;        // stable per stone: the presentation picks colour and shape from it
     }
 
     /// <summary>The belt that leaves one source (a hopper or a station) towards its target (silo or station).</summary>
@@ -46,6 +47,7 @@ namespace KW.Core.Economy
         readonly Dictionary<object, BeltLine> _lines = new Dictionary<object, BeltLine>();
         readonly Dictionary<StationRecord, Bunker> _bunkers = new Dictionary<StationRecord, Bunker>();
         readonly List<object> _gone = new List<object>();
+        uint _nextId = 1;
 
         public float Speed = 1.1f;      // m/s (band stage I)
         public float Gap = 0.3f;        // m between stone centres
@@ -80,6 +82,9 @@ namespace KW.Core.Economy
 
         public IEnumerable<BeltLine> Lines => _lines.Values;
 
+        /// <summary>The line leaving a hopper, if it exists yet (no creation).</summary>
+        public BeltLine Find(object source) => source != null && _lines.TryGetValue(source, out var l) ? l : null;
+
         /// <summary>The line leaving a hopper (created on demand).</summary>
         public BeltLine Line(HopperRecord h) => GetLine(h, h, null);
 
@@ -99,7 +104,7 @@ namespace KW.Core.Economy
 
         float Measure(BeltLine l)
         {
-            if (LengthOf != null) return Math.Max(1f, LengthOf(l));
+            if (LengthOf != null) { float m = LengthOf(l); if (m > 0.5f) return m; }   // 0 = unknown: straight line
             float x = l.Hopper != null ? l.Hopper.x : l.Station.x, z = l.Hopper != null ? l.Hopper.z : l.Station.z;
             var t = _stations.TargetStation(l.Target);
             float tx = t != null ? t.x : SiloX, tz = t != null ? t.z : SiloZ;
@@ -305,7 +310,7 @@ namespace KW.Core.Economy
                 int k = (int)Math.Min(l.Waiting, BundleFor(l.Waiting, l.Length, Gap));
                 double v = l.WaitingValue / l.Waiting * k;
                 bool machine = l.WaitingMachine >= k;
-                l.Stones.Add(new BeltStone { Pos = pos, Value = v, Machine = machine, Count = k });
+                l.Stones.Add(new BeltStone { Pos = pos, Value = v, Machine = machine, Count = k, Id = _nextId++ });
                 l.Waiting -= k; l.WaitingValue -= v; if (machine) l.WaitingMachine -= k;
                 if (l.Waiting == 0) { l.WaitingValue = 0; l.WaitingMachine = 0; }
                 if (l.Stones.Count > 1 && pos <= 0) break;   // one stone per gap at the start

@@ -156,6 +156,7 @@ namespace KW.Presentation.World
             Merge(line.Root, parts);
             Colliders(line, new Vector3(h.x, g, h.z));
             Lines.Add(line);
+            _s?.Network?.Remeasure();
             return line;
         }
 
@@ -190,6 +191,7 @@ namespace KW.Presentation.World
             body.transform.SetPositionAndRotation(line.Tail + line.F * (line.Len * 0.5f), Quaternion.LookRotation(line.F, line.N));
             body.AddComponent<BoxCollider>().size = new Vector3(1.3f, 0.5f, line.Len);
             Lines.Add(line);
+            _s?.Network?.Remeasure();
             return line;
         }
 
@@ -202,6 +204,7 @@ namespace KW.Presentation.World
             var n = l.Rec != null ? Build(l.Rec) : BuildStation(l.Station, outlet);
             n.Stones.AddRange(l.Stones.FindAll(st => st.x < n.Len));
             Rebuilt?.Invoke();
+            _s?.Network?.Remeasure();
             return n;
         }
 
@@ -438,11 +441,37 @@ namespace KW.Presentation.World
             return null;
         }
 
-        /// <summary>Puts n visible stones on the belt at the tail (a sale tipped into the hopper).</summary>
-        public void Pour(Line l, int n)
+        /// <summary>Kept for callers: the stones on the belt now come from the core BeltNetwork (plan 16 step 1.6).</summary>
+        public void Pour(Line l, int n) { }
+
+        /// <summary>Belt length the core uses for a source: the real belt from tail to head.</summary>
+        public float LengthFor(KW.Core.Economy.BeltLine bl)
         {
-            n = Mathf.Min(n, 120);
-            for (int i = 0; i < n; i++) l.Stones.Add(new Vector2(-i * 0.16f, l.NextId++));
+            foreach (var l in Lines)
+                if ((bl.Hopper != null && l.Rec == bl.Hopper) || (bl.Station != null && l.Station == bl.Station)) return l.Len;
+            return 0f;
+        }
+
+        /// <summary>Copies the core's belt stones (position, stable id) into the visible lists, every frame.</summary>
+        void SyncFromNetwork()
+        {
+            var net = _s.Network;
+            foreach (var l in Lines)
+            {
+                var bl = net.Find(l.Rec != null ? (object)l.Rec : l.Station);
+                int before = l.Stones.Count;
+                uint frontBefore = before > 0 ? (uint)l.Stones[0].y : 0;
+                l.Stones.Clear();
+                if (bl == null) continue;
+                float scale = bl.Length > 0.01f ? l.Len / bl.Length : 1f;
+                foreach (var st in bl.Stones) l.Stones.Add(new Vector2(st.Pos * scale, st.Id));
+                // the front stone left the head: it drops into the silo / station
+                if (before > 0 && (l.Stones.Count == 0 || (uint)l.Stones[0].y != frontBefore) && _snd != null && _dropBudget >= 1f)
+                {
+                    float n = Near(l.Head);
+                    if (n > 0.02f) { _snd.PlayAny(_snd.Pebble, 0.16f * n, 0.25f); _dropBudget -= 1f; }
+                }
+            }
         }
 
         void Update()
@@ -462,33 +491,8 @@ namespace KW.Presentation.World
                     if (best > 0.05f) _snd.Play(_snd.Click, 0.05f * best, 0.42f + Random.value * 0.12f);
                 }
             }
-            _beltOffset = (_beltOffset + v * dt) % 0.8f;
-            foreach (var l in Lines)
-            {
-                // machines feeding this hopper: one visible stone per few real ones
-                long carried = l.Rec != null ? l.Rec.carried : l.Station.processed + l.Station.passed;
-                long delta = carried - l.CarriedSeen;
-                l.CarriedSeen = carried;
-                if (delta > 0) l.VisualAcc = Mathf.Min(l.VisualAcc + delta * 0.35f, 12f);
-                while (l.VisualAcc >= 1f) { l.Stones.Add(new Vector2(-Random.value * 0.3f, l.NextId++)); l.VisualAcc -= 1f; }
-                for (int i = l.Stones.Count - 1; i >= 0; i--)
-                {
-                    var st = l.Stones[i];
-                    st.x += v * dt;
-                    if (st.x > l.Len)
-                    {
-                        l.Stones.RemoveAt(i);
-                        // stones drop off the head into the silo
-                        if (_snd != null && _dropBudget >= 1f)
-                        {
-                            float n = Near(l.Head);
-                            if (n > 0.02f) { _snd.PlayAny(_snd.Pebble, 0.16f * n, 0.25f); _dropBudget -= 1f; }
-                        }
-                        continue;
-                    }
-                    l.Stones[i] = st;
-                }
-            }
+            _beltOffset = (_beltOffset + _s.Network.Speed * dt) % 0.8f;
+            SyncFromNetwork();
             DrawInstanced();
         }
 

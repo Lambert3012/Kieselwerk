@@ -1411,6 +1411,8 @@ namespace KW.Presentation
             if (State.loaderParked) Drive.Park(State.loaderX, State.loaderZ, State.loaderYaw);   // where the player left it
             Belts.SetAudio(_snd, Player.transform);
             Belts.Init(Session, Silo, beltMats, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat }, GhostOk, GhostBad);
+            Session.Network.LengthOf = Belts.LengthFor;   // the core measures along the real belts
+            Session.Network.Remeasure();
             Stations = new GameObject("Stations").AddComponent<StationViews>();
             Stations.transform.SetParent(transform, false);
             Stations.GhostOk = GhostOk; Stations.GhostBad = GhostBad;

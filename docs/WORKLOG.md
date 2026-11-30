@@ -39,7 +39,7 @@ Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.), jeder Stein braucht gle
 - [ ] dotnet in der Cloud-Umgebung einrichten (fehlt dort), damit Tests auch ohne PC laufen
 
 **B – Einzelsteine auf dem Band** (braucht Unity)
-- [ ] Bandsteine als Einzelstücke: Abstand 0,3 m, Tempo 1,1 m/s (≈ 3,7 Steine/s je Band Stufe 1)
+- [x] (30.11., Beleg unity-57) Bandsteine als Einzelstücke aus dem Kern (`BeltView` zeigt die Netz-Steine, Länge = echtes Band, Stau steht sichtbar): Abstand 0,3 m, Tempo 1,1 m/s (≈ 3,7 Steine/s je Band Stufe 1)
 - [ ] Werfen aufs Band: loser Stein, der auf dem Gurt liegt, wird Bandstein; Eimer über dem Band kippen = Steine rieseln einzeln
 - [ ] Stau: Steine rücken auf und bleiben stehen, staut bis zum Trichter zurück; rotes Licht + „Stau: Waschanlage voll“ (ersetzt „Rest läuft unverarbeitet durch“)
 - [ ] E am Band: einen Stein herunternehmen (Funde/Glitzerkiesel aussortieren)
