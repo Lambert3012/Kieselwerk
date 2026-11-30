@@ -26,6 +26,8 @@ namespace KW.Presentation.World
             public readonly List<Vector2> Stones = new List<Vector2>();   // x = metres along the belt, y = stable id (colour/shape)
             public readonly List<int> Counts = new List<int>();            // stones one visible stone stands for (spec 12 B "×k")
             public int Lanes = 1;                                          // belt stage III/IV: stones side by side
+            public int Stage;                                              // 0..3 = I..IV: cleat colour
+            public float Speed = 1.1f, CleatOffset;                        // this belt's speed (stage) and cleat phase
             public uint NextId;
             public float VisualAcc;
             public long CarriedSeen;
@@ -43,6 +45,7 @@ namespace KW.Presentation.World
         Material[][] _lookMats;
         Material[] _stoneMats;
         Material _cleatMat;
+        Material[] _cleatMats;
         Mesh _cube, _cyl;
         float _beltOffset;
         GameObject _ghost;
@@ -107,6 +110,18 @@ namespace KW.Presentation.World
                 }
             }
             _cleatMat = new Material(Mat("Rubber")) { enableInstancing = true, name = "M_BeltCleats" };
+            // belt stages I–IV show in the cleats: black rubber, orange, blue, red. KW/Prop has no GPU instancing (the
+            // cleats were never drawn): use a URP Lit copy (Light_Emissive is URP Lit and in the build) with emission off
+            var stageCol = new[] { new Color(0.09f, 0.09f, 0.1f), new Color(0.95f, 0.5f, 0.08f), new Color(0.15f, 0.45f, 0.95f), new Color(0.9f, 0.16f, 0.12f) };
+            var lit = Mat("Light_Emissive");
+            _cleatMats = new Material[4];
+            for (int i = 0; i < 4; i++)
+            {
+                _cleatMats[i] = new Material(lit != null ? lit : _cleatMat) { enableInstancing = true, name = "M_BeltCleats_" + i };
+                _cleatMats[i].SetColor("_BaseColor", stageCol[i]);
+                _cleatMats[i].SetColor("_EmissionColor", Color.black);
+                _cleatMats[i].SetFloat("_Smoothness", 0.3f);
+            }
             var tmp = GameObject.CreatePrimitive(PrimitiveType.Cube);
             _cube = tmp.GetComponent<MeshFilter>().sharedMesh;
             Destroy(tmp);
@@ -492,6 +507,8 @@ namespace KW.Presentation.World
                 if (bl == null) continue;
                 float scale = bl.Length > 0.01f ? l.Len / bl.Length : 1f;
                 l.Lanes = KW.Core.Economy.BeltNetwork.LanesOf(bl);
+                l.Stage = bl.Stage;
+                l.Speed = net.SpeedOf(bl);
                 foreach (var st in bl.Stones) { l.Stones.Add(new Vector2(st.Pos * scale, st.Id)); l.Counts.Add(st.Count); }
                 // the front stone left the head: it drops into the silo / station
                 bool dropped = before > 0 && (l.Stones.Count == 0 || (uint)l.Stones[0].y != frontBefore);
@@ -522,6 +539,7 @@ namespace KW.Presentation.World
                 }
             }
             _beltOffset = (_beltOffset + _s.Network.Speed * dt) % 0.8f;
+            foreach (var l in Lines) l.CleatOffset = (l.CleatOffset + l.Speed * dt) % 0.8f;
             SyncFromNetwork();
             DrawInstanced();
         }
@@ -531,17 +549,23 @@ namespace KW.Presentation.World
             if (_cube == null) return;
             // cleats on the top run
             int n = 0;
-            var rpC = new RenderParams(_cleatMat) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off };
-            foreach (var l in Lines)
+            for (int stage = 0; stage < 4; stage++)
             {
-                var rot = Quaternion.LookRotation(l.F, l.N);
-                for (float s = _beltOffset; s < l.Len - 0.2f; s += 0.8f)
+                var rpC = new RenderParams(_cleatMats != null ? _cleatMats[stage] : _cleatMat) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off };
+                n = 0;
+                foreach (var l in Lines)
                 {
-                    _batch[n++] = Matrix4x4.TRS(l.Tail + l.F * s + l.N * 0.155f, rot, new Vector3(0.76f, 0.025f, 0.05f));
-                    if (n == _batch.Length) { Graphics.RenderMeshInstanced(rpC, _cube, 0, _batch, n); n = 0; }
+                    if (l.Stage != stage) continue;
+                    var rot = Quaternion.LookRotation(l.F, l.N);
+                    float w = 0.76f + 0.12f * stage;   // wider belts at higher stages
+                    for (float s = l.CleatOffset; s < l.Len - 0.2f; s += 0.8f)
+                    {
+                        _batch[n++] = Matrix4x4.TRS(l.Tail + l.F * s + l.N * 0.2f, rot, new Vector3(Mathf.Min(w, 1.1f), 0.035f, 0.05f));   // on top of the belt surface
+                        if (n == _batch.Length) { Graphics.RenderMeshInstanced(rpC, _cube, 0, _batch, n); n = 0; }
+                    }
                 }
+                if (n > 0) Graphics.RenderMeshInstanced(rpC, _cube, 0, _batch, n);
             }
-            if (n > 0) Graphics.RenderMeshInstanced(rpC, _cube, 0, _batch, n);
             if (_pebbles == null || _pebbles.Length == 0 || _stoneMats == null || _stoneMats.Length == 0) return;
             // one batch per (colour, shape) pair: every stone keeps its colour and shape while it rides up
             int C = _stoneMats.Length, S = Mathf.Min(4, _pebbles.Length);
