@@ -19,12 +19,24 @@
 
 ## TO-DO
 
-### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-11-30 abends, Bau-Sitzung)
-Erledigt: Phase 0 komplett, Phase 1.1–1.5, 1.6 teilweise (siehe Stand in `docs/plan/16_UMSETZUNG.md` unter Phase 1).
-Weiter mit: **1.6 Rest** (loser Stein auf dem Gurt wird Bandstein, Eimer über dem Band kippen, E am Band = Stein nehmen, Mitfahren,
-„×k“ für Bündel sichtbar) → **1.7** Silo-Moment (Steine fallen sichtbar ein, Münzen fliegen, Anzeigetafel) → **1.8** Balance-Bot mit
-Verzögerung/Stau/Trichter-Grenze 400 (Bot kennt Bänder bisher nicht!). Radlader kippt am Trichter noch direkt (verkauft sofort).
-Agent-Werkzeuge neu: `SiloCheck` (Geld/Ledger im Spiel), `Bench` (`-kwbench`), `JumpProbe`, `StairProto`, `MachineShot`.
+### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-11-30 spät, Bau-Sitzung; alles gepusht, Tests dotnet 98/98, PlayMode 13/13)
+Erledigt heute: Phase 0 komplett · Phase 1.1–1.5 · 1.6 teilweise (Bandsteine sichtbar = Kern) · 1.8 Bot (Tempo wie vorher, Bericht
+`docs/balance/2026-11-30-bot-bandnetz.txt`). Details: `docs/plan/16_UMSETZUNG.md` unter Phase 0/1.
+
+**Offen – in dieser Reihenfolge:**
+- [ ] 1.6 Rest: loser Stein auf dem Gurt wird Bandstein (`LooseStones` → `BeltNetwork.InsertAt`), Eimer über dem Band kippen (Steine an der Blickstelle einsetzen), E am Band = Stein herunternehmen (Funde/Glitzer), Spieler auf dem Band mitfahren, „×k“ für Bündel sichtbar (größerer Stein oder kleiner Haufen + Zahl).
+- [ ] 1.7 Silo-Moment: Steine fallen am Bandkopf sichtbar ins Silo (Fx), Münzen fliegen vom Silo zum Zähler (heute: Popup alle 1,2 s), Anzeigetafel am Silo (Steine/min, €/min).
+- [ ] Radlader: Kippen am Trichter verkauft noch sofort → in den Trichter füttern (`Network.Feed`), Kippen am Silo bleibt sofort.
+- [ ] Stationsbunker sichtbar füllen (Haufen im Bunker), rotes Stau-Licht am Bandende (Spec B).
+- [ ] Bot: Belegung „Kette nur so weit wie die langsamste Station“ dem Spieler beibringen (Lernziel/Hinweis), sonst staut ein Spieler alles in eine Kette.
+- [ ] Alte Felder `Stations.Load/_load`, `Stations.Deliver/Flow`, `StationRecord.passed` aufräumen (nur noch Altlast; `passed` bleibt im Spielstand lesbar).
+- [ ] Phase 2: Bauwerkzeug Bänder (Klick–ziehen–Klick, 0,50 €/m), Band-Stufen I–IV (machen die Bündelung kleiner), Bandwaage.
+- [ ] Phase 4 Leistung: Bandsteine und Steinbett auf GPU-Puffer (`RenderMeshIndirect`) – Benchmark `-kwbench` erneut laufen lassen.
+- [ ] Credits: 2 Poly-Haven-Slugs nachtragen (`docs/CREDITS.md`).
+- [ ] GitHub: 27 umgesetzte Issues schließen (#6–12, 16, 19, 21–24, 26–28, 30–34, 42, 43, 45, 46, 60, 80) – braucht Freigabe für `gh issue close`.
+- [ ] Nutzer: Ton/Musik einmal selbst anhören (Tests laufen stumm), alte Test-Spielstände in `AppData\LocalLow\Kieselwerk` löschen.
+Agent-Werkzeuge: `SiloCheck` (Geld/Ledger im Spiel, tickt die Session direkt), `Bench` / `-kwbench`, `JumpProbe`, `StairProto`, `MachineShot`, `StationCheck`.
+Hinweis: Editor im Hintergrund drosselt die Spielzeit → Session direkt ticken statt warten. Unity-Play schreibt manchmal Material-Keywords (`M_T_*`, `M_Light_Emissive`) → vor Commit `git checkout -- Assets/_Game/Materials/`.
 
 ### ▶ Planung 2026-11-30 (abgeschlossen)
 Fahrplan: **`docs/plan/16_UMSETZUNG.md`** (Phase 0 Prototypen → Phase 1 Weg bis ins Silo → … → Phase 6). Konzept: `13_GESAMTKONZEPT.md`, Ideen mit Urteil: `15_IDEEN_NETZ.md`. Die Blöcke A–L unten sind die abhakbare Liste dazu.
