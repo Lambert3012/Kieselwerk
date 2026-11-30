@@ -117,10 +117,14 @@ hängen an Sorten); D nach E (Stapel kennt Sorten je Tiefe); Logistik nach C+E.
 5. **Radlader-Schaufel mit 1.200 Steinen** (alter offener Punkt) passt nicht zu „jeder Stein echt“ und zum Band-
    Tempo. → Schaufel fasst ~40 echte Steine; großer Strom über „1 Bandstein = k Steine“.
 
-## 8. Entscheidungen, die noch bei dir liegen
+## 8. Entscheidungen
 
-- Silo verkauft sofort (Vorschlag) oder füllt sich und braucht einen Lkw?
-- Skilltree: Sternennebel behalten oder Bauplan-/Blaupausen-Look?
+Getroffen (30.11.):
+- **Silo verkauft sofort** – kein Füllstand, kein Lkw-Zwang; der Lkw bleibt Kulisse für Aufträge.
+- **Skilltree als Bauplan** – Blaupausen-Look passend zur Formensprache „Werk“ (Teil H).
+- **Bänder lassen sich upgraden** (mehr Spuren, schneller) – Stufen I–IV, siehe 12 Teil B.
+
+Noch offen:
 - Stil: „liebevoll realistisch“ wie oben in Ordnung?
 - Sorten-Mischung (90/8/1,8/0,2 %, Werte ×1/×3/×15/×100) und Geologie je Werk – passt die Richtung?
 - ~~Steingrößen~~ entschieden: jeder Stein braucht gleich viel Platz (30.11.).
@@ -135,7 +139,7 @@ hängen an Sorten); D nach E (Stapel kennt Sorten je Tiefe); Logistik nach C+E.
 | 2 | **Steine springen** (D) | Nimmt man einen Stein aus der Mitte der Säule, rücken alle darüber eine Nummer nach → neue Hash-Lage = sichtbarer Sprung | Nur freiliegende Steine greifbar; nachrückende Steine weich hinübergleiten lassen; Identität beim Nachrücken mitnehmen statt neu würfeln |
 | 3 | **Steine doppelt oder verloren** (A, B) | Ein Stein ist mal im Berg, in der Hand, als Physik-Stein, auf dem Band, in der Mulde. Rollt er vom Band und wird neu gegriffen, kann er doppelt zählen | Eine Buchführung für alle Orte („unterwegs“-Konto im Kern), jeder Physik-Stein hat genau eine Buchung; Test: Summe aller Orte = 5 Mio. zu jeder Zeit |
 | 4 | **Leistung zusammen** (D+B+G) | Je für sich ok, zusammen nicht geprüft: ~70k Bergsteine + Schatten, Bandsteine, 50 Maschinen, Volumetrie, mehr Details je Modell; Steam Deck als Ziel | Leistungsbudget je System, früh im Windows-Build messen; ggf. GPU-gesteuertes Zeichnen (RenderMeshIndirect + Compute-Culling) statt CPU-Listen |
-| 5 | **Spätes Spiel vs. Einzelsteine** (B, E) | Maschinen schaffen hunderte Steine/s, ein Band ~4/s | „1 Bandstein = k Steine“ ehrlich anzeigen, breite/schnelle Bänder; Bot prüft, dass Bänder nie der einzige Engpass sind |
+| 5 | **Spätes Spiel vs. Einzelsteine** (B, E) | Maschinen schaffen hunderte Steine/s, ein Band ~4/s (Stufe IV ~36/s) | Band-Upgrades I–IV, mehrere Linien, erst danach „1 Bandstein = k Steine“ ehrlich anzeigen; Bot prüft, dass Bänder nie der einzige Engpass sind |
 | 6 | **Umfang** | 9 Blöcke, ~90 Punkte, viel davon braucht Unity und eigenes Ansehen; Cloud-Sitzungen haben weder Unity noch die Bilder (Screenshots liegen dort nur als LFS-Platzhalter) | Phasen strikt einhalten, jede endet spielbar; Umbauten mit Unity nur in Sitzungen mit verbundenem PC |
 | 7 | **Bauen im Gelände** (C) | Berg ändert sich ständig: Steine rollen aufs Band, Abbaukante wandert, Bänder schneiden ins Gelände | Steine auf dem Gurt = Bandsteine (gewollt); Stützen passen sich an; Band nicht durch Gelände bauen lassen; Umsetzen billig |
 | 8 | **Steuerung überladen** | E, B, F, R, Q, M, Strg+Mausrad, Bauwerkzeug, Gamepad | Kontext-Prompts mit Tastenkappe, ein Bau-Modus mit eigener Belegung, Gamepad-Belegung vorab festlegen |

@@ -40,7 +40,12 @@ Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.), jeder Stein braucht gle
 - [ ] Stau: Steine rücken auf und bleiben stehen, staut bis zum Trichter zurück; rotes Licht + „Stau: Waschanlage voll“ (ersetzt „Rest läuft unverarbeitet durch“)
 - [ ] E am Band: einen Stein herunternehmen (Funde/Glitzerkiesel aussortieren)
 - [ ] Spieler wird auf dem Band mitgetragen
-- [ ] Spät: ein sichtbarer Stein steht für k Steine (Anzeige „×10“), Bandstufen im Skilltree (Tempo, 2 Spuren)
+- [ ] **Bänder upgraden** (Nutzer 30.11.: „fassen mehr und laufen schneller“): Ausbaustufen je Band(abschnitt), Vorschlag
+  Stufe I 1,1 m/s · 1 Spur · Abstand 0,3 m (~3,7 Steine/s) → II 1,6 m/s · Abstand 0,25 m (~6,4/s) → III 2,2 m/s · 2 Spuren (~17/s) → IV 3,0 m/s · 3 Spuren (~36/s);
+  Preis je Meter × Stufenfaktor; Upgrade am Band mit Blick + Taste (Vorschau: neues Tempo/Kapazität, Preis), oder ganze Linie auf einmal;
+  sichtbar: breiterer Gurt, andere Gurtfarbe/Seitenbleche, schnellere Rollen, lauterer Motor; Stufen werden im Skilltree (Bauplan) freigeschaltet;
+  gemischte Stufen in einer Linie → langsamster Abschnitt ist der Engpass (Display zeigt ihn)
+- [ ] Spät zusätzlich: ein sichtbarer Stein steht für k Steine (Anzeige „×10“), wenn auch Stufe IV nicht reicht
 - [ ] Ankunft im Silo: Steine fallen sichtbar ein, Münzen fliegen vom Silo zum Geldzähler, Klang zusammengefasst
 
 **C – Bänder bauen (Bauwerkzeug)** (braucht Unity)
@@ -128,7 +133,8 @@ Befund (`UI/Hud.uss`): überall gleiche dunkle, abgerundete Pillen (radius 22–
 - [ ] Korrektur Block G: nur kostenlose Assets (0-€-Entscheidung), kein Kauf/Artist
 - [ ] Radlader-Schaufel: ~40 echte Steine statt 1.200
 - [ ] Körnungen durch Sorten ersetzen (Sieb trennt nach Sorte)
-- [ ] Offene Entscheidungen klären: Silo sofort/Lkw, Skilltree-Stil, „liebevoll realistisch“, Sorten-Mischung/Geologien
+- [x] Entschieden 30.11.: Silo verkauft sofort, Skilltree als Bauplan
+- [ ] Offen: Stil „liebevoll realistisch“, Sorten-Mischung/Geologien je Werk
 
 **J – Risiken zuerst klären** (13_GESAMTKONZEPT.md Abschnitt 9) – vor dem großen Umbau kleine Prototypen
 - [ ] Prototyp Treppen: Säulen-Stapel auf 0,72-m-Stufen vs. Steine auf geglätteter Oberfläche vs. 0,5-m-Raster – Bilder vergleichen

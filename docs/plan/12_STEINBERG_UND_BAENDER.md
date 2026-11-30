@@ -45,7 +45,20 @@ Wie die Spiele das technisch lösen, steht nirgends – Umsetzung unten ist eige
 - **Steine vom Band nehmen**: E am Band greift einen Stein herunter (Funde/Glitzerkiesel aussortieren).
 - **Spieler auf dem Band** wird mitgetragen (Laufsteg daneben bleibt).
 - **Spätes Spiel**: Ab Zufluss > Kapazität steht ein sichtbarer Stein für k Steine (k = 1, 2, 5, 10 …), Anzeige am
-  Band „×10“. Bandstufen im Skilltree (Tempo, breiterer Gurt = 2 Spuren) machen das spürbar.
+  Band „×10“ – erst wenn auch die höchste Bandstufe nicht reicht.
+- **Bänder upgraden** (Nutzer 30.11.): jedes Band hat Ausbaustufen, die mehr fassen und schneller laufen:
+
+  | Stufe | Tempo | Spuren | Abstand | Kapazität |
+  |---|---|---|---|---|
+  | I | 1,1 m/s | 1 | 0,30 m | ~3,7 Steine/s |
+  | II | 1,6 m/s | 1 | 0,25 m | ~6,4 Steine/s |
+  | III | 2,2 m/s | 2 | 0,25 m | ~17 Steine/s |
+  | IV | 3,0 m/s | 3 | 0,25 m | ~36 Steine/s |
+
+  Upgrade am Band (Blick + Taste, Vorschau mit neuem Tempo/Preis) oder für die ganze Linie. Preis je Meter × Stufe.
+  Sichtbar und hörbar (breiterer Gurt, Seitenbleche, schnellere Rollen, kräftigerer Motor). Freischaltung im Skilltree.
+  Gemischte Stufen: der langsamste Abschnitt bremst die Linie und wird am Display als Engpass gezeigt – ein weiteres
+  kleines Rätsel („welches Stück zuerst ausbauen?“). Werte sind Startwerte für den Balance-Bot.
 - Ankunft im Silo: Steine fallen sichtbar in den Einlass, Münzen fliegen vom Silo in den Geldzähler, Klang je Stein
   (bei Strom zusammengefasst wie die +N-Popups).
 
@@ -95,8 +108,7 @@ Wie die Spiele das technisch lösen, steht nirgends – Umsetzung unten ist eige
    weiterhin < 15 min, längste Kaufpause in Stunde 1 ≤ 300 s.
 
 ## Offene Fragen
-- Silo-Kapazität: füllt sich das Silo und muss ein Lkw abholen? (Vorschlag: nein, Silo verkauft sofort; Lkw bleibt Deko
-  für Aufträge.)
+- ~~Silo-Kapazität~~ → entschieden 30.11.: Silo verkauft sofort; Lkw bleibt Kulisse für Aufträge.
 - Mehrere Silos (Silo-Ring #25) je Körnung mit eigenem Preis – passt gut zur Weiche „nach Körnung“.
 
 ---
