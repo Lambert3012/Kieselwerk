@@ -320,6 +320,7 @@ namespace KW.Presentation
             var mouse = Mouse.current;
             var pad = Gamepad.current;
             InputGlyphs.Track();
+            ShowSiloIncome();
 
             // menus / cursor
             bool toggleShop = (kb != null && kb.tKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame);
@@ -858,7 +859,7 @@ namespace KW.Presentation
             }
             int n = State.bag;
             double v = hopper != null && hopper.Rec != null ? Session.SellBagInto(hopper.Rec) : eco.SellBag();
-            _earnLog.Enqueue((Time.time, v));
+            if (hopper == null) _earnLog.Enqueue((Time.time, v));   // belt stones are logged when they reach the silo
             _tool.Pour();
             var target = hopper != null ? hopper.Intake : SiloChute != null ? SiloChute.position : Silo.position + Vector3.up * 1.5f;
             var from = _cam.transform.TransformPoint(new Vector3(-0.3f, -0.4f, 0.7f));
@@ -871,8 +872,8 @@ namespace KW.Presentation
                 _fx.Fly(from + UnityEngine.Random.insideUnitSphere * 0.15f, target + UnityEngine.Random.insideUnitSphere * 0.3f,
                     0.55f + UnityEngine.Random.value * 0.15f, 1.6f, i * 0.03f, 0.6f, last ? (Action)(() =>
                     {
-                        SellLanded(target, v);
-                        if (hopper != null) Belts.Pour(hopper, Mathf.Clamp(n / 2, 3, 120));
+                        if (hopper == null) SellLanded(target, v);
+                        else { Belts.Pour(hopper, Mathf.Clamp(n / 2, 3, 120)); _snd.PlayAt(_snd.Thud, target, 0.4f, 0.9f, 30f); }
                     }) : null);
             }
             Save();
@@ -967,6 +968,34 @@ namespace KW.Presentation
             }
             Player.Shake = Mathf.Max(Player.Shake, 0.06f);
             Save();
+        }
+
+        // stones arriving in the silo over belts: summed up and shown every 1.2 s (big effect only for hand stones)
+        double _siloAcc;
+        long _siloHand;
+        float _siloShowAt;
+
+        void OnArrivedAtSilo(long hand, long machine, double v)
+        {
+            _siloAcc += v;
+            _siloHand += hand;
+            _earnLog.Enqueue((Time.time, v));
+        }
+
+        void ShowSiloIncome()
+        {
+            if (_siloAcc <= 0 || Time.time < _siloShowAt) return;
+            var at = SiloChute != null ? SiloChute.position : Silo.position + Vector3.up * 1.5f;
+            if (_siloHand > 0) SellLanded(at, _siloAcc);
+            else
+            {
+                var sp = _cam.WorldToViewportPoint(at + Vector3.up * 1.5f);
+                if (sp.z > 0 && sp.x > 0.05f && sp.x < 0.95f && sp.y > 0.1f && sp.y < 0.9f) Hud.Popup("+" + Texts.Money(_siloAcc), new Vector2(sp.x, sp.y));
+                Hud.SetMoney(State.money, 0);
+            }
+            _siloAcc = 0;
+            _siloHand = 0;
+            _siloShowAt = Time.time + 1.2f;
         }
 
         void SellLanded(Vector3 at, double v)
@@ -1330,6 +1359,14 @@ namespace KW.Presentation
             _machineEarnedSeen = State.stats.machineEarned;
             Machines.Init(Session, _fx, _snd, Terrain, Scatter, Player.transform);
             Machines.Delivered += OnMachineDelivered;
+            Session.Network.ArrivedAtSilo += OnArrivedAtSilo;
+            if (Silo != null)
+            {
+                var intake = SiloChute != null ? SiloChute.position : Silo.position;
+                Session.Network.SiloX = intake.x;
+                Session.Network.SiloZ = intake.z;
+                Session.Network.Remeasure();
+            }
             Machines.Explosion += (p, k) => { if (k > 0) Player.Shake = Mathf.Max(Player.Shake, 0.09f * k); };
             Belts = new GameObject("Belts").AddComponent<BeltView>();
             Belts.transform.SetParent(transform, false);
@@ -1840,6 +1877,7 @@ namespace KW.Presentation
                 State.loaderParked = true;
                 State.loaderX = Drive.Vehicle.position.x; State.loaderZ = Drive.Vehicle.position.z; State.loaderYaw = Drive.Yaw;
             }
+            Session.FlushForSave();
             var json = JsonUtility.ToJson(SaveSystem.Capture(State, Session.Field, DateTime.UtcNow));
             var tmp = SavePath + ".tmp";
             File.WriteAllText(tmp, json);

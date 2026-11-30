@@ -28,11 +28,11 @@ Bauen braucht eine Sitzung mit verbundenem PC (Unity/Blender/Figma). Reine Cloud
 Nutzer 30.11.: „schreibe nie Code, sondern leg das Ganze auf eine To-do-Liste im Repo ab“ → diese Sitzung nur geplant, nichts umgesetzt.
 Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.), jeder Stein braucht gleich viel Platz; spät steht ein Bandstein für mehrere + Bandstufen. Entschieden 30.11.: **Silo verkauft sofort** (kein Füllstand, kein Lkw-Zwang; Lkw bleibt Kulisse für Aufträge) · **Skilltree als Bauplan** (Blaupausen-Look).
 
-**A – Verkauf nur im Silo** (geht ohne Unity)
-- [ ] Trichter verkauft nicht mehr; Geld erst, wenn ein Stein in den Silo-Einlass fällt (Hand-Verkauf direkt am Silo bleibt)
-- [ ] Jeder Bandstein trägt seinen Wert (Grundpreis × Faktoren der durchlaufenen Stationen)
+**A – Verkauf nur im Silo** (geht ohne Unity) · 30.11.: `BeltNetwork` verdrahtet (d272be3 + Folge-Commit), Bündelung ×2…×1000 bei Rückstau als Übergang bis Band-Stufen; Bandinhalte überleben das Speichern als Summe (`beltPending`) bis Spielstand v4 · **offen: im Spiel die Geld-Ankunft am Silo ansehen**, Radlader kippt am Trichter noch direkt
+- [x] Trichter verkauft nicht mehr; Geld erst, wenn ein Stein in den Silo-Einlass fällt (Hand-Verkauf direkt am Silo bleibt)
+- [x] Jeder Bandstein trägt seinen Wert (Grundpreis × Faktoren der durchlaufenen Stationen)
 - [ ] Maschinen legen über eine Schurre aufs Band, wenn ein Band an ihrem Ausgang eingerastet ist; sonst Mulde von Hand leeren
-- [ ] Kern `BeltNetwork` (reines C#): Abschnitte, Stein-Warteschlangen, Tick, Ereignis „im Silo angekommen“
+- [x] Kern `BeltNetwork` (reines C#): Abschnitte, Stein-Warteschlangen, Tick, Ereignis „im Silo angekommen“
 - [ ] Nachtschicht/Offline: Durchsatz = min(Zufluss, Bandkapazität, Stationsdurchsatz)
 - [ ] Spielstand v4: Bandinhalte speichern; alte Trichter → Trichter + Abschnitt(e) zum alten Ziel
 - [ ] Tests: Geld erst bei Ankunft, Stau ohne Verlust, Kette multipliziert, Laden/Speichern mit vollen Bändern

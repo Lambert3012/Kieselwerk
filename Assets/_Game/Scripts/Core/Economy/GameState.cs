@@ -94,6 +94,8 @@ namespace KW.Core.Economy
         public bool loaderParked;                                // the drivable wheel loader was moved by the player
         public float loaderX, loaderZ, loaderYaw;               // its parking spot
         public bool loaderOwned;                                // bought with money (WheelLoader)
+        public long beltPending;                                 // stones on belts/in bunkers at save time (until save v4)
+        public double beltPendingValue;
         public int loaderLoad;                                  // stones in its bucket
         public List<int> sectorsDone = new List<int>();   // cleared mountain fields of this run
         public OrderRecord order;                          // current delivery order (after the tutorial)

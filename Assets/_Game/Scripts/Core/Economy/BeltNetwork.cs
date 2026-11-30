@@ -5,12 +5,14 @@ using KW.Core.Config;
 namespace KW.Core.Economy
 {
     /// <summary>One stone riding on a belt: distance from the belt start, its money value at the silo (already
-    /// multiplied by the stations it went through) and whether a machine dug it.</summary>
+    /// multiplied by the stations it went through) and whether a machine dug it. Count &gt; 1 = one visible stone
+    /// stands for several (spec 12 part B, "×10" when more arrives than the belt can carry).</summary>
     public struct BeltStone
     {
         public float Pos;
-        public double Value;
+        public double Value;   // of the whole bundle
         public bool Machine;
+        public int Count;
     }
 
     /// <summary>The belt that leaves one source (a hopper or a station) towards its target (silo or station).</summary>
@@ -48,6 +50,17 @@ namespace KW.Core.Economy
         public float Speed = 1.1f;      // m/s (band stage I)
         public float Gap = 0.3f;        // m between stone centres
         public int StationOutlet = 2;   // stones a station may hold ready for its outgoing belt before it stops
+        static readonly int[] Bundles = { 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000 };
+
+        /// <summary>How many stones one belt stone carries: 1 while the belt keeps up, more when the hopper backs up
+        /// beyond two belt lengths (spec 12 part B; band stages I–IV come in phase 2 and raise the threshold).</summary>
+        public static int BundleFor(long waiting, float length, float gap)
+        {
+            double slots = Math.Max(1.0, length / gap);
+            foreach (var k in Bundles)
+                if (waiting / (double)k <= slots * 2) return k;
+            return Bundles[Bundles.Length - 1];
+        }
         public float SiloX, SiloZ;      // where target 0 is (the presentation sets it from the yard)
 
         /// <summary>Belt length of a source; set by the presentation (real belt path). Default: straight line.</summary>
@@ -113,7 +126,7 @@ namespace KW.Core.Economy
         // ------------------------------------------------------------------ counts (StoneLedger, displays)
         public long StonesOnBelts
         {
-            get { long n = 0; foreach (var l in _lines.Values) n += l.Stones.Count + l.Waiting; return n; }
+            get { long n = 0; foreach (var l in _lines.Values) { n += l.Waiting; foreach (var s in l.Stones) n += s.Count; } return n; }
         }
 
         public long StonesInStations
@@ -203,14 +216,14 @@ namespace KW.Core.Economy
                     // the front stone reaches the end: silo always takes it, a station only if its bunker has room
                     if (target == null)
                     {
-                        if (s.Machine) mach++; else hand++;
+                        if (s.Machine) mach += s.Count; else hand += s.Count;
                         money += s.Value;
                         continue;
                     }
-                    if (!BunkerFull(target))
+                    var b = BunkerOf(target);
+                    if (b.N == 0 || b.N + s.Count <= BunkerCapacity(target))
                     {
-                        var b = BunkerOf(target);
-                        b.N++; b.Value += s.Value; if (s.Machine) b.Machine++;
+                        b.N += s.Count; b.Value += s.Value; if (s.Machine) b.Machine += s.Count;
                         continue;
                     }
                     l.Jammed = true;
@@ -226,10 +239,11 @@ namespace KW.Core.Economy
                 float pos = l.Stones.Count == 0 ? Math.Min(step, l.Length) : l.Stones[l.Stones.Count - 1].Pos - Gap;
                 if (l.Stones.Count > 0 && pos < 0) break;
                 pos = Math.Max(0, pos);
-                double v = l.WaitingValue / l.Waiting;
-                bool machine = l.WaitingMachine > 0;
-                l.Stones.Add(new BeltStone { Pos = pos, Value = v, Machine = machine });
-                l.Waiting--; l.WaitingValue -= v; if (machine) l.WaitingMachine--;
+                int k = (int)Math.Min(l.Waiting, BundleFor(l.Waiting, l.Length, Gap));
+                double v = l.WaitingValue / l.Waiting * k;
+                bool machine = l.WaitingMachine >= k;
+                l.Stones.Add(new BeltStone { Pos = pos, Value = v, Machine = machine, Count = k });
+                l.Waiting -= k; l.WaitingValue -= v; if (machine) l.WaitingMachine -= k;
                 if (l.Waiting == 0) { l.WaitingValue = 0; l.WaitingMachine = 0; }
                 if (l.Stones.Count > 1 && pos <= 0) break;   // one stone per gap at the start
             }

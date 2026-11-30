@@ -25,6 +25,7 @@ namespace KW.Core
         public readonly Machines Machines;
         public readonly Belts Belts;
         public readonly Stations Stations;
+        public readonly BeltNetwork Network;   // belts carry, stations process, the silo pays (plan 16 step 1.1)
         public readonly Crane Crane;
         public readonly WheelLoader Loader;
         public readonly Sectors Sectors;
@@ -65,6 +66,10 @@ namespace KW.Core
             Stations = new Stations(config, Economy);
             Machines.Stations = Stations;
             if (State.stations == null) State.stations = new System.Collections.Generic.List<StationRecord>();
+            Network = new BeltNetwork(config, Economy, Stations);
+            Machines.Network = Network;
+            Network.ArrivedAtSilo += (hand, machine, v) => Economy.SellArrived(hand, machine, v);
+            RestoreBeltContents();
             Crane = new Crane(config, Economy);
             Loader = new WheelLoader(config, Economy, Field, Slide);
             Rng = new Random(seed);
@@ -82,14 +87,45 @@ namespace KW.Core
         {
             int n = State.bag;
             if (n <= 0 || h == null) return Economy.SellBag();
-            double eq = Stations.Deliver(h.target, n);
-            return Economy.SellBag(eq / n);
+            if (State.Level("sorter") > 0) Economy.SortJunk();
+            n = State.bag;
+            if (n <= 0) return 0;
+            Network.Feed(h, n, Economy.BagValue / n, false);
+            State.bag = 0;
+            State.stats.sales++;
+            return 0;   // paid when the stones fall into the silo (Network.ArrivedAtSilo)
+        }
+
+        /// <summary>Before a save: what rides on belts and waits in bunkers is written into the state (count + value),
+        /// so nothing is lost until spec 12 part A's full v4 format stores every belt (plan 16 step 1.4).</summary>
+        public void FlushForSave()
+        {
+            State.beltPending = Network.StonesOnBelts + Network.StonesInStations;
+            State.beltPendingValue = Network.ValueInTransit;
+        }
+
+        void RestoreBeltContents()
+        {
+            long n = State.beltPending;
+            double v = State.beltPendingValue;
+            State.beltPending = 0;
+            State.beltPendingValue = 0;
+            if (n <= 0) return;
+            if (State.hoppers.Count > 0)
+            {
+                var h = State.hoppers[0];
+                long carried = h.carried;
+                Network.Feed(h, n, v / n, false);
+                h.carried = carried;   // not newly carried, only put back
+            }
+            else Economy.SellArrived(n, 0, v);
         }
 
         public long Tick(float dt)
         {
             Stations.Tick(dt);
             long dug = Machines.Tick(dt);
+            Network.Tick(dt);
             Crane.Tick(dt, Machines);
             if (dug > 0) CheckMilestones();
             return dug;

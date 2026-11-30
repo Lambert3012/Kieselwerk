@@ -192,6 +192,20 @@ namespace KW.Core.Economy
             return v;
         }
 
+        /// <summary>Stones that fell into the silo from a belt (plan 16 step 1.1): value already includes the stations.</summary>
+        public void SellArrived(long hand, long machine, double v)
+        {
+            long n = hand + machine;
+            if (n <= 0) return;
+            S.money += v;
+            S.stats.earned += v;
+            S.stats.runEarned += v;
+            S.stats.sold += hand;
+            S.stats.machineSold += machine;
+            if (machine > 0) S.stats.machineEarned += v * machine / n;
+            Sold?.Invoke((int)Math.Min(int.MaxValue, n), v);
+        }
+
         /// <summary>Sells stones that never went into the hand bucket (wheel loader bucket) at the silo price.</summary>
         public double SellStones(int n)
         {

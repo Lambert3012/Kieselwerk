@@ -107,8 +107,13 @@ namespace KW.Core.Tests
             s.State.SetLevel("bin", 2);
             s.Economy.AddToBag(4);
             double plain = s.Economy.BagValue;
-            double got = s.SellBagInto(h);
-            Assert.That(got, Is.EqualTo(plain * 1.3).Within(1e-9));
+            s.State.machines.Clear();   // only the bucket rides this belt
+            double paid = 0;
+            s.Network.ArrivedAtSilo += (hand, mach, v) => paid += v;
+            Assert.That(s.SellBagInto(h), Is.EqualTo(0), "the hopper pays nothing: the silo does");
+            Assert.That(s.State.bag, Is.EqualTo(0));
+            for (int i = 0; i < 600; i++) s.Tick(0.1f);
+            Assert.That(paid, Is.EqualTo(plain * 1.3).Within(1e-9));
         }
 
         [Test]
@@ -120,7 +125,7 @@ namespace KW.Core.Tests
             b.Stations.Link(hb, 1);
             a.State.money = b.State.money = 0;
             a.State.milestone = b.State.milestone = 99;
-            for (int i = 0; i < 600; i++) { a.Tick(0.1f); b.Tick(0.1f); }
+            for (int i = 0; i < 1800; i++) { a.Tick(0.1f); b.Tick(0.1f); }
             Assert.That(a.State.stats.machineSold, Is.GreaterThan(10));
             Assert.That(b.State.money, Is.GreaterThan(a.State.money * 1.2));
         }

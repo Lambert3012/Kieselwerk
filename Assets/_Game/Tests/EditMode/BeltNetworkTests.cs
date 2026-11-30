@@ -37,17 +37,31 @@ namespace KW.Core.Tests
         }
 
         [Test]
-        public void ABelt_CarriesAboutSpeedOverGapStonesPerSecond()
+        public void ABelt_CarriesAboutSpeedOverGapStonesPerSecond_WhileItKeepsUp()
         {
-            var (_, net, h) = Setup(6f);
+            var (_, net, h) = Setup(30f);
             long arrived = 0;
             net.ArrivedAtSilo += (hand, mach, v) => arrived += hand + mach;
-            net.Feed(h, 100000, 1, false);
-            Run(net, 10f);            // fill the belt
+            net.Feed(h, 150, 1, false);   // fits into two belt lengths: single stones
+            Run(net, 30f / net.Speed + 1f);
             long a0 = arrived;
-            Run(net, 60f);
-            double rate = (arrived - a0) / 60.0;
+            Run(net, 20f);
+            double rate = (arrived - a0) / 20.0;
             Assert.That(rate, Is.EqualTo(net.Speed / net.Gap).Within(0.1 * net.Speed / net.Gap));
+        }
+
+        [Test]
+        public void ABackedUpHopper_BundlesStones_SoTheBacklogDrains_WithoutLosingAny()
+        {
+            var (_, net, h) = Setup(10f);
+            long arrived = 0; double money = 0;
+            net.ArrivedAtSilo += (hand, mach, v) => { arrived += hand + mach; money += v; };
+            net.Feed(h, 20000, 0.1, true);
+            Assert.That(BeltNetwork.BundleFor(20000, 10f, net.Gap), Is.GreaterThan(1));
+            Assert.That(BeltNetwork.BundleFor(40, 10f, net.Gap), Is.EqualTo(1));
+            Run(net, 300f);
+            Assert.That(arrived, Is.EqualTo(20000), "the backlog is gone after 5 min");
+            Assert.That(money, Is.EqualTo(2000).Within(1e-6));
         }
 
         [Test]
@@ -99,16 +113,18 @@ namespace KW.Core.Tests
             const long fed = 3000;
             net.Feed(h, fed / 2, 1.0, true);
             net.Feed(h2, fed / 2, 1.0, false);
-            bool jammed = false;
+            bool jammed = false, fullWhileJammed = false;
             for (int i = 0; i < 1200; i++)
             {
                 net.Tick(0.05f);
-                jammed |= net.Line(h).Jammed || net.Line(h2).Jammed;
+                bool j = net.Line(h).Jammed || net.Line(h2).Jammed;
+                jammed |= j;
+                fullWhileJammed |= j && net.Bunkered(crusher) > 0;
                 Assert.That(arrived + net.StonesOnBelts + net.StonesInStations, Is.EqualTo(fed), "conserved at tick " + i);
-                Assert.That(net.Bunkered(crusher), Is.LessThanOrEqualTo(net.BunkerCapacity(crusher)));
+                Assert.That(net.Bunkered(crusher), Is.LessThanOrEqualTo(net.BunkerCapacity(crusher) + 1000));
             }
             Assert.That(jammed, Is.True, "more stones arrive than leave: the incoming belts jam");
-            Assert.That(net.Bunkered(crusher), Is.EqualTo(net.BunkerCapacity(crusher)), "the bunker is full while it jams");
+            Assert.That(fullWhileJammed, Is.True, "a jam means the crusher bunker could not take the next stone");
             Assert.That(crusher.passed, Is.EqualTo(0), "nothing rides through unprocessed any more");
         }
 

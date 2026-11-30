@@ -19,7 +19,8 @@ namespace KW.Core.Economy
         readonly PebbleField _field;
         readonly SlideSimulation _slide;
         public Belts Belts;   // set by the session; null = trucks only
-        public Stations Stations;   // processing chain behind the hoppers (null = straight to the silo)
+        public Stations Stations;
+        public BeltNetwork Network;  // set by the session: belt stones are paid in the silo, not here   // processing chain behind the hoppers (null = straight to the silo)
         readonly Dictionary<MachineRecord, (int cell, float age)> _targets = new Dictionary<MachineRecord, (int, float)>();
         readonly Dictionary<MachineRecord, (float x, float z, float age)> _goals = new Dictionary<MachineRecord, (float, float, float)>();
         public const float CreepRange = 20f, CreepSpeed = 0.9f;
@@ -141,7 +142,7 @@ namespace KW.Core.Economy
         public bool OnBelt(MachineRecord m) => Belts != null && Belts.Feeding(m.x, m.z) != null;
 
         /// <summary>Money per stone this machine earns right now (belt = full price, else 0 until unloaded).</summary>
-        public double PriceFor(MachineRecord m) => OnBelt(m) ? _eco.PricePerPebble : 0;
+        public double PriceFor(MachineRecord m) => OnBelt(m) && Network == null ? _eco.PricePerPebble : 0;
 
         /// <summary>The cell a machine digs at next, or -1 if no gravel is in reach.</summary>
         public int Target(MachineRecord m)
@@ -219,6 +220,7 @@ namespace KW.Core.Economy
 
         void SellOverBelt(HopperRecord hopper, int n, double price)
         {
+            if (Network != null) { Network.Feed(hopper, n, price, true); return; }   // paid when it reaches the silo
             hopper.carried += n;
             double v = (Stations != null ? Stations.Deliver(hopper.target, n) : n) * price;
             S.money += v;

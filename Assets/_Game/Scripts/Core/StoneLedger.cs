@@ -69,6 +69,7 @@ namespace KW.Core
                 Sold = SoldTotal - _soldBase,
             };
             foreach (var m in st.machines) c.MachineBins += m.stock;
+            if (_s.Network != null) { c.Belts += _s.Network.StonesOnBelts; c.Stations += _s.Network.StonesInStations; }
             foreach (var kv in External)
             {
                 if (kv.Key.StartsWith("station")) c.Stations += kv.Value;
