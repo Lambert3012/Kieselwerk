@@ -113,7 +113,7 @@ Maschine umsetzen **R** / Steuerkreuz ← · Band umlenken **B** / Steuerkreuz �
 ## Teil D – Berg aus gestapelten Einzelsteinen
 
 - **Entscheidung 0.1 (30.11.): Darstellung auf der geglätteten Fläche (Variante B), nicht als sichtbare Säulen** – Säule/Lage
-  dient nur der Buchführung. Steine je Zelle nach Fläche, steile Wände dichter. Belege `docs/screenshots/unity-50…52`.
+  dient nur der Buchführung. Steine je Zelle nach Fläche, steile Wände dichter. Belege `docs/screenshots/unity-61…63`.
 - Jeder gezählte Stein ist ein sichtbarer Stein mit festem Platz: Säule q (1 × 1 m), Stein k liegt in Lage k / 16
   (4 × 4 je Lage, je Lage versetzt), Lage, Drehung, Form, Farbe aus Hash(q, k). Nichts zusätzlich gespeichert.
 - Gezeichnet werden nur sichtbare Steine: obersten 2 Lagen jeder Säule + Seitensteine, wo die Nachbarsäule tiefer

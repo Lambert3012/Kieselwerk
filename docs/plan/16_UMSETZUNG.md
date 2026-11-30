@@ -40,7 +40,7 @@ richtigen Reihenfolge; das **Warum** steht in den Konzepten:
 
 Wenn 0.1 oder 0.3 scheitert: Teil D wird kleiner (echte Stapel nur im Nahbereich).
 
-**Ergebnis 0.1 (30.11., `AgentScripts/StairProto.cs`, Belege `docs/screenshots/unity-50…52`):** gleicher Hang (38°, gegrabenes
+**Ergebnis 0.1 (30.11., `AgentScripts/StairProto.cs`, Belege `docs/screenshots/unity-61…63`):** gleicher Hang (38°, gegrabenes
 Loch) aus echten Steinen in drei Varianten. **A** 1-m-Säulen: harte Terrassen mit dunklen Kastenwänden – scheidet aus.
 **C** 0,5-m-Säulen: feines Kästchenraster, wirkt technisch – scheidet aus. **B** Steine auf der geglätteten Fläche: natürlich,
 keine Stufen → **Variante B**. Folgen: Säule/Lage bleibt nur die *Buchführung* (welcher Stein liegt wo, Zählung exakt);
@@ -98,7 +98,7 @@ Kunst-Spur parallel: UI-Tokens + Schriften (`KWTheme.tss`), Referenz-Boards in F
 **Stand Phase 1 (30.11.):** 1.1 ✔ (`BeltNetwork`, im Spiel bestätigt mit `AgentScripts/SiloCheck.cs`: Geld erst bei Ankunft,
 Steinzählung Drift 0) · 1.2 ✔ (echter Stau, Trichter fasst 400, dann füllen Maschinen ihre Mulde und warten sichtbar;
 Bündelung ×2…×1000 als Übergang bis Band-Stufen) · 1.3 ✔ (`StoneLedger` zählt Band + Bunker) · 1.4 ✔ (Spielstand v4) ·
-1.5 ✔ (Nachtschicht über dieselbe Simulation) · 1.6 zum Teil ✔ (sichtbare Bandsteine = Netz-Steine, Beleg unity-57) ·
+1.5 ✔ (Nachtschicht über dieselbe Simulation) · 1.6 zum Teil ✔ (sichtbare Bandsteine = Netz-Steine, Beleg unity-68) ·
 **offen:** Werfen aufs Band, Stein vom Band nehmen, Mitfahren, „×k“-Anzeige für Bündel, 1.7 Silo-Moment, 1.8 Balance-Bot.
 
 ## Phase 2 – Weg bauen (Block C + Band-Stufen)

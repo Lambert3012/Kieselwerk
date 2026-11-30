@@ -25,14 +25,14 @@ Erledigt heute: Phase 0 komplett · Phase 1.1–1.5 · 1.6 großteils (Bandstein
 `docs/balance/2026-11-30-bot-bandnetz.txt`). Details: `docs/plan/16_UMSETZUNG.md` unter Phase 0/1.
 
 **Offen – in dieser Reihenfolge:**
-- [x] 1.6 (30.11.): Eimer am Band kippen (Steine rieseln um die Blickstelle ein, `BeltNetwork.InsertAt`), E am Band mit leerem Eimer = einen Stein herunternehmen (`TakeAt`, von Bündeln einzeln), Bündel als größere Brocken; Test + `AgentScripts/BeltHandCheck.cs` (Drift 0), Beleg unity-58.
+- [x] 1.6 (30.11.): Eimer am Band kippen (Steine rieseln um die Blickstelle ein, `BeltNetwork.InsertAt`), E am Band mit leerem Eimer = einen Stein herunternehmen (`TakeAt`, von Bündeln einzeln), Bündel als größere Brocken; Test + `AgentScripts/BeltHandCheck.cs` (Drift 0), Beleg unity-69.
 - [x] Mitfahren (30.11.): Gurt-Kollider tragen `BeltSurface`, der Controller nimmt die Bandgeschwindigkeit mit (`AgentScripts/RideCheck.cs`: 3,31 m in 3,01 s = Bandtempo).
 - [ ] 1.6 Rest: loser Physik-Stein, der auf dem Gurt liegen bleibt, wird Bandstein (`LooseStones` → `InsertAt`); „×k“ zusätzlich als Zahl/kleiner Haufen; Funde/Glitzer auf dem Band erkennbar machen; am Bandkopf nicht ins Silo „fallen“ (Spieler wird heute über den Kopf hinausgetragen).
 - [x] 1.7 (30.11.): Steine fallen am Bandkopf sichtbar herunter (Fx), Silo-Einnahmen fliegen als Münzen in den Zähler.
-- [x] 1.7 (30.11.): LED-Anzeigetafel am Silo (€/min, Steine/min, 7-Segment, `SiloBoard` + `tools/ui/build_silo_board.py`), Beleg unity-59.
+- [x] 1.7 (30.11.): LED-Anzeigetafel am Silo (€/min, Steine/min, 7-Segment, `SiloBoard` + `tools/ui/build_silo_board.py`), Beleg unity-70.
 - [ ] 1.7 Rest: Klang je Stein im Silo zusammengefasst prüfen (Ton selbst anhören); Tafel-Sprache EN (Beschriftung ist deutsch im Bild).
 - [x] Radlader: Kippen am Trichter fährt übers Band (`WheelLoader.TipInto`, Test), Kippen am Silo bleibt sofort – 30.11.
-- [x] Stationsbunker füllt sich sichtbar (Haufen im Trichter), rote Stau-Lampe auf Mast blinkt bei vollem Bunker (30.11., Beleg unity-60).
+- [x] Stationsbunker füllt sich sichtbar (Haufen im Trichter), rote Stau-Lampe auf Mast blinkt bei vollem Bunker (30.11., Beleg unity-71).
 - [x] Stau-Lernhinweis (30.11.): voller Bunker → Meldung „STAU: Brecher schafft nur N Steine/s · ausbauen (E) oder Trichter mit B direkt ins Silo“ (höchstens alle 5 min).
 - [x] Altlast entfernt (30.11.): `Stations.Load/Deliver/Flow/Tick` weg, Fluss nur noch im `BeltNetwork`; `StationRecord.passed` bleibt im Spielstand lesbar.
 - [x] 2.4 Band-Stufen I–IV (30.11.): je Band, U/Steuerkreuz → am Band oder Trichter, 2/8/30 €/m, „Bandmotoren“ schaltet frei (Skill auf 4 Stufen gekürzt, vorher wirkungslos), Spuren sichtbar; Bündelung erst jenseits Stufe IV; Bot 432k € / 2 h, Ziele erfüllt.
@@ -65,7 +65,7 @@ Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.), jeder Stein braucht gle
 - [ ] dotnet in der Cloud-Umgebung einrichten (fehlt dort), damit Tests auch ohne PC laufen
 
 **B – Einzelsteine auf dem Band** (braucht Unity)
-- [x] (30.11., Beleg unity-57) Bandsteine als Einzelstücke aus dem Kern (`BeltView` zeigt die Netz-Steine, Länge = echtes Band, Stau steht sichtbar): Abstand 0,3 m, Tempo 1,1 m/s (≈ 3,7 Steine/s je Band Stufe 1)
+- [x] (30.11., Beleg unity-68) Bandsteine als Einzelstücke aus dem Kern (`BeltView` zeigt die Netz-Steine, Länge = echtes Band, Stau steht sichtbar): Abstand 0,3 m, Tempo 1,1 m/s (≈ 3,7 Steine/s je Band Stufe 1)
 - [ ] Werfen aufs Band: loser Stein, der auf dem Gurt liegt, wird Bandstein; Eimer über dem Band kippen = Steine rieseln einzeln
 - [ ] Stau: Steine rücken auf und bleiben stehen, staut bis zum Trichter zurück; rotes Licht + „Stau: Waschanlage voll“ (ersetzt „Rest läuft unverarbeitet durch“)
 - [ ] E am Band: einen Stein herunternehmen (Funde/Glitzerkiesel aussortieren)
@@ -168,7 +168,7 @@ Befund (`UI/Hud.uss`): überall gleiche dunkle, abgerundete Pillen (radius 22–
 - [ ] Offen: Sorten-Mischung/Geologien je Werk
 
 **J – Risiken zuerst klären** (13_GESAMTKONZEPT.md Abschnitt 9) – vor dem großen Umbau kleine Prototypen
-- [x] Prototyp Treppen: Säulen-Stapel auf 0,72-m-Stufen vs. Steine auf geglätteter Oberfläche vs. 0,5-m-Raster – Bilder vergleichen → **Variante B (geglättete Fläche)**, Säulen nur Buchführung; Belege unity-50…52, `AgentScripts/StairProto.cs` – 30.11.
+- [x] Prototyp Treppen: Säulen-Stapel auf 0,72-m-Stufen vs. Steine auf geglätteter Oberfläche vs. 0,5-m-Raster – Bilder vergleichen → **Variante B (geglättete Fläche)**, Säulen nur Buchführung; Belege unity-61…63, `AgentScripts/StairProto.cs` – 30.11.
 - [x] Prototyp Springen: Nachrücken weich animieren → `PebbleScatter` blendet Neubauten 0,22 s über (Sprung 1,6–4,6 cm gemessen, kein FPS-Verlust), `AgentScripts/JumpProbe.cs` – 30.11.
 - [x] Buchführung „unterwegs“: `KW.Core.StoneLedger` (Berg/Hand/Mulden/Radlader/Band/Station/unterwegs/verkauft) + `StoneLedgerTests` (Summe konstant über Hand, Maschinen, Entladen, Radlader, Rutschen) – 30.11.
 - [x] Leistungs-Prototyp: 70k Steine + 3.000 Bandsteine + 50 Maschinen → `Benchmark.cs` (`-kwbench`); Build: Hoch 57 FPS (1 % low 44) schon bei 39k → Entscheidung GPU-Puffer/`RenderMeshIndirect` für Phase 4 und Bandsteine (Tabelle in 16) – 30.11.
