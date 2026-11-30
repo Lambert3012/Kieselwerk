@@ -19,10 +19,9 @@
 
 ## TO-DO
 
-### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-11-30 Nacht, Bau-Sitzung; alles gepusht, Tests dotnet 101/101, PlayMode 13/13)
-Erledigt heute: Phase 0 komplett · Phase 1.1–1.5 · 1.6 großteils (Bandsteine = Kern, Eimer aufs Band, Stein vom Band, Bündel sichtbar) ·
-1.7 großteils (Fall-Effekt am Bandkopf, Münzen in den Zähler) · Stau-Lernhinweis · Radlader kippt aufs Band · 1.8 Bot (Tempo wie vorher, Bericht
-`docs/balance/2026-11-30-bot-bandnetz.txt`). Details: `docs/plan/16_UMSETZUNG.md` unter Phase 0/1.
+### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-12-01 früh, Bau-Sitzung; alles gepusht, Tests dotnet 103/103, PlayMode 13/13)
+Erledigt heute: Phase 0 komplett · Phase 1 (1.1–1.8) bis auf Kleinigkeiten · 2.4 Band-Stufen I–IV (sichtbar, Bot 611k € / 2 h) ·
+Silo-LED-Tafel · Mitfahren · Stau-Lampe/Bunker · tote Skills gesperrt (Bericht `docs/balance/2026-11-30-bot-bandnetz.txt`). Details: `docs/plan/16_UMSETZUNG.md` unter Phase 0/1.
 
 **Offen – in dieser Reihenfolge:**
 - [x] 1.6 (30.11.): Eimer am Band kippen (Steine rieseln um die Blickstelle ein, `BeltNetwork.InsertAt`), E am Band mit leerem Eimer = einen Stein herunternehmen (`TakeAt`, von Bündeln einzeln), Bündel als größere Brocken; Test + `AgentScripts/BeltHandCheck.cs` (Drift 0), Beleg unity-69.
