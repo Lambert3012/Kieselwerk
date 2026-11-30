@@ -112,6 +112,15 @@ namespace KW.Core.Economy
             foreach (var l in _lines.Values) l.Length = Measure(l);
         }
 
+        /// <summary>How many stones a hopper holds before machines stop feeding it (the player may always tip).</summary>
+        public long HopperCapacity = 400;
+
+        /// <summary>Does the hopper take machine stones right now? (Not while its backlog is full.)</summary>
+        public bool CanAccept(HopperRecord h) => !_lines.TryGetValue(h, out var l) || l.Waiting < HopperCapacity;
+
+        /// <summary>Stones waiting in a hopper (for its display).</summary>
+        public long Backlog(HopperRecord h) => _lines.TryGetValue(h, out var l) ? l.Waiting : 0;
+
         /// <summary>n stones go into a hopper (tipped bucket, machine chute). valuePerStone = money at the silo.</summary>
         public void Feed(HopperRecord h, long n, double valuePerStone, bool machine)
         {

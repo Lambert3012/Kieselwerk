@@ -78,7 +78,7 @@
 /* ---------------- centre */
 .crosshair { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin-left: -3px; margin-top: -3px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.9); }
 .crosshair.target { width: 12px; height: 12px; margin-left: -6px; margin-top: -6px; border-radius: 6px; background-color: rgba(0,0,0,0); border-width: 2px; border-color: rgb(255, 214, 77); }
-.prompt { position: absolute; left: 0; right: 0; bottom: 120px; align-items: center; }
+.prompt { position: absolute; left: 0; right: 0; bottom: 196px; align-items: center; }
 .prompt-box { flex-direction: row; align-items: center; padding: 10px 22px 10px 10px; border-radius: 30px; }
 .prompt-box > .key-cap {
     font-size: 22px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); color: rgb(21, 22, 27);

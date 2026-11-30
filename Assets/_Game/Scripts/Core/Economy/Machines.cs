@@ -239,17 +239,20 @@ namespace KW.Core.Economy
             {
                 if (_targets.TryGetValue(m, out var t)) _targets[m] = (t.cell, t.age + dt);
                 var hopper = Belts?.Feeding(m.x, m.z);
-                if (hopper != null && m.stock > 0)
+                // a full hopper (its belt or the stations behind it cannot keep up) takes nothing: the machine fills
+                // its own skip and finally stands still with "!" – a visible reason instead of a hidden backlog
+                bool belt = hopper != null && (Network == null || Network.CanAccept(hopper));
+                if (belt && m.stock > 0)
                 {
                     // the belt also empties what piled up before it was built
                     int drain = (int)Math.Min(m.stock, Math.Max(1, Math.Ceiling(Rate(m.type) * 2 * dt)));
                     m.stock -= drain;
                     SellOverBelt(hopper, drain, beltPrice);
                 }
-                if (hopper == null && m.stock >= Capacity(m)) { m.acc = 0; continue; }   // full bin: waits for the player
+                if (!belt && m.stock >= Capacity(m)) { m.acc = 0; continue; }   // full bin: waits for the player
                 m.acc += Rate(m.type) * dt;
                 int n = (int)Math.Floor(m.acc);
-                if (hopper == null) n = (int)Math.Min(n, Capacity(m) - m.stock);
+                if (!belt) n = (int)Math.Min(n, Capacity(m) - m.stock);
                 if (n <= 0) continue;
                 int q = Target(m);
                 if (q < 0) { m.acc = Math.Min(m.acc, 1); Creep(m, hopper, dt); continue; }   // idle: drive after the gravel
@@ -259,7 +262,7 @@ namespace KW.Core.Economy
                 if (got <= 0) { _targets.Remove(m); continue; }
                 m.dug += got;
                 S.stats.dugByMachines += got;
-                if (hopper != null) SellOverBelt(hopper, got, beltPrice);
+                if (belt) SellOverBelt(hopper, got, beltPrice);
                 else m.stock += got;
                 total += got;
                 Dug?.Invoke(m, got, tx, tz);

@@ -222,7 +222,7 @@ namespace KW.Presentation.World
                 double cap = _s.Stations.Throughput(v.Rec);
                 float target = cap > 0 ? Mathf.Clamp01((float)(delta / Mathf.Max(dt, 1e-3f) / cap)) : 0f;
                 // the plant runs as long as stones come in; it winds down slowly (heavy flywheels)
-                v.Activity = Mathf.MoveTowards(v.Activity, Mathf.Max(target, _s.Stations.Load(v.Rec) > 0.05 ? 0.35f : 0f), dt * (target > v.Activity ? 1.5f : 0.25f));
+                v.Activity = Mathf.MoveTowards(v.Activity, Mathf.Max(target, _s.Network.Bunkered(v.Rec) > 0 ? 0.35f : 0f), dt * (target > v.Activity ? 1.5f : 0.25f));
                 float a = v.Activity;
                 v.Spin += dt * (40f + 520f * a);
                 if (v.FlyL != null) v.FlyL.localRotation = v.FlyLRest * Quaternion.AngleAxis(v.Spin, Vector3.right);

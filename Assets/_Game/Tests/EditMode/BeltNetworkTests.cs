@@ -129,6 +129,26 @@ namespace KW.Core.Tests
         }
 
         [Test]
+        public void AFullHopper_StopsTheMachines_TheyFillTheirSkipInstead()
+        {
+            var s = new GameSession(TestData.Config(), TestData.SmallWorld());
+            s.State.money = 1e6;
+            s.State.SetLevel("shov", 2);
+            s.State.milestone = 99;
+            var m = s.Machines.Buy("arm", 0, 30, 0);
+            var h = s.Belts.Buy(0, 26);
+            s.Network.HopperCapacity = 5;
+            s.Network.Feed(h, 5, 1, false);            // the hopper is full
+            Assert.That(s.Network.CanAccept(h), Is.False);
+            s.Network.Speed = 0;                        // its belt stands still: nothing drains
+            var ledger = new StoneLedger(s);
+            for (int i = 0; i < 200; i++) s.Tick(0.1f);
+            Assert.That(s.Network.Backlog(h), Is.EqualTo(5), "no machine stone went into the full hopper");
+            Assert.That(m.stock, Is.GreaterThan(0), "the arm dug into its own skip");
+            Assert.That(ledger.Drift, Is.EqualTo(0));
+        }
+
+        [Test]
         public void MachineStones_StayMachineStones_UntilTheSilo()
         {
             var (_, net, h) = Setup(5f);

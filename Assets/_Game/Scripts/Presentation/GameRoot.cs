@@ -470,13 +470,13 @@ namespace KW.Presentation
             {
                 var line = Belts.Nearest(Player.transform.position, 2.8f);
                 Hud.SetPrompt(State.bag > 0 ? Texts.L("In den Trichter kippen", "Tip into the hopper") : Texts.L("Förderband · Eimer ist leer", "Conveyor belt · bucket is empty"),
-                    State.bag > 0 ? Texts.Money(Session.Economy.BagValue) : Texts.Count(line.Rec.carried) + Texts.L(" Steine von Maschinen", " stones from machines"));
+                    State.bag > 0 ? Texts.Money(Session.Economy.BagValue) : (Session.Network.Backlog(line.Rec) > 0 ? HopperInfo(line.Rec).Substring(5) : Texts.Count(line.Rec.carried) + Texts.L(" Steine von Maschinen", " stones from machines")));
                 if (use) Sell(line);
                 // B turns the belt: silo, then the stations nearby (processing chain)
                 if (Stations != null && State.stations.Count > 0)
                 {
                     Hud.SetPrompt(State.bag > 0 ? Texts.L("In den Trichter kippen", "Tip into the hopper") : Texts.L("Förderband · Eimer ist leer", "Conveyor belt · bucket is empty"),
-                        (State.bag > 0 ? Texts.Money(Session.Economy.BagValue * Session.Stations.ChainFactor(line.Rec.target)) : Texts.Count(line.Rec.carried) + Texts.L(" Steine von Maschinen", " stones from machines"))
+                        (State.bag > 0 ? Texts.Money(Session.Economy.BagValue * Session.Stations.ChainFactor(line.Rec.target)) : (Session.Network.Backlog(line.Rec) > 0 ? HopperInfo(line.Rec).Substring(5) : Texts.Count(line.Rec.carried) + Texts.L(" Steine von Maschinen", " stones from machines")))
                         + Texts.L($"  ·  {InputGlyphs.Name("B")} Band → ", $"  ·  {InputGlyphs.Name("B")} belt → ") + Stations.TargetName(line.Rec.target));
                     if (playing && ((kb != null && kb.bKey.wasPressedThisFrame) || (pad != null && pad.dpad.up.wasPressedThisFrame)))
                     {
@@ -489,11 +489,12 @@ namespace KW.Presentation
             {
                 var v = Stations.Nearest(Player.transform.position, 3.2f);
                 var d = _cfg.Station(v.Rec.type);
-                double load = Session.Stations.Load(v.Rec), cap = Session.Stations.Throughput(v.Rec), up = Session.Stations.UpgradeCost(v.Rec);
+                double cap = Session.Stations.Throughput(v.Rec), up = Session.Stations.UpgradeCost(v.Rec);
+                long bun = Session.Network.Bunkered(v.Rec), bcap = Session.Network.BunkerCapacity(v.Rec);
                 string name = Texts.English ? d.nameEn : d.nameDe;
-                string jam = load > cap * 1.05 ? Texts.L("  ·  ENGPASS", "  ·  BOTTLENECK") : "";
+                string jam = Session.Network.BunkerFull(v.Rec) ? Texts.L("  ·  STAU – ausbauen oder zweite Linie", "  ·  JAM – upgrade or build a second line") : "";
                 Hud.SetPrompt(double.IsInfinity(up) ? name + Texts.L(" · voll ausgebaut", " · fully upgraded") : Texts.L($"{name} ausbauen (+60 %)", $"Upgrade {name} (+60%)"),
-                    (double.IsInfinity(up) ? "" : Texts.Money(up) + "  ·  ") + Texts.L($"×{d.factor:0.0#} wert · {Texts.Rate(load)}/{Texts.Rate(cap)} Steine/s", $"×{d.factor:0.0#} value · {Texts.Rate(load)}/{Texts.Rate(cap)} stones/s")
+                    (double.IsInfinity(up) ? "" : Texts.Money(up) + "  ·  ") + Texts.L($"×{d.factor:0.0#} wert · {Texts.Rate(cap)} Steine/s · Bunker {bun}/{bcap}", $"×{d.factor:0.0#} value · {Texts.Rate(cap)} stones/s · bunker {bun}/{bcap}")
                     + jam + Texts.L($"  ·  {InputGlyphs.Name("B")} Band → ", $"  ·  {InputGlyphs.Name("B")} belt → ") + Stations.TargetName(v.Rec.target));
                 if (use)
                 {
@@ -996,6 +997,15 @@ namespace KW.Presentation
             _siloAcc = 0;
             _siloHand = 0;
             _siloShowAt = Time.time + 1.2f;
+        }
+
+        /// <summary>Hopper display: stones waiting for the belt, and whether machines have to wait.</summary>
+        string HopperInfo(KW.Core.Economy.HopperRecord h)
+        {
+            long w = Session.Network.Backlog(h);
+            if (w <= 0) return "";
+            return Texts.L($"  ·  im Trichter {Texts.Count(w)}", $"  ·  {Texts.Count(w)} in the hopper")
+                   + (Session.Network.CanAccept(h) ? "" : Texts.L(" – voll, Maschinen warten", " – full, machines wait"));
         }
 
         void SellLanded(Vector3 at, double v)
