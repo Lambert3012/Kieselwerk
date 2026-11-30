@@ -76,4 +76,4 @@ gerade für Koop gelobt. Nur Planung, kein Code.
 
 ## Offene Fragen an den Nutzer
 - Kosten skalieren mit Spielerzahl, oder lieber „größerer Berg“ im Koop?
-- Erst nur mit Freunden per Code (empfohlen), oder auch öffentliche Lobbys?
+- ~~Lobbys~~ → entschieden 30.11.: **nur Freunde per Einladungs-Code**, keine öffentlichen Lobbys, kein Matchmaking.

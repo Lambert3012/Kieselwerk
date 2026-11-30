@@ -348,7 +348,7 @@ graph LR
 - 9.2.4 Herbert reagiert auf echte Zahlen (Stau, Stillstand, Rekord, Vitrine) ⇄ 5.2.3, 8.2 ✅
 ### 9.3 Bogen je Werk
 - 9.3.1 an die 8 Akte gekoppelt ⇄ 13 Abschnitt 3 ✅
-- 9.3.2 Diamant = Stein aus dem Ring seiner Frau ⇄ 1.4.2 (noch zu bestätigen)
+- 9.3.2 Diamant = Stein aus dem Ring seiner Frau ⇄ 1.4.2 ✅ (entschieden 30.11.)
 - 9.3.3 Finale: Herbert am Baggersee ⇄ 8.3.1 ✅
 - 9.3.4 Geschichte in der Welt: Fotos, Zeitung, Radio ⇄ 7.2 ✅
 
@@ -368,4 +368,4 @@ graph LR
 - 10.3.2 Host-Autorität, Berg als Säulen-Anzahl ⇄ 1.1.1 ✅
 - 10.3.3 Physik-Steine nur beim Host ⇄ 1.1.5 ✅
 - 10.3.4 0 €: Netcode + EOS/Unity Relay, Einladungs-Code ✅
-- 10.3.5 Öffentliche Lobbys ⏸
+- 10.3.5 ~~Öffentliche Lobbys~~ ❌ (entschieden 30.11.: nur Freunde per Code)

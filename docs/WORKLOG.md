@@ -186,7 +186,7 @@ Regel: jedes neue Upgrade ändert ein Verb, eine Entscheidung oder das Bild/den 
 - [ ] Kein Sackgassen-Zustand (mit 0 € geht es weiter, Gebautes bleibt; Bot-Test 0 € → nächster Kauf < 5 min), sofort speichern nach jeder Runde (kein Neu-Laden-Trick), kein Echtgeld/keine Käufe, ausblendbar, Alterseinstufung beim Release angeben
 - [ ] Running Gag: Herbert ruft an, wenn man zu lange am Automaten steht
 - [x] Entschieden 30.11.: Pausenraum mit Spielgeld
-- [ ] Offen: Name/Art des Chefs, Diamant-Geschichte
+- [x] Entschieden 30.11.: Chef Herbert (brummig mit Herz), Diamant = Stein aus dem Ring seiner Frau, Geschichte wie in 17
 
 **N – Mehrspieler/Koop** (Nutzer 30.11.: „natürlich Mehrspieler, dann macht das Ganze viel mehr Spaß“) → `docs/plan/18_MEHRSPIELER.md`
 - [ ] **Ab Phase 1:** Architektur-Regel „jede Änderung als Befehl durch `GameSession`“ (Graben, Kaufen, Bauen, Werfen …) + Ereignisse – auch im Einzelspieler
@@ -197,7 +197,8 @@ Regel: jedes neue Upgrade ändert ein Verb, eine Entscheidung oder das Bild/den 
 - [ ] Graben beim Gast lokal vorhersagen (fühlt sich sofort an), Host bestätigt
 - [ ] Balance je Spielerzahl (Kosten/Ziele skalieren oder „großer Berg“), Tests mit Multiplayer Play Mode + Bot-Mitspieler
 - [ ] Phase 7 Koop-Prototyp (2 Spieler: graben, verkaufen, Band) → Ausbau → Feinschliff
-- [ ] Offen: Skalierung je Spielerzahl (Kosten/Ziele oder größerer Berg), nur Freunde per Code oder auch öffentliche Lobbys
+- [x] Entschieden 30.11.: Beitritt **nur für Freunde per Einladungs-Code**, keine öffentlichen Lobbys
+- [ ] Offen: Skalierung je Spielerzahl (Kosten/Ziele oder größerer Berg) – Vorschlag: Kosten/Ziele leicht mitwachsen lassen, im Bot prüfen
 
 **Danach**
 - [ ] Balance-Bot neu (Geld verzögert, Stau, Bandkosten je Meter): erstes Band < 15 min, längste Kaufpause Stunde 1 ≤ 300 s

@@ -122,6 +122,6 @@ voranzukommen – oder verliert sie. Der erste Plan (Chips, nur Kosmetik) ist ve
 - **Phase 6:** Herberts Besuch am Baggersee, Diamant-Geschichte, Anrufe in neuen Werken.
 
 ## Offene Fragen an den Nutzer
-- Name und Art des Chefs (Herbert, brummig mit Herz) – passt das?
-- Diamant = Stein aus dem Ring seiner Frau – zu kitschig oder genau richtig?
+- ~~Chef~~ → entschieden 30.11.: **Herbert**, brummig mit Herz.
+- ~~Diamant-Geschichte~~ → entschieden 30.11.: Diamant = Stein aus dem Ring seiner Frau, Finale am Baggersee.
 - ~~Chips statt Euro~~ → entschieden 30.11.: **mit Spielgeld** (Risiko ist gewollt).
