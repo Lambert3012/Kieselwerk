@@ -101,22 +101,24 @@ Wie die Spiele das technisch lösen, steht nirgends – Umsetzung unten ist eige
 
 ---
 
-## Teil E – Steingrößen (Nutzer 30.11., Entwurf)
+## Teil E – Steinsorten statt Größen (Nutzer 30.11.)
 
-Idee: Steine unterschiedlich groß, große bringen mehr → Abwechslung beim Graben und ein Grund für Werkzeuge,
-Brecher und Sieb. Nicht zu viel, wenn es bei 4 Größen bleibt und sie nach und nach auftauchen.
+Erster Entwurf (Kiesel ½, Brocken 2, Findling 8 Plätze) verworfen. Entscheidung des Nutzers: **jeder Stein braucht
+gleich viel Platz.** Damit entfallen: Mehrfach-Plätze im Stapel, unterschiedliche Abstände auf dem Band, Umrechnung
+„Platz-Einheiten“, Sonderregeln beim Greifen. Zählung bleibt 1:1.
 
-| Größe | Plätze | Anteil (Vorschlag) | Wert | tragbar mit |
-|---|---|---|---|---|
-| Kiesel | ½ | ~55 % | ½ | Hand |
-| Stein | 1 | ~30 % | 1 | Hand |
-| Brocken | 2 | ~12 % | 2 × 1,15 | Eimer/Schubkarre |
-| Findling | 8 (2×2×2) | ~3 % | 8 × 1,3 | Maschine, Radlader, Hallenkran |
+Abwechslung kommt stattdessen über die **Sorte** (Größe/Form schwankt nur optisch innerhalb des Platzes):
 
-- Gezählt wird in Platz-Einheiten: die 5 Mio. bleiben, HUD sagt weiter „Steine“.
-- Brecher zerlegt Brocken/Findlinge in Splitt → klarer Sinn der ersten Station.
-- Sieb sortiert nach echter Größe statt nach abstrakten Körnungen.
-- Risiko: mehr Regeln beim Greifen/Band/Stapeln – deshalb Findlinge selten und erst nach dem Eimer.
+| Sorte | Anteil (Vorschlag) | Wert | erkennbar an |
+|---|---|---|---|
+| gewöhnlich | ~90 % | ×1 | Farbe des Werks |
+| Quarz | ~8 % | ×3 | glitzert, heller Klang |
+| Achat | ~1,8 % | ×15 | Bänderung, leichter Glanz |
+| Fossil | ~0,2 % | ×100 | Ammonit-Abdruck, eigener Fund-Klang |
+
+- Sorten sitzen nach Tiefe (Geologie, 13_GESAMTKONZEPT.md): tiefer = seltener + wertvoller.
+- **Kernfels** (unterste Lagen) ist erst nach Sprengen/Laser greifbar – Rolle für späte Maschinen ohne Größenregel.
+- Brecher: 1 Stein → 1 Splitt-Stein (mehr wert). Sieb trennt nach Sorte → je Sorte ein Silo.
 
 ---
 
@@ -128,8 +130,8 @@ die eigene Mulde und stehen dann, Reichweite 1,6–4 m (früh) → sie brauchen 
 Lösung in drei Richtungen:
 1. **Zahlen**: Maschinen-Anteil am Einkommen ≥ 50 % / 75 % / 90 % nach 30 min / 1 h / 2 h; Hand spät abflachen.
 2. **Selbstständig**: größere Mulde, endlos mit Band am Ausgang, fahren der Abbaukante nach, klarer Wartegrund.
-3. **Eigene Rolle**: jede Maschine kann etwas, das die Hand nicht kann (Brocken, Findlinge, Hänge lösen, Transport,
-   Reichweite) – passt zu den Steingrößen (Teil E). Dazu Ausbaustufen I–III je Maschine und Hilfe für den Spieler
+3. **Eigene Rolle**: jede Maschine kann etwas, das die Hand nicht kann (seltene Sorten aussortieren, Kernfels lösen,
+   Hänge lösen, Transport, Reichweite) – passt zu den Steinsorten (Teil E). Dazu Ausbaustufen I–III je Maschine und Hilfe für den Spieler
    (füllt Eimer/Schubkarre). Kein Tanken/Reparieren.
 
 ---

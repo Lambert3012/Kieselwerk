@@ -22,7 +22,7 @@
 ### ▶ NEU 2026-11-30: Gestapelter Steinberg + Bänder wie Moon Sweepers (Spec `docs/plan/12_STEINBERG_UND_BAENDER.md`)
 **Gesamtkonzept + Phasen-Reihenfolge: `docs/plan/13_GESAMTKONZEPT.md` („Der Weg des Steins“) – dort steht, welcher Block wann dran ist (Spiel-Spur A→B→C→E/F→D→Logistik→Prestige-Geologien, Kunst-Spur G/H parallel).**
 Nutzer 30.11.: „schreibe nie Code, sondern leg das Ganze auf eine To-do-Liste im Repo ab“ → diese Sitzung nur geplant, nichts umgesetzt.
-Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.); spät steht ein Bandstein für mehrere + Bandstufen. Offen: Silo verkauft sofort (Vorschlag) oder füllt sich und braucht Lkw?
+Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.), jeder Stein braucht gleich viel Platz; spät steht ein Bandstein für mehrere + Bandstufen. Offen: Silo verkauft sofort (Vorschlag) oder füllt sich und braucht Lkw?
 
 **A – Verkauf nur im Silo** (geht ohne Unity)
 - [ ] Trichter verkauft nicht mehr; Geld erst, wenn ein Stein in den Silo-Einlass fällt (Hand-Verkauf direkt am Silo bleibt)
@@ -64,23 +64,22 @@ Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.); spät steht ein Bandste
 - [ ] Ferne > ~30 m: vereinfachte Darstellung aus denselben Steinen, weicher Übergang
 - [ ] Leistung: Nahbereich ~70k Instanzen (heute ~47k), Ziel 60 FPS auf „mittel“, „niedrig“ nur oberste Lage; im Windows-Build messen
 
-**E – Steingrößen** (Nutzer 30.11.: „große Steine bringen mehr als kleine – Variation?“; Entwurf, noch zu bestätigen)
-- [ ] 4 Größen, gezählt in Platz-Einheiten (Summe bleibt 5 Mio.): Kiesel ½ Platz (~55 %), Stein 1 (~30 %), Brocken 2 (~12 %), Findling 8 = 2×2×2 (~3 %)
-- [ ] Wert ≈ Größe × leichter Bonus für große (Brocken +15 %, Findling +30 %), damit der Schnitt der Wirtschaft gleich bleibt
-- [ ] Tragen als Fortschritt: Hand bis Stein, Brocken ab Eimer/Schubkarre, Findling nur mit Maschine/Radlader/Hallenkran → kleine Belohnungs-Momente
-- [ ] Backenbrecher zerlegt Brocken/Findlinge in Splitt (viele kleine, mehr wert) → Brecher bekommt einen klaren Sinn
-- [ ] Siebanlage sortiert nach echter Größe → ersetzt die abstrakten Körnungen Sand/Feinkies/Grobkies/Zierkiesel (Körnungs-Aufträge anpassen)
-- [ ] Band: große Steine brauchen mehr Platz auf dem Gurt (Findling = 3 Plätze), Greifarm/Saugrohr schaffen nur bis Stein
-- [ ] Stapel-Berg (D): große Steine belegen mehrere Plätze der Lage; Findlinge liegen eher unten (Kerne von Hängen)
-- [ ] HUD weiter „Steine“ (Platz-Einheiten), Popup zeigt Größe („Findling! +2,40 €“)
-- [ ] Balance-Bot mit Größenmix
+**E – Steinsorten statt Größen** (Nutzer 30.11.: „jeder Stein braucht gleich viel Platz, dann sind einige Probleme gelöst“ → Größen-Entwurf mit ½/2/8 Plätzen verworfen)
+- [ ] Jeder Stein = genau 1 Platz überall: im Berg (4 × 4 je Lage), auf dem Band (fester Abstand), im Behälter, in der Mulde, im Silo; Zählung 5 Mio. bleibt 1:1
+- [ ] Größe nur noch Optik: Form und Größe schwanken innerhalb des Platzes (~15–25 cm), damit der Berg lebendig aussieht
+- [ ] Abwechslung über die Sorte (Vorschlag): gewöhnlich ~90 % ×1, Quarz ~8 % ×3 (glitzert), Achat ~1,8 % ×15 (gebändert), Fossil ~0,2 % ×100 (Ammonit-Abdruck) – Schnitt der Wirtschaft im Bot halten
+- [ ] Seltene Sorten erkennbar: Glanz/Farbe im Berg, eigener Ton beim Greifen, Popup „Achat! +6,00 €“, auf dem Band herauspickbar
+- [ ] Kernfels: unterste Lagen hart (dunkel, rissig) – erst nach Sprengen/Laser greifbar → Sprengstelle und Laser bekommen eine Rolle
+- [ ] Brecher: macht aus 1 Stein 1 Splitt-Stein (gleicher Platz, mehr wert); Sieb sortiert nach Sorte statt Größe → je Sorte ein Silo
+- [ ] Popup/HUD zeigt Sorte, HUD zählt weiter „Steine“
+- [ ] Balance-Bot mit Sortenmix
 
 **F – Maschinen nützlicher** (Nutzer 30.11.: „die Maschinen sollten nützlicher sein“; Bot: nach 2 h Hand 1,25 Mio. vs. Maschinen 0,78 Mio.)
 - [ ] Ziel im Bot messen: Anteil Maschinen am Einkommen ≥ 50 % nach 30 min, ≥ 75 % nach 1 h, ≥ 90 % nach 2 h; jede Maschine schlägt die Hand spätestens 10 min nach dem Kauf
 - [ ] Hand-Kurve spät abflachen (Goldschaufel/große Behälter: kleinerer Zuwachs, längere Abklingzeit) statt Hand stärker als Maschinen
 - [ ] Weniger Babysitten: Mulde ~40 s → größer; Maschine mit eingerastetem Band am Ausgang läuft endlos (passt zu A); Mulde voll = Hinweis im HUD, nicht nur „!“ an der Maschine
 - [ ] Maschinen fahren der Abbaukante selbst nach (Bagger/Minibagger rücken weiter, Radlader pendelt Kante ↔ Trichter), statt in einer Grube stehen zu bleiben
-- [ ] Eigene Rolle je Maschine statt nur „mehr Steine/s“ (mit E): Greifarm holt Brocken, Saugrohr nur Kiesel aber schnell, Bagger löst Hänge (Rutschen bringt Steine nach unten), Radlader = Transport großer Mengen zum Trichter, Seilbagger erreicht weit entfernte Felder, Sprengstelle löst Findlinge, Laser zerteilt Findlinge
+- [ ] Eigene Rolle je Maschine statt nur „mehr Steine/s“ (mit E): Greifarm sortiert seltene Sorten vom Band, Saugrohr schnell an flachen Stellen, Bagger löst Hänge (Rutschen bringt Steine nach unten), Radlader = Transport großer Mengen zum Trichter, Seilbagger erreicht weit entfernte Felder, Sprengstelle und Laser lösen den Kernfels
 - [ ] Ausbau je Maschine (Stufe I–III wie Mk I/II in Moon Sweepers): Tempo, Mulde, Reichweite; sichtbar (größere Schaufel, anderer Lack)
 - [ ] Maschinen helfen dem Spieler: Bagger/Radlader füllt die Schubkarre/den Eimer, wenn man daneben steht
 - [ ] Maschinen-Info (E/Blick): gegraben, €/min, Auslastung, Wartegrund („Mulde voll“, „Band staut“, „kein Kies in Reichweite“); Fuhrpark zeigt Anteil am Einkommen
@@ -116,10 +115,10 @@ Befund (`UI/Hud.uss`): überall gleiche dunkle, abgerundete Pillen (radius 22–
 - [ ] Vorher/Nachher-Belege je Bildschirm (HUD, Shop, Fuhrpark, Büro, Skilltree, Menü)
 
 **I – Aus dem Gesamtkonzept** (13_GESAMTKONZEPT.md)
-- [ ] Geologie in Schichten: oben Sand/Kiesel, Mitte Steine, unten Brocken, Kern Findlinge + Funde
+- [ ] Geologie in Schichten: oben heller Flusskies, Mitte mehr Quarz, unten Achat-Adern, Kern = Kernfels mit Fossilien + Funden
 - [ ] Prestige: jedes Werk eine andere Geologie (Flusskies, Kalkstein, Granit, Marmor) mit eigener Optik/Mischung
-- [ ] Größen-Aufträge auf dem Klemmbrett („40 Brocken gewaschen“) → eigene Linien
-- [ ] Ton je Steingröße (klickern, klacken, poltern, dröhnen), auch auf dem Band
+- [ ] Sorten-Aufträge auf dem Klemmbrett („40 Quarz gewaschen“) → eigene Linien
+- [ ] Ton je Sorte (Quarz hell klingend, Kernfels dumpf), auch auf dem Band
 - [ ] Silo als Bühne: Anzeigetafel (heute verkauft, Rekord, Strom/min)
 - [ ] Maschinen als Kollegen: Fahrer-Name am Typenschild, Funkspruch bei Stillstand
 - [ ] Lernziele erzählen den Weg (Stein ins Silo → aufs Band werfen → Weg bauen)
@@ -127,9 +126,9 @@ Befund (`UI/Hud.uss`): überall gleiche dunkle, abgerundete Pillen (radius 22–
 - [ ] Spielstand v4 als eine Umstellung für alles
 - [ ] Liste „Bildmomente“ für Trailer/Store führen
 - [ ] Korrektur Block G: nur kostenlose Assets (0-€-Entscheidung), kein Kauf/Artist
-- [ ] Radlader-Schaufel: 20–60 echte Steine statt 1.200
-- [ ] Körnungen durch Größen ersetzen, Sand als Nebenprodukt im Brecher
-- [ ] Offene Entscheidungen klären: Silo sofort/Lkw, Skilltree-Stil, „liebevoll realistisch“, Größen-Mischung/Geologien
+- [ ] Radlader-Schaufel: ~40 echte Steine statt 1.200
+- [ ] Körnungen durch Sorten ersetzen (Sieb trennt nach Sorte)
+- [ ] Offene Entscheidungen klären: Silo sofort/Lkw, Skilltree-Stil, „liebevoll realistisch“, Sorten-Mischung/Geologien
 
 **Danach**
 - [ ] Balance-Bot neu (Geld verzögert, Stau, Bandkosten je Meter): erstes Band < 15 min, längste Kaufpause Stunde 1 ≤ 300 s
