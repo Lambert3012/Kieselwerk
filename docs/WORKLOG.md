@@ -19,6 +19,55 @@
 
 ## TO-DO
 
+### ▶ NEU 2026-11-30: Gestapelter Steinberg + Bänder wie Moon Sweepers (Spec `docs/plan/12_STEINBERG_UND_BAENDER.md`)
+Nutzer 30.11.: „schreibe nie Code, sondern leg das Ganze auf eine To-do-Liste im Repo ab“ → diese Sitzung nur geplant, nichts umgesetzt.
+Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.); spät steht ein Bandstein für mehrere + Bandstufen. Offen: Silo verkauft sofort (Vorschlag) oder füllt sich und braucht Lkw?
+
+**A – Verkauf nur im Silo** (geht ohne Unity)
+- [ ] Trichter verkauft nicht mehr; Geld erst, wenn ein Stein in den Silo-Einlass fällt (Hand-Verkauf direkt am Silo bleibt)
+- [ ] Jeder Bandstein trägt seinen Wert (Grundpreis × Faktoren der durchlaufenen Stationen)
+- [ ] Maschinen legen über eine Schurre aufs Band, wenn ein Band an ihrem Ausgang eingerastet ist; sonst Mulde von Hand leeren
+- [ ] Kern `BeltNetwork` (reines C#): Abschnitte, Stein-Warteschlangen, Tick, Ereignis „im Silo angekommen“
+- [ ] Nachtschicht/Offline: Durchsatz = min(Zufluss, Bandkapazität, Stationsdurchsatz)
+- [ ] Spielstand v4: Bandinhalte speichern; alte Trichter → Trichter + Abschnitt(e) zum alten Ziel
+- [ ] Tests: Geld erst bei Ankunft, Stau ohne Verlust, Kette multipliziert, Laden/Speichern mit vollen Bändern
+- [ ] dotnet in der Cloud-Umgebung einrichten (fehlt dort), damit Tests auch ohne PC laufen
+
+**B – Einzelsteine auf dem Band** (braucht Unity)
+- [ ] Bandsteine als Einzelstücke: Abstand 0,3 m, Tempo 1,1 m/s (≈ 3,7 Steine/s je Band Stufe 1)
+- [ ] Werfen aufs Band: loser Stein, der auf dem Gurt liegt, wird Bandstein; Eimer über dem Band kippen = Steine rieseln einzeln
+- [ ] Stau: Steine rücken auf und bleiben stehen, staut bis zum Trichter zurück; rotes Licht + „Stau: Waschanlage voll“ (ersetzt „Rest läuft unverarbeitet durch“)
+- [ ] E am Band: einen Stein herunternehmen (Funde/Glitzerkiesel aussortieren)
+- [ ] Spieler wird auf dem Band mitgetragen
+- [ ] Spät: ein sichtbarer Stein steht für k Steine (Anzeige „×10“), Bandstufen im Skilltree (Tempo, 2 Spuren)
+- [ ] Ankunft im Silo: Steine fallen sichtbar ein, Münzen fliegen vom Silo zum Geldzähler, Klang zusammengefasst
+
+**C – Bänder bauen (Bauwerkzeug)** (braucht Unity)
+- [ ] Bauwerkzeug im Fuhrpark (frei ab erster Maschine), Preis pro Meter (Start 0,50 €/m)
+- [ ] Klick Start (rastet an Ausgang/Trichter/Bandende ein oder frei) → ziehen → Klick Ende (rastet an Einlass/Silo ein oder weiterbauen), Abschnitt ≤ 30 m, Ecken automatisch
+- [ ] Höhe mit Strg+Mausrad (0,5-m-Schritte), Steigung ≤ 20°
+- [ ] Geist grün/rot, Länge + Preis am Cursor, laufende Richtungspfeile
+- [ ] Stützen automatisch (≤ 6 m Abstand), Laufsteg optional
+- [ ] E abbauen (Preis zurück, Steine fallen runter), F Richtung drehen, R Ende neu ziehen
+- [ ] Bänder leicht verlängern/umsetzen (Abbaukante wandert weg; Trichter umsetzen nimmt erstes Stück mit)
+- [ ] Kreise erlauben (Sperre entfällt)
+- [ ] Später: Weiche (abwechselnd / nach Körnung) + Zusammenführung, je ~5 €; mit Silo-Ring je Körnung ein Silo
+
+**D – Berg aus gestapelten Einzelsteinen** (braucht Unity, größter Umbau, eigener Zweig)
+- [ ] Jeder gezählte Stein = ein sichtbarer Stein: Säule 1 × 1 m, Stein k in Lage k/16 (4 × 4 je Lage), Lage/Form/Farbe aus Hash(Säule, k), nichts extra gespeichert
+- [ ] Nur Sichtbares zeichnen: oberste 2 Lagen + Seitensteine an Lochwänden/Kanten; Gelände-Shader nur noch als Fugen
+- [ ] Greifen nimmt den Stein unter dem Fadenkreuz; Steine darüber rutschen eine Lage nach
+- [ ] Rutschen steinweise: oberster Stein kippt in die Nachbarsäule (0,3–1 m kullern, einrasten), Schüttwinkel ~40°, nur wenige je Griff
+- [ ] Funde + Diamant in einem bestimmten Stein → glitzern, sobald er frei liegt
+- [ ] Maschinen (Greifarm-Kralle) greifen echte freiliegende Steine
+- [ ] Ferne > ~30 m: vereinfachte Darstellung aus denselben Steinen, weicher Übergang
+- [ ] Leistung: Nahbereich ~70k Instanzen (heute ~47k), Ziel 60 FPS auf „mittel“, „niedrig“ nur oberste Lage; im Windows-Build messen
+
+**Danach**
+- [ ] Balance-Bot neu (Geld verzögert, Stau, Bandkosten je Meter): erstes Band < 15 min, längste Kaufpause Stunde 1 ≤ 300 s
+- [ ] Lernziele/Tutorial an Bauwerkzeug und Silo-Verkauf anpassen
+- [ ] 11_VERARBEITUNG.md anpassen (Engpass → Stau, Kreise erlaubt)
+
 ### ▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-11-29 abends, Sitzung „Audio smooth + Grafik“, alles gepusht)
 Zustand: Unity-Editor offen (Play Mode evtl. an), Blender offen (minimiert, MCP verbunden; Addon-Protokoll 16 statt 17 – `uvx mcp-for-blender install-addon` wäre ein Update, läuft aber). Vor Editor-Tests: `GameRoot.SavesDisabled = true` + `EditorUtility.audioMasterMute = true` (nach jedem Play-Start neu). `AssetDatabase.Refresh()` im Play Mode kompiliert → erst Play stoppen. Neue Agent-Skripte: `AgentScripts/FeelTest.cs` (Walk/DigHold mit simulierten Eingaben + Messwerten), `AudioDump.cs` (alle Clips als WAV + Klick-Bericht nach `Screenshots/audio`).
 Nutzer-Auftrag (Dauer): „mach immer wieder autonom 100x cooler – Animationen, Effekte, satisfying, Texturen“.
