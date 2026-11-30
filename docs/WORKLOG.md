@@ -145,7 +145,7 @@ Befund (`UI/Hud.uss`): überall gleiche dunkle, abgerundete Pillen (radius 22–
 - [x] Prototyp Treppen: Säulen-Stapel auf 0,72-m-Stufen vs. Steine auf geglätteter Oberfläche vs. 0,5-m-Raster – Bilder vergleichen → **Variante B (geglättete Fläche)**, Säulen nur Buchführung; Belege unity-50…52, `AgentScripts/StairProto.cs` – 30.11.
 - [x] Prototyp Springen: Nachrücken weich animieren → `PebbleScatter` blendet Neubauten 0,22 s über (Sprung 1,6–4,6 cm gemessen, kein FPS-Verlust), `AgentScripts/JumpProbe.cs` – 30.11.
 - [x] Buchführung „unterwegs“: `KW.Core.StoneLedger` (Berg/Hand/Mulden/Radlader/Band/Station/unterwegs/verkauft) + `StoneLedgerTests` (Summe konstant über Hand, Maschinen, Entladen, Radlader, Rutschen) – 30.11.
-- [~] Leistungs-Prototyp: 70k Steine + 3.000 Bandsteine + 50 Maschinen → `Benchmark.cs` (`-kwbench`), Editor: Hoch 75k Steine 39 FPS, Mittel 51, Niedrig 60 (Tabelle in 16) · **offen: Lauf im Windows-Build** – 30.11.
+- [x] Leistungs-Prototyp: 70k Steine + 3.000 Bandsteine + 50 Maschinen → `Benchmark.cs` (`-kwbench`); Build: Hoch 57 FPS (1 % low 44) schon bei 39k → Entscheidung GPU-Puffer/`RenderMeshIndirect` für Phase 4 und Bandsteine (Tabelle in 16) – 30.11.
 - [x] Gamepad-/Tastenbelegung für Bau-Modus festlegen → Tabelle in 12 Teil C; dazu Gamepad-Lücken geschlossen (Karte View, Funk ↓, Umsetzen ←) + Eingabe-Symbole in den Prompts – 30.11.
 - [x] Spielstand-v4-Umwandlung beschreiben → 12 Teil A „Spielstand v3 → v4“ – 30.11.
 - [x] Credits-/Lizenzliste für freie Assets anlegen → `docs/CREDITS.md` (2 Slugs nachtragen) – 30.11.

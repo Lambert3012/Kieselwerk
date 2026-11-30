@@ -66,7 +66,19 @@ Hangfuß mit Blick den Berg hinauf, Bettsteine ×1,5, 3.000 Bandsteine, 50 Masch
 
 Vorläufige Folgerung: 70k sichtbare Steine mit CPU-Listen (`RenderMeshInstanced`, Listen je Frame kopiert) reichen auf
 „hoch“ nicht für 60 FPS → für Phase 4 **GPU-Puffer/`RenderMeshIndirect`** + Schatten nur im Nahring einplanen.
-**Offen:** dieselbe Messung im Windows-Build (`-kwbench` schreibt `benchmark.txt` in den Spielstand-Ordner), dann entscheiden.
+**Windows-Build** (frische Welt, 1600×900, gleiche Szene; `-kwbench` schaltet Speichern ab und schreibt `benchmark.txt`
+in den Spielstand-Ordner):
+
+| Stufe | Bettsteine | FPS Ø | 1 % low |
+|---|---|---|---|
+| Niedrig | 15k | 88,0 | 62 |
+| Mittel | 24k | 68,0 | 46 |
+| Hoch | 39k | 56,6 | 44 |
+
+**Entscheidung 0.3:** Schon 39k Bettsteine + 3.000 Bandsteine + 50 Maschinen schaffen auf „hoch“ keine 60 FPS, die
+1-%-Tiefs liegen überall unter 60. Der gestapelte Berg (Phase 4, Ziel 70k nah) kommt deshalb nur mit
+**GPU-residenten Puffern (`RenderMeshIndirect`, Matrizen nur bei Änderung hochladen statt Listen je Frame)**, Schatten nur
+im Nahring und LOD-Mesh ab 4,5 m. Bis dahin bleibt die heutige Dichte. Bandsteine (Phase 1) gleich als GPU-Puffer bauen.
 
 ## Phase 1 – Weg bis ins Silo (Blöcke A, B) · Kern ohne Unity möglich
 

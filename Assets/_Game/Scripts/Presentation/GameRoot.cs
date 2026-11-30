@@ -99,7 +99,7 @@ namespace KW.Presentation
         void Awake()
         {
             Instance = this;
-            if (Application.isBatchMode) { SavesDisabled = true; AudioListener.volume = 0f; }   // batch/test runs must never make noise
+            if (Application.isBatchMode || Benchmark.Requested()) { SavesDisabled = true; AudioListener.volume = 0f; }   // batch/test/benchmark runs never save and never make noise
             Settings = GameSettings.Load();
             Texts.English = Settings.english;
             _cfg = JsonUtility.FromJson<EconomyConfig>(EconomyJson.text);
