@@ -1467,6 +1467,7 @@ namespace KW.Presentation
             Machines.Init(Session, _fx, _snd, Terrain, Scatter, Player.transform);
             Machines.Delivered += OnMachineDelivered;
             Session.Network.ArrivedAtSilo += OnArrivedAtSilo;
+            if (Silo != null) KW.Presentation.World.SiloBoard.Create(Silo, State);   // LED board: euros and stones per minute
             if (Silo != null)
             {
                 var intake = SiloChute != null ? SiloChute.position : Silo.position;

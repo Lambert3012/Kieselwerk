@@ -28,7 +28,8 @@ Erledigt heute: Phase 0 komplett · Phase 1.1–1.5 · 1.6 großteils (Bandstein
 - [x] 1.6 (30.11.): Eimer am Band kippen (Steine rieseln um die Blickstelle ein, `BeltNetwork.InsertAt`), E am Band mit leerem Eimer = einen Stein herunternehmen (`TakeAt`, von Bündeln einzeln), Bündel als größere Brocken; Test + `AgentScripts/BeltHandCheck.cs` (Drift 0), Beleg unity-58.
 - [ ] 1.6 Rest: loser Physik-Stein, der auf dem Gurt liegen bleibt, wird Bandstein (`LooseStones` → `InsertAt`); Spieler fährt auf dem Band mit (Gurt-Kollider + Plattform-Geschwindigkeit im Controller); „×k“ zusätzlich als Zahl/kleiner Haufen; Funde/Glitzer auf dem Band erkennbar machen (heute nimmt E nur normale Steine).
 - [x] 1.7 (30.11.): Steine fallen am Bandkopf sichtbar herunter (Fx), Silo-Einnahmen fliegen als Münzen in den Zähler.
-- [ ] 1.7 Rest: Anzeigetafel am Silo (Steine/min, €/min) als Welt-Display; Klang je Stein im Silo zusammengefasst prüfen (Ton selbst anhören).
+- [x] 1.7 (30.11.): LED-Anzeigetafel am Silo (€/min, Steine/min, 7-Segment, `SiloBoard` + `tools/ui/build_silo_board.py`), Beleg unity-59.
+- [ ] 1.7 Rest: Klang je Stein im Silo zusammengefasst prüfen (Ton selbst anhören); Tafel-Sprache EN (Beschriftung ist deutsch im Bild).
 - [x] Radlader: Kippen am Trichter fährt übers Band (`WheelLoader.TipInto`, Test), Kippen am Silo bleibt sofort – 30.11.
 - [ ] Stationsbunker sichtbar füllen (Haufen im Bunker), rotes Stau-Licht am Bandende (Spec B).
 - [x] Stau-Lernhinweis (30.11.): voller Bunker → Meldung „STAU: Brecher schafft nur N Steine/s · ausbauen (E) oder Trichter mit B direkt ins Silo“ (höchstens alle 5 min).
