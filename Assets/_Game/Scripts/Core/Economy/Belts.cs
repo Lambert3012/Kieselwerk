@@ -63,6 +63,20 @@ namespace KW.Core.Economy
             return h;
         }
 
+        /// <summary>What taking a belt down pays back: the price of the most recent belt (prices rise per belt).</summary>
+        public double RefundValue => Count <= 0 ? 0 : _cfg.beltCost * Math.Pow(_cfg.beltCostFactor, Count - 1);
+
+        /// <summary>Takes a hopper (and its belt) down; pays back <see cref="RefundValue"/>. Stations that the belt
+        /// fed are unaffected. Returns the money paid back (0 if the hopper is unknown).</summary>
+        public double Remove(HopperRecord h)
+        {
+            if (h == null || S.hoppers == null || !S.hoppers.Contains(h)) return 0;
+            double refund = RefundValue;
+            S.hoppers.Remove(h);
+            S.money += refund;
+            return refund;
+        }
+
         /// <summary>Nearest hopper within maxDist (flat distance), or null.</summary>
         public HopperRecord Nearest(float x, float z, float maxDist)
         {

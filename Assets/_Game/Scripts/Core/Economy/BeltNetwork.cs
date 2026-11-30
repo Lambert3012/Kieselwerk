@@ -201,6 +201,27 @@ namespace KW.Core.Economy
             h.carried += n;
         }
 
+        /// <summary>A belt is taken down: everything on it and in its hopper runs off into its target at once – sold
+        /// into the silo or put into the station's bunker – so no stone is lost.</summary>
+        public void Flush(BeltLine l)
+        {
+            if (l == null) return;
+            var target = _stations.TargetStation(l.Target);
+            long hand = 0, mach = 0; double money = 0;
+            void Put(long n, double v, long m)
+            {
+                if (n <= 0) return;
+                if (target == null) { mach += m; hand += n - m; money += v; return; }
+                var b = BunkerOf(target);
+                b.N += n; b.Value += v; b.Machine += m;
+            }
+            foreach (var st in l.Stones) Put(st.Count, st.Value, st.Machine ? st.Count : 0);
+            Put(l.Waiting, l.WaitingValue, l.WaitingMachine);
+            l.Stones.Clear();
+            l.Waiting = 0; l.WaitingValue = 0; l.WaitingMachine = 0;
+            if (hand + mach > 0) ArrivedAtSilo?.Invoke(hand, mach, money);
+        }
+
         // ------------------------------------------------------------------ by hand on the belt (spec 12 B)
         /// <summary>The player tips n stones onto the belt at `pos` (metres from its start): they fill free gaps
         /// around that spot, what does not fit joins the stone at the spot as a bundle. Nothing is paid here.</summary>

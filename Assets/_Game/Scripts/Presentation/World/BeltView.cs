@@ -327,6 +327,15 @@ namespace KW.Presentation.World
             return line;
         }
 
+        /// <summary>Takes a belt's view down (the core record is removed by the caller).</summary>
+        public void Remove(Line l)
+        {
+            if (l == null) return;
+            Lines.Remove(l);
+            if (l.Root != null) Destroy(l.Root);
+            Rebuilt?.Invoke();
+        }
+
         /// <summary>The belt of a hopper or station was turned to another target: rebuild it in place.</summary>
         public Line Rebuild(Line l, Vector3 outlet = default)
         {

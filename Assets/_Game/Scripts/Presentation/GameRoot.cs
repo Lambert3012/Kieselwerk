@@ -494,9 +494,19 @@ namespace KW.Presentation
                 if (playing && ((kb != null && kb.uKey.wasPressedThisFrame) || (pad != null && pad.dpad.right.wasPressedThisFrame))) UpgradeBelt(Session.Network.Line(line.Rec));
                 if (playing && ((kb != null && kb.rKey.wasPressedThisFrame) || (pad != null && pad.dpad.left.wasPressedThisFrame))) { BeginHopperMove(line); return; }
                 if (playing && ((kb != null && kb.gKey.wasPressedThisFrame) || (pad != null && pad.leftShoulder.wasPressedThisFrame))) { BeginRoute(line); return; }
-                Hud.SetPrompt(State.bag > 0 ? Texts.L("In den Trichter kippen", "Tip into the hopper") : Texts.L($"Förderband · {InputGlyphs.Name("R")} umsetzen · {InputGlyphs.Name("G")} verlegen", $"Conveyor belt · {InputGlyphs.Name("R")} move · {InputGlyphs.Name("G")} route"),
+                // hold E with an empty bucket: take the hopper and its belt down (spec 12 C)
+                bool holdE = playing && State.bag <= 0 && ((kb != null && kb.eKey.isPressed) || (pad != null && pad.buttonWest.isPressed));
+                _removeHold = holdE ? _removeHold + dt : 0f;
+                if (_removeHold > 0.05f)
+                {
+                    Hud.SetPrompt(Texts.L($"Abbauen … {Mathf.Clamp01(_removeHold / 0.8f) * 100:0} %", $"Taking down … {Mathf.Clamp01(_removeHold / 0.8f) * 100:0}%"),
+                        Texts.L($"+{Texts.Money(Session.Belts.RefundValue)} zurück", $"+{Texts.Money(Session.Belts.RefundValue)} back"));
+                    if (_removeHold >= 0.8f) { _removeHold = 0; RemoveBelt(line); }
+                    return;
+                }
+                Hud.SetPrompt(State.bag > 0 ? Texts.L("In den Trichter kippen", "Tip into the hopper") : Texts.L($"Förderband · {InputGlyphs.Name("R")} umsetzen · {InputGlyphs.Name("G")} verlegen · {InputGlyphs.Name("E")} halten abbauen", $"Conveyor belt · {InputGlyphs.Name("R")} move · {InputGlyphs.Name("G")} route · hold {InputGlyphs.Name("E")} take down"),
                     State.bag > 0 ? Texts.Money(Session.Economy.BagValue) : (Session.Network.Backlog(line.Rec) > 0 ? HopperInfo(line.Rec).Substring(5) : Texts.Count(line.Rec.carried) + Texts.L(" Steine von Maschinen", " stones from machines")) + StageInfo(Session.Network.Line(line.Rec)));
-                if (use) Sell(line);
+                if (use && State.bag > 0) Sell(line);
                 // B turns the belt: silo, then the stations nearby (processing chain)
                 if (Stations != null && State.stations.Count > 0)
                 {
@@ -1607,6 +1617,24 @@ namespace KW.Presentation
             _snd.Play(_snd.Buy, 0.55f);
             _snd.Play(_snd.Thud, 0.5f, 0.9f);
             Hud.Toast(Texts.L($"Band verlegt · {total:0} m", $"Belt routed · {total:0} m"), true);
+            Save();
+        }
+
+        float _removeHold;
+
+        void RemoveBelt(BeltView.Line line)
+        {
+            if (line == null || line.Rec == null) return;
+            var at = line.Intake;
+            Session.Network.Flush(Session.Network.Line(line.Rec));   // stones on it run off into its target
+            double refund = Session.Belts.Remove(line.Rec);
+            Belts.Remove(line);
+            CollectLadders();
+            Hud.SetMoney(State.money, 0); Hud.SnapMoney();
+            _snd.Play(_snd.Thud, 0.6f, 0.8f);
+            _snd.Play(_snd.Buy, 0.4f, 0.8f);
+            _fx.Dust(at, 2.4f, new Color(0.88f, 0.8f, 0.66f, 0.55f), 12);
+            Hud.Toast(Texts.L($"Band abgebaut · +{Texts.Money(refund)}", $"Belt taken down · +{Texts.Money(refund)}"), true);
             Save();
         }
 

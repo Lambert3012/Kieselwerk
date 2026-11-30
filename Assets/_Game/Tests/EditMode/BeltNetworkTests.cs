@@ -314,6 +314,26 @@ namespace KW.Core.Tests
         }
 
         [Test]
+        public void TakingABeltDown_PaysItBack_AndItsStonesRunOffWithoutLoss()
+        {
+            var s = new GameSession(TestData.Config(), TestData.SmallWorld());
+            s.State.money = 1e6;
+            s.State.SetLevel("shov", 2);
+            s.Machines.Buy("arm", 0, 30, 0);
+            var h = s.Belts.Buy(0, 26);
+            s.Network.Feed(h, 50, 0.1, true);
+            for (int i = 0; i < 20; i++) s.Network.Tick(0.05f);
+            var ledger = new StoneLedger(s);
+            double money0 = s.State.money, refund = s.Belts.RefundValue;
+            s.Network.Flush(s.Network.Line(h));
+            Assert.That(s.Belts.Remove(h), Is.EqualTo(refund).Within(1e-9));
+            Assert.That(s.State.hoppers.Contains(h), Is.False);
+            Assert.That(s.Network.StonesOnBelts, Is.EqualTo(0));
+            Assert.That(s.State.money - money0, Is.EqualTo(refund + 50 * 0.1).Within(1e-6), "refund + the 50 stones sold");
+            Assert.That(ledger.Drift, Is.EqualTo(0));
+        }
+
+        [Test]
         public void MachineStones_StayMachineStones_UntilTheSilo()
         {
             var (_, net, h) = Setup(5f);
