@@ -189,9 +189,9 @@ namespace KW.Core.Tests
             var m = s.Machines.Buy("arm", 0, 30, 0);
             var h = s.Belts.Buy(0, 26);
             s.Network.HopperCapacity = 5;
+            s.Network.Speed = 0;                        // its belt stands still: nothing drains (and the hopper stays small)
             s.Network.Feed(h, 5, 1, false);            // the hopper is full
             Assert.That(s.Network.CanAccept(h), Is.False);
-            s.Network.Speed = 0;                        // its belt stands still: nothing drains
             var ledger = new StoneLedger(s);
             for (int i = 0; i < 200; i++) s.Tick(0.1f);
             Assert.That(s.Network.Backlog(h), Is.EqualTo(5), "no machine stone went into the full hopper");

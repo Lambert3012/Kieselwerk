@@ -73,7 +73,7 @@ namespace KW.Core.Tests
             double walkTime = 0, digTime = 0;
             // income samples every 10 min: machine share of what was earned in the last 10 minutes (block F goal)
             var tenMin = new StringBuilder();
-            int hopperMoves = 0, machineMoves = 0;
+            int hopperMoves = 0, machineMoves = 0, siloDetours = 0;
             s.Network.SiloX = 14; s.Network.SiloZ = -15;   // where the yard puts the silo intake
             var samples = new List<(double t, double earned, double machine, double junk, double rare)> { (0, 0, 0, 0, 0) };
             double nextSample = 600;
@@ -85,9 +85,14 @@ namespace KW.Core.Tests
                     samples.Add((nextSample, st.stats.earned - bonus, st.stats.machineEarned, junkV, rareV));
                     int idle = st.machines.Count(m => m.shuttle == 0 && s.Machines.Target(m) < 0);
                     int full = st.machines.Count(m => m.stock >= s.Machines.Capacity(m));
+                    int onBelt = st.machines.Count(m => s.Machines.OnBelt(m));
+                    int jammed = st.machines.Count(m => s.Machines.StateOf(m) == MachineState.BeltJammed);
                     int k = samples.Count - 1;
-                    tenMin.AppendLine($"  {nextSample / 60,4:0} min: machines {st.machines.Count,3} (idle {idle,3}, skip full {full,3}, shuttling {st.machines.Count(m => m.shuttle != 0),3}), " +
+                    tenMin.AppendLine($"  {nextSample / 60,4:0} min: machines {st.machines.Count,3} (on belt {onBelt,3}, at full hopper {jammed,3}, idle {idle,3}, skip full {full,3}, shuttling {st.machines.Count(m => m.shuttle != 0),3}), " +
                                       $"machine {samples[k].machine - samples[k - 1].machine,9:0} €, other {samples[k].earned - samples[k - 1].earned - (samples[k].machine - samples[k - 1].machine),9:0} €, belts {s.Belts.Count}");
+                    if (nextSample <= 2400)   // early game: what each belt line does (the early bottleneck)
+                        foreach (var l in s.Network.Lines.Where(x => x.Hopper != null))
+                            tenMin.AppendLine($"           line {BeltNetwork.StageName(l.Stage),-3} len {l.Length,5:0.0} m, carries {s.Network.Capacity(l),5:0.0}/s, flow {l.Flow,6:0.0}/s, waiting {l.Waiting,5}, on belt {l.Stones.Sum(b => (long)b.Count),5}, target {(l.Hopper.target < 0 ? "silo" : "station " + l.Hopper.target)}");
                     nextSample += 600;
                 }
                 // ---- one trip: dig until the container is full, walk to the silo (unless radio), sell, walk back
@@ -134,7 +139,20 @@ namespace KW.Core.Tests
                 trips++;
                 Advance(s, walk, ref nextSlide, t);
                 eco.SortJunk();   // the sorting table is on the way to the silo
-                if (st.hoppers.Count > 0) s.SellBagInto(st.hoppers[0]);   // tipped into the hopper: through the chain
+                if (st.hoppers.Count > 0)
+                {
+                    // tipped into the hopper with the most room: through the chain; a full hopper only takes what fits
+                    var hop = st.hoppers.OrderByDescending(h => s.Network.Room(h)).First();
+                    s.SellBagInto(hop, out int tipped);
+                    if (st.bag > 0)
+                    {
+                        // the rest goes on to the silo (like a player who reads "hopper full · rest to the silo")
+                        float extra = st.Level("radio") > 0 ? 0 : 2 * Math.Max(0, SiloDistance - HopperDistance) / (eco.WalkSpeed * 1.3f);
+                        t += extra; walkTime += extra; siloDetours++;
+                        Advance(s, extra, ref nextSlide, t);
+                        eco.SellBag();
+                    }
+                }
                 else eco.SellBag();
                 s.CheckSectors();
                 // like a player who sees the red jam lamp: re-route the hoppers to what the lanes can take now
@@ -170,7 +188,7 @@ namespace KW.Core.Tests
                     // belt stages (spec 12 B): a hopper that backs up or a station outlet slower than its station gets
                     // the next stage – like a player who sees "hopper full, machines wait" or the red jam lamp
                     var tight = s.Network.Lines.Where(l =>
-                            (l.Hopper != null && st.hoppers.Contains(l.Hopper) && (!s.Network.CanAccept(l.Hopper) || l.Waiting > 120))
+                            (l.Hopper != null && st.hoppers.Contains(l.Hopper) && (!s.Network.CanAccept(l.Hopper) || l.Waiting > 120 || FeedRate(s, l.Hopper) >= 0.8 * s.Network.Capacity(l)))
                             || (l.Station != null && st.stations.Contains(l.Station) && s.Network.BunkerFull(l.Station) && s.Network.Capacity(l) < s.Stations.Throughput(l.Station)))
                         .Where(l => s.Network.CanUpgrade(l) == BuyResult.Ok)
                         .OrderBy(l => s.Network.UpgradeCost(l)).FirstOrDefault();
@@ -259,7 +277,7 @@ namespace KW.Core.Tests
                 double dj = samples[i].junk - samples[i - 3].junk, dr = samples[i].rare - samples[i - 3].rare;
                 log.AppendLine($"  at {(int)(samples[i].t / 60),3} min: {(de > 0 ? dm / de : 0):P0} of {de:0} €  (junk {(de > 0 ? dj / de : 0):P0}, rare sorts {(de > 0 ? dr / de : 0):P0}, hand bucket+finds {(de > 0 ? (de - dm - dj - dr) / de : 0):P0})");
             }
-            log.AppendLine($"Hoppers moved to the gravel: {hopperMoves}, idle machines moved to a hopper: {machineMoves}");
+            log.AppendLine($"Hoppers moved to the gravel: {hopperMoves}, idle machines moved to a hopper: {machineMoves}, full hopper -> rest to the silo: {siloDetours} trips");
             log.AppendLine("Every 10 min:");
             log.Append(tenMin);
             log.AppendLine("Long waits (> 180 s):");
@@ -277,13 +295,19 @@ namespace KW.Core.Tests
         /// hoppers whose surroundings still hold gravel first, nearest gravel wins.</summary>
         const int CrewPerHopper = 10;   // a player spreads machines over belts instead of crowding one hopper
 
+        /// <summary>Stones per second the machines at this hopper can dig (what its belt has to carry).</summary>
+        static double FeedRate(GameSession s, HopperRecord h, MachineRecord ignore = null) =>
+            s.State.machines.Where(m => m != ignore && s.Machines.HopperOf(m) == h).Sum(m => s.Machines.Rate(m.type));
+
         static bool FreeSpotAtHopper(GameSession s, MachineRecord ignore, out float bx, out float bz)
         {
             var st = s.State;
             bx = bz = float.NaN;
             if (st.hoppers == null) return false;
             float r = s.Config.beltFeedRadius * 0.9f;
-            foreach (var h in st.hoppers.Where(h => s.Machines.GravelWithin(h.x, h.z) && st.machines.Count(m => m != ignore && s.Machines.HopperOf(m) == h) < CrewPerHopper))
+            // like a player who reads the belt scale ("6.2 / 6.4 stones/s"): only where the belt still has room
+            foreach (var h in st.hoppers.Where(h => s.Machines.GravelWithin(h.x, h.z) && st.machines.Count(m => m != ignore && s.Machines.HopperOf(m) == h) < CrewPerHopper
+                                                    && FeedRate(s, h, ignore) < 0.9 * s.Network.Capacity(s.Network.Line(h))))
                 for (float dz = -r; dz <= r; dz += 2.5f)
                     for (float dx = -r; dx <= r; dx += 2.5f)
                     {

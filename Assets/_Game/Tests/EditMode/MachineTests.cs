@@ -163,6 +163,35 @@ namespace KW.Core.Tests
         }
 
         [Test]
+        public void ATippedBucket_OnlyFillsTheHopper_TheRestStaysInTheBucket()
+        {
+            // bot 01.12.: every bucket went into the first hopper - 7,959 stones waited there and the player's own
+            // machines could not deliver for 20 minutes
+            var s = NewSession(1000);
+            s.State.milestone = 99;
+            s.Machines.Buy("arm", -400, -400, 0);      // the belt opens with the first machine
+            var h = s.Belts.Buy(-400, -403);
+            Assume.That(h, Is.Not.Null);
+            s.Network.Speed = 0;                       // nothing drains during the test
+            long cap = s.Network.CapacityOf(h);
+            Assert.That(cap, Is.EqualTo(s.Network.HopperCapacity), "a standing belt: the smallest hopper");
+            s.Network.Feed(h, cap - 10, 1, false);     // room for 10 more
+            s.State.SetLevel("bin", 3);
+            s.Economy.AddToBag(4);
+            s.Economy.AddMachineStones(12);
+            int before = s.State.bag;
+            s.SellBagInto(h, out int tipped);
+            Assert.That(tipped, Is.EqualTo(10));
+            Assert.That(s.State.bag, Is.EqualTo(before - 10), "the rest stays in the bucket");
+            Assert.That(s.Network.Backlog(h), Is.EqualTo(cap));
+            Assert.That(s.State.bagMachine + s.Network.Line(h).WaitingMachine, Is.EqualTo(12), "machine stones are neither lost nor doubled");
+            s.SellBagInto(h, out tipped);
+            Assert.That(tipped, Is.EqualTo(0), "a full hopper takes nothing");
+            s.Network.Speed = 1.4f;
+            Assert.That(s.Network.CapacityOf(h), Is.GreaterThanOrEqualTo(s.Network.HopperCapacity), "a running belt: about a minute of it");
+        }
+
+        [Test]
         public void AHopperNextToTheMachine_SellsAtTheFullPrice_AndEmptiesTheBin()
         {
             var s = NewSession(10);

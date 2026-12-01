@@ -83,21 +83,31 @@ namespace KW.Core
             };
         }
 
-        /// <summary>Advances everything that runs on its own (machines). Returns pebbles dug by machines.</summary>
         /// <summary>The player tips the bag into a hopper: the stones ride its belt through the stations.</summary>
-        public double SellBagInto(HopperRecord h)
+        public double SellBagInto(HopperRecord h) => SellBagInto(h, out _);
+
+        /// <summary>Tips as much of the bag as the hopper has room for (<see cref="BeltNetwork.Room"/>); the rest stays
+        /// in the bucket (to the silo or later). tipped = stones that went in. Paid when they reach the silo.</summary>
+        public double SellBagInto(HopperRecord h, out int tipped)
         {
+            tipped = 0;
             int n = State.bag;
-            if (n <= 0 || h == null) return Economy.SellBag();
+            if (n <= 0 || h == null) { tipped = n; return Economy.SellBag(); }
             if (State.Level("sorter") > 0) Economy.SortJunk();
             n = State.bag;
             if (n <= 0) return 0;
-            double each = Economy.BagValue / n;
-            int fromMachines = Economy.TakeBagMachine();   // they stay machine stones on the belt
-            Network.Feed(h, n - fromMachines, each, false);
+            int k = (int)Math.Min(n, Network.Room(h));
+            if (k <= 0) return 0;                            // full hopper: the bucket stays full
+            double each = Economy.BagValue / n;              // the price of the whole bag (bulk bonus) per stone
+            int machineInBag = Math.Max(0, Math.Min(State.bagMachine, n));
+            int fromMachines = k == n ? machineInBag : (int)Math.Round((double)machineInBag * k / n);   // they stay machine stones on the belt
+            Network.Feed(h, k - fromMachines, each, false);
             Network.Feed(h, fromMachines, each, true);
-            State.bag = 0;
+            State.bag -= k;
+            State.bagMachine = machineInBag - fromMachines;
+            if (State.bag == 0) State.bagMachine = 0;
             State.stats.sales++;
+            tipped = k;
             return 0;   // paid when the stones fall into the silo (Network.ArrivedAtSilo)
         }
 

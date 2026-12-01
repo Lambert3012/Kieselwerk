@@ -65,3 +65,34 @@ public static class FleetShot
         return "closed";
     }
 }
+
+/// <summary>Hopper rule (block F): stand at the hopper nearest to (x, z) with a full bucket. fillHopper = stones put
+/// into the hopper first (its belt stands still for the shot), so the prompt shows "N stones still fit" or "full".</summary>
+public static class HopperFullShot
+{
+    public static string Shot(float x, float z, int fillHopper, bool tip)
+    {
+        var g = GameRoot.Instance;
+        GameRoot.SavesDisabled = true;
+        UnityEditor.EditorUtility.audioMasterMute = true;
+        if (g.Menu.IsOpen)
+        {
+            g.Menu.Show(MenuPanel.Page.None);
+            typeof(GameRoot).GetMethod("CloseMenu", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(g, null);
+        }
+        var s = g.Session;
+        KW.Core.Economy.HopperRecord best = null;
+        float bd = float.MaxValue;
+        foreach (var h in s.State.hoppers) { float d = (h.x - x) * (h.x - x) + (h.z - z) * (h.z - z); if (d < bd) { bd = d; best = h; } }
+        if (best == null) return "no hopper";
+        s.Network.Speed = 0.0001f;
+        long have = s.Network.Backlog(best);
+        if (fillHopper > have) s.Network.Feed(best, fillHopper - have, 0.1, false);
+        s.State.SetLevel("bin", Mathf.Max(3, s.State.Level("bin")));
+        s.Economy.AddToBag(s.Economy.Room);
+        g.Player.Teleport(new Vector3(best.x - 2.2f, s.Field.SampleHeight(best.x - 2.2f, best.z - 1.4f) + 0.1f, best.z - 1.4f), 50f, 5f);
+        string r = $"hopper ({best.x:0},{best.z:0}) {s.Network.Backlog(best)}/{s.Network.CapacityOf(best)} room {s.Network.Room(best)} bag {s.State.bag}";
+        if (tip) { s.SellBagInto(best, out int t); r += $" tipped {t}, bag now {s.State.bag}"; }
+        return r;
+    }
+}

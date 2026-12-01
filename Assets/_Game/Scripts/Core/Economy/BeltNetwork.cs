@@ -181,11 +181,21 @@ namespace KW.Core.Economy
             foreach (var l in _lines.Values) l.Length = Measure(l);
         }
 
-        /// <summary>How many stones a hopper holds before machines stop feeding it (the player may always tip).</summary>
+        /// <summary>Smallest hopper: this many stones at least (stage I carries less than this in a minute).</summary>
         public long HopperCapacity = 400;
+        /// <summary>A hopper holds about this many seconds of its belt's throughput (bigger belt = bigger hopper).</summary>
+        public float HopperSeconds = 60f;
+
+        /// <summary>How many stones a hopper holds: machines stop feeding it when full, a tipped bucket only fills it up
+        /// (block F: tipped buckets used to pile up thousands of stones and starve the player's own machines).</summary>
+        public long CapacityOf(HopperRecord h) =>
+            Math.Max(HopperCapacity, (long)(HopperSeconds * (h != null && _lines.TryGetValue(h, out var l) ? Capacity(l) : Speed / Gap)));
+
+        /// <summary>Free room in a hopper right now.</summary>
+        public long Room(HopperRecord h) => Math.Max(0, CapacityOf(h) - Backlog(h));
 
         /// <summary>Does the hopper take machine stones right now? (Not while its backlog is full.)</summary>
-        public bool CanAccept(HopperRecord h) => !_lines.TryGetValue(h, out var l) || l.Waiting < HopperCapacity;
+        public bool CanAccept(HopperRecord h) => !_lines.TryGetValue(h, out var l) || l.Waiting < CapacityOf(h);
 
         /// <summary>A machine at a full hopper would like to tip n stones (it fills its own skip instead).</summary>
         public void Offer(HopperRecord h, double n)

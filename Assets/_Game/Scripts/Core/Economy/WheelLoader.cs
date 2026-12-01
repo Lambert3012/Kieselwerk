@@ -73,13 +73,14 @@ namespace KW.Core.Economy
         }
 
         /// <summary>Tips the bucket into a hopper: the stones ride the belt and are paid in the silo (plan 16 step 1.1).
-        /// Returns how many went in.</summary>
+        /// Returns how many went in (the rest stays in the bucket when the hopper is full).</summary>
         public int TipInto(HopperRecord h, BeltNetwork net)
         {
-            int n = S.loaderLoad;
-            if (n <= 0 || h == null || net == null) return 0;
-            S.loaderLoad = 0;
-            _carry = 0;
+            if (S.loaderLoad <= 0 || h == null || net == null) return 0;
+            int n = (int)Math.Min(S.loaderLoad, net.Room(h));   // a hopper only takes what fits (block F)
+            if (n <= 0) return 0;
+            S.loaderLoad -= n;
+            if (S.loaderLoad == 0) _carry = 0;
             net.Feed(h, n, _eco.PricePerPebble, false);
             return n;
         }

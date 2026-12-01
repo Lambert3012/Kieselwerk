@@ -504,15 +504,32 @@ namespace KW.Presentation
                     if (_removeHold >= 0.8f) { _removeHold = 0; RemoveBelt(line); }
                     return;
                 }
-                Hud.SetPrompt(State.bag > 0 ? Texts.L("In den Trichter kippen", "Tip into the hopper") : Texts.L($"Förderband · {InputGlyphs.Name("R")} umsetzen · {InputGlyphs.Name("G")} verlegen · {InputGlyphs.Name("E")} halten abbauen", $"Conveyor belt · {InputGlyphs.Name("R")} move · {InputGlyphs.Name("G")} route · hold {InputGlyphs.Name("E")} take down"),
-                    State.bag > 0 ? Texts.Money(Session.Economy.BagValue) : (Session.Network.Backlog(line.Rec) > 0 ? HopperInfo(line.Rec).Substring(5) : Texts.Count(line.Rec.carried) + Texts.L(" Steine von Maschinen", " stones from machines")) + StageInfo(Session.Network.Line(line.Rec)));
+                long room = Session.Network.Room(line.Rec);
+                string fill = Texts.L($"Trichter {Texts.Count(Session.Network.Backlog(line.Rec))} / {Texts.Count(Session.Network.CapacityOf(line.Rec))}",
+                                      $"hopper {Texts.Count(Session.Network.Backlog(line.Rec))} / {Texts.Count(Session.Network.CapacityOf(line.Rec))}");
+                bool routes = Stations != null && State.stations.Count > 0;
+                string title, info;
+                if (State.bag > 0)
+                {
+                    // block F: a hopper holds about a minute of its belt – a tipped bucket only fills it up
+                    title = room <= 0 ? Texts.L("Trichter voll – Eimer zum Silo", "Hopper full – take the bucket to the silo")
+                          : room < State.bag ? Texts.L($"{Texts.Count(room)} Steine passen noch hinein", $"{Texts.Count(room)} stones still fit")
+                          : Texts.L("In den Trichter kippen", "Tip into the hopper");
+                    info = (room <= 0 ? "" : Texts.Money(Session.Economy.BagValue * Session.Stations.ChainFactor(line.Rec.target) * Math.Min(1.0, (double)room / State.bag)) + "  ·  ")
+                           + fill + StageInfo(Session.Network.Line(line.Rec));
+                }
+                else
+                {
+                    title = routes ? Texts.L("Förderband", "Conveyor belt")
+                        : Texts.L($"Förderband · {InputGlyphs.Name("R")} umsetzen · {InputGlyphs.Name("G")} verlegen · {InputGlyphs.Name("E")} halten abbauen", $"Conveyor belt · {InputGlyphs.Name("R")} move · {InputGlyphs.Name("G")} route · hold {InputGlyphs.Name("E")} take down");
+                    info = (Session.Network.Backlog(line.Rec) > 0 ? HopperInfo(line.Rec).Substring(5) : Texts.Count(line.Rec.carried) + Texts.L(" Steine von Maschinen", " stones from machines")) + StageInfo(Session.Network.Line(line.Rec));
+                }
+                if (routes && State.bag <= 0) info += Texts.L($"  ·  {InputGlyphs.Name("B")} Band → ", $"  ·  {InputGlyphs.Name("B")} belt → ") + Stations.TargetName(line.Rec.target);
+                Hud.SetPrompt(title, info);
                 if (use && State.bag > 0) Sell(line);
                 // B turns the belt: silo, then the stations nearby (processing chain)
-                if (Stations != null && State.stations.Count > 0)
+                if (routes)
                 {
-                    Hud.SetPrompt(State.bag > 0 ? Texts.L("In den Trichter kippen", "Tip into the hopper") : Texts.L("Förderband", "Conveyor belt"),
-                        (State.bag > 0 ? Texts.Money(Session.Economy.BagValue * Session.Stations.ChainFactor(line.Rec.target)) : (Session.Network.Backlog(line.Rec) > 0 ? HopperInfo(line.Rec).Substring(5) : Texts.Count(line.Rec.carried) + Texts.L(" Steine von Maschinen", " stones from machines")) + StageInfo(Session.Network.Line(line.Rec)))
-                        + Texts.L($"  ·  {InputGlyphs.Name("B")} Band → ", $"  ·  {InputGlyphs.Name("B")} belt → ") + Stations.TargetName(line.Rec.target));
                     if (playing && ((kb != null && kb.bKey.wasPressedThisFrame) || (pad != null && pad.dpad.up.wasPressedThisFrame)))
                     {
                         int t = Stations.NextTarget(null, new Vector3(line.Rec.x, 0, line.Rec.z), line.Rec.target);
@@ -895,8 +912,19 @@ namespace KW.Presentation
                 _snd.Play(_snd.Denied, 0.35f);
                 return;
             }
-            int n = State.bag;
-            double v = hopper != null && hopper.Rec != null ? Session.SellBagInto(hopper.Rec) : eco.SellBag();
+            int n = State.bag, tipped = n;
+            double v = hopper != null && hopper.Rec != null ? Session.SellBagInto(hopper.Rec, out tipped) : eco.SellBag();
+            if (tipped <= 0)
+            {
+                // a full hopper takes nothing (it holds about a minute of its belt): the bucket goes on to the silo
+                Hud.Toast(Texts.L("Trichter voll – das Band schafft nicht mehr · Eimer zum Silo oder Band ausbauen (U)",
+                                  "Hopper full – the belt cannot take more · bucket to the silo or upgrade the belt (U)"));
+                _snd.Play(_snd.Denied, 0.35f);
+                return;
+            }
+            if (State.bag > 0)
+                Hud.Toast(Texts.L($"Trichter voll: {Texts.Count(tipped)} gekippt · Rest zum Silo", $"Hopper full: {Texts.Count(tipped)} tipped · the rest to the silo"));
+            n = tipped;
             if (hopper == null) _earnLog.Enqueue((Time.time, v));   // belt stones are logged when they reach the silo
             _tool.Pour();
             var target = hopper != null ? hopper.Intake : SiloChute != null ? SiloChute.position : Silo.position + Vector3.up * 1.5f;
@@ -986,10 +1014,15 @@ namespace KW.Presentation
             double v = 0;
             if (hopper != null && hopper.Rec != null) n = Session.Loader.TipInto(hopper.Rec, Session.Network);   // paid in the silo
             else v = Session.Loader.Dump(out n);
-            if (n <= 0) return;
+            if (n <= 0)
+            {
+                if (hopper != null && Session.Loader.Load > 0) { Hud.Toast(Texts.L("Trichter voll – zum Silo fahren oder Band ausbauen (U)", "Hopper full – drive to the silo or upgrade the belt (U)")); _snd.Play(_snd.Denied, 0.35f); }
+                return;
+            }
             if (hopper == null) _earnLog.Enqueue((Time.time, v));
+            if (Session.Loader.Load > 0) Hud.Toast(Texts.L($"Trichter voll: {Texts.Count(n)} gekippt · Rest zum Silo", $"Hopper full: {Texts.Count(n)} tipped · the rest to the silo"));
             Drive.Tip();
-            Drive.SetLoad(0, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat });
+            Drive.SetLoad(Session.Loader.Fill, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat });
             var target = hopper != null ? hopper.Intake : SiloChute != null ? SiloChute.position : Silo.position + Vector3.up * 1.5f;
             var from = Drive.BucketCentre + Vector3.up * 1.2f;
             int k = Mathf.Clamp(14 + Mathf.CeilToInt(Mathf.Log(1 + n, 2) * 3f), 14, 60);
