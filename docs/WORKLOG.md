@@ -19,18 +19,20 @@
 
 ## TO-DO
 
-### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-12-01 abends; alles gepusht; Tests dotnet 114/114, Unity zuletzt EditMode 111 + PlayMode 10 grün)
-**Heute (Block F, Details unter Block F):** Pendelbetrieb · Kolonne beim Trichter-Umsetzen · Bündelung nach Bedarf · Maschinensteine aus der Mulde = Maschinen-Einnahme · Schrott der Maschinen fährt mit · erstes Band 12 € · Skill **Disponent** (unity-78) · **Maschinen-Info mit Wartegrund** (Blick auf Maschine: gräbt / pendelt / Mulde voll / Trichter voll / kein Kies; `Machines.StateOf`, `Texts.MachineInfo`). Bot 2 h: Maschinen-Anteil 14/67/71/81 %, Berg 87 %.
+### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-12-01 nachts; alles gepusht; Tests dotnet 117/117, Unity EditMode 114 + PlayMode 10 grün vor den Nacht-Änderungen)
+**Nachts erledigt (Block F):** Maschinen-Info im Spiel geprüft (Prompt „Greifarm · Mulde voll – steht still“, unity-79) · HUD-Hinweis „N Mulden voll“ + „N Maschinen warten an vollen Trichtern · Band ausbauen (U)“ · Fuhrpark zeigt Maschinen-Anteil der letzten 5 min + Zustände (unity-80, `IncomeWindow`) · Fix: Band-Maschinen kriechen nicht mehr aus ihrem Einzugskreis (Test) · **Trichter fasst eine Minute Band** – Eimer/Radlader/Maschinen füllen nur auf, „Trichter voll – Eimer zum Silo“ (unity-81) · Pendeln + Rückfahrt im Spiel gesehen (frische Welt). Bot 2 h: Maschinen-Anteil **60/75/80 %** (vorher 15/68/71), 9,17 Mio. €, Berg 99 %, längste Pause 49 s.
 
 **TO-DO in dieser Reihenfolge:**
-1. [ ] Maschinen-Info im Spiel ansehen (Play, an eine Maschine stellen, Prompt prüfen; DE/EN-Länge) – bisher nur kompiliert.
-2. [ ] Pendeln + Kolonne + Disponent im Spiel ansehen (`AgentScripts/ShuttleShot.cs`: `ShuttleShot.Shot(-20, 1, 6, 3, 9, 50)` + `capture game_view --camera DbgCam`; `TreeShot.Show("disp")`) – in frischer Welt, der Editor-Spielstand ist für Bilder zu vollgebaut.
-3. [ ] Unity-Batch-Tests erneut (`tools/unity.ps1 test`; Editor vorher schließen – er ist evtl. noch minimiert offen).
-4. [ ] Block F: Maschinen-Anteil früh (30 min: 14 %, Ziel 50) – frühes Band hilft der Hand mehr; Ideen: „Bandmotoren 1“ früher, Greifarm-Mulde direkt am Band.
-5. [ ] Block F: „Mulde voll“ als HUD-Hinweis; Fuhrpark zeigt Einkommensanteil + Zustände (wie viele pendeln/stehen).
+1. [x] Maschinen-Info im Spiel ansehen (01.12. nachts, DE + EN).
+2. [x] Pendeln + Kolonne im Spiel (frische Welt: `KW.Presentation.GameRoot.SavesDisabled = true` + `NewGame` per Reflection, dann `ShuttleShot`).
+3. [x] Unity-Batch-Tests (01.12. abends grün) – nach den Nacht-Änderungen erneut laufen lassen (`tools/unity.ps1 test`, Editor vorher schließen).
+4. [x] Block F: Maschinen-Anteil früh (Ursache: Eimer verstopfte den Trichter) – 30 min jetzt 60 %.
+5. [x] Block F: „Mulde voll“ als HUD-Hinweis; Fuhrpark zeigt Einkommensanteil + Zustände.
 6. [ ] Block F: Ausbau je Maschine (Stufe I–III), eigene Rolle je Maschine.
 7. [ ] Bauwerkzeug Schritt 6: Bandpreis je Meter statt je Band + Bot; Stations-Bänder verlegen; Ende neu ziehen.
 8. [ ] Ältere Punkte weiter unten (1.6 Rest, 1.7 Rest, Phase 4 GPU-Puffer, Credits, Issues schließen, Ton selbst anhören).
+9. [ ] Block F Ziel 90 % nach 120 min (jetzt ~80 %): späte Hand-Kurve flacher oder Maschinen finden Funde/Sorten.
+10. [ ] Mulde der Maschine zeigt ihren Inhalt nicht (Greifarm mit 120/120 sieht leer aus) – Steinhaufen in der Mulde.
 Hinweis: Unity-Play verändert `Assets/_Game/Materials/M_*.mat` und `docs/screenshots/unity-0x…` – nicht mitcommitten.
 (Ältere Zeilen darunter: Stand 01.12. vormittags.)
 Erledigt heute: Phase 0 komplett · Phase 1 (1.1–1.8) bis auf Kleinigkeiten · 2.4 Band-Stufen I–IV (sichtbar, Bot 611k € / 2 h) ·
