@@ -111,7 +111,7 @@ namespace KW.Core.Economy
         /// level of the type's technology skill needed.</summary>
         public static readonly double[] LevelRate = { 1.0, 2.0, 4.0 };
         public static readonly float[] LevelReach = { 1f, 1.15f, 1.3f };
-        static readonly double[] LevelCostFactor = { 1.0, 2.5 };
+        static readonly double[] LevelCostFactor = { 1.0, 2.0 };
         public static readonly int[] LevelTech = { 0, 2, 5 };
 
         public static string LevelName(int level) => level <= 0 ? "I" : level == 1 ? "II" : "III";

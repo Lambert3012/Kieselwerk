@@ -222,8 +222,10 @@ namespace KW.Core.Tests
                     }
                     // machine stages II/III (block F): like a player who compares "+80 % for X €" with a new machine –
                     // only machines on a belt with room for the extra stones, best gain per euro first
+                    // (a stage IV belt bundles stones beyond its capacity, so there an upgrade still pays)
                     var up = st.machines.Where(m => s.Machines.CanUpgrade(m) == BuyResult.Ok && s.Machines.OnBelt(m)
-                                                    && FeedRate(s, s.Machines.HopperOf(m)) + s.Machines.Rate(m) * 0.8 < s.Network.Capacity(s.Network.Line(s.Machines.HopperOf(m))))
+                                                    && (FeedRate(s, s.Machines.HopperOf(m)) + s.Machines.Rate(m) * 0.8 < s.Network.Capacity(s.Network.Line(s.Machines.HopperOf(m)))
+                                                        || s.Network.CanUpgrade(s.Network.Line(s.Machines.HopperOf(m))) == BuyResult.Unknown))
                         .Select(m => (m, gain: s.Machines.Rate(m) * (Machines.LevelRate[m.level + 1] / Machines.LevelRate[m.level] - 1) / s.Machines.UpgradeCost(m)))
                         .OrderByDescending(x => x.gain).FirstOrDefault();
                     double newGain = machine.id == null ? 0 : s.Machines.Rate(machine.id) / machine.cost;
@@ -266,6 +268,12 @@ namespace KW.Core.Tests
             log.AppendLine($"Mountain removed: {s.Removed:P3}, fields cleared {st.sectorsDone.Count}/{s.Sectors.Count}, machines {st.machines.Count}");
             log.AppendLine($"Trips {trips}, scoops {scoops} ({failed} empty), dig {digTime / 60:0} min, walk {walkTime / 60:0} min, capacity {eco.Capacity}, per scoop {eco.Shovel.perScoop}, price/pebble {eco.PricePerPebble:0.0000}, truck {s.Machines.TruckPrice:0.0000}");
             log.AppendLine($"By hand {st.stats.dugByHand}, by machines {st.stats.dugByMachines} (belt sold {st.stats.machineSold}, earned {st.stats.machineEarned:0.00}), machine rate {s.Machines.RatePerSecond:0.00}/s, belts {s.Belts.Count}, skips waiting {st.machines.Sum(m => m.stock)}");
+            {
+                var lv2 = st.machines.Where(m => m.level == 1).ToList();
+                log.AppendLine($"Stage III check: {lv2.Count} at II, tech ok {lv2.Count(m => s.Machines.CanUpgrade(m) != BuyResult.Locked)}, " +
+                               $"on belt {lv2.Count(m => s.Machines.OnBelt(m))}, belt room {lv2.Count(m => s.Machines.OnBelt(m) && FeedRate(s, s.Machines.HopperOf(m)) + s.Machines.Rate(m) * 0.8 < s.Network.Capacity(s.Network.Line(s.Machines.HopperOf(m))))}, " +
+                               $"types {string.Join("/", lv2.Select(m => m.type).Distinct())}");
+            }
             log.AppendLine("Skills: " + string.Join(", ", st.skills.Where(k => k.level > 0).Select(k => k.id + " " + k.level)));
             log.AppendLine("Hopper lines at the end (stage, carries/s, flow/s, waiting, machines feeding: rate/s, stock in skips):");
             foreach (var l in s.Network.Lines.Where(x => x.Hopper != null))
