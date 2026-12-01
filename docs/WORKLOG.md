@@ -19,8 +19,19 @@
 
 ## TO-DO
 
-### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-12-01 nachmittags; Tests dotnet 111/111, Unity EditMode 111/111, PlayMode 10/10)
-**Neu 01.12. nachm. (Block F Runde 2, s. Block F):** Pendelbetrieb, Kolonne beim Trichter-Umsetzen, Bündelung nach Bedarf, Maschinensteine aus der Mulde bleiben Maschinen-Einnahme; Bot 2 h 2,94 Mio. €, Berg 73 %, Maschinen-Anteil 28/67/35/60 %. **Als Nächstes:** Pendeln im Editor ansehen (`AgentScripts/ShuttleShot.cs` → `ShuttleShot.Shot(-20, 1, 6, 3, 9, 50)` + `capture game_view --camera DbgCam`), dann Maschinen-Anteil früh/90 min (Funde auch für Maschinen), dann Bauwerkzeug Schritt 6.
+### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-12-01 abends; alles gepusht; Tests dotnet 114/114, Unity zuletzt EditMode 111 + PlayMode 10 grün)
+**Heute (Block F, Details unter Block F):** Pendelbetrieb · Kolonne beim Trichter-Umsetzen · Bündelung nach Bedarf · Maschinensteine aus der Mulde = Maschinen-Einnahme · Schrott der Maschinen fährt mit · erstes Band 12 € · Skill **Disponent** (unity-78) · **Maschinen-Info mit Wartegrund** (Blick auf Maschine: gräbt / pendelt / Mulde voll / Trichter voll / kein Kies; `Machines.StateOf`, `Texts.MachineInfo`). Bot 2 h: Maschinen-Anteil 14/67/71/81 %, Berg 87 %.
+
+**TO-DO in dieser Reihenfolge:**
+1. [ ] Maschinen-Info im Spiel ansehen (Play, an eine Maschine stellen, Prompt prüfen; DE/EN-Länge) – bisher nur kompiliert.
+2. [ ] Pendeln + Kolonne + Disponent im Spiel ansehen (`AgentScripts/ShuttleShot.cs`: `ShuttleShot.Shot(-20, 1, 6, 3, 9, 50)` + `capture game_view --camera DbgCam`; `TreeShot.Show("disp")`) – in frischer Welt, der Editor-Spielstand ist für Bilder zu vollgebaut.
+3. [ ] Unity-Batch-Tests erneut (`tools/unity.ps1 test`; Editor vorher schließen – er ist evtl. noch minimiert offen).
+4. [ ] Block F: Maschinen-Anteil früh (30 min: 14 %, Ziel 50) – frühes Band hilft der Hand mehr; Ideen: „Bandmotoren 1“ früher, Greifarm-Mulde direkt am Band.
+5. [ ] Block F: „Mulde voll“ als HUD-Hinweis; Fuhrpark zeigt Einkommensanteil + Zustände (wie viele pendeln/stehen).
+6. [ ] Block F: Ausbau je Maschine (Stufe I–III), eigene Rolle je Maschine.
+7. [ ] Bauwerkzeug Schritt 6: Bandpreis je Meter statt je Band + Bot; Stations-Bänder verlegen; Ende neu ziehen.
+8. [ ] Ältere Punkte weiter unten (1.6 Rest, 1.7 Rest, Phase 4 GPU-Puffer, Credits, Issues schließen, Ton selbst anhören).
+Hinweis: Unity-Play verändert `Assets/_Game/Materials/M_*.mat` und `docs/screenshots/unity-0x…` – nicht mitcommitten.
 (Ältere Zeilen darunter: Stand 01.12. vormittags.)
 Erledigt heute: Phase 0 komplett · Phase 1 (1.1–1.8) bis auf Kleinigkeiten · 2.4 Band-Stufen I–IV (sichtbar, Bot 611k € / 2 h) ·
 Silo-LED-Tafel · Mitfahren · Stau-Lampe/Bunker · Bandwaage · Trichter umsetzen · Wünschelrute · Fund-Drohne · tote Skills gesperrt ·
