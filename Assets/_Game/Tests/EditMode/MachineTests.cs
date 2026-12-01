@@ -256,6 +256,31 @@ namespace KW.Core.Tests
         }
 
         [Test]
+        public void ABeltMachine_NeverCreepsOutOfItsFeedCircle_ButShuttlesInstead()
+        {
+            // seen in the game (fresh world, ShuttleShot): hopper 20 m before the mountain foot, an arm next to it crept
+            // along the rim of the feed circle until it was outside, lost its belt, filled its skip and stood still
+            var s = NewSession(1e6);
+            s.State.milestone = 99;
+            s.State.SetLevel("shov", 2);
+            float foot = 5f;
+            while (s.Field.SampleHeight(-20, foot) < 0.3f && foot < 80f) foot += 0.25f;
+            var m = s.Machines.Buy("arm", -20, foot - 18f, 0);
+            var h = s.Belts.Buy(-20, foot - 20.5f);
+            Assume.That(h, Is.Not.Null);
+            bool shuttled = false;
+            for (int i = 0; i < 6000; i++)
+            {
+                s.Tick(0.1f);
+                if (m.shuttle != 0) shuttled = true;
+                if (m.shuttle == 0)
+                    Assert.That(s.Machines.HopperOf(m), Is.SameAs(h), $"at its post it stays on its belt (tick {i}, at {m.x:0.0},{m.z:0.0})");
+            }
+            Assert.That(shuttled, "the feed circle is empty: it shuttles to the gravel");
+            Assert.That(s.Machines.StateOf(m), Is.Not.EqualTo(MachineState.SkipFull));
+        }
+
+        [Test]
         public void IncomeWindow_ShowsTheMachineShareOfTheLastMinutes()
         {
             var w = new IncomeWindow(60f, 10f);

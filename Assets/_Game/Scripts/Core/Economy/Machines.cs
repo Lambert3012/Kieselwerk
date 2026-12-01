@@ -230,6 +230,12 @@ namespace KW.Core.Economy
             float step = Math.Min((m.shuttle == 1 ? DriveSpeed : CreepSpeed) * dt, d - reach);
             m.x += dx / d * step;
             m.z += dz / d * step;
+            if (hopper != null && m.shuttle != 1)
+            {
+                // safety net: a machine at its post never leaves its hopper's feed circle
+                float lim = _cfg.beltFeedRadius * 0.95f, hx = m.x - hopper.x, hz = m.z - hopper.z, hd = (float)Math.Sqrt(hx * hx + hz * hz);
+                if (hd > lim) { m.x = hopper.x + hx / hd * lim; m.z = hopper.z + hz / hd * lim; }
+            }
             m.yaw = (float)(Math.Atan2(dx, dz) * 180.0 / Math.PI);
             _targets.Remove(m);
             Moved?.Invoke(m);
@@ -253,8 +259,14 @@ namespace KW.Core.Economy
                     if (d2 >= bestD) continue;
                     int q = _field.CellAt(x, z);
                     if (q < 0 || _field.Count(q) < 2) continue;
-                    // stay on the belt: the stop point (reach in front of the gravel) must be inside the feed circle
-                    if (hopper != null && (x - hopper.x) * (x - hopper.x) + (z - hopper.z) * (z - hopper.z) > (feed + Reach(m.type)) * (feed + Reach(m.type))) continue;
+                    // stay on the belt: the stop point (where Creep halts, 0.75 reach short of the gravel on the way
+                    // from here) must be inside the feed circle – else the machine leaves its belt and fills its skip
+                    if (hopper != null)
+                    {
+                        float dd = (float)Math.Sqrt(d2), stopR = Reach(m.type) * 0.75f;
+                        float sx = dd > stopR ? x - (x - m.x) / dd * stopR : m.x, sz = dd > stopR ? z - (z - m.z) / dd * stopR : m.z;
+                        if ((sx - hopper.x) * (sx - hopper.x) + (sz - hopper.z) * (sz - hopper.z) > feed * feed) continue;
+                    }
                     bestD = d2; bx = x; bz = z;
                 }
             return (bx, bz, 0f);
