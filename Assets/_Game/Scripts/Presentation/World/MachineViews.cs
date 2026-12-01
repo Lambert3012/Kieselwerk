@@ -25,6 +25,7 @@ namespace KW.Presentation.World
             public Transform Pile;       // gravel heap in the machine's skip, grows with the stock
             public Transform[] PileStones;   // single stones of the heap, lowest first
             public int PileShown = -1;
+            public Renderer Beacon;          // stage III: amber beacon that flashes while the machine works
             public float Top = -1;
             public AudioSource Engine;   // motor loop at the machine (3D)
             public Vector3 LastTip;
@@ -173,6 +174,15 @@ namespace KW.Presentation.World
             Show("Plate3", lvl == 2);
             Show("Beacon", lvl == 2);
             Show("Exhaust", lvl == 2);
+            rig.Beacon = null;
+            if (lvl == 2 && kit.transform.Find("Beacon") is Transform bt && bt.GetComponent<MeshRenderer>() is MeshRenderer br)
+            {
+                // the dome gets its own amber paint (KW/Prop reads _EmissionColor without a keyword) – flashed per rig
+                var arr = br.sharedMaterials;
+                for (int i = 0; i < arr.Length; i++) if (arr[i] != null && arr[i].name.Contains("Light")) arr[i] = BeaconMaterial();
+                br.sharedMaterials = arr;
+                rig.Beacon = br;
+            }
             // on the machine's base, rear left corner, scaled with the machine
             var b = MachineRig.Find(rig.Root, "Base");
             Bounds bb = new Bounds(Vector3.zero, Vector3.one);
@@ -188,6 +198,34 @@ namespace KW.Presentation.World
             kit.transform.localScale = Vector3.one * sc;
             kit.transform.localPosition = new Vector3(bb.min.x + 0.14f * sc, bb.max.y, bb.min.z + 0.14f * sc);
             kit.transform.localRotation = Quaternion.identity;
+        }
+
+        Material _beaconMat;
+        MaterialPropertyBlock _beaconBlock;
+        static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
+
+        Material BeaconMaterial()
+        {
+            if (_beaconMat != null) return _beaconMat;
+            _mats.TryGetValue("Paint_Yellow", out var src);
+            _beaconMat = src != null ? new Material(src) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            _beaconMat.name = "M_Beacon_Amber";
+            if (_beaconMat.HasProperty("_BaseColor")) _beaconMat.SetColor("_BaseColor", new Color(1f, 0.5f, 0.05f));
+            if (_beaconMat.HasProperty(EmissionId)) _beaconMat.SetColor(EmissionId, Color.black);
+            return _beaconMat;
+        }
+
+        /// <summary>Stage III beacon: a rotating-beacon flash (sharp pulse ~1.4 Hz, own phase per machine), dark when
+        /// the machine stands still with a full skip.</summary>
+        void BeaconTick(Rig r, bool full)
+        {
+            if (r.Beacon == null) return;
+            _beaconBlock ??= new MaterialPropertyBlock();
+            float phase = (r.Rec.GetHashCode() & 1023) / 1023f;
+            float k = full ? 0f : Mathf.Pow(Mathf.Max(0f, Mathf.Sin((Time.time * 1.4f + phase) * Mathf.PI * 2f)), 8f);
+            r.Beacon.GetPropertyBlock(_beaconBlock);
+            _beaconBlock.SetColor(EmissionId, new Color(1f, 0.45f, 0.05f) * (0.3f + 7f * k));
+            r.Beacon.SetPropertyBlock(_beaconBlock);
         }
 
         Material LevelMaterial(string basis, int lvl)
@@ -357,6 +395,7 @@ namespace KW.Presentation.World
                 }
                 FullMarker(r, full);
                 SkipPile(r);
+                BeaconTick(r, full);
                 EngineSound(r, full, dt);
             }
         }
