@@ -238,14 +238,66 @@ namespace KW.Core.Economy
         }
 
         /// <summary>The feed circle is dug out: look for gravel within reach of a shuttle run from here (the post).</summary>
-        void StartShuttle(MachineRecord m)
+        bool StartShuttle(MachineRecord m)
         {
             m.hx = m.x; m.hz = m.z;
             var g = FindGoal(m, null, true);
-            if (float.IsNaN(g.x)) return;
+            if (float.IsNaN(g.x)) return false;
             m.shuttle = 1;
             _goals[m] = g;
             _targets.Remove(m);
+            return true;
+        }
+
+        /// <summary>Most machines a dispatcher sends to one hopper (its feed circle stays workable).</summary>
+        public const int DispatchCrew = 10;
+
+        /// <summary>Skill "disp" (dispatcher): a machine without any gravel within a shuttle run drives by itself to a
+        /// free place at the nearest hopper that still has gravel around it and fewer than <see cref="DispatchCrew"/>
+        /// machines. Returns false if there is none (it stays idle).</summary>
+        public bool Dispatch(MachineRecord m)
+        {
+            if (Belts == null || S.hoppers == null) return false;
+            var own = HopperOf(m);
+            HopperRecord best = null;
+            float bestD = float.MaxValue, bx = 0, bz = 0;
+            float r = _cfg.beltFeedRadius * 0.9f;
+            foreach (var h in S.hoppers)
+            {
+                if (h == own) continue;
+                float dh = (h.x - m.x) * (h.x - m.x) + (h.z - m.z) * (h.z - m.z);
+                if (dh >= bestD || !GravelWithin(h.x, h.z)) continue;
+                int crew = 0;
+                foreach (var o in S.machines) if (o != m && HopperOf(o) == h) crew++;
+                if (crew >= DispatchCrew) continue;
+                if (!FreeSpot(h, m, r, out float sx, out float sz)) continue;
+                best = h; bestD = dh; bx = sx; bz = sz;
+            }
+            if (best == null) return false;
+            Relocate(m, bx, bz);
+            return true;
+        }
+
+        bool FreeSpot(HopperRecord h, MachineRecord self, float r, out float x, out float z)
+        {
+            for (float dz = -r; dz <= r; dz += 2.5f)
+                for (float dx = -r; dx <= r; dx += 2.5f)
+                {
+                    float d2 = dx * dx + dz * dz;
+                    if (d2 > r * r || d2 < 4f) continue;
+                    x = h.x + dx; z = h.z + dz;
+                    bool taken = false;
+                    foreach (var o in S.machines)
+                    {
+                        if (o == self) continue;
+                        float ox = o.shuttle != 0 ? o.hx : o.x, oz = o.shuttle != 0 ? o.hz : o.z;   // its post
+                        if ((ox - x) * (ox - x) + (oz - z) * (oz - z) < 6.25f) { taken = true; break; }
+                    }
+                    if (taken || Belts.Feeding(x, z) != h || !GravelWithin(x, z)) continue;
+                    return true;
+                }
+            x = z = 0;
+            return false;
         }
 
         /// <summary>Is there gravel within a shuttle run of this spot (for placing a machine next to a dug-out hopper)?</summary>
@@ -349,7 +401,8 @@ namespace KW.Core.Economy
                     m.acc = Math.Min(m.acc, 1);
                     int found = Creep(m, hopper, dt);
                     if (found <= 0 && away) GoHome(m);   // nothing left out there: back with what it has
-                    else if (found == 0 && hopper != null && m.stock == 0) StartShuttle(m);
+                    else if (found == 0 && m.stock == 0 && (hopper == null || !StartShuttle(m)) && S.Level("disp") > 0)
+                        Dispatch(m);   // nothing even for a shuttle run: the dispatcher sends it to a hopper with gravel
                     continue;
                 }
                 float tx = _field.CellX(q), tz = _field.CellZ(q);

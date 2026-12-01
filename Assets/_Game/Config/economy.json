@@ -422,15 +422,14 @@
       "requires": []
     },
     {
-      "id": "beltB",
-      "planned": true,
+      "id": "disp",
       "branch": "ops",
       "row": 1,
       "col": 0,
-      "nameDe": "Bandsieb",
-      "nameEn": "Belt screen",
-      "max": 5,
-      "baseCost": 800,
+      "nameDe": "Disponent",
+      "nameEn": "Dispatcher",
+      "max": 1,
+      "baseCost": 20000,
       "factor": 3.5,
       "costs": [],
       "requires": [

@@ -66,7 +66,7 @@ namespace KW.Presentation
                 case "pow": { var v = Math.Round(100 / Math.Pow(0.85, n) - 100); return L($"Graben {v} % schneller", $"Dig {v}% faster"); }
                 case "reach": { var v = (cfg.baseReach + n).ToString("0.#", C); return L($"Reichweite {v} m", $"Reach {v} m"); }
                 case "wide": return L($"Schaufel {15 * n} % breiter", $"Shovel {15 * n}% wider");
-                case "hand": return L($"Selbst gegrabener Kies +{20 * n} % wert", $"Hand-dug gravel +{20 * n}% value");
+                case "hand": return L($"Selbst gegrabener Kies +{cfg.handBonusPerLevel * 100 * n:0} % wert", $"Hand-dug gravel +{cfg.handBonusPerLevel * 100 * n:0}% value");
                 case "crit": return L($"{5 * n} % Chance auf doppelte Ladung", $"{5 * n}% chance of a double load");
                 case "shoes": return L($"Laufen {15 * n} % schneller", $"Walk {15 * n}% faster");
                 case "jump": return L($"Springen {15 * n} % höher", $"Jump {15 * n}% higher");
@@ -76,6 +76,7 @@ namespace KW.Presentation
                 case "radio": return L($"Taste {UI.InputGlyphs.Name("Q")} verkauft von überall", $"Press {UI.InputGlyphs.Name("Q")} to sell from anywhere");
                 case "truck": return L($"Maschinen-Mulden fassen +{cfg.binBonusPerLevel * n * 100:0} %", $"Machine skips hold +{cfg.binBonusPerLevel * n * 100:0}%");
                 case "crew": return L($"Alle Maschinen +{cfg.crewBonusPerLevel * 100 * n:0} % schneller", $"All machines +{cfg.crewBonusPerLevel * 100 * n:0}% faster");
+                case "disp": return L("Maschinen ohne Kies fahren selbst zum nächsten Trichter mit Kies", "Machines without gravel drive to the nearest hopper with gravel by themselves");
                 case "mR": return L($"Maschinen-Reichweite +{cfg.boomReachPerLevel * 100 * n:0} %", $"Machine reach +{cfg.boomReachPerLevel * 100 * n:0}%");
                 case "det": return L($"Piept bei Funden im Umkreis von {cfg.detectorRangeBase + cfg.detectorRangePerLevel * n:0} m", $"Beeps near finds within {cfg.detectorRangeBase + cfg.detectorRangePerLevel * n:0} m");
                 case "treasure": return L($"Funde +{cfg.treasureBonusPerLevel * 100 * n:0} % wert", $"Finds worth +{cfg.treasureBonusPerLevel * 100 * n:0}%");
@@ -107,6 +108,6 @@ namespace KW.Presentation
             id is "shov" or "bin" or "pow" or "reach" or "wide" or "hand" or "shoes" or "jump" or "sprint"
                 or "trade" or "sieb" or "silo" or "shake" or "wash" or "press" or "polish" or "market" or "bulk"
                 or "crit" or "magnet" or "pockets" or "radio" or "det" or "treasure" or "glitter" or "junkV" or "sorter"
-                or "truck" or "crew" or "mR" or "bspd" or "dowse" or "drone" || id.StartsWith("tech_");
+                or "truck" or "crew" or "disp" or "mR" or "bspd" or "dowse" or "drone" || id.StartsWith("tech_");
     }
 }

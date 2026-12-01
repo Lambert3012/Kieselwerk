@@ -166,7 +166,12 @@ namespace KW.Presentation.UI
                     g.Closed(0.6f, 0.44f, 0.8f, 0.44f, 0.94f, 0.6f, 0.94f, 0.72f, 0.6f, 0.72f);
                     g.Dot(0.24f, 0.78f, 0.09f); g.Dot(0.76f, 0.78f, 0.09f);
                     break;
-                case "beltB": // conveyor
+                case "disp": // dispatcher: a route from a dot to a hopper
+                    g.Dot(0.18f, 0.8f, 0.09f);
+                    g.Line(0.18f, 0.8f, 0.18f, 0.56f, 0.64f, 0.56f, 0.64f, 0.44f);
+                    g.Fill(0.54f, 0.46f, 0.74f, 0.46f, 0.64f, 0.34f);   // arrow head into the hopper
+                    g.Closed(0.4f, 0.06f, 0.88f, 0.06f, 0.72f, 0.3f, 0.56f, 0.3f);
+                    break;
                 case "hopper":
                     g.Ring(0.2f, 0.62f, 0.12f); g.Ring(0.8f, 0.62f, 0.12f);
                     g.Line(0.2f, 0.5f, 0.8f, 0.5f); g.Line(0.2f, 0.74f, 0.8f, 0.74f);

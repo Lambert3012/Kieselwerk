@@ -213,6 +213,43 @@ namespace KW.Core.Tests
         static long Capacity(GameSession s, MachineRecord m) => s.Machines.Capacity(m);
 
         [Test]
+        public void TheDispatcher_SendsAMachineWithoutGravel_ToAHopperWithGravel()
+        {
+            var s = NewSession(1e6);
+            s.State.milestone = 99;
+            float foot = 0;
+            while (s.Field.Count(s.Field.CellAt(0, foot)) < 2 && foot < 100) foot += 1;
+            var idle = s.Machines.Buy("arm", -400, -400, 0);              // far outside the world: no gravel at all
+            var h = s.Belts.Buy(0, foot - 6f);                            // a hopper right at the mountain foot
+            Assert.That(h, Is.Not.Null);
+            for (int i = 0; i < 100; i++) s.Tick(0.1f);
+            Assert.That(idle.x, Is.EqualTo(-400f), "without the skill it waits for the player");
+            s.State.SetLevel("disp", 1);
+            for (int i = 0; i < 100; i++) s.Tick(0.1f);
+            Assert.That(idle.shuttle, Is.EqualTo(2), "drives to its new post");
+            Assert.That(s.Machines.HopperOf(idle), Is.SameAs(h), "and belongs to the hopper with gravel");
+            for (int i = 0; i < 3000 && idle.shuttle != 0; i++) s.Tick(0.1f);
+            Assert.That(idle.shuttle, Is.Not.EqualTo(2), "arrived");
+            long dug = idle.dug;
+            for (int i = 0; i < 600; i++) s.Tick(0.1f);
+            Assert.That(idle.dug, Is.GreaterThan(dug), "and digs there");
+        }
+
+        [Test]
+        public void TheDispatcher_FillsAHopperWithAtMostTenMachines()
+        {
+            var s = NewSession(1e6);
+            s.State.milestone = 99;
+            s.State.SetLevel("disp", 1);
+            float foot = 0;
+            while (s.Field.Count(s.Field.CellAt(0, foot)) < 2 && foot < 100) foot += 1;
+            var ms = Enumerable.Range(0, 14).Select(i => s.Machines.Buy("arm", -400 - 3 * i, -400, 0)).ToList();
+            var h = s.Belts.Buy(0, foot - 6f);
+            for (int i = 0; i < 100; i++) s.Tick(0.1f);
+            Assert.That(ms.Count(m => s.Machines.HopperOf(m) == h), Is.EqualTo(Machines.DispatchCrew));
+        }
+
+        [Test]
         public void MovingAHopper_ItsMachinesDriveAlong_AndKeepTheirPlaces()
         {
             var s = NewSession(1000);
