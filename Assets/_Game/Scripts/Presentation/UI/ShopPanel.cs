@@ -19,6 +19,8 @@ namespace KW.Presentation.UI
         readonly Machines _machines;
         readonly Belts _belts;
         readonly Crane _crane;
+        readonly IncomeWindow _income;
+        Label _fleetSummary;
         readonly Func<string, bool> _hasModel;
         readonly Dictionary<string, FleetCard> _fleet = new Dictionary<string, FleetCard>();
         public bool IsOpen { get; private set; }
@@ -48,6 +50,7 @@ namespace KW.Presentation.UI
             _machines = session.Machines;
             _belts = session.Belts;
             _crane = session.Crane;
+            _income = session.Income;
             _hasModel = hasModel;
             _backdrop = new VisualElement();
             _backdrop.AddToClassList("shop-backdrop");
@@ -119,6 +122,10 @@ namespace KW.Presentation.UI
                                           "Buy, then set it down in the world. Machines dig on their own – next to a belt hopper their gravel earns the full price."));
             intro.AddToClassList("fleet-intro");
             page.Add(intro);
+            _fleetSummary = new Label();
+            _fleetSummary.AddToClassList("fleet-intro");
+            _fleetSummary.AddToClassList("fleet-summary");
+            page.Add(_fleetSummary);
             var grid = new VisualElement();
             grid.AddToClassList("fleet-grid");
             page.Add(grid);
@@ -175,6 +182,7 @@ namespace KW.Presentation.UI
         void RefreshFleet()
         {
             var accent = SkillTreeView.BranchColors["auto"];
+            RefreshFleetSummary();
             foreach (var kv in _fleet)
             {
                 var c = kv.Value;
@@ -227,7 +235,7 @@ namespace KW.Presentation.UI
                     c.Count.text = n > 0 ? "× " + n : "";
                     c.Stats.text = Texts.L($"{Texts.Rate(_machines.Rate(kv.Key))} Steine/s · Reichweite {Texts.Meters(_machines.Reach(kv.Key))}",
                                            $"{Texts.Rate(_machines.Rate(kv.Key))} stones/s · reach {Texts.Meters(_machines.Reach(kv.Key))}");
-                    c.Note.text = "";
+                    c.Note.text = n > 0 ? Texts.FleetStates(_machines.CountStates(kv.Key)) : "";
                     if (soon) c.Cost.text = Texts.L("kommt bald", "coming soon");
                     else if (locked && _eco.S.Level("shov") < d.shovelRequires)
                         c.Cost.text = Texts.L("braucht ", "needs ") + Texts.Name(_eco.Cfg.shovels[System.Math.Min(d.shovelRequires, _eco.Cfg.shovels.Length - 1)]);
@@ -238,6 +246,23 @@ namespace KW.Presentation.UI
                 c.Card.EnableInClassList("affordable", can);
                 c.Glyph.Set(c.Glyph.Id, locked || soon ? new Color(0.45f, 0.45f, 0.48f) : can ? accent : new Color(0.93f, 0.91f, 0.86f));
             }
+        }
+
+        /// <summary>Block F: how much the machines earn (share of the last 5 minutes) and what they are doing.</summary>
+        void RefreshFleetSummary()
+        {
+            if (_fleetSummary == null) return;
+            int total = 0;
+            var n = _machines.CountStates();
+            foreach (var k in n) total += k;
+            if (total == 0) { _fleetSummary.style.display = DisplayStyle.None; return; }
+            _fleetSummary.style.display = DisplayStyle.Flex;
+            double share = _income.MachineShare;
+            int mins = Math.Max(1, (int)Math.Round(_income.Span / 60.0));
+            string head = double.IsNaN(share) || _income.Span < 30
+                ? Texts.L("Maschinen-Anteil: wird gemessen …", "Machine share: measuring …")
+                : Texts.L($"Maschinen bringen {share * 100:0} % deiner Einnahmen (letzte {mins} min)", $"Machines earn {share * 100:0}% of your income (last {mins} min)");
+            _fleetSummary.text = head + "  ·  " + Texts.FleetStates(n);
         }
 
         // ------------------------------------------------------------------ tabs

@@ -27,6 +27,8 @@ namespace KW.Core
         public readonly Stations Stations;
         public readonly BeltNetwork Network;   // belts carry, stations process, the silo pays (plan 16 step 1.1)
         public readonly Crane Crane;
+        /// <summary>Machines' share of the income over the last 5 minutes (fleet page); fed by the game loop.</summary>
+        public readonly IncomeWindow Income = new IncomeWindow();
         public readonly WheelLoader Loader;
         public readonly Sectors Sectors;
         public GameState State => Economy.S;

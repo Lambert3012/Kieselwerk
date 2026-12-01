@@ -166,6 +166,14 @@ namespace KW.Core.Economy
             return MachineState.Digging;
         }
 
+        /// <summary>How many machines are in each <see cref="MachineState"/> (index = state): fleet card + HUD hint.</summary>
+        public int[] CountStates(string type = null)
+        {
+            var n = new int[Enum.GetValues(typeof(MachineState)).Length];
+            foreach (var m in S.machines) if (type == null || m.type == type) n[(int)StateOf(m)]++;
+            return n;
+        }
+
         /// <summary>Out digging beyond the feed circle or driving back to its hopper.</summary>
         public bool Shuttling(MachineRecord m) => m.shuttle != 0;
 

@@ -168,6 +168,7 @@
 /* ---------------- fleet */
 .fleet { flex-grow: 1; }
 .fleet-intro { font-size: 15px; color: rgba(246, 243, 236, 0.7); white-space: normal; margin: 4px 4px 14px 4px; max-width: 900px; }
+.fleet-summary { color: rgb(255, 196, 64); -unity-font-style: bold; margin-top: -8px; }
 .fleet-grid { flex-direction: row; flex-wrap: wrap; }
 .fleet-card {
     width: 262px; min-height: 236px; margin: 0 14px 14px 0; padding: 14px 16px 46px 16px; border-radius: 16px; background-color: rgb(26, 27, 32);

@@ -562,7 +562,8 @@ namespace KW.Presentation
                 {
                     // the machine's bin is emptied by hand into the bucket (sell it at the silo or a hopper)
                     Hud.SetPrompt(Texts.L("Mulde leeren", "Empty the skip") + $" · {Texts.Count(r.Rec.stock)} / {Texts.Count(cap)}",
-                        Session.Economy.BagFull ? Texts.L("Eimer voll!", "Bucket full!") : Texts.Name(d) + Texts.L($" · {InputGlyphs.Name("R")} umsetzen", $" · {InputGlyphs.Name("R")} to move"));
+                        Session.Economy.BagFull ? Texts.L("Eimer voll!", "Bucket full!")
+                            : Texts.Name(d) + " · " + Texts.MachineStateShort(Session.Machines.StateOf(r.Rec)) + Texts.L($" · {InputGlyphs.Name("R")} umsetzen", $" · {InputGlyphs.Name("R")} to move"));
                     if (use) UnloadMachine(r);
                 }
                 else
@@ -1400,10 +1401,46 @@ namespace KW.Presentation
             Save();
         }
 
+        int[] _fleetStates;
+        float _fleetStatesAge = 99f, _skipFullToastAt = -999f;
+        int _skipsFullSeen;
+
+        /// <summary>Machine states, recounted twice a second (HUD hint, fleet page).</summary>
+        public int[] FleetStates
+        {
+            get
+            {
+                if (_fleetStates == null || _fleetStatesAge > 0.5f) { _fleetStates = Session.Machines.CountStates(); _fleetStatesAge = 0; }
+                return _fleetStates;
+            }
+        }
+
         void UpdateHint()
         {
+            _fleetStatesAge += Time.unscaledDeltaTime;
+            Session.Income.Sample(State.stats.playSeconds, State.stats.earned, State.stats.machineEarned);
+            int full = FleetStates[(int)KW.Core.Economy.MachineState.SkipFull];
+            if (full > _skipsFullSeen && Time.unscaledTime - _skipFullToastAt > 90f)
+            {
+                // block F "less babysitting": a machine that stops because its skip is full is news, once in a while
+                _skipFullToastAt = Time.unscaledTime;
+                Hud.Toast(Texts.L("Eine Mulde ist voll – die Maschine steht. Leeren (E) oder an einen Trichter stellen",
+                                  "A skip is full – the machine has stopped. Empty it (E) or set it next to a hopper"), false, 3f);
+                _snd.Play(_snd.Denied, 0.18f, 1.25f);
+            }
+            _skipsFullSeen = full;
             string id = Session.Economy.CheapestAvailable();
-            if (id != null && Session.Economy.CanBuy(id) == BuyResult.Ok && !Shop.IsOpen)
+            if (full > 0 && !Shop.IsOpen)
+                Hud.SetHint(Texts.L(full == 1 ? "1 Mulde voll – Maschine steht · E leeren oder Band bauen" : $"{full} Mulden voll – Maschinen stehen · E leeren oder Band bauen",
+                                    full == 1 ? "1 skip full – machine stopped · E to empty or build a belt" : $"{full} skips full – machines stopped · E to empty or build a belt"));
+            else if (FleetStates[(int)KW.Core.Economy.MachineState.BeltJammed] >= 3 && !Shop.IsOpen)
+            {
+                // the belt is the bottleneck: machines dig, but their hopper is full (block F, seen in a real save: 14 of 16)
+                int j = FleetStates[(int)KW.Core.Economy.MachineState.BeltJammed];
+                Hud.SetHint(Texts.L($"{j} Maschinen warten an vollen Trichtern · Band ausbauen ({InputGlyphs.Name("U")}) oder zweites Band",
+                                    $"{j} machines wait at full hoppers · upgrade the belt ({InputGlyphs.Name("U")}) or add a second one"));
+            }
+            else if (id != null && Session.Economy.CanBuy(id) == BuyResult.Ok && !Shop.IsOpen)
                 Hud.SetHint($"{Texts.L("Genug Geld für", "You can afford")}: {Texts.Name(_cfg.Skill(id))} ({Texts.Money(Session.Economy.NextCost(id))}) · T");
             else Hud.SetHint(null);
         }

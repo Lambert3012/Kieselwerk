@@ -249,6 +249,28 @@ namespace KW.Core.Tests
             Assert.That(s.Machines.StateOf(dig), Is.EqualTo(MachineState.Digging));
             dig.shuttle = 1; Assert.That(s.Machines.StateOf(dig), Is.EqualTo(MachineState.ShuttleOut));
             dig.shuttle = 2; Assert.That(s.Machines.StateOf(dig), Is.EqualTo(MachineState.ShuttleBack));
+            var n = s.Machines.CountStates();
+            Assert.That(n[(int)MachineState.SkipFull], Is.EqualTo(1), "the HUD counts full skips");
+            Assert.That(n[(int)MachineState.ShuttleBack], Is.EqualTo(1));
+            Assert.That(n.Sum(), Is.EqualTo(2), "every machine in exactly one state");
+        }
+
+        [Test]
+        public void IncomeWindow_ShowsTheMachineShareOfTheLastMinutes()
+        {
+            var w = new IncomeWindow(60f, 10f);
+            Assert.That(double.IsNaN(w.MachineShare), "no income yet");
+            double all = 0, mach = 0;
+            for (int t = 0; t <= 120; t++)
+            {
+                // first minute: hand only (1 €/s); second minute: 3 €/s from machines on top
+                all += 1; if (t > 60) { all += 3; mach += 3; }
+                w.Sample(t, all, mach);
+            }
+            Assert.That(w.Span, Is.EqualTo(60).Within(0.01), "the window slides");
+            Assert.That(w.MachineShare, Is.EqualTo(0.75).Within(0.02), "only the last minute counts");
+            w.Sample(5, 10, 0);
+            Assert.That(w.Span, Is.EqualTo(0), "time running backwards = new run, window starts over");
         }
 
         [Test]

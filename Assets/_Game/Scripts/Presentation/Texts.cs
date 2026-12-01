@@ -120,6 +120,35 @@ namespace KW.Presentation
             }
         }
 
+        /// <summary>Short state word for the "empty the skip" prompt (the skip count is in the first line already).</summary>
+        public static string MachineStateShort(KW.Core.Economy.MachineState st)
+        {
+            switch (st)
+            {
+                case KW.Core.Economy.MachineState.SkipFull: return L("Mulde voll – steht still", "skip full – stopped");
+                case KW.Core.Economy.MachineState.NoGravel: return L("kein Kies in Reichweite", "no gravel in reach");
+                case KW.Core.Economy.MachineState.BeltJammed: return L("Trichter voll", "hopper full");
+                case KW.Core.Economy.MachineState.ShuttleOut:
+                case KW.Core.Economy.MachineState.ShuttleBack: return L("pendelt", "shuttling");
+                default: return L("gräbt", "digging");
+            }
+        }
+
+        /// <summary>Fleet summary: "6 graben · 2 pendeln · 1 Mulde voll" (only the states that occur).</summary>
+        public static string FleetStates(int[] n)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            void Add(KW.Core.Economy.MachineState st, string de, string en) { int k = n[(int)st]; if (k > 0) parts.Add(k + " " + L(de, en)); }
+            Add(KW.Core.Economy.MachineState.Digging, n[0] == 1 ? "gräbt" : "graben", "digging");
+            int sh = n[(int)KW.Core.Economy.MachineState.ShuttleOut] + n[(int)KW.Core.Economy.MachineState.ShuttleBack];
+            if (sh > 0) parts.Add(sh + " " + L(sh == 1 ? "pendelt" : "pendeln", "shuttling"));
+            bool oneFull = n[(int)KW.Core.Economy.MachineState.SkipFull] == 1;
+            Add(KW.Core.Economy.MachineState.SkipFull, oneFull ? "Mulde voll" : "Mulden voll", oneFull ? "skip full" : "skips full");
+            Add(KW.Core.Economy.MachineState.BeltJammed, "am vollen Trichter", "at a full hopper");
+            Add(KW.Core.Economy.MachineState.NoGravel, "ohne Kies", "without gravel");
+            return string.Join(" · ", parts);
+        }
+
         /// <summary>Skills whose effect is already wired into the vertical slice.</summary>
         public static bool IsActiveInSlice(string id) =>
             id is "shov" or "bin" or "pow" or "reach" or "wide" or "hand" or "shoes" or "jump" or "sprint"
