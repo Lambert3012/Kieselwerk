@@ -26,7 +26,7 @@
 1. [ ] Figma: Board „Maschinen-Stufen I/II/III (Block F)“ im Art-Direction-File ist **halbfertig** (Komponente StageCard + 2 Instanzen, Starter-Limit) → aufräumen und fertig bauen (Teile in die Komponente, Instanzen nur `visible`; ein Aufruf; kein `whoami` vorher).
 2. [ ] Block F: eigene Rolle je Maschine (Greifarm sortiert Funde/Sorten vom Band, Saugrohr flache Stellen, Bagger löst Hänge …).
 3. [ ] Block F Ziel 90 % Maschinen-Anteil nach 120 min (jetzt ~80 %): späte Hand-Kurve flacher oder Maschinen finden Funde/Sorten (hängt an 2).
-4. [ ] Stufe III wird im Bot nie gekauft (Technik 5 zu spät / ×4 für 2,5× zu schwach?) – prüfen.
+4. [x] Stufe III: Bot-Check war zu streng (Endstufen-Bänder bündeln); III jetzt 2× Preis, bleibt Endspiel-Option (Bericht docs/balance/2026-12-01-bot-stufe3.txt).
 5. [ ] Bauwerkzeug Schritt 6: Bandpreis je Meter statt je Band + Bot (Vorsicht: erstes Band 12 € ist frühe Balance-Stütze).
 6. [ ] Ältere Punkte weiter unten (1.6 Rest, 1.7 Rest, Phase 4 GPU-Puffer, Credits, Issues schließen, Ton selbst anhören).
 7. [ ] `Assets/_Game/Models/Yard/Props/WheelLoader.fbx` ist nach einem headless-Lauf von `build_yard.py --only loader` binär verändert (gleicher Inhalt) – nicht committen oder bewusst neu bauen.
