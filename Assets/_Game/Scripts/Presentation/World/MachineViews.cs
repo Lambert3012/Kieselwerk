@@ -23,6 +23,8 @@ namespace KW.Presentation.World
             public int PendingPebbles;
             public Transform FullMark;   // bouncing "!" while the bin is full
             public Transform Pile;       // gravel heap in the machine's skip, grows with the stock
+            public Transform[] PileStones;   // single stones of the heap, lowest first
+            public int PileShown = -1;
             public float Top = -1;
             public AudioSource Engine;   // motor loop at the machine (3D)
             public Vector3 LastTip;
@@ -34,6 +36,7 @@ namespace KW.Presentation.World
         public Material GhostOk, GhostBad;
         public Mesh[] PebbleMeshes;
         public Material PebbleMat;
+        public Material[] PileMats;             // coloured pebble materials of the mountain (skip heaps)
         public Material LaserMat, RopeMat;
 
         readonly List<Rig> _rigs = new List<Rig>();
@@ -358,25 +361,58 @@ namespace KW.Presentation.World
             }
         }
 
-        /// <summary>A heap of gravel in the machine's skip: you can see from afar which machine needs emptying.</summary>
+        const int SkipStones = 38;
+
+        /// <summary>A heap of single stones in the machine's skip (lowest first, like the wheel loader's bucket): you
+        /// can see from afar which machine needs emptying. Built on first use; only skips with stones show it.</summary>
         void SkipPile(Rig r)
         {
             if (r.Arm == null) return;
             float f = Mathf.Clamp01(r.Rec.stock / (float)Mathf.Max(1, _s.Machines.Capacity(r.Rec)));
-            if (f <= 0.01f) { if (r.Pile != null) r.Pile.gameObject.SetActive(false); return; }
+            int n = f <= 0.005f ? 0 : Mathf.Clamp(Mathf.CeilToInt(f * SkipStones), 1, SkipStones);
+            if (n == 0) { if (r.Pile != null && r.Pile.gameObject.activeSelf) r.Pile.gameObject.SetActive(false); r.PileShown = 0; return; }
             if (r.Pile == null)
             {
-                var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                Destroy(go.GetComponent<Collider>());
-                go.name = "SkipPile";
-                go.transform.SetParent(r.Root, true);
-                if (_mats.TryGetValue("Stone", out var stone)) go.GetComponent<Renderer>().sharedMaterial = stone;
-                r.Pile = go.transform;
+                if (PebbleMeshes == null || PebbleMeshes.Length == 0) return;
+                r.Pile = new GameObject("SkipPile").transform;   // own root: world scale 1, follows the skip
+                r.Pile.SetParent(r.Root, true);
+                var rng = new System.Random(r.Rec.GetHashCode());
+                var list = new List<(float h, Transform t)>();
+                for (int i = 0; i < SkipStones; i++)
+                {
+                    float a = (float)(rng.NextDouble() * Math.PI * 2), d = Mathf.Sqrt((float)rng.NextDouble());
+                    float x = Mathf.Cos(a) * d * 0.3f, z = Mathf.Sin(a) * d * 0.2f;   // inside the skip walls
+                    float h = (1f - d * d) * 0.3f * (0.45f + 0.55f * (float)rng.NextDouble());
+                    var go = new GameObject("Stone");
+                    go.AddComponent<MeshFilter>().sharedMesh = PebbleMeshes[rng.Next(PebbleMeshes.Length)];
+                    var mr = go.AddComponent<MeshRenderer>();
+                    mr.sharedMaterial = PileMats != null && PileMats.Length > 0 ? PileMats[rng.Next(PileMats.Length)] : PebbleMat;
+                    mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    go.transform.SetParent(r.Pile, false);
+                    go.transform.localPosition = new Vector3(x, h, z);
+                    go.transform.localRotation = Quaternion.Euler(rng.Next(360), rng.Next(360), rng.Next(360));
+                    go.transform.localScale = Vector3.one * (0.5f + 0.35f * (float)rng.NextDouble());   // pebble meshes are ~0.25 m
+                    go.SetActive(false);
+                    list.Add((h, go.transform));
+                }
+                list.Sort((p, q) => p.h.CompareTo(q.h));
+                r.PileStones = list.ConvertAll(e => e.t).ToArray();
+                r.PileShown = 0;
             }
-            r.Pile.gameObject.SetActive(true);
-            float s = Mathf.Lerp(0.35f, 0.95f, f) * Mathf.Clamp(r.Arm.FxScale, 0.8f, 2.2f);
-            r.Pile.localScale = new Vector3(s, s * Mathf.Lerp(0.25f, 0.55f, f), s);
-            r.Pile.position = r.Arm.BinWorld + Vector3.up * (-0.25f + 0.2f * f);
+            if (!r.Pile.gameObject.activeSelf) r.Pile.gameObject.SetActive(true);
+            float sc = Mathf.Clamp(r.Arm.FxScale, 0.8f, 2.2f);
+            r.Pile.localScale = Vector3.one * sc / Mathf.Max(0.001f, r.Root.lossyScale.x);
+            r.Pile.position = r.Arm.BinWorld + Vector3.up * (-0.22f * sc);
+            r.Pile.rotation = r.Root.rotation;
+            if (n != r.PileShown)
+            {
+                for (int i = 0; i < r.PileStones.Length; i++)
+                {
+                    bool on = i < n;
+                    if (r.PileStones[i].gameObject.activeSelf != on) r.PileStones[i].gameObject.SetActive(on);
+                }
+                r.PileShown = n;
+            }
         }
 
         /// <summary>Orange "!" that bobs above a machine whose bin is full: go and unload it (or build a belt).</summary>

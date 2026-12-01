@@ -98,7 +98,9 @@ namespace KW.Presentation
                     return L("Alle Bänder 15 % schneller", "All belts 15% faster");
                 case "bulk": return L($"Voller Behälter: +{5 * n} % Bonus", $"Full container: +{5 * n}% bonus");
                 default:
-                    if (id.StartsWith("tech_")) return L($"Maschine +{cfg.techBonusPerLevel * 100 * n:0} % schneller", $"Machine +{cfg.techBonusPerLevel * 100 * n:0}% faster");
+                    if (id.StartsWith("tech_"))
+                        return L($"Maschine +{cfg.techBonusPerLevel * 100 * n:0} % schneller · ab Stufe 2: Ausbau II, ab 5: Ausbau III (U an der Maschine)",
+                                 $"Machine +{cfg.techBonusPerLevel * 100 * n:0}% faster · level 2 unlocks upgrade II, level 5 upgrade III (U at the machine)");
                     return L("Kommt in einem späteren Ausbau", "Arrives in a later update");
             }
         }

@@ -235,7 +235,7 @@ namespace KW.Presentation.UI
                     c.Count.text = n > 0 ? "× " + n : "";
                     c.Stats.text = Texts.L($"{Texts.Rate(_machines.Rate(kv.Key))} Steine/s · Reichweite {Texts.Meters(_machines.Reach(kv.Key))}",
                                            $"{Texts.Rate(_machines.Rate(kv.Key))} stones/s · reach {Texts.Meters(_machines.Reach(kv.Key))}");
-                    c.Note.text = n > 0 ? Texts.FleetStates(_machines.CountStates(kv.Key)) : "";
+                    c.Note.text = n > 0 ? Texts.FleetStates(_machines.CountStates(kv.Key)) + StageCounts(kv.Key) : "";
                     if (soon) c.Cost.text = Texts.L("kommt bald", "coming soon");
                     else if (locked && _eco.S.Level("shov") < d.shovelRequires)
                         c.Cost.text = Texts.L("braucht ", "needs ") + Texts.Name(_eco.Cfg.shovels[System.Math.Min(d.shovelRequires, _eco.Cfg.shovels.Length - 1)]);
@@ -246,6 +246,14 @@ namespace KW.Presentation.UI
                 c.Card.EnableInClassList("affordable", can);
                 c.Glyph.Set(c.Glyph.Id, locked || soon ? new Color(0.45f, 0.45f, 0.48f) : can ? accent : new Color(0.93f, 0.91f, 0.86f));
             }
+        }
+
+        /// <summary>" · II ×3 · III ×1" for the fleet card (machine stages, block F).</summary>
+        string StageCounts(string type)
+        {
+            int two = 0, three = 0;
+            foreach (var m in _eco.S.machines) if (m.type == type) { if (m.level == 1) two++; else if (m.level >= 2) three++; }
+            return (two > 0 ? $" · II ×{two}" : "") + (three > 0 ? $" · III ×{three}" : "");
         }
 
         /// <summary>Block F: how much the machines earn (share of the last 5 minutes) and what they are doing.</summary>

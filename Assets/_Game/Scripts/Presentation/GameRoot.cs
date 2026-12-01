@@ -1795,6 +1795,7 @@ namespace KW.Presentation
             Machines.GhostBad = GhostBad;
             Machines.PebbleMeshes = PebbleMeshes;
             Machines.PebbleMat = PebbleMat;
+            Machines.PileMats = ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat };
             Machines.LaserMat = LaserMat;
             Machines.RopeMat = RopeMat;
             // night shift first, so the machines stand on the terrain they left behind
