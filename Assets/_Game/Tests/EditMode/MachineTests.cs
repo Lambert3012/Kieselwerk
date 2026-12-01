@@ -132,10 +132,34 @@ namespace KW.Core.Tests
             long stock = m.stock;
             Assert.That(stock, Is.GreaterThan(0));
             int got = s.Machines.Unload(m, s.Economy.Room);
-            s.Economy.AddToBag(got);
+            long byHand = s.State.stats.dugByHand;
+            s.Economy.AddMachineStones(got);
             Assert.That(m.stock, Is.EqualTo(stock - got));
             Assert.That(s.State.bag, Is.EqualTo(got));
-            Assert.That(s.Economy.SellBag(), Is.GreaterThan(0));
+            Assert.That(s.State.stats.dugByHand, Is.EqualTo(byHand), "not counted twice as hand digging");
+            double v = s.Economy.SellBag();
+            Assert.That(v, Is.GreaterThan(0));
+            Assert.That(s.State.stats.machineEarned, Is.EqualTo(v).Within(1e-9), "a machine dug them: machine income");
+            Assert.That(s.State.stats.machineSold, Is.EqualTo(got));
+            Assert.That(s.State.bagMachine, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void AMixedBucketTippedIntoAHopper_KeepsTheMachineShare()
+        {
+            var s = NewSession(1000);
+            s.State.milestone = 99;
+            s.Machines.Buy("arm", -400, -400, 0);
+            var h = s.Belts.Buy(-400, -403);
+            s.State.SetLevel("bin", 3);   // a container that holds 10
+            Assert.That(s.Economy.Room, Is.GreaterThanOrEqualTo(10));
+            s.Economy.AddToBag(4);
+            s.Economy.AddMachineStones(6);
+            s.SellBagInto(h);
+            var l = s.Network.Line(h);
+            Assert.That(l.Waiting, Is.EqualTo(10));
+            Assert.That(l.WaitingMachine, Is.EqualTo(6));
+            Assert.That(s.State.bagMachine, Is.EqualTo(0));
         }
 
         [Test]
@@ -153,6 +177,71 @@ namespace KW.Core.Tests
             Assert.That(m.stock, Is.EqualTo(0), "the belt took the bin");
             Assert.That(s.State.money - money0, Is.EqualTo(s.State.stats.machineSold * s.Economy.PricePerPebble).Within(1e-6));
             Assert.That(s.State.stats.machineSold, Is.GreaterThan(5));
+        }
+
+        [Test]
+        public void ABeltMachine_WhoseFeedCircleIsDugOut_ShuttlesToTheGravel_AndTipsItsSkipIntoTheHopper()
+        {
+            var s = NewSession(1000);
+            s.State.milestone = 99;
+            float foot = 0;
+            while (s.Field.Count(s.Field.CellAt(0, foot)) < 2 && foot < 100) foot += 1;
+            // the hopper stands 20 m in front of the foot: nothing in its 11 m feed circle, gravel within a shuttle run
+            var m = s.Machines.Buy("arm", 0, foot - 18f, 0);   // a hopper comes after the first machine
+            var h = s.Belts.Buy(0, foot - 20f);
+            Assert.That(h, Is.Not.Null, $"hopper at z {foot - 20f}");
+            Assert.That(s.Machines.OnBelt(m), Is.True);
+            bool wentOut = false, cameBack = false, everFull = false;
+            int before = 0;
+            for (int i = 0; i < 3000; i++)   // 5 min
+            {
+                s.Tick(0.1f);
+                if (m.shuttle == 1) wentOut = true;
+                if (before == 2 && m.shuttle == 0 && m.x == m.hx && m.z == m.hz) cameBack = true;
+                before = m.shuttle;
+                if (s.Machines.IsFull(m)) everFull = true;
+                Assert.That(s.Machines.OnBelt(m), Is.True, "still belongs to its hopper while it shuttles");
+            }
+            Assert.That(wentOut, Is.True, "drove out to the gravel");
+            Assert.That(cameBack, Is.True, "came back to its post");
+            Assert.That(everFull, Is.False, "never stands with a full skip waiting for the player");
+            long delivered = s.State.stats.machineSold + s.Network.StonesOnBelts;   // includes the hopper
+            Assert.That(delivered, Is.GreaterThan(Capacity(s, m)), "more than one skip went over the belt");
+            Assert.That(delivered + m.stock, Is.EqualTo(m.dug), "nothing lost");
+        }
+
+        static long Capacity(GameSession s, MachineRecord m) => s.Machines.Capacity(m);
+
+        [Test]
+        public void MovingAHopper_ItsMachinesDriveAlong_AndKeepTheirPlaces()
+        {
+            var s = NewSession(1000);
+            var a = s.Machines.Buy("arm", -398, -400, 0);   // far outside the world: no gravel, nothing else moves them
+            var b = s.Machines.Buy("arm", -402, -397, 0);
+            var other = s.Machines.Buy("arm", -300, -300, 0);
+            var h = s.Belts.Buy(-400, -402);
+            Assert.That(h, Is.Not.Null);
+            a.stock = 30;
+            Assert.That(s.MoveHopper(h, -380, -402), Is.EqualTo(2), "both machines of this hopper follow");
+            Assert.That(s.Machines.OnBelt(a) && s.Machines.OnBelt(b), Is.True, "they stay on the belt on the way");
+            for (int i = 0; i < 200; i++) s.Tick(0.1f);   // 20 m at 2.6 m/s
+            Assert.That(a.x, Is.EqualTo(-378f).Within(0.01f));
+            Assert.That(a.z, Is.EqualTo(-400f).Within(0.01f));
+            Assert.That(b.x, Is.EqualTo(-382f).Within(0.01f));
+            Assert.That(a.shuttle + b.shuttle, Is.EqualTo(0), "arrived at their new posts");
+            Assert.That(a.stock, Is.EqualTo(0), "the skip it brought went onto the belt");
+            Assert.That(other.x, Is.EqualTo(-300f), "machines of no hopper stay");
+        }
+
+        [Test]
+        public void MovingAShuttlingMachine_GivesItANewPost()
+        {
+            var s = NewSession(1000);
+            var m = s.Machines.Buy("arm", 0, 0, 0);
+            m.shuttle = 1; m.hx = 5; m.hz = 5;
+            s.Machines.Move(m, 3, 3, 0);
+            Assert.That(m.shuttle, Is.EqualTo(0));
+            Assert.That(s.Machines.Shuttling(m), Is.False);
         }
 
         [Test]
@@ -178,7 +267,7 @@ namespace KW.Core.Tests
             double money0 = s.State.money;
             double v = s.RunOffline(10 * 3600);                    // 10 h away, 2 h allowed
             double twoHours = s.Machines.Rate("arm") * 7200;
-            Assert.That(before - s.Field.Total, Is.EqualTo(twoHours).Within(twoHours * 0.002 + 2), "the arm's rate for 2 h");
+            Assert.That(before - s.Field.Total, Is.EqualTo(twoHours).Within(twoHours * 0.03), "the arm's rate for 2 h (minus a little creeping after the gravel)");
             // paid is what reached the silo; the rest still rides on the belt (nothing lost)
             Assert.That(v, Is.EqualTo(s.State.stats.machineSold * s.Economy.PricePerPebble).Within(1e-6));
             Assert.That(s.State.stats.machineSold + s.Network.StonesOnBelts, Is.EqualTo(before - s.Field.Total));

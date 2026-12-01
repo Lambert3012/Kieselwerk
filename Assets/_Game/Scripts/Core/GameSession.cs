@@ -90,7 +90,10 @@ namespace KW.Core
             if (State.Level("sorter") > 0) Economy.SortJunk();
             n = State.bag;
             if (n <= 0) return 0;
-            Network.Feed(h, n, Economy.BagValue / n, false);
+            double each = Economy.BagValue / n;
+            int fromMachines = Economy.TakeBagMachine();   // they stay machine stones on the belt
+            Network.Feed(h, n - fromMachines, each, false);
+            Network.Feed(h, fromMachines, each, true);
             State.bag = 0;
             State.stats.sales++;
             return 0;   // paid when the stones fall into the silo (Network.ArrivedAtSilo)
@@ -406,6 +409,19 @@ namespace KW.Core
         }
 
         public int DiamondSector => State.diamondCell < 0 ? -1 : Sectors.At(Field.CellX(State.diamondCell), Field.CellZ(State.diamondCell));
+
+        /// <summary>Moves a hopper (free, R in the game). The machines that deliver to it drive along as a convoy and
+        /// keep their places around it (block F: less babysitting). Returns how many machines follow.</summary>
+        public int MoveHopper(HopperRecord h, float x, float z)
+        {
+            var crew = new System.Collections.Generic.List<MachineRecord>();
+            foreach (var m in State.machines) if (Machines.HopperOf(m) == h) crew.Add(m);
+            float dx = x - h.x, dz = z - h.z;
+            h.x = x; h.z = z;
+            foreach (var m in crew)
+                Machines.Relocate(m, (m.shuttle != 0 ? m.hx : m.x) + dx, (m.shuttle != 0 ? m.hz : m.z) + dz);
+            return crew.Count;
+        }
 
         public void CheckSectors()
         {

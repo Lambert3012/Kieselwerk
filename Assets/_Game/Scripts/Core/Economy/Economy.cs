@@ -178,6 +178,24 @@ namespace KW.Core.Economy
 
         // ---------- pebbles ----------
         /// <summary>Puts dug pebbles into the bag (clamped to the room left). Returns how many fit.</summary>
+        /// <summary>Stones from a machine's skip into the bag (hand unloading): they stay machine stones.</summary>
+        public int AddMachineStones(int n)
+        {
+            int fit = Math.Min(n, Room);
+            if (fit <= 0) return 0;
+            S.bag += fit;
+            S.bagMachine += fit;
+            return fit;
+        }
+
+        /// <summary>How many stones of the bag a machine dug; resets the count (the bag is being emptied).</summary>
+        public int TakeBagMachine()
+        {
+            int m = Math.Max(0, Math.Min(S.bagMachine, S.bag));
+            S.bagMachine = 0;
+            return m;
+        }
+
         public int AddToBag(int n)
         {
             int fit = Math.Min(n, Room);
@@ -197,9 +215,12 @@ namespace KW.Core.Economy
             if (S.bag <= 0) return 0;
             int n = S.bag;
             double v = BagValue * chainFactor;
+            int fromMachines = TakeBagMachine();
             S.bag = 0;
             S.money += v;
-            S.stats.sold += n;
+            S.stats.sold += n - fromMachines;
+            S.stats.machineSold += fromMachines;
+            S.stats.machineEarned += v * fromMachines / n;
             S.stats.earned += v;
             S.stats.runEarned += v;
             S.stats.sales++;

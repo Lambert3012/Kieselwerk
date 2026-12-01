@@ -55,7 +55,9 @@ namespace KW.Presentation.Tests
             yield return null;
             double before = g.Session.State.money;   // may already contain a goal reward
             g.TestSell();
-            Assert.That(g.Session.State.money - before, Is.EqualTo(0.5).Within(1e-9));
+            // common stones: silo price / sort average (phase 3.1 – the rare sorts paid their bonus while digging)
+            Assert.That(g.Session.State.money - before, Is.EqualTo(10 * g.Session.Economy.HandStonePrice).Within(1e-9));
+            Assert.That(10 * g.Session.Economy.HandStonePrice, Is.LessThan(0.5).And.GreaterThan(0.3));
             Assert.That(g.Session.State.bag, Is.EqualTo(0));
             yield return new WaitForSeconds(1.5f);  // flyers land, coins burst - must not throw
         }

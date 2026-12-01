@@ -789,7 +789,7 @@
     }
   ],
   "siebMultiplier": 2,
-  "handBonusPerLevel": 0.2,
+  "handBonusPerLevel": 0.1,
   "bulkBonusPerLevel": 0.05,
   "bulkThreshold": 0.9,
   "walkSpeed": 4.6,
@@ -803,7 +803,7 @@
       "id": "arm",
       "nameDe": "Greifarm",
       "nameEn": "Grabber arm",
-      "rate": 2.0,
+      "rate": 3.0,
       "reach": 1.6,
       "cost": 10,
       "techRequires": "",
@@ -813,7 +813,7 @@
       "id": "vac",
       "nameDe": "Saugrohr",
       "nameEn": "Suction pipe",
-      "rate": 4.8,
+      "rate": 7.2,
       "reach": 2.2,
       "cost": 30,
       "techRequires": "arm"
@@ -822,7 +822,7 @@
       "id": "mini",
       "nameDe": "Minibagger",
       "nameEn": "Mini digger",
-      "rate": 12.0,
+      "rate": 18.0,
       "reach": 3,
       "cost": 220,
       "techRequires": "arm"

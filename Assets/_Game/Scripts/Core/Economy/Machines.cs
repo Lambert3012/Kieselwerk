@@ -24,6 +24,9 @@ namespace KW.Core.Economy
         readonly Dictionary<MachineRecord, (int cell, float age)> _targets = new Dictionary<MachineRecord, (int, float)>();
         readonly Dictionary<MachineRecord, (float x, float z, float age)> _goals = new Dictionary<MachineRecord, (float, float, float)>();
         public const float CreepRange = 20f, CreepSpeed = 0.9f;
+        /// <summary>Shuttle mode (block F "less babysitting"): a belt machine whose feed circle is dug out drives up to
+        /// this far from its post, fills its skip, drives back and tips it into the hopper.</summary>
+        public const float ShuttleRange = 28f, DriveSpeed = 2.6f, UnloadSeconds = 4f;
 
         /// <summary>A machine moved by itself (it creeps after the gravel). Views follow the record anyway.</summary>
         public event Action<MachineRecord> Moved;
@@ -81,7 +84,9 @@ namespace KW.Core.Economy
         public void Move(MachineRecord m, float x, float z, float yaw)
         {
             m.x = x; m.z = z; m.yaw = yaw;
+            m.shuttle = 0;   // the player gives it a new post
             _targets.Remove(m);
+            _goals.Remove(m);
         }
 
         public double Rate(string type)
@@ -138,8 +143,16 @@ namespace KW.Core.Economy
             return n;
         }
 
-        /// <summary>Machine stands next to a hopper: its gravel goes over the belt at the full price.</summary>
-        public bool OnBelt(MachineRecord m) => Belts != null && Belts.Feeding(m.x, m.z) != null;
+        /// <summary>Machine belongs to a hopper (stands next to it, or shuttles from its post there): its gravel goes
+        /// over the belt at the full price.</summary>
+        public bool OnBelt(MachineRecord m) => HopperOf(m) != null;
+
+        /// <summary>The hopper a machine delivers to: the one next to it, or the one at its post while it shuttles.</summary>
+        public HopperRecord HopperOf(MachineRecord m) =>
+            Belts == null ? null : m.shuttle != 0 ? Belts.Feeding(m.hx, m.hz) : Belts.Feeding(m.x, m.z);
+
+        /// <summary>Out digging beyond the feed circle or driving back to its hopper.</summary>
+        public bool Shuttling(MachineRecord m) => m.shuttle != 0;
 
         /// <summary>Money per stone this machine earns right now (belt = full price, else 0 until unloaded).</summary>
         public double PriceFor(MachineRecord m) => OnBelt(m) && Network == null ? _eco.PricePerPebble : 0;
@@ -177,38 +190,44 @@ namespace KW.Core.Economy
         /// Nothing in reach: the machine drives towards the nearest gravel within <see cref="CreepRange"/> m
         /// (like the harvesters in Find The Needle). A machine on a belt stays inside its hopper's feed circle.
         /// </summary>
-        void Creep(MachineRecord m, HopperRecord hopper, float dt)
+        /// <returns>1 = moving / arrived, 0 = no gravel found by a fresh search, -1 = none (remembered search)</returns>
+        int Creep(MachineRecord m, HopperRecord hopper, float dt)
         {
             if (!_goals.TryGetValue(m, out var g) || g.age > 4f)
             {
-                g = FindGoal(m, hopper);
+                g = FindGoal(m, m.shuttle == 1 ? null : hopper, m.shuttle == 1);
                 _goals[m] = g;
-                if (float.IsNaN(g.x)) return;
+                if (float.IsNaN(g.x)) return 0;
             }
             _goals[m] = (g.x, g.z, g.age + dt);
-            if (float.IsNaN(g.x)) return;
+            if (float.IsNaN(g.x)) return -1;
             float dx = g.x - m.x, dz = g.z - m.z, d = (float)Math.Sqrt(dx * dx + dz * dz);
             float reach = Reach(m.type) * 0.75f;
-            if (d <= reach) { _targets.Remove(m); return; }
-            float step = Math.Min(CreepSpeed * dt, d - reach);
+            if (d <= reach) { _targets.Remove(m); return 1; }
+            float step = Math.Min((m.shuttle == 1 ? DriveSpeed : CreepSpeed) * dt, d - reach);
             m.x += dx / d * step;
             m.z += dz / d * step;
             m.yaw = (float)(Math.Atan2(dx, dz) * 180.0 / Math.PI);
             _targets.Remove(m);
             Moved?.Invoke(m);
+            return 1;
         }
 
-        (float x, float z, float age) FindGoal(MachineRecord m, HopperRecord hopper)
+        /// <param name="far">shuttle search: anything within <see cref="ShuttleRange"/> of the post (hx, hz), nearest to the machine</param>
+        (float x, float z, float age) FindGoal(MachineRecord m, HopperRecord hopper, bool far = false)
         {
-            int r = (int)CreepRange;
-            int cx = (int)Math.Round(m.x), cz = (int)Math.Round(m.z);
+            float range = far ? ShuttleRange : CreepRange;
+            float ox = far ? m.hx : m.x, oz = far ? m.hz : m.z;   // centre of the search circle
+            int r = (int)range;
+            int cx = (int)Math.Round(ox), cz = (int)Math.Round(oz);
             float bestD = float.MaxValue, bx = float.NaN, bz = float.NaN;
             float feed = _cfg.beltFeedRadius * 0.95f;
             for (int z = cz - r; z <= cz + r; z += 2)
                 for (int x = cx - r; x <= cx + r; x += 2)
                 {
+                    if ((x - ox) * (x - ox) + (z - oz) * (z - oz) > range * range) continue;
                     float d2 = (x - m.x) * (x - m.x) + (z - m.z) * (z - m.z);
-                    if (d2 > CreepRange * CreepRange || d2 >= bestD) continue;
+                    if (d2 >= bestD) continue;
                     int q = _field.CellAt(x, z);
                     if (q < 0 || _field.Count(q) < 2) continue;
                     // stay on the belt: the stop point (reach in front of the gravel) must be inside the feed circle
@@ -216,6 +235,65 @@ namespace KW.Core.Economy
                     bestD = d2; bx = x; bz = z;
                 }
             return (bx, bz, 0f);
+        }
+
+        /// <summary>The feed circle is dug out: look for gravel within reach of a shuttle run from here (the post).</summary>
+        void StartShuttle(MachineRecord m)
+        {
+            m.hx = m.x; m.hz = m.z;
+            var g = FindGoal(m, null, true);
+            if (float.IsNaN(g.x)) return;
+            m.shuttle = 1;
+            _goals[m] = g;
+            _targets.Remove(m);
+        }
+
+        /// <summary>Is there gravel within a shuttle run of this spot (for placing a machine next to a dug-out hopper)?</summary>
+        public bool GravelWithin(float x, float z, float range = ShuttleRange)
+        {
+            int r = (int)range;
+            for (int dz = -r; dz <= r; dz += 2)
+                for (int dx = -r; dx <= r; dx += 2)
+                {
+                    if (dx * dx + dz * dz > range * range) continue;
+                    int q = _field.CellAt(x + dx, z + dz);
+                    if (q >= 0 && _field.Count(q) >= 2) return true;
+                }
+            return false;
+        }
+
+        /// <summary>Gives a machine a new post and lets it drive there (its hopper was moved); its skip comes along.</summary>
+        public void Relocate(MachineRecord m, float x, float z)
+        {
+            m.hx = x; m.hz = z;
+            GoHome(m);
+        }
+
+        void GoHome(MachineRecord m)
+        {
+            m.shuttle = 2;
+            _goals.Remove(m);
+            _targets.Remove(m);
+        }
+
+        /// <summary>Drives back to the post at the hopper; there the normal belt code tips the skip.</summary>
+        void DriveHome(MachineRecord m, float dt)
+        {
+            float dx = m.hx - m.x, dz = m.hz - m.z, d = (float)Math.Sqrt(dx * dx + dz * dz);
+            float step = DriveSpeed * dt;
+            if (d <= step)
+            {
+                m.x = m.hx; m.z = m.hz;
+                m.shuttle = 0;
+            }
+            else
+            {
+                m.x += dx / d * step;
+                m.z += dz / d * step;
+                m.yaw = (float)(Math.Atan2(dx, dz) * 180.0 / Math.PI);
+            }
+            _targets.Remove(m);
+            Moved?.Invoke(m);
         }
 
         void SellOverBelt(HopperRecord hopper, int n, double price)
@@ -238,24 +316,42 @@ namespace KW.Core.Economy
             foreach (var m in S.machines)
             {
                 if (_targets.TryGetValue(m, out var t)) _targets[m] = (t.cell, t.age + dt);
-                var hopper = Belts?.Feeding(m.x, m.z);
+                var hopper = HopperOf(m);
+                if (hopper == null && m.shuttle != 0) m.shuttle = 0;   // its hopper is gone: it stays where it is
+                if (m.shuttle == 2) { DriveHome(m, dt); continue; }
+                bool away = m.shuttle == 1;
                 // a full hopper (its belt or the stations behind it cannot keep up) takes nothing: the machine fills
                 // its own skip and finally stands still with "!" – a visible reason instead of a hidden backlog
-                bool belt = hopper != null && (Network == null || Network.CanAccept(hopper));
+                bool belt = !away && hopper != null && (Network == null || Network.CanAccept(hopper));
                 if (belt && m.stock > 0)
                 {
-                    // the belt also empties what piled up before it was built
-                    int drain = (int)Math.Min(m.stock, Math.Max(1, Math.Ceiling(Rate(m.type) * 2 * dt)));
+                    // the belt also empties what piled up before it was built (a shuttle tips its skip in a few seconds)
+                    double per = Math.Max(Rate(m.type) * 2, Capacity(m) / UnloadSeconds);
+                    int drain = (int)Math.Min(m.stock, Math.Max(1, Math.Ceiling(per * dt)));
                     m.stock -= drain;
                     SellOverBelt(hopper, drain, beltPrice);
                 }
-                if (!belt && m.stock >= Capacity(m)) { m.acc = 0; continue; }   // full bin: waits for the player
+                if (!belt && !away && hopper != null && Network != null) Network.Offer(hopper, Rate(m.type) * dt);   // jammed: its demand
+                if (!belt && m.stock >= Capacity(m))
+                {
+                    m.acc = 0;
+                    if (away) GoHome(m);   // skip full out there: back to the hopper
+                    continue;              // full bin: waits for the player (or a jammed belt)
+                }
                 m.acc += Rate(m.type) * dt;
                 int n = (int)Math.Floor(m.acc);
                 if (!belt) n = (int)Math.Min(n, Capacity(m) - m.stock);
                 if (n <= 0) continue;
                 int q = Target(m);
-                if (q < 0) { m.acc = Math.Min(m.acc, 1); Creep(m, hopper, dt); continue; }   // idle: drive after the gravel
+                if (q < 0)
+                {
+                    // idle: drive after the gravel – inside the feed circle, or out on a shuttle run when that is dug out
+                    m.acc = Math.Min(m.acc, 1);
+                    int found = Creep(m, hopper, dt);
+                    if (found <= 0 && away) GoHome(m);   // nothing left out there: back with what it has
+                    else if (found == 0 && hopper != null && m.stock == 0) StartShuttle(m);
+                    continue;
+                }
                 float tx = _field.CellX(q), tz = _field.CellZ(q);
                 int got = Digging.Dig(_field, _slide, tx, tz, 0.8f, n);
                 m.acc -= n;

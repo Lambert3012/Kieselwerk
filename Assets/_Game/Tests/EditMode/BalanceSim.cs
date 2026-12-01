@@ -64,7 +64,9 @@ namespace KW.Core.Tests
             var log = new StringBuilder();
             long trips = 0, failed = 0, scoops = 0;
             var fieldTimes = new List<double>();
-            s.SectorCleared += (f, r) => fieldTimes.Add(t);
+            double bonus = 0;   // field and milestone rewards: not from selling, left out of the machine share
+            s.SectorCleared += (f, r) => { fieldTimes.Add(t); bonus += r; };
+            s.MilestoneReached += (i, r) => bonus += r;
             double walkTime = 0, digTime = 0;
             // income samples every 10 min: machine share of what was earned in the last 10 minutes (block F goal)
             var samples = new List<(double t, double earned, double machine)> { (0, 0, 0) };
@@ -72,7 +74,7 @@ namespace KW.Core.Tests
 
             while (t < Hours * 3600 && s.Field.Total > 50000)
             {
-                while (t >= nextSample) { samples.Add((nextSample, st.stats.earned, st.stats.machineEarned)); nextSample += 600; }
+                while (t >= nextSample) { samples.Add((nextSample, st.stats.earned - bonus, st.stats.machineEarned)); nextSample += 600; }
                 // ---- one trip: dig until the container is full, walk to the silo (unless radio), sell, walk back
                 // focus like a player who watches the field HUD: the open field with the fewest pebbles near the yard
                 int target = -1;
@@ -89,7 +91,7 @@ namespace KW.Core.Tests
                 {
                     if (eco.BagFull || unloadWalk > 20f) break;
                     if (m.stock <= 0 || s.Machines.OnBelt(m)) continue;
-                    eco.AddToBag(s.Machines.Unload(m, eco.Room));
+                    eco.AddMachineStones(s.Machines.Unload(m, eco.Room));
                     unloadWalk += 2.5f;
                 }
                 t += unloadWalk;
@@ -120,6 +122,10 @@ namespace KW.Core.Tests
                 if (st.hoppers.Count > 0) s.SellBagInto(st.hoppers[0]);   // tipped into the hopper: through the chain
                 else eco.SellBag();
                 s.CheckSectors();
+                // like a player who sees the red jam lamp: re-route the hoppers to what the lanes can take now
+                if (st.stations.Any(x => s.Network.BunkerFull(x))) LinkChain(s);
+                // like a player who sees a crew standing idle: R at its hopper, put it down at the gravel, the machines follow
+                if (MoveIdleHopper(s)) { t += 30; walkTime += 30; Advance(s, 30, ref nextSlide, t); }
 
                 // ---- shopping: cheapest affordable skill or machine, as often as money allows
                 bool lineBought = false;   // at most one new processing line per visit (the load needs time to spread)
@@ -189,7 +195,8 @@ namespace KW.Core.Tests
                                         if (dx * dx + dz * dz > s.Config.beltFeedRadius * s.Config.beltFeedRadius) continue;
                                         if (st.machines.Any(m => (m.x - mx) * (m.x - mx) + (m.z - mz) * (m.z - mz) < 6.25f)) continue;
                                         rec = s.Machines.Buy(machine.id, mx, mz, 0);
-                                        if (rec != null && s.Machines.Target(rec) < 0) { s.State.machines.Remove(rec); st.money += machine.cost; rec = null; }
+                                        // next to a hopper it may stand on dug-out ground: it shuttles to gravel within 28 m
+                                        if (rec != null && s.Machines.Target(rec) < 0 && !s.Machines.GravelWithin(rec.x, rec.z)) { s.State.machines.Remove(rec); st.money += machine.cost; rec = null; }
                                     }
                                 if (rec != null) break;
                             }
@@ -207,6 +214,7 @@ namespace KW.Core.Tests
             }
 
             // ---- report
+            if (t >= nextSample - 1) samples.Add((nextSample, st.stats.earned - bonus, st.stats.machineEarned));   // the last one (120 min)
             if (st.stations.Count > 0)
                 log.AppendLine("Stations: " + string.Join(", ", st.stations.Select(x => $"{x.type} L{x.level} processed {x.processed} passed {x.passed}")));
             var gaps = new List<(double from, double gap)>();
@@ -219,6 +227,13 @@ namespace KW.Core.Tests
             log.AppendLine($"Trips {trips}, scoops {scoops} ({failed} empty), dig {digTime / 60:0} min, walk {walkTime / 60:0} min, capacity {eco.Capacity}, per scoop {eco.Shovel.perScoop}, price/pebble {eco.PricePerPebble:0.0000}, truck {s.Machines.TruckPrice:0.0000}");
             log.AppendLine($"By hand {st.stats.dugByHand}, by machines {st.stats.dugByMachines} (belt sold {st.stats.machineSold}, earned {st.stats.machineEarned:0.00}), machine rate {s.Machines.RatePerSecond:0.00}/s, belts {s.Belts.Count}, skips waiting {st.machines.Sum(m => m.stock)}");
             log.AppendLine("Skills: " + string.Join(", ", st.skills.Where(k => k.level > 0).Select(k => k.id + " " + k.level)));
+            log.AppendLine("Hopper lines at the end (stage, carries/s, flow/s, waiting, machines feeding: rate/s, stock in skips):");
+            foreach (var l in s.Network.Lines.Where(x => x.Hopper != null))
+            {
+                var feeding = st.machines.Where(m => s.Machines.HopperOf(m) == l.Hopper).ToList();
+                log.AppendLine($"  {BeltNetwork.StageName(l.Stage),-3} {s.Network.Capacity(l),6:0.0} {l.Flow,7:0.0} {l.Waiting,6} " +
+                               $"{feeding.Count,3} machines {feeding.Sum(m => s.Machines.Rate(m.type)),7:0.0}/s stock {feeding.Sum(m => m.stock)}, shuttling {feeding.Count(m => m.shuttle != 0)}, inflow {l.Inflow:0.0}, max bundle {(l.Stones.Count > 0 ? l.Stones.Max(b => b.Count) : 0)}");
+            }
             var firstField = st.sectorsDone.Count > 0 ? "yes" : "none";
             log.AppendLine($"Fields cleared over time: " + string.Join(", ", fieldTimes.Select(x => $"{x / 60:0.0} min")));
             log.AppendLine($"Longest wait in the first hour: {maxGap:0} s (goal <= 300 s)");
@@ -227,12 +242,11 @@ namespace KW.Core.Tests
                 int n = purchases.Count(p => p.t <= minute * 60);
                 log.AppendLine($"  after {minute,3} min: {n,3} purchases");
             }
-            log.AppendLine("Machine share of income in the 10 min before (goal: >= 50 % at 30 min, 75 % at 60, 90 % at 120):");
-            for (int i = 1; i < samples.Count; i++)
+            log.AppendLine("Machine share of sales in the 30 min before, without field/milestone rewards (goal: >= 50 % at 30 min, 75 % at 60, 90 % at 120):");
+            for (int i = 3; i < samples.Count; i += 3)
             {
-                double de = samples[i].earned - samples[i - 1].earned, dm = samples[i].machine - samples[i - 1].machine;
-                int min = (int)(samples[i].t / 60);
-                if (min % 30 == 0 || min == 10) log.AppendLine($"  at {min,3} min: {(de > 0 ? dm / de : 0):P0} of {de:0} €");
+                double de = samples[i].earned - samples[i - 3].earned, dm = samples[i].machine - samples[i - 3].machine;
+                log.AppendLine($"  at {(int)(samples[i].t / 60),3} min: {(de > 0 ? dm / de : 0):P0} of {de:0} €");
             }
             log.AppendLine("Long waits (> 180 s):");
             foreach (var g in gaps.Where(g => g.gap > 180)) log.AppendLine($"  at {g.from / 60:0.0} min: {g.gap:0} s");
@@ -245,6 +259,35 @@ namespace KW.Core.Tests
         static Dictionary<int, List<int>> _cellsBySector;
 
         /// <summary>The fullest cell of a field (cells per field are indexed once: 81 instead of 103,000 per call).</summary>
+        /// <summary>One hopper whose machines all stand without gravel (even for a shuttle run) moves to the nearest
+        /// free spot next to gravel, away from other hoppers. Returns true if one moved.</summary>
+        static bool MoveIdleHopper(GameSession s)
+        {
+            var st = s.State;
+            for (int i = 1; i < st.hoppers.Count; i++)   // hopper 0 is where the bot tips its bucket
+            {
+                var h = st.hoppers[i];
+                var crew = st.machines.Where(m => s.Machines.HopperOf(m) == h).ToList();
+                if (crew.Count == 0 || crew.Any(m => s.Machines.Target(m) >= 0 || s.Machines.GravelWithin(m.shuttle != 0 ? m.hx : m.x, m.shuttle != 0 ? m.hz : m.z))) continue;
+                float bx = float.NaN, bz = float.NaN, bd = float.MaxValue;
+                for (float z = h.z - 60; z <= h.z + 60; z += 3)
+                    for (float x = h.x - 60; x <= h.x + 60; x += 3)
+                    {
+                        float d = (x - h.x) * (x - h.x) + (z - h.z) * (z - h.z);
+                        if (d >= bd || !s.Belts.SpotOk(x, z, s.Network.SiloX, s.Network.SiloZ, h)) continue;
+                        int q = s.Field.CellAt(x, z);
+                        if (q >= 0 && s.Field.Count(q) >= 2) continue;                 // on free ground
+                        if (!s.Machines.GravelWithin(x, z, 8)) continue;                 // the gravel starts close by
+                        if (st.hoppers.Any(o => o != h && (o.x - x) * (o.x - x) + (o.z - z) * (o.z - z) < 15 * 15)) continue;
+                        bd = d; bx = x; bz = z;
+                    }
+                if (float.IsNaN(bx)) continue;
+                s.MoveHopper(h, bx, bz);
+                return true;
+            }
+            return false;
+        }
+
         static int FullestCell(GameSession s, int sector)
         {
             if (_cellsBySector == null)
@@ -301,7 +344,7 @@ namespace KW.Core.Tests
             {
                 var h = s.State.hoppers[i];
                 double flow = s.Network.Line(h).Inflow;
-                if (flow <= 0) flow = s.State.machines.Where(m => s.Belts.Feeding(m.x, m.z) == h).Sum(m => s.Machines.Rate(m.type));
+                if (flow <= 0) flow = s.State.machines.Where(m => s.Machines.HopperOf(m) == h).Sum(m => s.Machines.Rate(m.type));
                 int best = -1;
                 for (int lane = 0; lane < lanes; lane++)
                     if (laneRoom[lane] >= flow && (best < 0 || laneRoom[lane] > laneRoom[best])) best = lane;

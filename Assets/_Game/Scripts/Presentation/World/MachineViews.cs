@@ -157,11 +157,14 @@ namespace KW.Presentation.World
             r.Engine.pitch = Mathf.Lerp(r.Engine.pitch, pitch, 1f - Mathf.Exp(-dt * 5f));
         }
 
-        void Place(Transform t, float x, float z, float yaw, bool snap)
+        void Place(Transform t, float x, float z, float yaw, bool snap, float dt = 0f)
         {
             float y = _s.Field.SampleHeight(x, z);
             var p = new Vector3(x, snap ? y : Mathf.Lerp(t.position.y, y, 0.1f), z);
-            t.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0));
+            var rot = Quaternion.Euler(0, yaw, 0);
+            // a shuttling machine turns round on the spot instead of snapping 180° (block F shuttle runs)
+            if (!snap) rot = Quaternion.RotateTowards(t.rotation, rot, 150f * dt);
+            t.SetPositionAndRotation(p, rot);
         }
 
         public void Move(Rig rig, float x, float z, float yaw)
@@ -255,7 +258,7 @@ namespace KW.Presentation.World
         {
             foreach (var r in _rigs)
             {
-                Place(r.Root, r.Rec.x, r.Rec.z, r.Rec.yaw, false);
+                Place(r.Root, r.Rec.x, r.Rec.z, r.Rec.yaw, false, dt);
                 bool full = _s.Machines.IsFull(r.Rec);
                 if (r.Arm != null && !full)
                 {

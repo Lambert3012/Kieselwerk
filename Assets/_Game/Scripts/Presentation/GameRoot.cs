@@ -568,7 +568,9 @@ namespace KW.Presentation
                 else
                 {
                     Hud.SetPrompt(Texts.Name(d) + Texts.L(" umsetzen", " · move"),
-                        onBelt ? Texts.L("liefert übers Band · voller Preis", "delivers by belt · full price")
+                        onBelt ? (Session.Machines.Shuttling(r.Rec)
+                                    ? Texts.L($"pendelt zum Trichter · Mulde {Texts.Count(r.Rec.stock)} / {Texts.Count(cap)}", $"shuttles to the hopper · skip {Texts.Count(r.Rec.stock)} / {Texts.Count(cap)}")
+                                    : Texts.L("liefert übers Band · voller Preis", "delivers by belt · full price"))
                                : Texts.L($"Mulde {Texts.Count(r.Rec.stock)} / {Texts.Count(cap)} · Förderband baut sie automatisch ab", $"Skip {Texts.Count(r.Rec.stock)} / {Texts.Count(cap)} · a belt empties it automatically"));
                     if (use) BeginPlacement(r.Rec.type, r);
                 }
@@ -872,7 +874,7 @@ namespace KW.Presentation
                 return;
             }
             int got = Session.Machines.Unload(r.Rec, eco.Room);
-            int added = eco.AddToBag(got);
+            int added = eco.AddMachineStones(got);         // they stay machine stones (machine income when sold)
             if (added < got) r.Rec.stock += got - added;   // never lose stones
             Session.RollSorts(added);                      // rare sorts turn up while unloading too
             var bucket = _cam.transform.TransformPoint(new Vector3(-0.36f, -0.5f, 0.62f));
@@ -1110,7 +1112,9 @@ namespace KW.Presentation
             int n = State.bag;
             if (n <= 0) return;
             double each = eco.BagValue / n;
-            Session.Network.InsertAt(line, pos, n, each, false);
+            int fromMachines = eco.TakeBagMachine();
+            if (n - fromMachines > 0) Session.Network.InsertAt(line, pos, n - fromMachines, each, false);
+            if (fromMachines > 0) Session.Network.InsertAt(line, pos, fromMachines, each, true);
             State.bag = 0;
             State.stats.sales++;
             _tool.Pour();
@@ -2016,14 +2020,15 @@ namespace KW.Presentation
             {
                 // move: same record, same belt contents, new spot; the belt is rebuilt to its target
                 var old = _movingHopper;
-                old.Rec.x = p.x;
-                old.Rec.z = p.z;
+                int crew = Session.MoveHopper(old.Rec, p.x, p.z);   // its machines drive along as a convoy
                 Belts.Rebuild(old);
                 CollectLadders();
                 EndPlacement(false);
                 _snd.Play(_snd.Thud, 0.6f, 0.9f);
                 _fx.Dust(p + Vector3.up * 0.2f, 2.2f, new Color(0.88f, 0.8f, 0.66f, 0.55f), 10);
-                Hud.Toast(Texts.L("Trichter umgesetzt · das Band läuft von hier", "Hopper moved · the belt runs from here"), true);
+                Hud.Toast(crew > 0
+                    ? Texts.L($"Trichter umgesetzt · {crew} Maschinen fahren mit", $"Hopper moved · {crew} machines follow")
+                    : Texts.L("Trichter umgesetzt · das Band läuft von hier", "Hopper moved · the belt runs from here"), true);
                 Save();
                 return;
             }

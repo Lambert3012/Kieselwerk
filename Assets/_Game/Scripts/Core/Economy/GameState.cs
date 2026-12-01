@@ -63,6 +63,8 @@ namespace KW.Core.Economy
         public double acc;
         public long dug;
         public long stock;    // stones in the machine's own bin, waiting to be unloaded (hand or belt)
+        public int shuttle;   // 0 = at its post, 1 = out digging beyond its hopper's feed circle, 2 = driving back
+        public float hx, hz;  // its post next to the hopper while it shuttles
     }
 
     [Serializable]
@@ -89,6 +91,7 @@ namespace KW.Core.Economy
     {
         public double money;
         public int bag;                   // pebbles in the container
+        public int bagMachine;            // of them: unloaded from a machine's skip (machine income when sold, block F)
         public List<SkillLevel> skills = new List<SkillLevel>();
         public Stats stats = new Stats();
         public float playerX, playerY = 2f, playerZ = -6f, playerYaw, playerPitch;

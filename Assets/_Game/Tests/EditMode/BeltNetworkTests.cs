@@ -91,13 +91,15 @@ namespace KW.Core.Tests
         }
 
         [Test]
-        public void AStageIBelt_CannotKeepUpWith6StonesPerSecond_StageII_Can()
+        public void AStageIBelt_CannotKeepUpWith9StonesPerSecond_StageII_Can()
         {
             var (_, a, ha) = Setup(15f);
             var (_, b, hb) = Setup(15f);
             hb.stage = 1;
-            var ra = SteadyFeed(a, ha, 6, 60);
-            var rb = SteadyFeed(b, hb, 6, 60);
+            Assert.That(a.Capacity(a.Line(ha)), Is.LessThan(9), "stage I carries less than 9 stones/s");
+            Assert.That(b.Capacity(b.Line(hb)), Is.GreaterThan(9.5), "stage II more");
+            var ra = SteadyFeed(a, ha, 9, 60);
+            var rb = SteadyFeed(b, hb, 9, 60);
             Assert.That(ra.maxBundle, Is.EqualTo(1), "no bundling below what stage IV could carry");
             Assert.That(ra.waiting, Is.GreaterThan(100), "stage I backs up");
             Assert.That(rb.waiting, Is.LessThan(10), "stage II keeps up");
@@ -265,7 +267,7 @@ namespace KW.Core.Tests
             var l = net.Line(h);
             net.InsertAt(l, 1f, 200, 1, false);
             Assert.That(net.StonesOnBelts, Is.EqualTo(200));
-            Assert.That(l.Stones.Count, Is.LessThan(12));
+            Assert.That(l.Stones.Count, Is.LessThan(3f / net.Gap + 4), "the belt holds what fits, the rest is one bundle");
             Assert.That(net.TakeAt(l, 1f, 3f, out var one), Is.True);
             Assert.That(one.Count, Is.EqualTo(1), "one stone off a bundle");
             Assert.That(net.StonesOnBelts, Is.EqualTo(199));

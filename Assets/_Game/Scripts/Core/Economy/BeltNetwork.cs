@@ -29,6 +29,7 @@ namespace KW.Core.Economy
         public bool Jammed;             // the front stone stands at the end: the target is full
         public double Inflow;           // stones per second fed recently (smoothed), sets the bundle size
         public long FedThisTick;
+        public double OfferedThisTick;  // what machines at a full hopper would have tipped (their demand, sets the bundle size)
         public double Flow;             // belt scale (plan 16 step 2.5): stones per second leaving its head, smoothed
         long _outThisTick;
         internal void Out(long n) => _outThisTick += n;
@@ -56,8 +57,8 @@ namespace KW.Core.Economy
         readonly List<object> _gone = new List<object>();
         uint _nextId = 1;
 
-        public float Speed = 1.1f;      // m/s of stage I (tests may change it; the stages scale from here)
-        public float Gap = 0.3f;        // m between stone centres at stage I
+        public float Speed = 1.4f;      // m/s of stage I (bot-balanced 01.12.; tests may change it; the stages scale from here)
+        public float Gap = 0.22f;       // m between stone centres at stage I (a dense chain of ~20 cm stones)
 
         // ------------------------------------------------------------------ belt stages I–IV (spec 12 part B)
         public const int StageCount = 4;
@@ -185,6 +186,12 @@ namespace KW.Core.Economy
 
         /// <summary>Does the hopper take machine stones right now? (Not while its backlog is full.)</summary>
         public bool CanAccept(HopperRecord h) => !_lines.TryGetValue(h, out var l) || l.Waiting < HopperCapacity;
+
+        /// <summary>A machine at a full hopper would like to tip n stones (it fills its own skip instead).</summary>
+        public void Offer(HopperRecord h, double n)
+        {
+            if (h != null && n > 0) Line(h).OfferedThisTick += n;
+        }
 
         /// <summary>Stones waiting in a hopper (for its display).</summary>
         public long Backlog(HopperRecord h) => _lines.TryGetValue(h, out var l) ? l.Waiting : 0;
@@ -431,8 +438,11 @@ namespace KW.Core.Economy
             float step = SpeedOf(l) * dt;
             float gap = GapOf(l);
             float limit = l.Length;
-            l.Inflow += (l.FedThisTick / dt - l.Inflow) * Math.Min(1.0, dt / 8.0);   // ~8 s smoothing
+            // ~8 s smoothing; the demand of machines waiting at a full hopper counts too, otherwise the bundle size
+            // would only follow what the full hopper lets in and never grow past it
+            l.Inflow += ((l.FedThisTick + l.OfferedThisTick) / dt - l.Inflow) * Math.Min(1.0, dt / 8.0);
             l.FedThisTick = 0;
+            l.OfferedThisTick = 0;
             var target = _stations.TargetStation(l.Target);
             l.Jammed = false;
             int w = 0;

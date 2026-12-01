@@ -19,7 +19,9 @@
 
 ## TO-DO
 
-### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-12-01, Bau-Sitzung; alles gepusht, Tests dotnet 105/105, PlayMode 13/13)
+### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-12-01 nachmittags; Tests dotnet 111/111, Unity EditMode 111/111, PlayMode 10/10)
+**Neu 01.12. nachm. (Block F Runde 2, s. Block F):** Pendelbetrieb, Kolonne beim Trichter-Umsetzen, Bündelung nach Bedarf, Maschinensteine aus der Mulde bleiben Maschinen-Einnahme; Bot 2 h 2,94 Mio. €, Berg 73 %, Maschinen-Anteil 28/67/35/60 %. **Als Nächstes:** Pendeln im Editor ansehen (`AgentScripts/ShuttleShot.cs` → `ShuttleShot.Shot(-20, 1, 6, 3, 9, 50)` + `capture game_view --camera DbgCam`), dann Maschinen-Anteil früh/90 min (Funde auch für Maschinen), dann Bauwerkzeug Schritt 6.
+(Ältere Zeilen darunter: Stand 01.12. vormittags.)
 Erledigt heute: Phase 0 komplett · Phase 1 (1.1–1.8) bis auf Kleinigkeiten · 2.4 Band-Stufen I–IV (sichtbar, Bot 611k € / 2 h) ·
 Silo-LED-Tafel · Mitfahren · Stau-Lampe/Bunker · Bandwaage · Trichter umsetzen · Wünschelrute · Fund-Drohne · tote Skills gesperrt ·
 **Als Nächstes: Bauwerkzeug Schritt 2 nach `docs/plan/17_BAUWERKZEUG.md`** (Bericht `docs/balance/2026-11-30-bot-bandnetz.txt`). Details: `docs/plan/16_UMSETZUNG.md` unter Phase 0/1.
@@ -117,10 +119,17 @@ Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.), jeder Stein braucht gle
 
 **F – Maschinen nützlicher** (Nutzer 30.11.: „die Maschinen sollten nützlicher sein“; Bot: nach 2 h Hand 1,25 Mio. vs. Maschinen 0,78 Mio.)
 - [x] Messen (01.12.): Bot-Bericht zeigt „Machine share of income“ je 10 min. Erste Runde Balance: Maschinen-Raten ×4, späte Schaufeln flacher (Großschaufel 20, Eimer 30, Motor 45, Gold 70) → 2 h: 973k € (vorher 628k), Berg 47 % (28 %), erstes Band 13,7 min, längste Pause 79 s; Maschinen-Anteil 25 % (30 min) / 32 % (60) / 68 % (90) – **Ziel 50/75/90 noch nicht erreicht** (`docs/balance/2026-12-01-bot-maschinen.txt`).
-- [ ] Maschinen-Anteil weiter heben: früh begrenzt das Band Stufe I (3,7/s) die stärkeren frühen Maschinen (Versuch arm/vac/mini ×8 wurde schlechter: Mulden voll → Hand-Entladen); Ideen: Stufe I dichter/schneller, „Bandmotoren 1“ früher/billiger, per Hand entladene Maschinensteine als Maschinen-Einnahme zählen, Hand-Bonus-Skills spät schwächer
+- [x] Runde 2 (01.12., Bericht `docs/balance/2026-12-01-bot-pendeln.txt`): Diagnose je Trichterlinie im Bot-Bericht zeigte, dass **nicht das Band**, sondern **leergegrabene Trichter-Umkreise** die Maschinen stilllegen (13 von 15 Linien Fluss 0). Umgesetzt:
+  - **Pendelbetrieb** (`Machines.StartShuttle/GoHome/DriveHome`, `MachineRecord.shuttle/hx/hz`): Bandmaschine ohne Kies im Einzugskreis fährt bis 28 m hinaus (2,6 m/s), gräbt die Mulde voll, fährt zurück und kippt sie in ~4 s ins Band; gehört dabei weiter zum Trichter (`HopperOf`, kein „!“). Hinweis an der Maschine „pendelt zum Trichter · Mulde x/y“.
+  - **Trichter umsetzen nimmt die Maschinen mit** (`GameSession.MoveHopper`, `Machines.Relocate`): alle Maschinen des Trichters fahren als Kolonne hinterher und behalten ihren Platz; Meldung „N Maschinen fahren mit“.
+  - **Bündelung nach Bedarf**: Maschinen an einem vollen Trichter melden ihren Bedarf (`BeltNetwork.Offer`) → Bündel wachsen über das hinaus, was der volle Trichter einlässt (vorher Selbstbremse, Mulden-Rückstau 480k → 46k).
+  - **Per Hand entladene Maschinensteine bleiben Maschinensteine** (`Economy.AddMachineStones`, `State.bagMachine`; zählen nicht mehr doppelt als Handarbeit; gemischter Eimer behält den Anteil auf dem Band).
+  - Bot wie ein Spieler: setzt Maschinen auch auf leergegrabenen Grund neben einen Trichter (Kies in Pendelweite), setzt Trichter mit stillstehender Mannschaft um (30 s), leitet bei roter Stau-Lampe die Trichter neu auf die Linien; Meilenstein-/Feldprämien aus dem Anteil herausgerechnet (der 75-%-Meilenstein zahlt 5 Mio. €).
+  - Zahlen: Handarbeit-Skill +10 %/Stufe (war 20), Greifarm/Saugrohr/Minibagger 3 / 7,2 / 18 Steine/s (Runde 1: 2/4,8/12), Band Stufe I 1,4 m/s bei 0,22 m Abstand (6,4 statt 3,7 Steine/s). Bot 2 h: 2,94 Mio. € (Runde 1: 0,97), **Berg 73 %** (Werk dauert damit ~2,5–3 h, passt zu Akt 7), längste Pause 91 s, Mulden warten 25k.
+- [ ] Maschinen-Anteil (ohne Prämien) jetzt **28 / 67 / 35 / 60 %** bei 30/60/90/120 min – Ziel 50/75/90 noch nicht; schwankt stark (Meilenstein-Geld wird in Hand-Skills gesteckt). Nächste Hebel: Fundsachen/Seltene Sorten/Schrott sind reine Hand-Einnahmen → auch Maschinen finden lassen (Greifarm sortiert vom Band, Block F „Rolle je Maschine“); früh: erstes Band erst bei 13–14 min, Greifarm 7,9 min → Band billiger/früher; Hand-Bonus „Massenware“ (bulk) prüfen.
 - [ ] Hand-Kurve spät abflachen (Goldschaufel/große Behälter: kleinerer Zuwachs, längere Abklingzeit) statt Hand stärker als Maschinen
-- [ ] Weniger Babysitten: Mulde ~40 s → größer; Maschine mit eingerastetem Band am Ausgang läuft endlos (passt zu A); Mulde voll = Hinweis im HUD, nicht nur „!“ an der Maschine
-- [ ] Maschinen fahren der Abbaukante selbst nach (Bagger/Minibagger rücken weiter, Radlader pendelt Kante ↔ Trichter), statt in einer Grube stehen zu bleiben
+- [ ] Weniger Babysitten: Mulde ~40 s → größer; Mulde voll = Hinweis im HUD, nicht nur „!“ an der Maschine (Pendeln + Kolonne erledigt, s. o.)
+- [~] Maschinen fahren der Abbaukante selbst nach: erledigt durch Pendelbetrieb (bis 28 m) + Kolonne beim Trichter-Umsetzen; offen: im Spiel ansehen (fahren sie sichtbar sinnvoll, rückwärts/drehen?), Radlader-Sonderrolle
 - [ ] Eigene Rolle je Maschine statt nur „mehr Steine/s“ (mit E): Greifarm sortiert seltene Sorten vom Band, Saugrohr schnell an flachen Stellen, Bagger löst Hänge (Rutschen bringt Steine nach unten), Radlader = Transport großer Mengen zum Trichter, Seilbagger erreicht weit entfernte Felder, Sprengstelle und Laser lösen den Kernfels
 - [ ] Ausbau je Maschine (Stufe I–III wie Mk I/II in Moon Sweepers): Tempo, Mulde, Reichweite; sichtbar (größere Schaufel, anderer Lack)
 - [ ] Maschinen helfen dem Spieler: Bagger/Radlader füllt die Schubkarre/den Eimer, wenn man daneben steht
