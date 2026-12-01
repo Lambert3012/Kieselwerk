@@ -892,6 +892,7 @@
     }
   ],
   "machineCostFactor": 1.25,
+  "beltCost": 12,
   "offlineHoursPerLevel": 2,
   "sectorRewardShare": 0.25,
   "prestigeBase": 10000,

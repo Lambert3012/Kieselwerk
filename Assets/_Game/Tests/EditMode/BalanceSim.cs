@@ -67,14 +67,29 @@ namespace KW.Core.Tests
             double bonus = 0;   // field and milestone rewards: not from selling, left out of the machine share
             s.SectorCleared += (f, r) => { fieldTimes.Add(t); bonus += r; };
             s.MilestoneReached += (i, r) => bonus += r;
+            double junkV = 0, rareV = 0;   // hand-only extras: sorted junk, rare-sort bonus while digging
+            s.Economy.JunkSorted += (n, v) => junkV += v;
+            s.RareStones += (d, k, v) => rareV += v;
             double walkTime = 0, digTime = 0;
             // income samples every 10 min: machine share of what was earned in the last 10 minutes (block F goal)
-            var samples = new List<(double t, double earned, double machine)> { (0, 0, 0) };
+            var tenMin = new StringBuilder();
+            int hopperMoves = 0, machineMoves = 0;
+            s.Network.SiloX = 14; s.Network.SiloZ = -15;   // where the yard puts the silo intake
+            var samples = new List<(double t, double earned, double machine, double junk, double rare)> { (0, 0, 0, 0, 0) };
             double nextSample = 600;
 
             while (t < Hours * 3600 && s.Field.Total > 50000)
             {
-                while (t >= nextSample) { samples.Add((nextSample, st.stats.earned - bonus, st.stats.machineEarned)); nextSample += 600; }
+                while (t >= nextSample)
+                {
+                    samples.Add((nextSample, st.stats.earned - bonus, st.stats.machineEarned, junkV, rareV));
+                    int idle = st.machines.Count(m => m.shuttle == 0 && s.Machines.Target(m) < 0);
+                    int full = st.machines.Count(m => m.stock >= s.Machines.Capacity(m));
+                    int k = samples.Count - 1;
+                    tenMin.AppendLine($"  {nextSample / 60,4:0} min: machines {st.machines.Count,3} (idle {idle,3}, skip full {full,3}, shuttling {st.machines.Count(m => m.shuttle != 0),3}), " +
+                                      $"machine {samples[k].machine - samples[k - 1].machine,9:0} €, other {samples[k].earned - samples[k - 1].earned - (samples[k].machine - samples[k - 1].machine),9:0} €, belts {s.Belts.Count}");
+                    nextSample += 600;
+                }
                 // ---- one trip: dig until the container is full, walk to the silo (unless radio), sell, walk back
                 // focus like a player who watches the field HUD: the open field with the fewest pebbles near the yard
                 int target = -1;
@@ -125,7 +140,13 @@ namespace KW.Core.Tests
                 // like a player who sees the red jam lamp: re-route the hoppers to what the lanes can take now
                 if (st.stations.Any(x => s.Network.BunkerFull(x))) LinkChain(s);
                 // like a player who sees a crew standing idle: R at its hopper, put it down at the gravel, the machines follow
-                if (MoveIdleHopper(s)) { t += 30; walkTime += 30; Advance(s, 30, ref nextSlide, t); }
+                if (MoveIdleHopper(s)) { hopperMoves++; t += 30; walkTime += 30; Advance(s, 30, ref nextSlide, t); }
+                // ... and picks up machines that have nothing to dig anywhere near (R) and puts them at a hopper with gravel
+                int moved = 0;
+                foreach (var m in st.machines.Where(m => m.shuttle == 0 && s.Machines.Target(m) < 0 && m.stock == 0
+                                                         && !s.Machines.GravelWithin(m.x, m.z)).Take(3).ToList())
+                    if (FreeSpotAtHopper(s, m, out float mx, out float mz)) { s.Machines.Move(m, mx, mz, 0); moved++; }
+                if (moved > 0) { machineMoves += moved; t += 5 * moved; walkTime += 5 * moved; Advance(s, 5 * moved, ref nextSlide, t); }
 
                 // ---- shopping: cheapest affordable skill or machine, as often as money allows
                 bool lineBought = false;   // at most one new processing line per visit (the load needs time to spread)
@@ -139,7 +160,9 @@ namespace KW.Core.Tests
                     bool newType = machine.id != null && s.Machines.Count(machine.id) == 0;
                     // a belt hopper for every few machines that still need unloading by hand
                     var unbelted = st.machines.FirstOrDefault(m => !s.Machines.OnBelt(m));
-                    if (unbelted != null && s.Belts.CanBuy() == BuyResult.Ok && (skill.id == null || s.Belts.NextCost <= skill.cost * 3))
+                    // a full skip ("!") makes a player buy the belt right away, otherwise when it is not much dearer than a skill
+                    bool fullSkip = unbelted != null && st.machines.Any(m => !s.Machines.OnBelt(m) && s.Machines.IsFull(m));
+                    if (unbelted != null && s.Belts.CanBuy() == BuyResult.Ok && (fullSkip || skill.id == null || s.Belts.NextCost <= skill.cost * 3))
                     {
                         double cost = s.Belts.NextCost;
                         if (s.Belts.Buy(unbelted.x, unbelted.z - 3.5f) != null) { purchases.Add((t, "BELT", cost)); continue; }
@@ -185,21 +208,8 @@ namespace KW.Core.Tests
                         // like the placement ghost: only where gravel is in reach (walk the foot line until a spot digs)
                         MachineRecord rec = null;
                         // like a player who saw the feed circle: next to a hopper first, then along the foot
-                        if (st.hoppers != null)
-                            foreach (var h in st.hoppers)
-                            {
-                                for (float dz = 3; dz <= 9 && rec == null; dz += 2)
-                                    for (float dx = -9; dx <= 9 && rec == null; dx += 3)
-                                    {
-                                        float mx = h.x + dx, mz = h.z + dz;
-                                        if (dx * dx + dz * dz > s.Config.beltFeedRadius * s.Config.beltFeedRadius) continue;
-                                        if (st.machines.Any(m => (m.x - mx) * (m.x - mx) + (m.z - mz) * (m.z - mz) < 6.25f)) continue;
-                                        rec = s.Machines.Buy(machine.id, mx, mz, 0);
-                                        // next to a hopper it may stand on dug-out ground: it shuttles to gravel within 28 m
-                                        if (rec != null && s.Machines.Target(rec) < 0 && !s.Machines.GravelWithin(rec.x, rec.z)) { s.State.machines.Remove(rec); st.money += machine.cost; rec = null; }
-                                    }
-                                if (rec != null) break;
-                            }
+                        // (next to a hopper it may stand on dug-out ground: it shuttles to gravel within 28 m)
+                        if (FreeSpotAtHopper(s, null, out float hx, out float hz)) rec = s.Machines.Buy(machine.id, hx, hz, 0);
                         for (int tries = 0; tries < 40 && rec == null; tries++)
                         {
                             float mx = -60 + (machineSlot % 25) * 5, mz = 17.5f + (machineSlot / 25) * 3;
@@ -214,7 +224,7 @@ namespace KW.Core.Tests
             }
 
             // ---- report
-            if (t >= nextSample - 1) samples.Add((nextSample, st.stats.earned - bonus, st.stats.machineEarned));   // the last one (120 min)
+            if (t >= nextSample - 1) samples.Add((nextSample, st.stats.earned - bonus, st.stats.machineEarned, junkV, rareV));   // the last one (120 min)
             if (st.stations.Count > 0)
                 log.AppendLine("Stations: " + string.Join(", ", st.stations.Select(x => $"{x.type} L{x.level} processed {x.processed} passed {x.passed}")));
             var gaps = new List<(double from, double gap)>();
@@ -246,8 +256,12 @@ namespace KW.Core.Tests
             for (int i = 3; i < samples.Count; i += 3)
             {
                 double de = samples[i].earned - samples[i - 3].earned, dm = samples[i].machine - samples[i - 3].machine;
-                log.AppendLine($"  at {(int)(samples[i].t / 60),3} min: {(de > 0 ? dm / de : 0):P0} of {de:0} €");
+                double dj = samples[i].junk - samples[i - 3].junk, dr = samples[i].rare - samples[i - 3].rare;
+                log.AppendLine($"  at {(int)(samples[i].t / 60),3} min: {(de > 0 ? dm / de : 0):P0} of {de:0} €  (junk {(de > 0 ? dj / de : 0):P0}, rare sorts {(de > 0 ? dr / de : 0):P0}, hand bucket+finds {(de > 0 ? (de - dm - dj - dr) / de : 0):P0})");
             }
+            log.AppendLine($"Hoppers moved to the gravel: {hopperMoves}, idle machines moved to a hopper: {machineMoves}");
+            log.AppendLine("Every 10 min:");
+            log.Append(tenMin);
             log.AppendLine("Long waits (> 180 s):");
             foreach (var g in gaps.Where(g => g.gap > 180)) log.AppendLine($"  at {g.from / 60:0.0} min: {g.gap:0} s");
             log.AppendLine("Purchases:");
@@ -259,6 +273,31 @@ namespace KW.Core.Tests
         static Dictionary<int, List<int>> _cellsBySector;
 
         /// <summary>The fullest cell of a field (cells per field are indexed once: 81 instead of 103,000 per call).</summary>
+        /// <summary>A free spot inside a hopper's feed circle (2.5 m from other machines) with gravel within a shuttle run;
+        /// hoppers whose surroundings still hold gravel first, nearest gravel wins.</summary>
+        const int CrewPerHopper = 10;   // a player spreads machines over belts instead of crowding one hopper
+
+        static bool FreeSpotAtHopper(GameSession s, MachineRecord ignore, out float bx, out float bz)
+        {
+            var st = s.State;
+            bx = bz = float.NaN;
+            if (st.hoppers == null) return false;
+            float r = s.Config.beltFeedRadius * 0.9f;
+            foreach (var h in st.hoppers.Where(h => s.Machines.GravelWithin(h.x, h.z) && st.machines.Count(m => m != ignore && s.Machines.HopperOf(m) == h) < CrewPerHopper))
+                for (float dz = -r; dz <= r; dz += 2.5f)
+                    for (float dx = -r; dx <= r; dx += 2.5f)
+                    {
+                        float d2 = dx * dx + dz * dz;
+                        if (d2 > r * r || d2 < 4f) continue;
+                        float mx = h.x + dx, mz = h.z + dz;
+                        if (st.machines.Any(m => m != ignore && (m.x - mx) * (m.x - mx) + (m.z - mz) * (m.z - mz) < 6.25f)) continue;
+                        if (s.Belts.Feeding(mx, mz) != h || !s.Machines.GravelWithin(mx, mz)) continue;
+                        bx = mx; bz = mz;
+                        return true;
+                    }
+            return false;
+        }
+
         /// <summary>One hopper whose machines all stand without gravel (even for a shuttle run) moves to the nearest
         /// free spot next to gravel, away from other hoppers. Returns true if one moved.</summary>
         static bool MoveIdleHopper(GameSession s)

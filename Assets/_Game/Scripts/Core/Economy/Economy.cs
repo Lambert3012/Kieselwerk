@@ -138,6 +138,24 @@ namespace KW.Core.Economy
         }
 
         // ---------- junk, finds ----------
+        /// <summary>Share of the junk a machine digs up that rides along on the belt and is sold at the silo
+        /// (the rest gets lost in the gravel); block F: junk was hand-only income.</summary>
+        public const double MachineJunkShare = 0.5;
+
+        /// <summary>Expected junk money per machine-dug stone (paid with the stone in the silo).</summary>
+        public double MachineJunkPerStone
+        {
+            get
+            {
+                if (Cfg.junk == null || Cfg.junk.Length == 0 || Cfg.junkChance <= 0) return 0;
+                double w = 0, wv = 0;
+                foreach (var j in Cfg.junk) { w += j.weight; wv += j.weight * j.value; }
+                if (w <= 0) return 0;
+                return MachineJunkShare * Cfg.junkChance * wv / w
+                       * (1 + 0.25 * S.Level("trade")) * (1 + Cfg.junkDealerPerLevel * S.Level("junkV"));
+            }
+        }
+
         public double JunkValue
         {
             get

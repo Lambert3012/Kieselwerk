@@ -312,7 +312,7 @@ namespace KW.Core.Economy
         public long Tick(float dt)
         {
             long total = 0;
-            double beltPrice = _eco.PricePerPebble;
+            double beltPrice = _eco.PricePerPebble + _eco.MachineJunkPerStone;   // junk rides along (half of it)
             foreach (var m in S.machines)
             {
                 if (_targets.TryGetValue(m, out var t)) _targets[m] = (t.cell, t.age + dt);

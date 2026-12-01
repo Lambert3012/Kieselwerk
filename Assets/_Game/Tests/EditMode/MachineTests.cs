@@ -175,7 +175,7 @@ namespace KW.Core.Tests
             double money0 = s.State.money;
             for (int i = 0; i < 600; i++) s.Tick(0.1f);   // the stones ride ~26 m to the silo before they pay
             Assert.That(m.stock, Is.EqualTo(0), "the belt took the bin");
-            Assert.That(s.State.money - money0, Is.EqualTo(s.State.stats.machineSold * s.Economy.PricePerPebble).Within(1e-6));
+            Assert.That(s.State.money - money0, Is.EqualTo(s.State.stats.machineSold * (s.Economy.PricePerPebble + s.Economy.MachineJunkPerStone)).Within(1e-6));
             Assert.That(s.State.stats.machineSold, Is.GreaterThan(5));
         }
 
@@ -269,7 +269,7 @@ namespace KW.Core.Tests
             double twoHours = s.Machines.Rate("arm") * 7200;
             Assert.That(before - s.Field.Total, Is.EqualTo(twoHours).Within(twoHours * 0.03), "the arm's rate for 2 h (minus a little creeping after the gravel)");
             // paid is what reached the silo; the rest still rides on the belt (nothing lost)
-            Assert.That(v, Is.EqualTo(s.State.stats.machineSold * s.Economy.PricePerPebble).Within(1e-6));
+            Assert.That(v, Is.EqualTo(s.State.stats.machineSold * (s.Economy.PricePerPebble + s.Economy.MachineJunkPerStone)).Within(1e-6));
             Assert.That(s.State.stats.machineSold + s.Network.StonesOnBelts, Is.EqualTo(before - s.Field.Total));
         }
 
