@@ -236,6 +236,22 @@ namespace KW.Core.Tests
         }
 
         [Test]
+        public void MachineState_TellsWhatItDoes_OrWhyItWaits()
+        {
+            var s = NewSession(1e6);
+            s.State.milestone = 99;
+            var far = s.Machines.Buy("arm", -400, -400, 0);
+            Assert.That(s.Machines.StateOf(far), Is.EqualTo(MachineState.NoGravel));
+            far.stock = s.Machines.Capacity(far);
+            Assert.That(s.Machines.StateOf(far), Is.EqualTo(MachineState.SkipFull));
+            var dig = s.Machines.Buy("arm", 0, 30, 0);
+            Assume.That(s.Machines.Target(dig), Is.GreaterThanOrEqualTo(0));
+            Assert.That(s.Machines.StateOf(dig), Is.EqualTo(MachineState.Digging));
+            dig.shuttle = 1; Assert.That(s.Machines.StateOf(dig), Is.EqualTo(MachineState.ShuttleOut));
+            dig.shuttle = 2; Assert.That(s.Machines.StateOf(dig), Is.EqualTo(MachineState.ShuttleBack));
+        }
+
+        [Test]
         public void TheDispatcher_FillsAHopperWithAtMostTenMachines()
         {
             var s = NewSession(1e6);

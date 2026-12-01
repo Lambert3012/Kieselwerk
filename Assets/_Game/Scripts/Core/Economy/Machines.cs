@@ -12,6 +12,9 @@ namespace KW.Core.Economy
     /// Each machine digs at the highest gravel cell within its reach; the target is cached and re-searched
     /// when it runs dry or every few seconds, so 200 machines stay cheap.
     /// </summary>
+    /// <summary>What a machine is doing right now (machine info: the reason when it does not dig).</summary>
+    public enum MachineState { Digging, ShuttleOut, ShuttleBack, SkipFull, BeltJammed, NoGravel }
+
     public sealed class Machines
     {
         readonly EconomyConfig _cfg;
@@ -150,6 +153,18 @@ namespace KW.Core.Economy
         /// <summary>The hopper a machine delivers to: the one next to it, or the one at its post while it shuttles.</summary>
         public HopperRecord HopperOf(MachineRecord m) =>
             Belts == null ? null : m.shuttle != 0 ? Belts.Feeding(m.hx, m.hz) : Belts.Feeding(m.x, m.z);
+
+        /// <summary>What the machine does now; the reason when it stands still (block F machine info).</summary>
+        public MachineState StateOf(MachineRecord m)
+        {
+            if (m.shuttle == 1) return MachineState.ShuttleOut;
+            if (m.shuttle == 2) return MachineState.ShuttleBack;
+            var h = HopperOf(m);
+            if (h == null && m.stock >= Capacity(m)) return MachineState.SkipFull;
+            if (h != null && Network != null && !Network.CanAccept(h)) return MachineState.BeltJammed;
+            if (Target(m) < 0) return MachineState.NoGravel;
+            return MachineState.Digging;
+        }
 
         /// <summary>Out digging beyond the feed circle or driving back to its hopper.</summary>
         public bool Shuttling(MachineRecord m) => m.shuttle != 0;

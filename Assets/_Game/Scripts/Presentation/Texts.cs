@@ -103,6 +103,23 @@ namespace KW.Presentation
             }
         }
 
+        /// <summary>Second prompt line at a machine: what it does now (or why it waits), skip and stones dug.</summary>
+        public static string MachineInfo(KW.Core.Economy.MachineState st, bool onBelt, long stock, long cap, long dug)
+        {
+            string skip = L($"Mulde {Count(stock)} / {Count(cap)}", $"skip {Count(stock)} / {Count(cap)}");
+            string total = L($"{Count(dug)} gegraben", $"{Count(dug)} dug");
+            switch (st)
+            {
+                case KW.Core.Economy.MachineState.ShuttleOut: return L("pendelt: gräbt draußen", "shuttling: digging out there") + " · " + skip;
+                case KW.Core.Economy.MachineState.ShuttleBack: return L("pendelt: fährt zum Trichter", "shuttling: driving to the hopper") + " · " + skip;
+                case KW.Core.Economy.MachineState.SkipFull: return L("Mulde voll · E leeren oder Förderband bauen", "skip full · E to empty or build a belt");
+                case KW.Core.Economy.MachineState.BeltJammed: return L("wartet: Trichter voll · Band ausbauen (U)", "waiting: hopper full · upgrade the belt (U)") + " · " + skip;
+                case KW.Core.Economy.MachineState.NoGravel: return L("steht: kein Kies in Reichweite · umsetzen (R)", "idle: no gravel in reach · move it (R)") + " · " + total;
+                default:
+                    return (onBelt ? L("gräbt · liefert übers Band", "digging · delivers by belt") : L("gräbt in die Mulde", "digging into the skip") + " · " + skip) + " · " + total;
+            }
+        }
+
         /// <summary>Skills whose effect is already wired into the vertical slice.</summary>
         public static bool IsActiveInSlice(string id) =>
             id is "shov" or "bin" or "pow" or "reach" or "wide" or "hand" or "shoes" or "jump" or "sprint"

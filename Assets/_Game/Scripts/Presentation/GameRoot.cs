@@ -568,10 +568,7 @@ namespace KW.Presentation
                 else
                 {
                     Hud.SetPrompt(Texts.Name(d) + Texts.L(" umsetzen", " · move"),
-                        onBelt ? (Session.Machines.Shuttling(r.Rec)
-                                    ? Texts.L($"pendelt zum Trichter · Mulde {Texts.Count(r.Rec.stock)} / {Texts.Count(cap)}", $"shuttles to the hopper · skip {Texts.Count(r.Rec.stock)} / {Texts.Count(cap)}")
-                                    : Texts.L("liefert übers Band · voller Preis", "delivers by belt · full price"))
-                               : Texts.L($"Mulde {Texts.Count(r.Rec.stock)} / {Texts.Count(cap)} · Förderband baut sie automatisch ab", $"Skip {Texts.Count(r.Rec.stock)} / {Texts.Count(cap)} · a belt empties it automatically"));
+                        Texts.MachineInfo(Session.Machines.StateOf(r.Rec), onBelt, r.Rec.stock, cap, r.Rec.dug));
                     if (use) BeginPlacement(r.Rec.type, r);
                 }
                 if (playing && ((kb != null && kb.rKey.wasPressedThisFrame) || (pad != null && pad.dpad.left.wasPressedThisFrame))) BeginPlacement(r.Rec.type, r);
