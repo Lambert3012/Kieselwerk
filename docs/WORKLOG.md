@@ -19,20 +19,18 @@
 
 ## TO-DO
 
-### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-12-01 nachts; alles gepusht; Tests dotnet 117/117, Unity EditMode 114 + PlayMode 10 grün vor den Nacht-Änderungen)
-**Nachts erledigt (Block F):** Maschinen-Info im Spiel geprüft (Prompt „Greifarm · Mulde voll – steht still“, unity-79) · HUD-Hinweis „N Mulden voll“ + „N Maschinen warten an vollen Trichtern · Band ausbauen (U)“ · Fuhrpark zeigt Maschinen-Anteil der letzten 5 min + Zustände (unity-80, `IncomeWindow`) · Fix: Band-Maschinen kriechen nicht mehr aus ihrem Einzugskreis (Test) · **Trichter fasst eine Minute Band** – Eimer/Radlader/Maschinen füllen nur auf, „Trichter voll – Eimer zum Silo“ (unity-81) · Pendeln + Rückfahrt im Spiel gesehen (frische Welt). Bot 2 h: Maschinen-Anteil **60/75/80 %** (vorher 15/68/71), 9,17 Mio. €, Berg 99 %, längste Pause 49 s.
+### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-12-01 nachts, Ende; alles gepusht; Tests dotnet 119/119, Unity EditMode 119 (+1 übersprungen) + PlayMode 10 grün; Build in `C:\Projekte\Kieselwerk-Spiel\Unity-VerticalSlice`)
+**Nachts erledigt (Block F):** Maschinen-Info geprüft + „Mulde voll“ sichtbar (unity-79) · HUD-Hinweise volle Mulden / volle Trichter · Fuhrpark mit Maschinen-Anteil (5 min) + Zuständen + II/III-Zähler (unity-80) · Fix Einzugskreis · **Trichter fasst 1 min Band** (unity-81) · **Ausbau je Maschine I–III** (U an der Maschine; ×2/×4 Tempo; Blender-Kit `build_kit` → `Resources/Models/MachineKit.fbx`; Lack orange/rot; Rundumleuchte blinkt; unity-82/83) · Mulde zeigt Einzelsteine (unity-84). Bot 2 h: Maschinen-Anteil 60/75/80 %, Berg 99 %, längste Pause 49 s, 39× Stufe II.
 
 **TO-DO in dieser Reihenfolge:**
-1. [x] Maschinen-Info im Spiel ansehen (01.12. nachts, DE + EN).
-2. [x] Pendeln + Kolonne im Spiel (frische Welt: `KW.Presentation.GameRoot.SavesDisabled = true` + `NewGame` per Reflection, dann `ShuttleShot`).
-3. [x] Unity-Batch-Tests (01.12. abends grün) – nach den Nacht-Änderungen erneut laufen lassen (`tools/unity.ps1 test`, Editor vorher schließen).
-4. [x] Block F: Maschinen-Anteil früh (Ursache: Eimer verstopfte den Trichter) – 30 min jetzt 60 %.
-5. [x] Block F: „Mulde voll“ als HUD-Hinweis; Fuhrpark zeigt Einkommensanteil + Zustände.
-6. [ ] Block F: Ausbau je Maschine (Stufe I–III), eigene Rolle je Maschine.
-7. [ ] Bauwerkzeug Schritt 6: Bandpreis je Meter statt je Band + Bot; Stations-Bänder verlegen; Ende neu ziehen.
-8. [ ] Ältere Punkte weiter unten (1.6 Rest, 1.7 Rest, Phase 4 GPU-Puffer, Credits, Issues schließen, Ton selbst anhören).
-9. [ ] Block F Ziel 90 % nach 120 min (jetzt ~80 %): späte Hand-Kurve flacher oder Maschinen finden Funde/Sorten.
-10. [ ] Mulde der Maschine zeigt ihren Inhalt nicht (Greifarm mit 120/120 sieht leer aus) – Steinhaufen in der Mulde.
+1. [ ] Figma: Board „Maschinen-Stufen I/II/III (Block F)“ im Art-Direction-File ist **halbfertig** (Komponente StageCard + 2 Instanzen, Starter-Limit) → aufräumen und fertig bauen (Teile in die Komponente, Instanzen nur `visible`; ein Aufruf; kein `whoami` vorher).
+2. [ ] Block F: eigene Rolle je Maschine (Greifarm sortiert Funde/Sorten vom Band, Saugrohr flache Stellen, Bagger löst Hänge …).
+3. [ ] Block F Ziel 90 % Maschinen-Anteil nach 120 min (jetzt ~80 %): späte Hand-Kurve flacher oder Maschinen finden Funde/Sorten (hängt an 2).
+4. [ ] Stufe III wird im Bot nie gekauft (Technik 5 zu spät / ×4 für 2,5× zu schwach?) – prüfen.
+5. [ ] Bauwerkzeug Schritt 6: Bandpreis je Meter statt je Band + Bot (Vorsicht: erstes Band 12 € ist frühe Balance-Stütze).
+6. [ ] Ältere Punkte weiter unten (1.6 Rest, 1.7 Rest, Phase 4 GPU-Puffer, Credits, Issues schließen, Ton selbst anhören).
+7. [ ] `Assets/_Game/Models/Yard/Props/WheelLoader.fbx` ist nach einem headless-Lauf von `build_yard.py --only loader` binär verändert (gleicher Inhalt) – nicht committen oder bewusst neu bauen.
+Agent-Skripte neu: `AgentScripts/InfoShot.cs` (InfoShot, FleetShot, HopperFullShot, StageShot), `PileShot.cs`. Frische Welt im Editor: `GameRoot.SavesDisabled = true` + `NewGame` per Reflection.
 Hinweis: Unity-Play verändert `Assets/_Game/Materials/M_*.mat` und `docs/screenshots/unity-0x…` – nicht mitcommitten.
 (Ältere Zeilen darunter: Stand 01.12. vormittags.)
 Erledigt heute: Phase 0 komplett · Phase 1 (1.1–1.8) bis auf Kleinigkeiten · 2.4 Band-Stufen I–IV (sichtbar, Bot 611k € / 2 h) ·
