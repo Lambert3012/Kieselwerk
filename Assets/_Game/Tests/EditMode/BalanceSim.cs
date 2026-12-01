@@ -73,7 +73,7 @@ namespace KW.Core.Tests
             double walkTime = 0, digTime = 0;
             // income samples every 10 min: machine share of what was earned in the last 10 minutes (block F goal)
             var tenMin = new StringBuilder();
-            int hopperMoves = 0, machineMoves = 0, siloDetours = 0;
+            int hopperMoves = 0, machineMoves = 0, siloDetours = 0, upgrades = 0;
             s.Network.SiloX = 14; s.Network.SiloZ = -15;   // where the yard puts the silo intake
             var samples = new List<(double t, double earned, double machine, double junk, double rare)> { (0, 0, 0, 0, 0) };
             double nextSample = 600;
@@ -220,6 +220,18 @@ namespace KW.Core.Tests
                         double uc = s.Stations.UpgradeCost(jam);
                         if (s.Stations.Upgrade(jam)) { purchases.Add((t, "S+" + jam.type, uc)); continue; }
                     }
+                    // machine stages II/III (block F): like a player who compares "+80 % for X €" with a new machine –
+                    // only machines on a belt with room for the extra stones, best gain per euro first
+                    var up = st.machines.Where(m => s.Machines.CanUpgrade(m) == BuyResult.Ok && s.Machines.OnBelt(m)
+                                                    && FeedRate(s, s.Machines.HopperOf(m)) + s.Machines.Rate(m) * 0.8 < s.Network.Capacity(s.Network.Line(s.Machines.HopperOf(m))))
+                        .Select(m => (m, gain: s.Machines.Rate(m) * (Machines.LevelRate[m.level + 1] / Machines.LevelRate[m.level] - 1) / s.Machines.UpgradeCost(m)))
+                        .OrderByDescending(x => x.gain).FirstOrDefault();
+                    double newGain = machine.id == null ? 0 : s.Machines.Rate(machine.id) / machine.cost;
+                    if (up.m != null && !newType && up.gain >= newGain * 0.8 && (skill.id == null || s.Machines.UpgradeCost(up.m) <= skill.cost * 2))
+                    {
+                        double uc = s.Machines.UpgradeCost(up.m);
+                        if (s.Machines.Upgrade(up.m)) { purchases.Add((t, "M+" + up.m.type + Machines.LevelName(up.m.level), uc)); upgrades++; continue; }
+                    }
                     if (skill.id == null && machine.id == null) break;
                     if (machine.id != null && (skill.id == null || newType || machine.cost <= skill.cost * 1.5))
                     {
@@ -260,7 +272,7 @@ namespace KW.Core.Tests
             {
                 var feeding = st.machines.Where(m => s.Machines.HopperOf(m) == l.Hopper).ToList();
                 log.AppendLine($"  {BeltNetwork.StageName(l.Stage),-3} {s.Network.Capacity(l),6:0.0} {l.Flow,7:0.0} {l.Waiting,6} " +
-                               $"{feeding.Count,3} machines {feeding.Sum(m => s.Machines.Rate(m.type)),7:0.0}/s stock {feeding.Sum(m => m.stock)}, shuttling {feeding.Count(m => m.shuttle != 0)}, inflow {l.Inflow:0.0}, max bundle {(l.Stones.Count > 0 ? l.Stones.Max(b => b.Count) : 0)}");
+                               $"{feeding.Count,3} machines {feeding.Sum(m => s.Machines.Rate(m)),7:0.0}/s stock {feeding.Sum(m => m.stock)}, shuttling {feeding.Count(m => m.shuttle != 0)}, inflow {l.Inflow:0.0}, max bundle {(l.Stones.Count > 0 ? l.Stones.Max(b => b.Count) : 0)}");
             }
             var firstField = st.sectorsDone.Count > 0 ? "yes" : "none";
             log.AppendLine($"Fields cleared over time: " + string.Join(", ", fieldTimes.Select(x => $"{x / 60:0.0} min")));
@@ -277,7 +289,7 @@ namespace KW.Core.Tests
                 double dj = samples[i].junk - samples[i - 3].junk, dr = samples[i].rare - samples[i - 3].rare;
                 log.AppendLine($"  at {(int)(samples[i].t / 60),3} min: {(de > 0 ? dm / de : 0):P0} of {de:0} €  (junk {(de > 0 ? dj / de : 0):P0}, rare sorts {(de > 0 ? dr / de : 0):P0}, hand bucket+finds {(de > 0 ? (de - dm - dj - dr) / de : 0):P0})");
             }
-            log.AppendLine($"Hoppers moved to the gravel: {hopperMoves}, idle machines moved to a hopper: {machineMoves}, full hopper -> rest to the silo: {siloDetours} trips");
+            log.AppendLine($"Hoppers moved to the gravel: {hopperMoves}, idle machines moved to a hopper: {machineMoves}, full hopper -> rest to the silo: {siloDetours} trips, machine upgrades {upgrades} (II {st.machines.Count(m => m.level == 1)}, III {st.machines.Count(m => m.level == 2)} at the end)");
             log.AppendLine("Every 10 min:");
             log.Append(tenMin);
             log.AppendLine("Long waits (> 180 s):");
@@ -297,7 +309,7 @@ namespace KW.Core.Tests
 
         /// <summary>Stones per second the machines at this hopper can dig (what its belt has to carry).</summary>
         static double FeedRate(GameSession s, HopperRecord h, MachineRecord ignore = null) =>
-            s.State.machines.Where(m => m != ignore && s.Machines.HopperOf(m) == h).Sum(m => s.Machines.Rate(m.type));
+            s.State.machines.Where(m => m != ignore && s.Machines.HopperOf(m) == h).Sum(m => s.Machines.Rate(m));
 
         static bool FreeSpotAtHopper(GameSession s, MachineRecord ignore, out float bx, out float bz)
         {
@@ -407,7 +419,7 @@ namespace KW.Core.Tests
             {
                 var h = s.State.hoppers[i];
                 double flow = s.Network.Line(h).Inflow;
-                if (flow <= 0) flow = s.State.machines.Where(m => s.Machines.HopperOf(m) == h).Sum(m => s.Machines.Rate(m.type));
+                if (flow <= 0) flow = s.State.machines.Where(m => s.Machines.HopperOf(m) == h).Sum(m => s.Machines.Rate(m));
                 int best = -1;
                 for (int lane = 0; lane < lanes; lane++)
                     if (laneRoom[lane] >= flow && (best < 0 || laneRoom[lane] > laneRoom[best])) best = lane;

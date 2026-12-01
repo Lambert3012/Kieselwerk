@@ -96,3 +96,46 @@ public static class HopperFullShot
         return r;
     }
 }
+
+/// <summary>Machine stages (block F): places three grabber arms side by side at stage I, II, III and points the
+/// debug camera at them (capture with `capture game_view --camera DbgCam`). Shot(x, type).</summary>
+public static class StageShot
+{
+    public static string Shot(float x, string type)
+    {
+        var g = GameRoot.Instance;
+        GameRoot.SavesDisabled = true;
+        UnityEditor.EditorUtility.audioMasterMute = true;
+        if (g.Menu.IsOpen)
+        {
+            g.Menu.Show(MenuPanel.Page.None);
+            typeof(GameRoot).GetMethod("CloseMenu", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(g, null);
+        }
+        var s = g.Session;
+        s.State.money = 1e9;
+        s.State.SetLevel("tech_" + type, 5);
+        s.State.SetLevel("shov", 8);
+        float foot = 5f;
+        while (s.Field.SampleHeight(x, foot) < 0.3f && foot < 80f) foot += 0.25f;
+        string r = "";
+        for (int i = 0; i < 3; i++)
+        {
+            var rig = g.TestPlaceMachine(type, x + (i - 1) * 4.5f, foot - 2.5f, 0);
+            if (rig == null) return "place failed " + i;
+            for (int k = 0; k < i; k++) s.Machines.Upgrade(rig.Rec);
+            g.Machines.ApplyLevel(rig);
+            r += $"{type}{rig.Rec.level} ";
+        }
+        var go = GameObject.Find("DbgCam");
+        if (go == null) go = new GameObject("DbgCam");
+        var c = go.GetComponent<Camera>();
+        if (c == null) c = go.AddComponent<Camera>();
+        c.enabled = false;
+        c.nearClipPlane = 0.05f;
+        c.fieldOfView = 45;
+        var mid = new Vector3(x, s.Field.SampleHeight(x, foot - 2.5f) + 1.0f, foot - 2.5f);
+        go.transform.position = mid + new Vector3(2.5f, 2.6f, -9.5f);
+        go.transform.LookAt(mid + new Vector3(0, 0.2f, 0));
+        return r;
+    }
+}

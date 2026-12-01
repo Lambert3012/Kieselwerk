@@ -580,16 +580,17 @@ namespace KW.Presentation
                     // the machine's bin is emptied by hand into the bucket (sell it at the silo or a hopper)
                     Hud.SetPrompt(Texts.L("Mulde leeren", "Empty the skip") + $" · {Texts.Count(r.Rec.stock)} / {Texts.Count(cap)}",
                         Session.Economy.BagFull ? Texts.L("Eimer voll!", "Bucket full!")
-                            : Texts.Name(d) + " · " + Texts.MachineStateShort(Session.Machines.StateOf(r.Rec)) + Texts.L($" · {InputGlyphs.Name("R")} umsetzen", $" · {InputGlyphs.Name("R")} to move"));
+                            : MachineName(r.Rec) + " · " + Texts.MachineStateShort(Session.Machines.StateOf(r.Rec)) + Texts.L($" · {InputGlyphs.Name("R")} umsetzen", $" · {InputGlyphs.Name("R")} to move") + MachineUpgradeInfo(r.Rec));
                     if (use) UnloadMachine(r);
                 }
                 else
                 {
-                    Hud.SetPrompt(Texts.Name(d) + Texts.L(" umsetzen", " · move"),
-                        Texts.MachineInfo(Session.Machines.StateOf(r.Rec), onBelt, r.Rec.stock, cap, r.Rec.dug));
+                    Hud.SetPrompt(MachineName(r.Rec) + Texts.L(" umsetzen", " · move"),
+                        Texts.MachineInfo(Session.Machines.StateOf(r.Rec), onBelt, r.Rec.stock, cap, r.Rec.dug) + MachineUpgradeInfo(r.Rec));
                     if (use) BeginPlacement(r.Rec.type, r);
                 }
                 if (playing && ((kb != null && kb.rKey.wasPressedThisFrame) || (pad != null && pad.dpad.left.wasPressedThisFrame))) BeginPlacement(r.Rec.type, r);
+                if (playing && ((kb != null && kb.uKey.wasPressedThisFrame) || (pad != null && pad.dpad.right.wasPressedThisFrame))) UpgradeMachine(r);
             }
             else if (near == "plant")
             {
@@ -1431,6 +1432,48 @@ namespace KW.Presentation
                 Hud.Toast(Texts.L($"{c.de}: Lieferzeit abgelaufen – der nächste Kunde ruft gleich an", $"{c.en}: time is up – the next customer calls soon"), false, 2.6f);
                 _snd.Play(_snd.Denied, 0.3f, 0.8f);
             }
+            Save();
+        }
+
+        /// <summary>"Greifarm" / "Greifarm II" / "Greifarm III".</summary>
+        string MachineName(KW.Core.Economy.MachineRecord m) =>
+            Texts.Name(_cfg.Machine(m.type)) + (m.level > 0 ? " " + KW.Core.Economy.Machines.LevelName(m.level) : "");
+
+        /// <summary>Prompt tail at a machine: "· U → II: 355 € (×2 Tempo)" or what the next stage needs.</summary>
+        string MachineUpgradeInfo(KW.Core.Economy.MachineRecord m)
+        {
+            var ms = Session.Machines;
+            if (m.level >= KW.Core.Economy.Machines.MaxLevel) return "";
+            string next = KW.Core.Economy.Machines.LevelName(m.level + 1);
+            double gain = KW.Core.Economy.Machines.LevelRate[m.level + 1] / KW.Core.Economy.Machines.LevelRate[m.level];
+            if (ms.CanUpgrade(m) == BuyResult.Locked)
+            {
+                var tech = _cfg.Skill("tech_" + m.type);
+                return Texts.L($"  ·  Stufe {next} ab {Texts.Name(tech)} {KW.Core.Economy.Machines.LevelTech[m.level + 1]}",
+                               $"  ·  stage {next} needs {Texts.Name(tech)} {KW.Core.Economy.Machines.LevelTech[m.level + 1]}");
+            }
+            return Texts.L($"  ·  {InputGlyphs.Name("U")} → {next}: {Texts.Money(ms.UpgradeCost(m))} (×{gain:0.#} Tempo)",
+                           $"  ·  {InputGlyphs.Name("U")} → {next}: {Texts.Money(ms.UpgradeCost(m))} (×{gain:0.#} speed)");
+        }
+
+        void UpgradeMachine(MachineViews.Rig r)
+        {
+            var res = Session.Machines.CanUpgrade(r.Rec);
+            if (res != BuyResult.Ok || !Session.Machines.Upgrade(r.Rec))
+            {
+                _snd.Play(_snd.Denied, 0.35f);
+                if (res == BuyResult.TooExpensive) Hud.Toast(Texts.L("Zu wenig Geld für den Ausbau", "Not enough money for the upgrade"));
+                return;
+            }
+            Machines.ApplyLevel(r);
+            _snd.Play(_snd.Buy, 0.6f, 0.95f);
+            _snd.Play(_snd.Thud, 0.45f, 0.8f, 0.08f);
+            _fx.Dust(r.Root.position + Vector3.up, 2.2f, new Color(0.88f, 0.8f, 0.66f, 0.5f), 8);
+            _fx.CoinBurst(r.Root.position + Vector3.up * 1.8f, 10);
+            Hud.Toast(Texts.L($"{MachineName(r.Rec)}! Gräbt jetzt ×{KW.Core.Economy.Machines.LevelRate[r.Rec.level]:0} so schnell",
+                              $"{MachineName(r.Rec)}! Now digs ×{KW.Core.Economy.Machines.LevelRate[r.Rec.level]:0} as fast"), true, 2.6f);
+            Hud.SetMoney(State.money, 0);
+            Hud.SnapMoney();
             Save();
         }
 

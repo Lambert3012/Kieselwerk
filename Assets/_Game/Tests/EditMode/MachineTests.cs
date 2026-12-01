@@ -310,6 +310,50 @@ namespace KW.Core.Tests
         }
 
         [Test]
+        public void AMachineUpgrade_MakesItFasterAndReachFarther_AndNeedsItsTechnology()
+        {
+            var s = NewSession(1e6);
+            s.State.milestone = 99;
+            var m = s.Machines.Buy("arm", -400, -400, 0);
+            double rate = s.Machines.Rate(m), reach = s.Machines.Reach(m);
+            long cap = s.Machines.Capacity(m);
+            Assert.That(s.Machines.CanUpgrade(m), Is.EqualTo(BuyResult.Locked), "stage II needs the arm technology level 2");
+            s.State.SetLevel("tech_arm", 2);
+            double rate2 = s.Machines.Rate(m);   // the technology alone already speeds it up
+            double cost = s.Machines.UpgradeCost(m);
+            Assert.That(cost, Is.EqualTo(s.Machines.NextCost("arm") * 1.0).Within(1e-9));
+            double money = s.State.money;
+            Assert.That(s.Machines.Upgrade(m), Is.True);
+            Assert.That(m.level, Is.EqualTo(1));
+            Assert.That(s.State.money, Is.EqualTo(money - cost).Within(1e-9));
+            Assert.That(s.Machines.Rate(m), Is.EqualTo(rate2 * 2.0).Within(1e-9));
+            Assert.That(s.Machines.Reach(m), Is.EqualTo(reach * 1.15f).Within(1e-4));
+            Assert.That(s.Machines.Capacity(m), Is.GreaterThan(cap), "the skip grows with the rate");
+            Assert.That(s.Machines.CanUpgrade(m), Is.EqualTo(BuyResult.Locked), "stage III needs level 5");
+            s.State.SetLevel("tech_arm", 5);
+            Assert.That(s.Machines.Upgrade(m), Is.True);
+            Assert.That(Machines.LevelName(m.level), Is.EqualTo("III"));
+            Assert.That(s.Machines.CanUpgrade(m), Is.EqualTo(BuyResult.Unknown), "III is the last stage");
+            Assert.That(double.IsInfinity(s.Machines.UpgradeCost(m)));
+            Assert.That(rate, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void AnUpgradedMachine_DigsFaster()
+        {
+            var s = NewSession(1e6);
+            s.State.milestone = 99;
+            s.State.SetLevel("tech_arm", 5);
+            var a = s.Machines.Buy("arm", -10, 30, 0);
+            var b = s.Machines.Buy("arm", 10, 30, 0);
+            Assume.That(s.Machines.Target(a), Is.GreaterThanOrEqualTo(0));
+            Assume.That(s.Machines.Target(b), Is.GreaterThanOrEqualTo(0));
+            s.Machines.Upgrade(b); s.Machines.Upgrade(b);
+            for (int i = 0; i < 100; i++) s.Tick(0.1f);
+            Assert.That(b.dug, Is.GreaterThan(a.dug * 2), "stage III digs about four times as fast");
+        }
+
+        [Test]
         public void IncomeWindow_ShowsTheMachineShareOfTheLastMinutes()
         {
             var w = new IncomeWindow(60f, 10f);

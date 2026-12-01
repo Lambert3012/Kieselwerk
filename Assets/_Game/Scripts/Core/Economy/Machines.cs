@@ -105,6 +105,41 @@ namespace KW.Core.Economy
             return d == null ? 0 : d.reach * (1f + (float)_cfg.boomReachPerLevel * S.Level("mR"));
         }
 
+        // ------------------------------------------------------------------ upgrade stages (block F, Mk I/II/III)
+        public const int MaxLevel = 2;
+        /// <summary>Per stage I/II/III: dig rate (the skip grows with it), reach, price × a new machine of the type,
+        /// level of the type's technology skill needed.</summary>
+        public static readonly double[] LevelRate = { 1.0, 2.0, 4.0 };
+        public static readonly float[] LevelReach = { 1f, 1.15f, 1.3f };
+        static readonly double[] LevelCostFactor = { 1.0, 2.5 };
+        public static readonly int[] LevelTech = { 0, 2, 5 };
+
+        public static string LevelName(int level) => level <= 0 ? "I" : level == 1 ? "II" : "III";
+
+        /// <summary>This machine's dig rate (type, technology, crew, its own stage).</summary>
+        public double Rate(MachineRecord m) => Rate(m.type) * LevelRate[Math.Max(0, Math.Min(MaxLevel, m.level))];
+
+        public float Reach(MachineRecord m) => Reach(m.type) * LevelReach[Math.Max(0, Math.Min(MaxLevel, m.level))];
+
+        public double UpgradeCost(MachineRecord m) =>
+            m.level >= MaxLevel ? double.PositiveInfinity : NextCost(m.type) * LevelCostFactor[m.level];
+
+        public BuyResult CanUpgrade(MachineRecord m)
+        {
+            if (m == null || _cfg.Machine(m.type) == null || m.level >= MaxLevel) return BuyResult.Unknown;
+            if (S.Level("tech_" + m.type) < LevelTech[m.level + 1]) return BuyResult.Locked;
+            return S.money + 1e-9 < UpgradeCost(m) ? BuyResult.TooExpensive : BuyResult.Ok;
+        }
+
+        public bool Upgrade(MachineRecord m)
+        {
+            if (CanUpgrade(m) != BuyResult.Ok) return false;
+            S.money = Math.Max(0, S.money - UpgradeCost(m));
+            m.level++;
+            _targets.Remove(m);
+            return true;
+        }
+
         /// <summary>Money per pebble when a truck picks up (no belt): a share of the base price, no refining.</summary>
         public double TruckPrice =>
             _cfg.basePrice * (1 + 0.25 * S.Level("trade")) * (1 + 0.1 * S.Level("market"))
@@ -116,7 +151,7 @@ namespace KW.Core.Economy
             get
             {
                 double r = 0;
-                foreach (var m in S.machines) r += Rate(m.type);
+                foreach (var m in S.machines) r += Rate(m);
                 return r;
             }
         }
@@ -127,14 +162,14 @@ namespace KW.Core.Economy
             get
             {
                 double r = 0, belt = _eco.PricePerPebble;
-                foreach (var m in S.machines) if (OnBelt(m)) r += Rate(m.type) * belt;
+                foreach (var m in S.machines) if (OnBelt(m)) r += Rate(m) * belt;
                 return r;
             }
         }
 
         /// <summary>Stones a machine's bin holds (about 40 s of work, more with "big skips").</summary>
         public long Capacity(MachineRecord m) =>
-            Math.Max(_cfg.machineBinMin, (long)Math.Ceiling(Rate(m.type) * _cfg.machineBinSeconds * (1 + _cfg.binBonusPerLevel * S.Level("truck"))));
+            Math.Max(_cfg.machineBinMin, (long)Math.Ceiling(Rate(m) * _cfg.machineBinSeconds * (1 + _cfg.binBonusPerLevel * S.Level("truck"))));
 
         public bool IsFull(MachineRecord m) => m.stock >= Capacity(m) && !OnBelt(m);
 
@@ -191,7 +226,7 @@ namespace KW.Core.Economy
 
         int FindTarget(MachineRecord m)
         {
-            float reach = Reach(m.type);
+            float reach = Reach(m);
             int r = (int)Math.Ceiling(reach);
             int cx = (int)Math.Round(m.x), cz = (int)Math.Round(m.z);
             int best = -1;
@@ -225,7 +260,7 @@ namespace KW.Core.Economy
             _goals[m] = (g.x, g.z, g.age + dt);
             if (float.IsNaN(g.x)) return -1;
             float dx = g.x - m.x, dz = g.z - m.z, d = (float)Math.Sqrt(dx * dx + dz * dz);
-            float reach = Reach(m.type) * 0.75f;
+            float reach = Reach(m) * 0.75f;
             if (d <= reach) { _targets.Remove(m); return 1; }
             float step = Math.Min((m.shuttle == 1 ? DriveSpeed : CreepSpeed) * dt, d - reach);
             m.x += dx / d * step;
@@ -263,7 +298,7 @@ namespace KW.Core.Economy
                     // from here) must be inside the feed circle – else the machine leaves its belt and fills its skip
                     if (hopper != null)
                     {
-                        float dd = (float)Math.Sqrt(d2), stopR = Reach(m.type) * 0.75f;
+                        float dd = (float)Math.Sqrt(d2), stopR = Reach(m) * 0.75f;
                         float sx = dd > stopR ? x - (x - m.x) / dd * stopR : m.x, sz = dd > stopR ? z - (z - m.z) / dd * stopR : m.z;
                         if ((sx - hopper.x) * (sx - hopper.x) + (sz - hopper.z) * (sz - hopper.z) > feed * feed) continue;
                     }
@@ -413,19 +448,19 @@ namespace KW.Core.Economy
                 if (belt && m.stock > 0)
                 {
                     // the belt also empties what piled up before it was built (a shuttle tips its skip in a few seconds)
-                    double per = Math.Max(Rate(m.type) * 2, Capacity(m) / UnloadSeconds);
+                    double per = Math.Max(Rate(m) * 2, Capacity(m) / UnloadSeconds);
                     int drain = (int)Math.Min(m.stock, Math.Max(1, Math.Ceiling(per * dt)));
                     m.stock -= drain;
                     SellOverBelt(hopper, drain, beltPrice);
                 }
-                if (!belt && !away && hopper != null && Network != null) Network.Offer(hopper, Rate(m.type) * dt);   // jammed: its demand
+                if (!belt && !away && hopper != null && Network != null) Network.Offer(hopper, Rate(m) * dt);   // jammed: its demand
                 if (!belt && m.stock >= Capacity(m))
                 {
                     m.acc = 0;
                     if (away) GoHome(m);   // skip full out there: back to the hopper
                     continue;              // full bin: waits for the player (or a jammed belt)
                 }
-                m.acc += Rate(m.type) * dt;
+                m.acc += Rate(m) * dt;
                 int n = (int)Math.Floor(m.acc);
                 if (!belt) n = (int)Math.Min(n, Capacity(m) - m.stock);
                 if (n <= 0) continue;

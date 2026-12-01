@@ -114,8 +114,93 @@ namespace KW.Presentation.World
             }
             _rigs.Add(rig);
             _byRec[rec] = rig;
+            ApplyLevel(rig);
             return rig;
         }
+
+        // ------------------------------------------------------------------ upgrade stages (block F)
+        GameObject _kitPrefab;
+        bool _kitLoaded;
+        readonly Dictionary<string, Material> _levelPaint = new Dictionary<string, Material>();
+        static readonly Color[] LevelPaint = { default, new Color(0.93f, 0.36f, 0.07f), new Color(0.58f, 0.07f, 0.06f) };
+
+        /// <summary>Shows a machine's stage: II = signal orange paint + a mast with a work light and a two-chevron
+        /// plate (Blender kit, tools/blender/build_machines.py build_kit), III = deep red + three chevrons, beacon and
+        /// a chrome exhaust stack. Call after <see cref="KW.Core.Economy.Machines.Upgrade"/>.</summary>
+        public void ApplyLevel(Rig rig)
+        {
+            if (rig == null || rig.Root == null) return;
+            int lvl = Mathf.Clamp(rig.Rec.level, 0, 2);
+            var old = rig.Root.Find("StageKit");
+            if (old != null) Destroy(old.gameObject);
+            // paint: every yellow/orange body panel gets the stage colour
+            foreach (var r in rig.Root.GetComponentsInChildren<MeshRenderer>())
+            {
+                var arr = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < arr.Length; i++)
+                {
+                    if (arr[i] == null) continue;
+                    string key = arr[i].name.Replace("M_", "").Replace(" (Instance)", "");
+                    int at = key.IndexOf("#L", StringComparison.Ordinal);
+                    string basis = at >= 0 ? key.Substring(0, at) : key;
+                    if (basis != "Paint_Yellow" && basis != "Paint_Orange") continue;
+                    arr[i] = lvl == 0 ? (_mats.TryGetValue(basis, out var orig) ? orig : arr[i]) : LevelMaterial(basis, lvl);
+                    changed = true;
+                }
+                if (changed) r.sharedMaterials = arr;
+            }
+            if (lvl == 0) return;
+            if (!_kitLoaded) { _kitPrefab = Resources.Load<GameObject>("Models/MachineKit"); _kitLoaded = true; }
+            if (_kitPrefab == null) return;
+            var kit = Instantiate(_kitPrefab, rig.Root, false);
+            kit.name = "StageKit";
+            foreach (var r in kit.GetComponentsInChildren<MeshRenderer>())
+            {
+                var arr = r.sharedMaterials;
+                for (int i = 0; i < arr.Length; i++)
+                {
+                    var key = arr[i] == null ? "" : arr[i].name.Replace(" (Instance)", "");
+                    arr[i] = _mats.TryGetValue(key, out var mm) ? mm : (_mats.TryGetValue("Metal_Grey", out var g) ? g : arr[i]);
+                }
+                r.sharedMaterials = arr;
+            }
+            void Show(string part, bool on) { var t = kit.transform.Find(part); if (t != null) t.gameObject.SetActive(on); }
+            Show("Plate2", lvl == 1);
+            Show("Plate3", lvl == 2);
+            Show("Beacon", lvl == 2);
+            Show("Exhaust", lvl == 2);
+            // on the machine's base, rear left corner, scaled with the machine
+            var b = MachineRig.Find(rig.Root, "Base");
+            Bounds bb = new Bounds(Vector3.zero, Vector3.one);
+            if (b != null && b.GetComponent<MeshFilter>() is MeshFilter mf && mf.sharedMesh != null)
+            {
+                var mb = mf.sharedMesh.bounds;
+                bb = new Bounds(rig.Root.InverseTransformPoint(b.TransformPoint(mb.center)), Vector3.zero);
+                for (int c = 0; c < 8; c++)
+                    bb.Encapsulate(rig.Root.InverseTransformPoint(b.TransformPoint(mb.center + Vector3.Scale(mb.extents,
+                        new Vector3((c & 1) == 0 ? -1 : 1, (c & 2) == 0 ? -1 : 1, (c & 4) == 0 ? -1 : 1)))));
+            }
+            float sc = Mathf.Clamp(Mathf.Min(bb.size.x, bb.size.z) / 1.1f, 0.9f, 2.2f);
+            kit.transform.localScale = Vector3.one * sc;
+            kit.transform.localPosition = new Vector3(bb.min.x + 0.14f * sc, bb.max.y, bb.min.z + 0.14f * sc);
+            kit.transform.localRotation = Quaternion.identity;
+        }
+
+        Material LevelMaterial(string basis, int lvl)
+        {
+            string key = basis + "#L" + lvl;
+            if (_levelPaint.TryGetValue(key, out var m) && m != null) return m;
+            if (!_mats.TryGetValue(basis, out var src)) _mats.TryGetValue("Paint_Yellow", out src);
+            m = src != null ? new Material(src) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            m.name = "M_" + key;
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", LevelPaint[lvl]);
+            if (m.HasProperty("_Color")) m.SetColor("_Color", LevelPaint[lvl]);
+            _levelPaint[key] = m;
+            return m;
+        }
+
+        public Rig RigOf(MachineRecord rec) => rec != null && _byRec.TryGetValue(rec, out var r) ? r : null;
 
         /// <summary>Each machine hums at its own place: diesel for the excavators and big diggers, an electric servo
         /// for the grabber arm, a fan roar for the suction pipe. Loudness and pitch follow how fast it moves.</summary>
@@ -264,7 +349,7 @@ namespace KW.Presentation.World
                 {
                     // more tech = a busier arm (the real digging rate lives in the core); a full bin freezes it
                     var def = _s.Config.Machine(r.Rec.type);
-                    r.Arm.Speed = Mathf.Clamp((float)(_s.Machines.Rate(r.Rec.type) / def.rate), 1f, 2.5f);
+                    r.Arm.Speed = Mathf.Clamp((float)(_s.Machines.Rate(r.Rec) / def.rate), 1f, 3f);
                     r.Arm.Tick(dt);
                 }
                 FullMarker(r, full);

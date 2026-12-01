@@ -1,0 +1,525 @@
+===== works 1 (stars 0)
+Stations: crusher L4 processed 2196 passed 0, washer L1 processed 2196 passed 0, polisher L1 processed 979 passed 0
+Balance bot, 2 h, eager buyer. Purchases: 449, money 13034,23, earned 8747007,56
+Mountain removed: 99,203 %, fields cleared 102/109, machines 157
+Trips 333, scoops 29806 (0 empty), dig 62 min, walk 43 min, capacity 11649, per scoop 45, price/pebble 0,8400, truck 0,1350
+By hand 736238, by machines 4223927 (belt sold 4081498, earned 2080248,63), machine rate 8952,71/s, belts 22, skips waiting 137107
+Skills: bin 13, shov 6, shoes 6, pow 10, jump 5, bspd 4, reach 5, trade 8, det 6, sprint 5, junkV 5, tech_arm 6, hand 5, bulk 5, tech_vac 5, wide 5, truck 4, magnet 5, pockets 1, treasure 5, glitter 5, sieb 1, sorter 1, crit 4, tech_mini 4, radio 1, silo 4, drone 1, tech_bag 2, crew 3, mR 4, offl 3, shake 2, disp 1, dowse 1, tech_loader 1
+Hopper lines at the end (stage, carries/s, flow/s, waiting, machines feeding: rate/s, stock in skips):
+  IV    71,9   209,8   4311   0 machines     0,0/s stock 0, shuttling 0, inflow 111,0, max bundle 5
+  IV    71,9    50,9      0   1 machines    74,9/s stock 0, shuttling 0, inflow 0,0, max bundle 0
+  IV    71,9     0,0      0   0 machines     0,0/s stock 0, shuttling 0, inflow 0,0, max bundle 0
+  IV    71,9     0,0      0  10 machines   360,6/s stock 0, shuttling 0, inflow 0,0, max bundle 0
+  IV    71,9     0,0      0  10 machines   536,8/s stock 0, shuttling 0, inflow 0,0, max bundle 0
+  IV    71,9     0,0      0  10 machines   375,8/s stock 0, shuttling 0, inflow 0,0, max bundle 0
+  IV    71,9     0,0      0   0 machines     0,0/s stock 0, shuttling 0, inflow 0,0, max bundle 0
+  IV    71,9     0,0      0  13 machines   334,4/s stock 0, shuttling 0, inflow 0,0, max bundle 0
+  IV    71,9     0,0      0   0 machines     0,0/s stock 0, shuttling 0, inflow 0,0, max bundle 0
+  IV    71,9     0,0      0   0 machines     0,0/s stock 0, shuttling 0, inflow 0,0, max bundle 0
+  IV    71,9     0,0      0   0 machines     0,0/s stock 0, shuttling 0, inflow 0,0, max bundle 0
+  IV    71,9     0,0      0   0 machines     0,0/s stock 0, shuttling 0, inflow 0,0, max bundle 0
+  IV    71,9     0,0      0   0 machines     0,0/s stock 0, shuttling 0, inflow 0,0, max bundle 0
+  IV    71,9     0,0      0   0 machines     0,0/s stock 0, shuttling 0, inflow 0,0, max bundle 0
+  IV    71,9     0,0      0   3 machines   142,6/s stock 0, shuttling 0, inflow 0,0, max bundle 0
+  IV    71,9     0,0      0  12 machines   724,5/s stock 0, shuttling 0, inflow 0,0, max bundle 0
+  IV    71,9     0,0      0   3 machines   224,5/s stock 0, shuttling 0, inflow 0,0, max bundle 0
+  IV    71,9     0,0      0  13 machines   317,9/s stock 0, shuttling 0, inflow 0,0, max bundle 0
+  IV    71,9   130,7      0  17 machines   629,6/s stock 0, shuttling 0, inflow 0,0, max bundle 0
+  IV    71,9    87,5      0  24 machines   940,9/s stock 37804, shuttling 5, inflow 0,0, max bundle 1
+  IV    71,9     0,0    271  13 machines   557,7/s stock 20229, shuttling 4, inflow 67,1, max bundle 2
+  IV    71,9     0,0      0  10 machines   781,2/s stock 0, shuttling 0, inflow 0,0, max bundle 0
+Fields cleared over time: 7,4 min, 12,8 min, 13,2 min, 14,4 min, 18,5 min, 19,3 min, 20,1 min, 26,5 min, 29,3 min, 31,6 min, 35,0 min, 36,9 min, 38,1 min, 40,9 min, 41,3 min, 44,1 min, 47,5 min, 50,2 min, 51,2 min, 53,4 min, 54,4 min, 55,1 min, 56,2 min, 56,8 min, 60,4 min, 63,7 min, 64,5 min, 66,8 min, 67,2 min, 67,8 min, 68,4 min, 69,3 min, 69,4 min, 69,8 min, 70,2 min, 70,4 min, 73,4 min, 74,5 min, 76,0 min, 77,3 min, 79,9 min, 80,8 min, 81,5 min, 81,6 min, 81,8 min, 82,9 min, 83,0 min, 84,0 min, 85,3 min, 85,8 min, 86,0 min, 86,4 min, 87,0 min, 87,1 min, 87,3 min, 87,4 min, 87,5 min, 87,5 min, 87,7 min, 87,8 min, 88,4 min, 89,2 min, 89,6 min, 89,9 min, 90,2 min, 90,6 min, 90,6 min, 90,7 min, 90,8 min, 91,0 min, 91,5 min, 91,9 min, 91,9 min, 92,7 min, 93,9 min, 94,7 min, 95,1 min, 95,5 min, 95,5 min, 96,0 min, 96,0 min, 96,9 min, 97,7 min, 97,7 min, 97,7 min, 98,6 min, 99,4 min, 99,5 min, 100,4 min, 100,8 min, 100,8 min, 100,8 min, 100,9 min, 101,6 min, 101,7 min, 102,1 min, 102,5 min, 102,6 min, 103,5 min, 103,5 min, 104,8 min, 105,3 min
+Longest wait in the first hour: 49 s (goal <= 300 s)
+  after   1 min:   1 purchases
+  after   5 min:   8 purchases
+  after  10 min:  17 purchases
+  after  20 min:  40 purchases
+  after  30 min:  72 purchases
+  after  45 min: 143 purchases
+  after  60 min: 232 purchases
+  after  90 min: 383 purchases
+  after 120 min: 449 purchases
+Machine share of sales in the 30 min before, without field/milestone rewards (goal: >= 50 % at 30 min, 75 % at 60, 90 % at 120):
+  at  30 min: 60 % of 4392 €  (junk 7 %, rare sorts 9 %, hand bucket+finds 24 %)
+  at  60 min: 75 % of 151082 €  (junk 4 %, rare sorts 4 %, hand bucket+finds 18 %)
+  at  90 min: 80 % of 1148570 €  (junk 2 %, rare sorts 3 %, hand bucket+finds 15 %)
+Hoppers moved to the gravel: 5, idle machines moved to a hopper: 102, full hopper -> rest to the silo: 155 trips, machine upgrades 39 (II 39, III 0 at the end)
+Every 10 min:
+    10 min: machines   3 (on belt   3, at full hopper   0, idle   2, skip full   0, shuttling   0), machine        14 €, other       129 €, belts 1
+           line I   len  41,0 m, carries   6,4/s, flow    6,3/s, waiting   354, on belt   186, target station 0
+    20 min: machines  13 (on belt  13, at full hopper   0, idle   1, skip full   6, shuttling   1), machine       379 €, other       507 €, belts 2
+           line II  len  41,0 m, carries  11,1/s, flow   11,0/s, waiting   615, on belt   224, target station 0
+           line II  len  37,2 m, carries  11,1/s, flow   11,0/s, waiting   595, on belt   203, target station 0
+    30 min: machines  25 (on belt  25, at full hopper   0, idle   1, skip full   4, shuttling   1), machine      2251 €, other      1113 €, belts 5
+           line II  len  41,0 m, carries  11,1/s, flow   11,2/s, waiting   603, on belt   223, target station 0
+           line III len  37,2 m, carries  30,5/s, flow   65,7/s, waiting  1480, on belt   884, target station 0
+           line III len  36,1 m, carries  30,5/s, flow   60,9/s, waiting  1398, on belt   593, target station 0
+           line II  len  50,4 m, carries  11,1/s, flow   11,1/s, waiting   651, on belt   276, target station 0
+           line II  len  38,0 m, carries  11,1/s, flow    0,0/s, waiting   246, on belt    61, target station 0
+    40 min: machines  38 (on belt  38, at full hopper   0, idle   0, skip full   0, shuttling   4), machine      9799 €, other      4446 €, belts 7
+           line III len  41,0 m, carries  35,1/s, flow   24,3/s, waiting   372, on belt  1602, target station 0
+           line III len  37,2 m, carries  35,1/s, flow    6,1/s, waiting   894, on belt    64, target station 1
+           line III len  36,1 m, carries  35,1/s, flow   47,1/s, waiting  2031, on belt   603, target station 0
+           line III len  50,4 m, carries  35,1/s, flow   35,1/s, waiting   530, on belt   550, target station 0
+           line III len  38,0 m, carries  35,1/s, flow   68,8/s, waiting  2006, on belt   440, target station 0
+           line III len  63,9 m, carries  35,1/s, flow   35,1/s, waiting  1869, on belt   697, target station 0
+           line III len  47,5 m, carries  35,1/s, flow   70,3/s, waiting   449, on belt  1036, target station 0
+    50 min: machines  48 (on belt  48, at full hopper   0, idle   2, skip full   1, shuttling  11), machine     21773 €, other      8481 €, belts 7
+    60 min: machines  70 (on belt  70, at full hopper   0, idle   9, skip full   0, shuttling  34), machine     81756 €, other     24827 €, belts 11
+    70 min: machines  89 (on belt  89, at full hopper   0, idle  19, skip full   3, shuttling  35), machine    136341 €, other     38042 €, belts 15
+    80 min: machines  95 (on belt  94, at full hopper   0, idle   9, skip full   2, shuttling  77), machine    184424 €, other     48779 €, belts 15
+    90 min: machines 125 (on belt 124, at full hopper   0, idle  16, skip full   2, shuttling 105), machine    597157 €, other    143828 €, belts 19
+   100 min: machines 156 (on belt 139, at full hopper   1, idle  68, skip full   8, shuttling  75), machine    773313 €, other     99681 €, belts 22
+Long waits (> 180 s):
+  at 102,1 min: 190 s
+Purchases:
+     0,6 min  bin                    0,10
+     1,4 min  bin                    0,40
+     1,9 min  bin                    0,75
+     2,2 min  bin                    1,95
+     2,9 min  shov                   2,50
+     3,4 min  bin                    5,07
+     4,0 min  shoes                  6,00
+     4,6 min  pow                    8,00
+     5,1 min  jump                  10,00
+     5,9 min  bspd                  12,00
+     6,7 min  bin                   13,18
+     7,4 min  shov                  15,00
+     7,9 min  M:arm                 10,00
+     8,4 min  BELT                  12,00
+     9,1 min  M:arm                 12,50
+     9,6 min  M:arm                 15,63
+     9,8 min  reach                 15,00
+    10,4 min  M:arm                 19,53
+    10,9 min  BELT                  19,20
+    11,2 min  M:arm                 24,41
+    11,8 min  shoes                 19,20
+    11,8 min  M:arm                 30,52
+    11,8 min  pow                   22,40
+    12,3 min  trade                 25,00
+    12,7 min  M:arm                 38,15
+    13,0 min  bspd                  28,80
+    13,4 min  jump                  30,00
+    13,6 min  det                   30,00
+    14,1 min  bin                   34,27
+    14,8 min  M:arm                 47,68
+    15,1 min  sprint                40,00
+    15,7 min  M:arm                 59,60
+    16,3 min  reach                 45,00
+    16,9 min  B+II                  74,43
+    17,5 min  junkV                 60,00
+    18,1 min  M:arm                 74,51
+    18,7 min  B+II                  82,02
+    19,2 min  tech_arm              60,00
+    19,5 min  M:vac                 30,00
+    19,8 min  M:vac                 37,50
+    20,1 min  M:vac                 46,88
+    20,4 min  M:vac                 58,59
+    20,7 min  BELT                  30,72
+    21,3 min  B+II                  72,28
+    21,6 min  M:vac                 73,24
+    21,9 min  shoes                 61,44
+    22,5 min  M:vac                 91,55
+    23,0 min  M:arm                 93,13
+    23,3 min  BELT                  49,15
+    23,5 min  pow                   62,72
+    23,9 min  B+II                 100,84
+    24,3 min  bspd                  69,12
+    24,6 min  trade                 80,00
+    25,1 min  S:crusher            120,00
+    25,4 min  bin                   89,11
+    25,8 min  M:vac                114,44
+    26,1 min  M:arm                116,42
+    26,5 min  shov                  90,00
+    26,8 min  jump                  90,00
+    27,0 min  det                   90,00
+    27,3 min  M:vac                143,05
+    27,5 min  sprint               120,00
+    28,0 min  M:mini               220,00
+    28,5 min  M:arm                145,52
+    28,8 min  B+III                289,11
+    28,8 min  B+III                297,72
+    29,1 min  M:vac                178,81
+    29,3 min  M:arm                181,90
+    29,4 min  reach                135,00
+    29,5 min  hand                 150,00
+    29,8 min  M:vac                223,52
+    29,9 min  BELT                  78,64
+    30,1 min  B+II                  76,03
+    30,3 min  bulk                 150,00
+    30,6 min  M:arm                227,37
+    30,9 min  bspd                 165,89
+    31,0 min  pow                  175,62
+    31,3 min  tech_vac             180,00
+    31,4 min  shoes                196,61
+    31,7 min  M:mini               275,00
+    32,0 min  wide                 200,00
+    32,2 min  M:vac                279,40
+    32,5 min  BELT                 125,83
+    32,6 min  B+II                 127,78
+    32,7 min  truck                200,00
+    33,0 min  junkV                210,00
+    33,3 min  M:arm                284,22
+    33,6 min  B+III                304,11
+    33,9 min  B+III                328,10
+    34,0 min  bin                  231,69
+    34,3 min  trade                256,00
+    34,5 min  M:mini               343,75
+    34,7 min  jump                 270,00
+    35,0 min  det                  270,00
+    35,2 min  M:vac                349,25
+    35,4 min  tech_arm             270,00
+    35,6 min  magnet               300,00
+    35,9 min  B+III                403,38
+    36,1 min  pockets              150,00
+    36,3 min  B+III                511,12
+    36,6 min  M+armII              355,27
+    36,8 min  M+armII              355,27
+    36,8 min  M:arm                355,27
+    37,1 min  M:mini               429,69
+    37,3 min  M:vac                436,56
+    37,5 min  M:arm                444,09
+    37,8 min  treasure             300,00
+    38,0 min  M:mini               537,11
+    38,3 min  sprint               360,00
+    38,5 min  M:vac                545,70
+    38,7 min  M:arm                555,11
+    39,0 min  BELT                 201,33
+    39,2 min  B+II                  95,02
+    39,2 min  B+III                380,06
+    39,2 min  reach                405,00
+    39,7 min  S:washer             900,00
+    39,9 min  S+crusher             72,00
+    39,9 min  pow                  491,72
+    40,1 min  B+II                  21,26
+    40,1 min  S+crusher            158,40
+    40,4 min  M:mini               671,39
+    40,6 min  glitter              500,00
+    40,8 min  B+III                 85,04
+    40,8 min  S+crusher            348,48
+    41,0 min  B+II                  14,56
+    41,0 min  S+washer             540,00
+    41,2 min  bulk                 525,00
+    41,4 min  M:vac                682,12
+    41,8 min  M:arm                693,89
+    42,0 min  B+IV                1084,16
+    42,0 min  B+IV                1116,47
+    42,0 min  B+IV                1140,39
+    42,0 min  B+IV                1230,37
+    42,0 min  M:mini               839,23
+    42,2 min  M:vac                852,65
+    42,4 min  truck                600,00
+    42,9 min  M+armII              867,36
+    43,1 min  bin                  602,39
+    43,4 min  M+armII              867,36
+    43,8 min  M+armII              867,36
+    44,2 min  B+IV                1425,24
+    44,5 min  M+armII              867,36
+    44,9 min  M+armII              867,36
+    45,3 min  M+armII              867,36
+    45,6 min  M+armII              867,36
+    45,6 min  shoes                629,15
+    46,0 min  M+armII              867,36
+    46,4 min  M+armII              867,36
+    46,7 min  M:arm                867,36
+    47,1 min  M:mini              1049,04
+    47,5 min  shov                 700,00
+    47,7 min  M:vac               1065,81
+    47,9 min  M+armII             1084,20
+    48,2 min  junkV                735,00
+    48,6 min  M:arm               1084,20
+    48,8 min  hand                 750,00
+    49,1 min  wide                 800,00
+    49,3 min  sieb                 800,00
+    49,5 min  sorter               600,00
+    49,8 min  B+IV                1512,67
+    50,0 min  B+IV                1916,72
+    50,2 min  M:bag               1600,00
+    50,5 min  jump                 810,00
+    50,7 min  det                  810,00
+    50,7 min  tech_vac             810,00
+    50,7 min  trade                819,20
+    50,9 min  M:mini              1311,30
+    51,1 min  M+vacII             1332,27
+    51,4 min  M+vacII             1332,27
+    51,4 min  M+vacII             1332,27
+    51,4 min  M+vacII             1332,27
+    51,4 min  M:vac               1332,27
+    51,4 min  M+vacII             1665,33
+    51,4 min  M+armII             1355,25
+    51,4 min  M:arm               1355,25
+    51,4 min  crit                1000,00
+    51,4 min  treasure            1050,00
+    51,4 min  sprint              1080,00
+    51,4 min  M:mini              1639,13
+    51,4 min  M:vac               1665,33
+    51,4 min  M+armII             1694,07
+    51,4 min  M:arm               1694,07
+    51,4 min  reach               1215,00
+    51,4 min  tech_arm            1215,00
+    51,4 min  tech_mini           1320,00
+    51,4 min  M:bag               2000,00
+    51,4 min  magnet              1350,00
+    51,6 min  M:mini              2048,91
+    51,6 min  BELT                 322,12
+    51,9 min  B+II                  84,90
+    51,9 min  B+III                339,60
+    51,9 min  B+IV                1273,50
+    52,4 min  pow                 1376,83
+    52,4 min  M:vac               2081,67
+    52,8 min  M+vacII             2602,09
+    53,0 min  M:arm               2117,58
+    53,2 min  bin                 1566,20
+    53,7 min  M:bag               2500,00
+    53,7 min  BELT                 515,40
+    53,7 min  M:mini              2561,14
+    53,7 min  B+II                  92,35
+    54,0 min  B+III                369,39
+    54,0 min  B+IV                1385,21
+    54,4 min  M:vac               2602,09
+    54,4 min  truck               1800,00
+    54,7 min  M+vacII             3252,61
+    55,1 min  M+armII             2646,98
+    55,1 min  M:arm               2646,98
+    55,4 min  bulk                1837,50
+    55,4 min  radio               2000,00
+    55,7 min  silo                2000,00
+    55,7 min  glitter             2000,00
+    56,0 min  shoes               2013,27
+    56,0 min  det                 2430,00
+    56,6 min  S:polisher          6000,00
+    56,9 min  M:bag               3125,00
+    57,2 min  S+crusher            766,66
+    57,2 min  M:mini              3201,42
+    57,5 min  B+II                  16,12
+    57,5 min  S+polisher          3600,00
+    57,9 min  M+vacII             3252,61
+    57,9 min  M:vac               3252,61
+    58,3 min  M:arm               3308,72
+    58,3 min  BELT                 824,63
+    58,6 min  B+II                 150,86
+    58,6 min  B+III                603,46
+    58,6 min  junkV               2572,50
+    59,0 min  M:bag               3906,25
+    59,0 min  B+IV                2262,96
+    59,3 min  trade               2621,44
+    59,8 min  M:mini              4001,78
+    59,8 min  M:vac               4065,76
+    60,2 min  M:arm               4135,90
+    60,2 min  BELT                1319,41
+    60,8 min  B+II                  94,34
+    60,8 min  B+III                377,36
+    60,8 min  B+IV                1415,10
+    60,8 min  wide                3200,00
+    61,2 min  sprint              3240,00
+    61,5 min  M:bag               4882,81
+    61,5 min  tech_vac            3645,00
+    62,5 min  M:mini              5002,22
+    62,5 min  treasure            3675,00
+    62,8 min  M+vacII             5082,20
+    63,1 min  M:vac               5082,20
+    63,4 min  M+vacII             6352,75
+    63,7 min  M+armII             5169,88
+    64,0 min  M:arm               5169,88
+    64,3 min  hand                3750,00
+    64,3 min  pow                 3855,12
+    64,6 min  M:bag               6103,52
+    65,1 min  bin                 4072,13
+    65,1 min  M:mini              6252,78
+    65,8 min  M:vac               6352,75
+    66,6 min  M:loader           12000,00
+    66,6 min  M+armII             6462,35
+    66,6 min  M:arm               6462,35
+    66,6 min  BELT                2111,06
+    66,6 min  crit                4500,00
+    66,6 min  B+II                 100,72
+    66,6 min  B+III                402,87
+    66,6 min  B+IV                1510,76
+    66,6 min  M:bag               7629,39
+    66,6 min  M:mini              7815,97
+    66,6 min  M:vac               7940,93
+    66,6 min  M:arm               8077,94
+    66,6 min  BELT                3377,70
+    66,6 min  truck               5400,00
+    66,6 min  B+II                 108,46
+    66,6 min  B+III                433,85
+    66,6 min  tech_arm            5467,50
+    66,6 min  tech_mini           5940,00
+    66,6 min  shov                6000,00
+    66,6 min  magnet              6075,00
+    67,1 min  M:bag               9536,74
+    67,1 min  bulk                6431,25
+    67,1 min  M:mini              9769,96
+    67,1 min  B+IV                1626,93
+    67,1 min  M+miniII           12212,45
+    67,1 min  silo                6600,00
+    67,1 min  M:vac               9926,17
+    67,1 min  BELT                5404,32
+    67,1 min  M:arm              10097,42
+    67,1 min  B+II                 144,36
+    67,1 min  B+III                577,44
+    67,6 min  B+IV                2165,41
+    68,2 min  det                 7290,00
+    68,2 min  M:bag              11920,93
+    68,8 min  glitter             8000,00
+    68,8 min  drone               8000,00
+    69,3 min  M:mini             12212,45
+    70,0 min  BELT                8646,91
+    70,4 min  B+II                 110,78
+    70,4 min  B+III                443,12
+    70,4 min  B+IV                1661,69
+    70,4 min  M+vacII            12407,71
+    70,9 min  M:vac              12407,71
+    70,9 min  trade               8388,61
+    71,5 min  M+vacII            15509,64
+    72,6 min  M+armII            12621,77
+    73,2 min  M+armII            12621,77
+    73,2 min  junkV               9003,75
+    73,7 min  M+armII            12621,77
+    74,3 min  M:arm              12621,77
+    74,9 min  tech_bag            9600,00
+    75,4 min  M:bag              14901,16
+    76,0 min  M:loader           15000,00
+    76,6 min  crew               10000,00
+    76,6 min  mR                  2500,00
+    77,1 min  offl                5000,00
+    77,1 min  mR                 10000,00
+    77,7 min  bin                10587,53
+    78,5 min  M:mini             15265,57
+    78,5 min  pow                10794,34
+    79,8 min  M+miniII           19081,96
+    80,5 min  M:vac              15509,64
+    81,6 min  M:arm              15777,22
+    81,6 min  wide               12800,00
+    82,9 min  M:bag              18626,45
+    82,9 min  M:loader           18750,00
+    83,4 min  M:mini             19081,96
+    83,9 min  M:big              90000,00
+    83,9 min  BELT               13835,06
+    83,9 min  treasure           12862,50
+    83,9 min  B+II                 127,12
+    83,9 min  B+III                508,49
+    83,9 min  B+IV                1906,83
+    83,9 min  M:vac              19387,05
+    83,9 min  M+vacII            24233,81
+    83,9 min  M:arm              19721,52
+    83,9 min  shake              15000,00
+    83,9 min  M:bag              23283,06
+    83,9 min  M:loader           23437,50
+    83,9 min  M:mini             23852,45
+    83,9 min  M:vac              24233,81
+    83,9 min  tech_vac           16402,50
+    83,9 min  M:arm              24651,90
+    83,9 min  BELT               22136,09
+    83,9 min  hand               18750,00
+    83,9 min  B+II                 182,44
+    83,9 min  B+III                729,76
+    84,2 min  B+IV                2736,59
+    84,2 min  M:bag              29103,83
+    84,2 min  M:loader           29296,88
+    84,2 min  M:mini             29815,56
+    84,2 min  disp               20000,00
+    84,2 min  offl               20000,00
+    84,2 min  dowse              20000,00
+    84,2 min  M:vac              30292,26
+    84,2 min  BELT               35417,75
+    84,2 min  crit               20250,00
+    84,2 min  B+II                 162,80
+    84,2 min  B+III                651,20
+    84,2 min  B+IV                2442,01
+    84,2 min  M:arm              30814,88
+    84,2 min  silo               21780,00
+    84,2 min  bulk               22509,38
+    84,2 min  M:bag              36379,79
+    84,2 min  M:loader           36621,09
+    84,2 min  tech_arm           24603,75
+    84,2 min  M:mini             37269,45
+    84,7 min  M+miniII           46586,81
+    84,7 min  M:vac              37865,32
+    84,7 min  M:arm              38518,60
+    84,7 min  tech_mini          26730,00
+    84,7 min  trade              26843,55
+    84,7 min  magnet             27337,50
+    84,7 min  pow                30224,16
+    85,2 min  M:bag              45474,74
+    85,7 min  M:loader           45776,37
+    85,7 min  glitter            32000,00
+    86,3 min  M+miniII           46586,81
+    86,7 min  M:mini             46586,81
+    87,2 min  BELT               56668,40
+    87,6 min  B+II                 153,32
+    87,6 min  B+III                613,29
+    87,6 min  B+IV                2299,84
+    87,6 min  M:vac              47331,65
+    87,8 min  crew               40000,00
+    88,2 min  M:arm              48148,25
+    88,9 min  M:bag              56843,42
+    89,4 min  M:loader           57220,46
+    89,8 min  mR                 40000,00
+    90,0 min  M:mini             58233,52
+    90,5 min  BELT               90669,44
+    90,5 min  M:vac              59164,57
+    90,5 min  B+II                 150,18
+    90,5 min  B+III                600,72
+    90,5 min  B+IV                2252,69
+    90,5 min  M+vacII            73955,71
+    90,5 min  M:arm              60185,31
+    90,5 min  tech_bag           43200,00
+    90,5 min  treasure           45018,75
+    90,5 min  M:bag              71054,27
+    90,5 min  M:loader           71525,57
+    90,5 min  BELT              145071,10
+    90,5 min  M:mini             72791,89
+    90,5 min  B+II                 157,29
+    90,5 min  B+III                629,16
+    90,5 min  B+IV                2359,34
+    90,5 min  M:vac              73955,71
+    90,5 min  shov               50000,00
+    90,5 min  M:arm              75231,64
+    90,5 min  wide               51200,00
+    90,7 min  shake              54000,00
+    90,7 min  M:bag              88817,84
+    90,7 min  M:loader           89406,97
+    90,7 min  M+miniII           90989,87
+    90,7 min  M:mini             90989,87
+    90,7 min  M:vac              92444,64
+    90,7 min  M:arm              94039,55
+    90,7 min  silo               71874,00
+    90,7 min  tech_loader        72000,00
+    90,7 min  M:drag            150000,00
+    90,7 min  tech_vac           73811,25
+    90,7 min  BELT              232113,76
+    90,7 min  M:bag             111022,30
+    90,7 min  B+II                 174,47
+    90,7 min  B+III                697,88
+    90,7 min  B+IV                2617,06
+    90,7 min  M:loader          111758,71
+    90,7 min  M:big             112500,00
+    90,7 min  M:mini            113737,33
+    90,7 min  M:vac             115555,80
+    91,0 min  M:arm             117549,44
+    91,0 min  offl               80000,00
+    91,0 min  pow                84627,65
+    91,0 min  trade              85899,35
+    91,0 min  crit               91125,00
+    91,0 min  M:bag             138777,88
+    91,0 min  M:loader          139698,39
+    91,0 min  M:big             140625,00
+    91,0 min  hand               93750,00
+    91,0 min  M:mini            142171,67
+    91,0 min  M:vac             144444,75
+    91,0 min  M:arm             146936,79
+    91,0 min  tech_arm          110716,88
+    91,0 min  M:bag             173472,35
+    91,0 min  M:loader          174622,98
+    91,0 min  M:big             175781,25
+    91,0 min  M:mini            177714,58
+    91,0 min  tech_mini         120285,00
+    91,9 min  magnet            123018,75
+    93,9 min  glitter           128000,00
+    95,6 min  M:vac             180555,93
+    97,9 min  crew              160000,00
+   100,4 min  M:arm             183670,99
+   102,1 min  mR                160000,00
+   105,3 min  M:drag            187500,00
+Prestige: 29 new stars (multiplier then x3,90)

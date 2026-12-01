@@ -65,6 +65,7 @@ namespace KW.Core.Economy
         public long stock;    // stones in the machine's own bin, waiting to be unloaded (hand or belt)
         public int shuttle;   // 0 = at its post, 1 = out digging beyond its hopper's feed circle, 2 = driving back
         public float hx, hz;  // its post next to the hopper while it shuttles
+        public int level;     // upgrade stage 0..2 = I..III (block F, like Mk I/II/III): faster, longer reach
     }
 
     [Serializable]

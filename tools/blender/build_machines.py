@@ -1336,7 +1336,92 @@ def build_transfer():
     print("wrote", path)
 
 
+# ----------------------------------------------------------------------------------------------- upgrade kit
+def build_kit():
+    """Machine stage kit (block F, stage II/III): a small steel mast bolted to the machine's base with a work light,
+    a stage plate (two or three chevrons), and for stage III a beacon and a chrome exhaust stack.
+    Separate parts so the game shows what a stage has: Mast, Light, Plate2, Plate3, Beacon, Exhaust.
+    Resources/Models/MachineKit.fbx (loaded by MachineViews), origin = foot of the mast."""
+    reset()
+    H = 1.75
+    # mast: square tube on a foot plate with four bolts, a gusset, cable with clamps
+    box((0.26, 0.26, 0.025), (0, 0, 0.0125), "Metal_Dark", bevel=0.006)
+    for sx in (-0.09, 0.09):
+        for sy in (-0.09, 0.09):
+            cyl(0.016, 0.03, (sx, sy, 0.035), "Metal_Grey", verts=6, bevel=0.002)
+    box((0.07, 0.07, H), (0, 0, H / 2 + 0.02), "Metal_Dark", bevel=0.008)
+    beam((0.0, 0.11, 0.03), (0.0, 0.035, 0.32), 0.022, "Metal_Dark", bevel=0.003)   # gusset
+    beam((0.11, 0.0, 0.03), (0.035, 0.0, 0.32), 0.022, "Metal_Dark", bevel=0.003)
+    hose([(-0.048, 0.0, 0.06), (-0.052, 0.0, 0.6), (-0.052, 0.0, 1.2), (-0.048, 0.0, H - 0.05)], 0.011)   # along the left side
+    for z in (0.45, 0.95, 1.45):
+        box((0.09, 0.09, 0.03), (0.0, 0.0, z), "Metal_Grey", bevel=0.004)          # cable clamps
+    cyl(0.05, 0.03, (0, 0, H + 0.035), "Metal_Dark", verts=16)                       # cap plate
+    part("Mast", (0, 0, 0))
+    # work light: housing, cooling fins, glass, U-bracket, facing forward (-Y = Unity +Z)
+    lz = H - 0.12
+    box((0.22, 0.05, 0.03), (0, 0, lz), "Metal_Dark", bevel=0.004)                  # cross arm
+    for sx in (-0.1, 0.1):
+        box((0.02, 0.06, 0.16), (sx, -0.04, lz), "Metal_Dark", bevel=0.003)         # bracket cheeks
+    box((0.17, 0.09, 0.13), (0, -0.09, lz), "Metal_Dark", bevel=0.012)              # housing
+    for k in range(6):
+        box((0.012, 0.03, 0.12), (-0.06 + k * 0.024, -0.035, lz), "Metal_Dark", bevel=0.002)   # cooling fins
+    box((0.145, 0.012, 0.105), (0, -0.138, lz), "Light_Emissive", bevel=0.004)      # glass
+    box((0.17, 0.02, 0.018), (0, -0.14, lz + 0.065), "Metal_Dark", bevel=0.003)     # visor
+    pin_x(0.012, 0.24, (0, -0.05, lz))
+    part("Light", (0, 0, lz))
+    # stage plates: yellow plate with black chevrons pointing up, bolted to the back of the mast (+Y here = towards
+    # the yard in the game: machines face the gravel, the player walks up from behind)
+    def plate(n, name):
+        pz = 0.95
+        box((0.3, 0.012, 0.26), (0, 0.045, pz), "Sign_Yellow", bevel=0.01)
+        box((0.32, 0.008, 0.28), (0, 0.038, pz), "Metal_Dark", bevel=0.008)         # frame behind
+        for i in range(n):
+            cz = pz - 0.07 * (n - 1) / 2 + i * 0.07
+            for side in (-1, 1):
+                beam((-side * 0.011, 0.054, cz + 0.052), (side * 0.1, 0.054, cz - 0.03), 0.032, "Sign_Black", bevel=0.0)   # legs cross at the tip
+        for sx in (-0.12, 0.12):
+            for sz in (pz - 0.1, pz + 0.1):
+                cyl(0.009, 0.012, (sx, 0.055, sz), "Metal_Grey", verts=8, rot=(math.pi / 2, 0, 0), bevel=0.0)
+        part(name, (0, 0, pz))
+    plate(2, "Plate2")
+    plate(3, "Plate3")
+    # beacon on the cap: base ring, amber dome, protective cage
+    bz = H + 0.05
+    cyl(0.055, 0.04, (0, 0, bz + 0.02), "Metal_Dark", verts=20)
+    cyl(0.045, 0.09, (0, 0, bz + 0.085), "Light_Emissive", verts=20, r2=0.035, bevel=0.01)
+    for k in range(4):
+        a = k * math.pi / 2
+        beam((0.055 * math.cos(a), 0.055 * math.sin(a), bz + 0.04), (0.045 * math.cos(a), 0.045 * math.sin(a), bz + 0.15), 0.008, "Metal_Grey", bevel=0.0)
+    ring((0, 0, bz + 0.15), (0, 0, 1), 0.045, 0.008, "Metal_Grey", segs=16, minor=4)
+    part("Beacon", (0, 0, bz))
+    # chrome exhaust stack beside the mast: clamp, bend, rain cap
+    ex, ey = 0.17, 0.08
+    cyl(0.04, 0.05, (ex, ey, 0.05), "Metal_Dark", verts=16)
+    cyl(0.032, 1.35, (ex, ey, 0.72), "Metal_Grey", verts=20)
+    for z in (0.4, 1.0):
+        box((0.11, 0.05, 0.025), (ex - 0.05, ey, z), "Metal_Dark", bevel=0.004)     # clamps to the mast
+        cyl(0.038, 0.03, (ex, ey, z), "Metal_Dark", verts=16)
+    cyl(0.034, 0.12, (ex, ey, 1.44), "Metal_Grey", verts=20, r2=0.04)
+    box((0.1, 0.1, 0.008), (ex + 0.02, ey, 1.52), "Metal_Grey", bevel=0.002)         # rain cap
+    part("Exhaust", (ex, ey, 0))
+    out = os.path.join(ROOT, "Assets", "_Game", "Resources", "Models")
+    os.makedirs(out, exist_ok=True)
+    path = os.path.join(out, "MachineKit.fbx")
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.export_scene.fbx(filepath=path, use_selection=True, apply_scale_options="FBX_SCALE_ALL",
+                             object_types={"MESH"}, axis_forward="-Z", axis_up="Y", bake_space_transform=True,
+                             mesh_smooth_type="FACE", add_leaf_bones=False, bake_anim=False)
+    print("wrote", path)
+    if PREVIEW:
+        render_preview("MachineKit")
+
+
+
 ONLY = ARGS[ARGS.index("--only") + 1] if "--only" in ARGS else None
+if ONLY == "kit":
+    build_kit()
+    print("DONE build_machines")
+    sys.exit(0)
 if ONLY == "transfer":
     build_transfer()
     print("DONE build_machines")
