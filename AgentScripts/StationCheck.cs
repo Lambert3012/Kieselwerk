@@ -47,7 +47,7 @@ public static class StationCheck
         var s = g.Session;
         string r = "";
         foreach (var st in s.State.stations)
-            r += $"{st.type} L{st.level} processed {st.processed} passed {st.passed} load {s.Stations.Load(st):0.0}/{s.Stations.Throughput(st):0.0} target {st.target} | ";
+            r += $"{st.type} L{st.level} processed {st.processed} passed {st.passed} rate {s.Stations.Throughput(st):0.0} target {st.target} | ";
         return r + $"machineSold {s.State.stats.machineSold}";
     }
 }

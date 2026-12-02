@@ -645,10 +645,15 @@ namespace KW.Presentation.World
                 Roll(p, "Paint_Yellow", At(L - 0.12f, rail + 0.2f, GurtY - 0.28f), l.F, 0.075f, 0.34f);      // motor
                 Roll(p, "Metal_Dark", At(L - 0.3f, rail + 0.2f, GurtY - 0.28f), l.F, 0.08f, 0.03f);          // fan cover
                 Roll(p, "Metal_Grey", At(L - 0.05f, 0, GurtY + 0.05f), l.R, 0.24f, GurtHalf * 2f + 0.1f);    // rounded hood
-                var chuteTop = At(L + 0.2f, 0, -0.12f);
-                var outward = new Vector3(-l.F.x, 0, -l.F.z).normalized;
-                var roof = new Vector3(_silo.position.x, 11.3f, _silo.position.z) + outward * 1.25f;
-                Roll(p, "Metal_Grey", (chuteTop + roof) * 0.5f, (roof - chuteTop).normalized, 0.14f, Vector3.Distance(chuteTop, roof));
+                // chute into the silo roof – only if this belt ends at the silo (a station takes it into its own funnel)
+                var headPt = At(L, 0, 0);
+                if (new Vector2(headPt.x - _silo.position.x, headPt.z - _silo.position.z).sqrMagnitude < 4f * 4f)
+                {
+                    var chuteTop = At(L + 0.2f, 0, -0.12f);
+                    var outward = new Vector3(-l.F.x, 0, -l.F.z).normalized;
+                    var roof = new Vector3(_silo.position.x, 11.3f, _silo.position.z) + outward * 1.25f;
+                    Roll(p, "Metal_Grey", (chuteTop + roof) * 0.5f, (roof - chuteTop).normalized, 0.14f, Vector3.Distance(chuteTop, roof));
+                }
             }
             // trestles every 6 m where the belt is high: two round tube legs, a cross tube, X bracing per storey
             for (float s = first ? 4f : 1.5f; s < L - (last ? 2.5f : 0.5f); s += 6f)
