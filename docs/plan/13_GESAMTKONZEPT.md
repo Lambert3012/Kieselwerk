@@ -38,7 +38,7 @@ hörbar. Geld entsteht erst am Ende (Silo). Daraus folgt fast alles andere:
 4. **Stau ist ein Rätsel, kein Fehler.** Sichtbarer Rückstau (B) + Display an der Station (H) zeigt, wo die Linie
    bremst. Lösung: Ausbau der Station, zweite Linie, Weiche – das ist das Fabrikspiel, das Find The Needle lobt.
 5. **Maschinen als Kollegen.** Jede Maschine hat eine Aufgabe auf dem Weg (F): Bagger löst Hänge, Radlader fährt
-   große Mengen zum Trichter, Greifarm sortiert Funde vom Band. Fahrer-Namen am Typenschild, Funkspruch bei Stillstand
+   große Mengen zum Trichter, Greifarm räumt lose Steine zurück aufs Band (Sortieren gestrichen 02.12.). Fahrer-Namen am Typenschild, Funkspruch bei Stillstand
    („Mulde voll, Chef!“) – Leben statt Statistik.
 6. **Ton je Sorte.** Gewöhnliche Steine klacken, Quarz klingt hell, Fossilien bekommen einen Fund-Klang, Kernfels
    bricht dumpf (Kamerawackeln). Auf dem Band hört man, was gerade läuft.

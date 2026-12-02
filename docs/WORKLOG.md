@@ -24,12 +24,13 @@
 
 **TO-DO in dieser Reihenfolge:**
 1. [ ] Figma: Board „Maschinen-Stufen I/II/III (Block F)“ im Art-Direction-File ist **halbfertig** (Komponente StageCard + 2 Instanzen, Starter-Limit) → aufräumen und fertig bauen (Teile in die Komponente, Instanzen nur `visible`; ein Aufruf; kein `whoami` vorher).
-2. [ ] Block F: eigene Rolle je Maschine (Greifarm sortiert Funde/Sorten vom Band, Saugrohr flache Stellen, Bagger löst Hänge …).
-3. [ ] Block F Ziel 90 % Maschinen-Anteil nach 120 min (jetzt ~80 %): späte Hand-Kurve flacher oder Maschinen finden Funde/Sorten (hängt an 2).
+2. [ ] Block F: eigene Rolle je Maschine (Greifarm = Aufräumer für lose Steine, Saugrohr flache Stellen, Bagger löst Hänge …). **Greifarm sortiert nicht** (Nutzer, 02.12.).
+3. [ ] Block F Ziel 90 % Maschinen-Anteil nach 120 min (jetzt ~80 %): späte Hand-Arbeit auf Leseband/Funde/Kernfels verlagern (18_VERBESSERUNGEN.md B7) + Sammelbefehle (B1).
 4. [x] Stufe III: Bot-Check war zu streng (Endstufen-Bänder bündeln); III jetzt 2× Preis, bleibt Endspiel-Option (Bericht docs/balance/2026-12-01-bot-stufe3.txt).
 5. [ ] Bauwerkzeug Schritt 6: Bandpreis je Meter statt je Band + Bot (Vorsicht: erstes Band 12 € ist frühe Balance-Stütze).
 6. [ ] Ältere Punkte weiter unten (1.6 Rest, 1.7 Rest, Phase 4 GPU-Puffer, Credits, Issues schließen, Ton selbst anhören).
 7. [ ] `Assets/_Game/Models/Yard/Props/WheelLoader.fbx` ist nach einem headless-Lauf von `build_yard.py --only loader` binär verändert (gleicher Inhalt) – nicht committen oder bewusst neu bauen.
+8. [ ] Neue Ideen-Runde 02.12.: **`docs/plan/18_VERBESSERUNGEN.md`** (Wichtig A1–A12, Verbessern B1–B8, Neu N1–N15, Technik T1–T4, Empfehlung zur Reihenfolge).
 Agent-Skripte neu: `AgentScripts/InfoShot.cs` (InfoShot, FleetShot, HopperFullShot, StageShot), `PileShot.cs`. Frische Welt im Editor: `GameRoot.SavesDisabled = true` + `NewGame` per Reflection.
 Hinweis: Unity-Play verändert `Assets/_Game/Materials/M_*.mat` und `docs/screenshots/unity-0x…` – nicht mitcommitten.
 (Ältere Zeilen darunter: Stand 01.12. vormittags.)
@@ -140,11 +141,11 @@ Entschieden: Stein bleibt gut 20 cm (64 je m³, 5 Mio.), jeder Stein braucht gle
 - [x] Runde 3 (01.12. abends, `docs/balance/2026-12-01-bot-umsetzen.txt`): Bot-Bericht mit 10-min-Tabelle (Maschinen still/Mulde voll/pendelnd, Maschinen-€ vs. Rest) und Aufschlüsselung (Schrott, seltene Sorten, Eimer+Funde). Befund: ab 70 min standen 65–104 Maschinen still, weil sie ohne Band am Fuß standen und nie umgesetzt wurden. Bot setzt jetzt still stehende Maschinen an Trichter mit Kies (höchstens 10 je Trichter, 5 s je Maschine) und kauft das Band sofort bei voller Mulde; Bot kennt die Silo-Lage (14, −15). Spiel: Maschinen geben die Hälfte ihres Schrotts mit aufs Band (`Economy.MachineJunkPerStone`), erstes Band 12 € statt 25 € (kommt bei 8,4 statt 14,9 min). Ergebnis: Anteil **14 / 67 / 71 / 78 %**, 2 h 2,53 Mio. €, Berg 70 %, längste Pause 80 s.
 - [x] Disponent (01.12., Beleg unity-78, `docs/balance/2026-12-01-bot-disponent.txt`): neuer Skill „Disponent“ (Betrieb, Platz des nie gebauten „Bandsieb“, 20.000 €, 1 Stufe): Maschinen ohne Kies in Pendelweite fahren selbst zum nächsten Trichter mit Kies und freiem Platz (höchstens 10 je Trichter, `Machines.Dispatch`). Bot kauft ihn bei ~103 min; 2 h: Anteil 14/67/71/**81 %**, Berg 87 %, 8,4 Mio. € (inkl. 75-%-Meilenstein). Bei 800 € (53 min) war der Berg nach 2 h zu 99 % weg → zu schnell. Handarbeit-Text zeigt jetzt den echten Wert (+10 %/Stufe).
 - [ ] Maschinen-Anteil früh (30 min: 14 %) bleibt niedrig: ein frühes Band verkürzt auch die Hand-Wege (Kippen am Trichter am Fuß) → Hand profitiert mehr; Stufe I (6,4/s) begrenzt 10 Greifarme (30/s). Ideen: „Bandmotoren 1“ früher, Greifarm-Mulde direkt am Band; 120 min: 78 % (Ziel 90) – Spieler-Umsetzen ist im Spiel noch Einzelarbeit (R je Maschine) → Sammel-Umsetzen „alle stillen Maschinen an diesen Trichter“ prüfen.
-- [ ] (alt) Maschinen-Anteil (ohne Prämien) Runde 2: **28 / 67 / 35 / 60 %** bei 30/60/90/120 min – Ziel 50/75/90 noch nicht; schwankt stark (Meilenstein-Geld wird in Hand-Skills gesteckt). Nächste Hebel: Fundsachen/Seltene Sorten/Schrott sind reine Hand-Einnahmen → auch Maschinen finden lassen (Greifarm sortiert vom Band, Block F „Rolle je Maschine“); früh: erstes Band erst bei 13–14 min, Greifarm 7,9 min → Band billiger/früher; Hand-Bonus „Massenware“ (bulk) prüfen.
+- [ ] (alt) Maschinen-Anteil (ohne Prämien) Runde 2: **28 / 67 / 35 / 60 %** bei 30/60/90/120 min – Ziel 50/75/90 noch nicht; schwankt stark (Meilenstein-Geld wird in Hand-Skills gesteckt). Nächste Hebel: Fundsachen/Seltene Sorten/Schrott sind reine Hand-Einnahmen → auch Maschinen finden lassen (~~Greifarm sortiert vom Band~~ gestrichen 02.12., Block F „Rolle je Maschine“); früh: erstes Band erst bei 13–14 min, Greifarm 7,9 min → Band billiger/früher; Hand-Bonus „Massenware“ (bulk) prüfen.
 - [ ] Hand-Kurve spät abflachen (Goldschaufel/große Behälter: kleinerer Zuwachs, längere Abklingzeit) statt Hand stärker als Maschinen
 - [ ] Weniger Babysitten: Mulde ~40 s → größer; Mulde voll = Hinweis im HUD, nicht nur „!“ an der Maschine (Pendeln + Kolonne erledigt, s. o.)
 - [~] Maschinen fahren der Abbaukante selbst nach: erledigt durch Pendelbetrieb (bis 28 m) + Kolonne beim Trichter-Umsetzen; offen: im Spiel ansehen (fahren sie sichtbar sinnvoll, rückwärts/drehen?), Radlader-Sonderrolle
-- [ ] Eigene Rolle je Maschine statt nur „mehr Steine/s“ (mit E): Greifarm sortiert seltene Sorten vom Band, Saugrohr schnell an flachen Stellen, Bagger löst Hänge (Rutschen bringt Steine nach unten), Radlader = Transport großer Mengen zum Trichter, Seilbagger erreicht weit entfernte Felder, Sprengstelle und Laser lösen den Kernfels
+- [ ] Eigene Rolle je Maschine statt nur „mehr Steine/s“ (mit E): Greifarm räumt lose Steine zurück aufs Band (Sortieren gestrichen 02.12.), Saugrohr schnell an flachen Stellen, Bagger löst Hänge (Rutschen bringt Steine nach unten), Radlader = Transport großer Mengen zum Trichter, Seilbagger erreicht weit entfernte Felder, Sprengstelle und Laser lösen den Kernfels
 - [ ] Ausbau je Maschine (Stufe I–III wie Mk I/II in Moon Sweepers): Tempo, Mulde, Reichweite; sichtbar (größere Schaufel, anderer Lack)
 - [ ] Maschinen helfen dem Spieler: Bagger/Radlader füllt die Schubkarre/den Eimer, wenn man daneben steht
 - [ ] Maschinen-Info (E/Blick): gegraben, €/min, Auslastung, Wartegrund („Mulde voll“, „Band staut“, „kein Kies in Reichweite“); Fuhrpark zeigt Anteil am Einkommen
@@ -211,7 +212,7 @@ Befund (`UI/Hud.uss`): überall gleiche dunkle, abgerundete Pillen (radius 22–
 Regel: jedes neue Upgrade ändert ein Verb, eine Entscheidung oder das Bild/den Ton – keine reinen Prozent-Boni mehr (nur noch als kleine Zwischenknoten).
 - [ ] Wurfarm (Steine mit Bogen-Vorschau aufs Band werfen) + Schubkarre kippt ans Band
 - [ ] Teleskop-Ende jeder Linie (folgt der Abbaukante) + Bauen rückgängig
-- [ ] Bandwaage (Strom/Wert je min am Display) + Leseband (seltene Sorten von Hand herauspicken, später Greifarm)
+- [ ] Bandwaage (Strom/Wert je min am Display) + Leseband (seltene Sorten von Hand herauspicken, später Sortieranlage)
 - [ ] Arbeitsbereich für Maschinen auf der Karte zeichnen
 - [ ] Vitrine/Sammlung im Container (Sets → Ruf/Boni) + Sonderaufträge mit Geschichte (Kunde fährt vor)
 - [ ] Ausbau danach (A, Urteile in 15_IDEEN_NETZ.md): Werkzeuggürtel mit Lupe/Hammer/Greifzange, Steinsäge, Anbaugeräte (Sortiergreifer oder Hammer), Bagger selbst steuern, Werkstatt als Einbau-Ort, Tag/Nacht, Zeitraffer-Kamera, Werks-Statistik, Sammler-Besuch, Druse, Mini-Lawine
@@ -222,7 +223,7 @@ Regel: jedes neue Upgrade ändert ein Verb, eine Entscheidung oder das Bild/den 
 **L – Ideen-Netz** (Nutzer 30.11.: „alle Ideen überarbeiten, auf Sinn prüfen, wie eine Mindmap weiter verzweigen“) → `docs/plan/15_IDEEN_NETZ.md` (Mindmap + Querverbindungen, Urteile ✅🔀✏️⏸❌). Gilt vor Block K, wo sie sich widersprechen.
 - [ ] Sorten trennen: Massenware (Quarz/Achat/Fossilstein, über Bänder/Silos) vs. Sammelstücke (wenige Dutzend je Werk, aus den 68 Bergfunden, Vitrine)
 - [ ] Druse statt Kristallhöhle (Säulen-Modell kennt keine Hohlräume)
-- [ ] Sortier-Leiter: Leseband → Sortier-Greifarm → Sortieranlage + Weiche nach Sorte; Magnet nur für Kram
+- [ ] Sortier-Leiter: Leseband → Sortieranlage + Weiche nach Sorte; Magnet nur für Kram (Sortier-Greifarm gestrichen 02.12.)
 - [ ] Kernfels-Leiter: Hand-Hammer → Bagger-Anbaugerät → Sprengstelle → Laser
 - [ ] Werkzeuggürtel (Schaufel/Hammer/Greifzange/Lupe), Mausrad im Bau-Modus = Bau
 - [ ] Teleskop-Ende jeder Linie statt eigenem Teleskopband

@@ -180,7 +180,7 @@ graph LR
 
 ### 4.1 Sortieren ✏️ (vier Ideen zu **einer Stufenleiter** zusammengelegt)
 - 4.1.1 Stufe 1 **Leseband**: Spieler pickt seltene Sorten von Hand (kleines Geschick-Spiel) ✅
-- 4.1.2 Stufe 2 **Sortier-Greifarm** am Band ✅ ⇄ 5.1.1
+- 4.1.2 ~~Stufe 2 Sortier-Greifarm am Band~~ ❌ gestrichen (Nutzer, 02.12.) – Leiter: Leseband → Sortieranlage
 - 4.1.3 Stufe 3 **Sortieranlage** (optisch, Druckluft-Düsen) + Weiche nach Sorte → eigene Silos ✅ ⇄ 3.3.1, 6.1.2
 - 4.1.4 Magnetabscheider: Kram/Funde aus dem Strom in eine Kiste ✅ ⇄ 1.4.3
 - 4.1.5 Ersetzt die alten Körnungen (Sand/Feinkies/Grobkies/Zierkiesel) ✅
@@ -206,7 +206,7 @@ graph LR
 ## 5 Maschinen
 
 ### 5.1 Rollen (jede kann etwas, das die Hand nicht kann) ✅ (Phase 3)
-- 5.1.1 Greifarm: sortiert am Band (Sortier-Greifarm) ⇄ 4.1.2
+- 5.1.1 Greifarm: ~~sortiert am Band~~ ❌ (02.12.) → **Aufräumer**: sammelt lose Steine im Umkreis zurück aufs Band (18_VERBESSERUNGEN.md N1)
 - 5.1.2 Saugrohr: schnell auf flachen Stellen (Spill am Bergfuß)
 - 5.1.3 Bagger: löst Hänge → Steine rollen zum Fuß ⇄ 1.5.3
 - 5.1.4 Radlader: Mengen zum Trichter ⇄ 3.4
@@ -298,7 +298,7 @@ graph LR
 |---|---|
 | Kristallhöhle → **Druse** im Kern | Säulen-Modell kennt keine Hohlräume |
 | Sorten getrennt in **Massenware** und **Sammelstücke** | 1,8 % von 5 Mio. sind 90.000 – nicht selten |
-| Leseband, Greifarm, Sortieranlage, Magnet → **eine Sortier-Leiter** | vier Wege für dasselbe |
+| Leseband, Sortieranlage, Magnet → **eine Sortier-Leiter** (Greifarm-Stufe am 02.12. gestrichen) | vier Wege für dasselbe |
 | Hammer-Station → **Kernfels-Leiter** (Hand-Hammer → Anbaugerät → Sprengen → Laser) | doppelt zum Anbaugerät |
 | Teleskopband → **Teleskop-Ende** jeder Linie | eigenes Band wäre doppelt zum Bauwerkzeug |
 | Werkstatt → Ort zum **Einbauen**, nicht zweiter Laden | drei Kaufstellen verwirren |
