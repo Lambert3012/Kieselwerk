@@ -173,11 +173,20 @@ def build_cabinet():
         x = (i - 1) * 0.19
         r = cyl(f"Reel_{i}", 0.16, 0.16, (x, fy + 0.2, 1.2), "Paper", rot=(0, math.radians(90), 0), verts=24, bevel=0.004)
         bands = []
+        # the six reel symbols as decals around the drum (material "Sym_<id>" = the page's icon PNG, alpha-clipped
+        # in Unity); each reel starts at another symbol so the window never shows three of a kind at rest
+        syms = ("diamant", "ammonit", "achat", "schaufel", "quarz", "kiesel")
         for k in range(6):
-            a = k / 6 * math.tau
-            col = ("Paint_Red", "Sign_Black", "Paint_Yellow", "Metal_Dark", "Paint_Orange", "Glass")[k]
-            b = box(f"Mark{i}{k}", (0.1, 0.012, 0.06), (x, fy + 0.2 - 0.162 * math.cos(a), 1.2 + 0.162 * math.sin(a)), col, 0.0)
-            b.rotation_euler = (-a, 0, 0)
+            # 15° below the front: seen from eye height (~1.65 m, 0.9 m away) the symbol then sits right behind the
+            # pay line, which is 9 cm in front of the drum
+            a = k / 6 * math.tau - math.radians(15)
+            sym = syms[(k + i * 2) % 6]
+            bpy.ops.mesh.primitive_plane_add(size=1, location=(x, fy + 0.2 - 0.163 * math.cos(a), 1.2 + 0.163 * math.sin(a)))
+            b = bpy.context.active_object
+            b.name = f"Sym{i}{k}"
+            b.scale = (0.13, 0.13, 1.0)
+            b.rotation_euler = (math.radians(90) - a, 0, 0)   # face outwards, symbol upright at the front
+            b.data.materials.append(mat("Sym_" + sym))
             bands.append(b)
         r = join([r] + bands, f"Reel_{i}")
         bpy.context.scene.cursor.location = (x, fy + 0.2, 1.2)
@@ -325,7 +334,8 @@ def symbol_object(sym):
         b.inputs["Transmission Weight"].default_value = 1.0
         b.inputs["IOR"].default_value = 2.42
         d.data.materials.append(m)
-        d.rotation_euler = (math.radians(70), 0, math.radians(15))
+        # classic side view (table up, point down), a little tilted so the crown facets catch the light
+        d.rotation_euler = (math.radians(-12), 0, math.radians(11))
         return d
     if sym == "schaufel":
         blade = box("Blade", (0.12, 0.012, 0.15), (0, 0, -0.08), "Metal_Grey", 0.01)
@@ -339,7 +349,10 @@ def symbol_object(sym):
 
 
 def render_icons():
+    only = ARGS[ARGS.index("--symbol") + 1] if "--symbol" in ARGS else None   # e.g. --icons-only --symbol diamant
     for sym in ("kiesel", "quarz", "schaufel", "achat", "ammonit", "diamant"):
+        if only and sym != only:
+            continue
         reset()
         scn = bpy.context.scene
         o = symbol_object(sym)
@@ -350,9 +363,33 @@ def render_icons():
         corners = [o.matrix_world @ Vector(c) for c in o.bound_box]
         ctr = sum(corners, Vector()) / 8
         rad = max((c - ctr).length for c in corners)
+        view = Vector((0.0, -0.45, 1.0))
         if sym == "diamant":
-            scn.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 2.5
-        cam = camera(scn, ctr, ctr + Vector((0.0, -0.45, 1.0)).normalized() * rad * (3.0 if sym == "schaufel" else 2.35), 50)
+            # a dark world with bright light strips: glass only reads as a gem through high-contrast reflections
+            scn.world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.55, 0.7, 0.85, 1)
+            scn.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.9
+            scn.view_settings.exposure = 0.0
+            scn.cycles.samples = 160
+            scn.cycles.transmission_bounces = 16
+            scn.cycles.max_bounces = 24
+            for i, (loc, col, e) in enumerate((((-0.5, -0.6, 0.6), (1, 1, 1), 400), ((0.55, -0.4, 0.3), (0.6, 0.85, 1), 300),
+                                               ((0.0, 0.5, 0.8), (1, 1, 1), 350), ((0.3, -0.7, -0.4), (1, 0.6, 0.9), 160))):
+                bpy.ops.mesh.primitive_plane_add(size=0.6, location=loc)
+                strip = bpy.context.active_object
+                strip.scale = (1.0, 0.25, 1.0)
+                strip.rotation_euler = (Vector((0, 0, 0)) - Vector(loc)).to_track_quat("Z", "Y").to_euler()
+                em = bpy.data.materials.new(f"Strip{i}")
+                em.use_nodes = True
+                nt = em.node_tree
+                nt.nodes.remove(nt.nodes["Principled BSDF"])
+                emis = nt.nodes.new("ShaderNodeEmission")
+                emis.inputs["Color"].default_value = (*col, 1)
+                emis.inputs["Strength"].default_value = e
+                nt.links.new(emis.outputs[0], nt.nodes["Material Output"].inputs[0])
+                strip.data.materials.append(em)
+                strip.visible_camera = False   # only seen in the facets
+            view = Vector((0.0, -1.0, 0.38))
+        cam = camera(scn, ctr, ctr + view.normalized() * rad * (3.0 if sym == "schaufel" else 2.35), 50)
         scn.render.filepath = os.path.join(ICONS, f"{sym}.png")
         bpy.ops.render.render(write_still=True)
         print("rendered", scn.render.filepath)

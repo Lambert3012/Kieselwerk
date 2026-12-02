@@ -320,10 +320,10 @@
 .slot-reel.win { border-color: rgb(255, 205, 40); background-color: rgb(255, 244, 196); }
 .slot-reel.tense { border-color: rgb(255, 80, 40); background-color: rgb(255, 228, 210); }
 .slot-reel.landed { border-color: rgb(255, 255, 255); }
-.slot-cell { position: absolute; left: 0; right: 0; height: 118px; align-items: center; justify-content: center; }
+.slot-cell { position: absolute; left: 0; right: 0; height: 96px; align-items: center; justify-content: center; }
 .slot-cell.blur { opacity: 0.6; scale: 1 1.18; }
-.slot-reel-img { width: 92px; height: 92px; }
-.slot-reel-name { font-size: 11px; -unity-font-style: bold; color: rgb(60, 52, 40); }
+.slot-reel-img { width: 82px; height: 82px; }
+.slot-reel-name { display: none; font-size: 11px; -unity-font-style: bold; color: rgb(60, 52, 40); }   /* names are in the pay table: a real reel shows only symbols */
 .slot-payline { position: absolute; left: 4px; right: 4px; top: 50%; height: 3px; margin-top: -1px; background-color: rgba(220, 40, 30, 0.75); }
 .slot-lever { width: 46px; height: 230px; margin-left: 10px; align-items: center; }
 .slot-lever-rod { position: absolute; top: 24px; bottom: 30px; width: 8px; border-radius: 4px; background-color: rgb(190, 190, 196); }

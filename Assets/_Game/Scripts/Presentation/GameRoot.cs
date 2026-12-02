@@ -1346,6 +1346,23 @@ namespace KW.Presentation
         Quaternion _leverRest = Quaternion.identity;
         readonly Transform[] _reels = new Transform[3];
         readonly bool[] _reelRunning = new bool[3];
+        readonly float[] _reelAngle = new float[3];        // degrees turned since the rest pose (cabinet drums)
+        readonly Quaternion[] _reelRest = new Quaternion[3];
+        readonly Vector3[] _reelAxis = new Vector3[3];        // the drum axis (cabinet left-right) in the reel's own space
+        const float ReelStep = 60f;                          // six symbols per drum (build_slot_machine.py)
+        readonly float[] _reelTarget = { -1f, -1f, -1f };   // angle the drum runs on to (the page's result), -1 = none
+        readonly int[] _reelSym = new int[3];
+        /// <summary>Symbol on drum slot k of reel 0 (build_slot_machine.py: reel i starts 2 slots further).</summary>
+        static readonly string[] DrumSyms = { "diamant", "ammonit", "achat", "schaufel", "quarz", "kiesel" };
+
+        /// <summary>Drum angle that shows this result symbol on the pay line (turning +60° brings slot k+1 to the front).</summary>
+        float DrumAngle(int reel, int symbol)
+        {
+            var syms = _cfg.slots?.symbols;
+            if (syms == null || symbol < 0 || symbol >= syms.Length) return -1f;
+            for (int k = 0; k < 6; k++) if (DrumSyms[(k + 2 * reel) % 6] == syms[symbol].id) return k * ReelStep;
+            return -1f;
+        }
         float _leverT = -1f;
 
         Light _slotLight;
@@ -1364,7 +1381,13 @@ namespace KW.Presentation
             {
                 _lever = Deep(SlotMachine, "Lever");
                 if (_lever != null) _leverRest = _lever.localRotation;
-                for (int i = 0; i < 3; i++) _reels[i] = Deep(SlotMachine, "Reel_" + i);
+                for (int i = 0; i < 3; i++) {
+                    _reels[i] = Deep(SlotMachine, "Reel_" + i);
+                    if (_reels[i] == null) continue;
+                    _reelRest[i] = _reels[i].localRotation;
+                    // the FBX keeps Blender's object rotation, so the reel's local X is not its axle: use the cabinet's X
+                    _reelAxis[i] = Quaternion.Inverse(_reels[i].localRotation) * Vector3.right;
+                }
                 // a warm light in the marquee: chases while spinning, goes wild after a win
                 var lg = new GameObject("SlotLight");
                 lg.transform.SetParent(SlotMachine, false);
@@ -1380,10 +1403,11 @@ namespace KW.Presentation
             {
                 Save();                                    // the bet is gone: no reloading a lost spin
                 _leverT = 0f;
-                for (int i = 0; i < 3; i++) _reelRunning[i] = true;
+                for (int i = 0; i < 3; i++) { _reelRunning[i] = true; _reelTarget[i] = -1f; }
+                _reelSym[0] = s.A; _reelSym[1] = s.B; _reelSym[2] = s.C;
                 Hud.SetMoney(State.money - s.Win, 0);
             };
-            sp.ReelStopped += i => _reelRunning[i] = false;
+            sp.ReelStopped += i => { _reelRunning[i] = false; _reelTarget[i] = DrumAngle(i, _reelSym[i]); };
             sp.Finished += s =>
             {
                 Hud.SetMoney(State.money, 0);
@@ -1415,7 +1439,29 @@ namespace KW.Presentation
             }
             bool spinning = false;
             for (int i = 0; i < 3; i++)
-                if (_reelRunning[i] && _reels[i] != null) { _reels[i].localRotation *= Quaternion.Euler(900f * dt, 0, 0); spinning = true; }
+            {
+                if (_reels[i] == null) continue;
+                float rest = Mathf.Repeat(_reelAngle[i], ReelStep);
+                if (_reelRunning[i]) { _reelAngle[i] += 900f * dt; spinning = true; }
+                else if (_reelTarget[i] >= 0f)
+                {
+                    // the drum runs on (forwards) to the symbol the page shows and clicks in
+                    float left = Mathf.Repeat(_reelTarget[i] - _reelAngle[i], 360f);
+                    float step = Mathf.Min(left, Mathf.Max(90f, left * 6f) * dt);
+                    if (left - step < 0.05f) { _reelAngle[i] = _reelTarget[i]; _reelTarget[i] = -1f; }
+                    else _reelAngle[i] += step;
+                }
+                else if (rest > 0.01f)
+                {
+                    // the drum runs on to the next symbol and clicks in (eases out), so a symbol sits on the pay line
+                    float left = ReelStep - rest;
+                    float step = Mathf.Min(left, Mathf.Max(90f, left * 9f) * dt);
+                    _reelAngle[i] = step >= left - 0.01f ? Mathf.Round(_reelAngle[i] / ReelStep + 0.5f) * ReelStep : _reelAngle[i] + step;
+                }
+                else continue;
+                _reelAngle[i] = Mathf.Repeat(_reelAngle[i], 360f);
+                _reels[i].localRotation = _reelRest[i] * Quaternion.AngleAxis(_reelAngle[i], _reelAxis[i]);
+            }
             if (_slotLight == null) return;
             float t = Time.time;
             if (_slotParty > 0f)

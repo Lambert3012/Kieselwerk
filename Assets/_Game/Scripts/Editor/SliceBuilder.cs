@@ -67,6 +67,9 @@ namespace KW.EditorTools
             var emissive = mats["Light_Emissive"];
             emissive.EnableKeyword("_EMISSION");
             emissive.SetColor("_EmissionColor", new Color(1f, 0.92f, 0.75f) * 2.5f);
+            // slot machine reel symbols (Blender planes "Sym_<id>" on the drums): the same icons as the reels on the page
+            foreach (var sym in new[] { "kiesel", "quarz", "schaufel", "achat", "ammonit", "diamant" })
+                mats["Sym_" + sym] = SymbolMat(sym);
 
             var gravel = ShaderMat("M_Gravel", "KW/Gravel");
             gravel.SetTexture("_GravelMap", PhTex("T_Pebbles_Albedo"));
@@ -201,8 +204,9 @@ namespace KW.EditorTools
             var container = Place("SiteContainer", yard, new Vector3(-14, 0, -15), 0, mats);
             var sortingTable = Place("SortingTable", yard, new Vector3(-7, 0, -11.5f), 0, mats);
             // slot machine "Steinreich" (plan 18 Pausenraum) at the office's end wall next to the door corner, facing
-            // away from the wall (container: Blender -Y front -> Unity -Z, length along X; the door sits at local x -2.05)
-            var slotMachine = Place("SlotMachine", yard, new Vector3(-17.4f, 0, -15.75f), 90, mats);
+            // away from the wall (length along X; the door sits at local x -2.05). The FBX export (axis_forward -Z) turns
+            // Blender's -Y front into Unity +Z, so 270° faces the yard (-X); 90° showed its back (checked in game 02.12.)
+            var slotMachine = Place("SlotMachine", yard, new Vector3(-17.4f, 0, -15.75f), 270, mats);
             // lever and reels move every frame (GameRoot.AnimateSlotMachine): no static colliders on them
             foreach (var mc in slotMachine.GetComponentsInChildren<MeshCollider>())
                 if (mc.transform != slotMachine && (mc.name == "Lever" || mc.name.StartsWith("Reel_"))) Object.DestroyImmediate(mc);
@@ -234,7 +238,7 @@ namespace KW.EditorTools
             // real CC0 scans from Poly Haven (fetched + exported with embedded textures via the Blender MCP)
             PlaceScan("Compressor", props, new Vector3(-10.0f, 0, -13.1f), 75, 0);
             PlaceScan("HandTruck", props, new Vector3(-16.9f, 0, -13.05f), 165, -8);
-            PlaceScan("Ladder", props, new Vector3(-17.9f, 0, -15.2f), 90, 0);
+            PlaceScan("Ladder", props, new Vector3(-17.9f, 0, -14.4f), 90, 0);   // beside the slot machine, not in front of it
             PlaceScan("Sledgehammer", props, new Vector3(-5.55f, 0, -11.15f), 20, 14);
             PlaceScan("MetalDetector", props, new Vector3(-8.6f, 0, -10.2f), 35, 0);
             Place("GateSign", props, new Vector3(0, 0, -21.6f), 180, mats);
@@ -479,6 +483,21 @@ namespace KW.EditorTools
             var n = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/Pebbles/T_Hero_{id}_Normal.png");
             if (a != null) m.SetTexture("_BaseMap", a);
             if (n != null) { m.SetTexture("_BumpMap", n); m.EnableKeyword("_NORMALMAP"); }
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>A reel symbol decal on the cabinet's drums: the page's icon (Resources/Slots, transparent PNG),
+        /// alpha-clipped so the drum's paper shows around it.</summary>
+        static Material SymbolMat(string id)
+        {
+            var m = LitMat("M_Sym_" + id, Color.white, 0.25f, 0f);
+            var t = AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/_Game/Resources/Slots/{id}.png");
+            if (t != null) m.SetTexture("_BaseMap", t);
+            m.SetFloat("_AlphaClip", 1f);
+            m.SetFloat("_Cutoff", 0.45f);
+            m.EnableKeyword("_ALPHATEST_ON");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
             EditorUtility.SetDirty(m);
             return m;
         }

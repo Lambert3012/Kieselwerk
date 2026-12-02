@@ -38,8 +38,8 @@ namespace KW.Presentation.UI
         int _betIndex;
 
         // ---- reels
-        const int Cells = 4;
-        const float CellH = 118f, ReelH = 186f;
+        const int Cells = 5;
+        const float CellH = 96f, ReelH = 186f;   // middle row whole, half a symbol above and below (USS .slot-cell)
         sealed class Reel
         {
             public VisualElement Frame;
@@ -622,9 +622,10 @@ namespace KW.Presentation.UI
             bool blur = r.Running && !r.Done && r.Vel > 9f && !r.Stopping;
             for (int k = 0; k < Cells; k++)
             {
-                // cell k shows the symbol k-1 places from the current one; the strip runs downwards
-                int idx = Mod(baseIdx - (k - 1), n);
-                float y = (ReelH - CellH) * 0.5f + (k - 1 + frac) * CellH;
+                // cell k shows the symbol k-2 places from the current one; the strip runs downwards. Two cells above
+                // the payline: with a symbol shorter than half the reel the top never shows a gap while it rolls
+                int idx = Mod(baseIdx - (k - 2), n);
+                float y = (ReelH - CellH) * 0.5f + (k - 2 + frac) * CellH;
                 var c = r.Cell[k];
                 c.style.top = y;
                 int sym = r.Strip[idx];
