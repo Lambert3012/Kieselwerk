@@ -2572,6 +2572,10 @@ namespace KW.Presentation
             _dog.Init(Session, Player.transform, dogHome, RockMeshes != null && RockMeshes.Length > 0 ? RockMeshes[0] : null,
                       ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats[0] : PebbleMat);
             _dog.Fetched += OnDogFetched;
+            // plan 18 "Hof-Stufen": big bags pile up with the stones sold, flags at the door with the first milestone
+            var yard = new GameObject("YardGrowth").AddComponent<KW.Presentation.World.YardGrowth>();
+            yard.transform.SetParent(transform, false);
+            yard.Init(Session, Silo != null ? Silo.position : new Vector3(14f, 0, -15f));
             Stations = new GameObject("Stations").AddComponent<StationViews>();
             Stations.transform.SetParent(transform, false);
             Stations.GhostOk = GhostOk; Stations.GhostBad = GhostBad;
