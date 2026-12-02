@@ -12,6 +12,7 @@ namespace KW.Core.Economy
         public int prestiges;             // how often the works were sold
         public double bestRunEarned;
         public List<string> achievements = new List<string>();
+        public List<AlbumEntry> album = new List<AlbumEntry>();   // pebble book (plan 18), survives selling the works
     }
 
     /// <summary>

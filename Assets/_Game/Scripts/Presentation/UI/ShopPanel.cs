@@ -28,9 +28,10 @@ namespace KW.Presentation.UI
         /// <summary>A fleet card was clicked: machine type (or <see cref="Belts.Type"/>), whether it can be bought now.</summary>
         public event Action<string, BuyResult> MachineClicked;
 
-        public enum Tab { Skills, Fleet, Office, Slots }
+        public enum Tab { Skills, Fleet, Office, Slots, Album }
         public Tab Current { get; private set; }
         public readonly BueroPanel Office;
+        public readonly AlbumPanel Album;
         /// <summary>The slot machine "Steinreich" (fourth tab; also opened by E at the machine in the yard).</summary>
         public readonly SlotPanel Slots;
         public readonly SkillTreeView Tree;
@@ -71,6 +72,7 @@ namespace KW.Presentation.UI
                      {
                          (Tab.Skills, "Skilltree", "Skill tree", "root"), (Tab.Fleet, "Fuhrpark", "Fleet", "big"),
                          (Tab.Office, "Büro", "Office", "interest"), (Tab.Slots, "Automat", "Slots", "crit"),
+                         (Tab.Album, "Kieselbuch", "Pebble book", "treasure"),
                      })
             {
                 var b = new VisualElement();
@@ -112,6 +114,8 @@ namespace KW.Presentation.UI
             shop.Add(Office.Root);
             Slots = new SlotPanel(session);
             shop.Add(Slots.Root);
+            Album = new AlbumPanel(session);
+            shop.Add(Album.Root);
             Show(Tab.Skills);
             _backdrop.style.display = DisplayStyle.None;
             root.Add(_backdrop);
@@ -286,7 +290,8 @@ namespace KW.Presentation.UI
             _fleetPage.style.display = tab == Tab.Fleet ? DisplayStyle.Flex : DisplayStyle.None;
             Office.Root.style.display = tab == Tab.Office ? DisplayStyle.Flex : DisplayStyle.None;
             Slots.Root.style.display = tab == Tab.Slots ? DisplayStyle.Flex : DisplayStyle.None;
-            _hint.text = Texts.L("Esc / T schließen · 1 2 3 4 Reiter", "Esc / T close · 1 2 3 4 tabs");
+            Album.Root.style.display = tab == Tab.Album ? DisplayStyle.Flex : DisplayStyle.None;
+            _hint.text = Texts.L("Esc / T schließen · 1–5 Reiter", "Esc / T close · 1–5 tabs");
             if (tab == Tab.Skills) Tree.Refresh();
             if (tab == Tab.Fleet) RefreshFleet();
         }
@@ -297,6 +302,7 @@ namespace KW.Presentation.UI
             Refresh();
             if (Current == Tab.Skills) Tree.Tick(unscaledDt);
             if (Current == Tab.Office) Office.Tick(unscaledDt);
+            if (Current == Tab.Album) Album.Refresh();
             if (Current == Tab.Slots || Slots.Busy) Slots.Tick(unscaledDt);
         }
 

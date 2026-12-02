@@ -355,6 +355,7 @@ namespace KW.Presentation
                 if (kb.digit2Key.wasPressedThisFrame) Shop.Show(ShopPanel.Tab.Fleet);
                 if (kb.digit3Key.wasPressedThisFrame) Shop.Show(ShopPanel.Tab.Office);
                 if (kb.digit4Key.wasPressedThisFrame) Shop.Show(ShopPanel.Tab.Slots);
+                if (kb.digit5Key.wasPressedThisFrame) Shop.Show(ShopPanel.Tab.Album);
                 if (Shop.Current == ShopPanel.Tab.Slots)
                 {
                     if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) Shop.Slots.TrySpin();
@@ -856,6 +857,7 @@ namespace KW.Presentation
                 _fx.Dust(hit + Vector3.up * 0.05f, 0.3f, new Color(0.88f, 0.8f, 0.66f, 0.35f), 1 + got / 4);
                 // the stone under the crosshair (and its nearest neighbours for a bigger scoop) leaves the bed itself
                 int exact = loose ? Scatter.CommitPicked(_picked, Session.LastPickTaken) : Scatter != null ? Scatter.TakeNear(hit, Mathf.Max(0.3f, Session.Economy.DigRadius), got, _picked) : 0;
+                if (loose) CollectAlbum(exact);
                 for (int i = 0; i < exact; i++)
                 {
                     var t = _picked[i];
@@ -888,6 +890,7 @@ namespace KW.Presentation
             {
                 // a big scoop: every taken stone leaves the bed; the first dozen fly into the bucket one by one
                 int lifted = Scatter.CommitPicked(_picked, Session.LastPickTaken);
+                CollectAlbum(lifted);
                 _fx.Dust(hit + Vector3.up * 0.15f, 0.5f + Session.Economy.DigRadius * 0.4f, new Color(0.88f, 0.8f, 0.66f, 0.45f), 2 + Mathf.RoundToInt(big));
                 for (int i = 0; i < Mathf.Min(lifted, SinglePickMax); i++)
                 {
@@ -1143,6 +1146,37 @@ namespace KW.Presentation
             var from = l.Head + hs.N * 0.25f;
             var to = from + hs.F * 0.5f + Vector3.down * (l.Station == null && l.Rec != null && l.Rec.target == 0 ? 2.2f : 1.3f);
             _fx.Fly(from, to, 0.42f, 0.25f, 0f, 0.55f);
+        }
+
+        // ------------------------------------------------------------------ pebble book (plan 18, top 4)
+        readonly Dictionary<string, int> _albumBuf = new Dictionary<string, int>();
+
+        /// <summary>The first n stones of _picked were taken by hand from the loose bed: each counts for its sort
+        /// (the hero material says which, M_Hero_&lt;id&gt;); the first of a sort is a moment.</summary>
+        void CollectAlbum(int n)
+        {
+            _albumBuf.Clear();
+            for (int i = 0; i < n && i < _picked.Count; i++)
+            {
+                var m = _picked[i].Mat;
+                if (m == null) continue;
+                int at = m.name.IndexOf("M_Hero_", StringComparison.Ordinal);
+                if (at < 0) continue;
+                string id = m.name.Substring(at + 7).Replace(" (Instance)", "");
+                _albumBuf[id] = _albumBuf.TryGetValue(id, out var k) ? k + 1 : 1;
+            }
+            foreach (var kv in _albumBuf)
+            {
+                bool commonBefore = Album.CommonComplete(State), allBefore = Album.AllComplete(State);
+                if (!Album.Collect(State, kv.Key, kv.Value)) continue;
+                int found = Album.Found(State);
+                string name = Album.Name(kv.Key, Texts.English);
+                string extra = !allBefore && Album.AllComplete(State) ? Texts.L(" · Buch komplett! +10 % Handwert", " · book complete! +10% hand value")
+                             : !commonBefore && Album.CommonComplete(State) ? Texts.L(" · Seite komplett! +10 % Handwert", " · page complete! +10% hand value") : "";
+                Hud.Toast(Texts.L($"Neu im Kieselbuch: {name} ({found}/{Album.Ids.Length}){extra}", $"New in the pebble book: {name} ({found}/{Album.Ids.Length}){extra}"), true, 3.5f);
+                Hud.Confetti(Album.IsRare(kv.Key) || extra.Length > 0 ? 40 : 16, new Vector2(0.5f, 0.55f));
+                if (_snd.JuiceUpgrade != null) _snd.PlayUi(_snd.JuiceUpgrade, 0.45f, Album.IsRare(kv.Key) ? 1.15f : 1f);
+            }
         }
 
         // ------------------------------------------------------------------ throwing (plan 18, top 1)

@@ -78,7 +78,7 @@ namespace KW.Core.Economy
             get
             {
                 if (S.bag <= 0) return 0;
-                double v = S.bag * HandStonePrice * (1 + Cfg.handBonusPerLevel * S.Level("hand"));
+                double v = S.bag * HandStonePrice * (1 + Cfg.handBonusPerLevel * S.Level("hand") + Album.Bonus(S));   // + pebble book pages
                 if (S.bag >= Cfg.bulkThreshold * Capacity) v *= 1 + Cfg.bulkBonusPerLevel * S.Level("bulk");
                 return v;
             }

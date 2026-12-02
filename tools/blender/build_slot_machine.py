@@ -395,6 +395,43 @@ def render_icons():
         print("rendered", scn.render.filepath)
 
 
+ALBUM = ("granit", "kalk", "sandstein", "basalt", "quarz", "gneis", "flint", "schiefer", "achat", "ammonit")   # Hero_00..09
+
+
+def render_album():
+    """Pebble book pictures (plan 18 top 4): every hero pebble on a transparent background, lit like the reel
+    symbols, 256 px -> Assets/_Game/Resources/Kiesel/<id>.png (AlbumPanel)."""
+    out = os.path.join(ROOT, "Assets", "_Game", "Resources", "Kiesel")
+    os.makedirs(out, exist_ok=True)
+    for k, tex_id in enumerate(ALBUM):
+        reset()
+        scn = bpy.context.scene
+        bpy.ops.import_scene.fbx(filepath=os.path.join(MOD, "PebblesHero.fbx"))
+        keep = None
+        for o in list(bpy.context.selected_objects):
+            if o.name.startswith(f"Hero_{k:02d}"):
+                keep = o
+            else:
+                bpy.data.objects.remove(o)
+        keep.data.materials.clear()
+        keep.data.materials.append(hero_material(tex_id))
+        keep.location = (0, 0, 0)
+        studio(scn, 64)
+        scn.render.film_transparent = True
+        scn.render.resolution_x = scn.render.resolution_y = 256
+        bpy.context.view_layer.update()
+        corners = [keep.matrix_world @ Vector(c) for c in keep.bound_box]
+        ctr = sum(corners, Vector()) / 8
+        rad = max((c - ctr).length for c in corners)
+        camera(scn, ctr, ctr + Vector((0.25, -0.55, 0.8)).normalized() * rad * 2.6, 50)
+        scn.render.filepath = os.path.join(out, f"{tex_id}.png")
+        bpy.ops.render.render(write_still=True)
+        print("rendered", scn.render.filepath)
+
+
+if "--album" in ARGS:
+    render_album()
+    sys.exit(0)
 if "--icons-only" not in ARGS:
     build_cabinet()
 if "--no-icons" not in ARGS:
