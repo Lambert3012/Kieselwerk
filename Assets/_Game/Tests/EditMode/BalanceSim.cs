@@ -89,7 +89,7 @@ namespace KW.Core.Tests
                     int jammed = st.machines.Count(m => s.Machines.StateOf(m) == MachineState.BeltJammed);
                     int k = samples.Count - 1;
                     tenMin.AppendLine($"  {nextSample / 60,4:0} min: machines {st.machines.Count,3} (on belt {onBelt,3}, at full hopper {jammed,3}, idle {idle,3}, skip full {full,3}, shuttling {st.machines.Count(m => m.shuttle != 0),3}), " +
-                                      $"machine {samples[k].machine - samples[k - 1].machine,9:0} €, other {samples[k].earned - samples[k - 1].earned - (samples[k].machine - samples[k - 1].machine),9:0} €, belts {s.Belts.Count}");
+                                      $"machine {samples[k].machine - samples[k - 1].machine,9:0} €, other {samples[k].earned - samples[k - 1].earned - (samples[k].machine - samples[k - 1].machine),9:0} €, belts {s.Belts.Count}, mountain {s.Removed:P0} gone, stage II/III {st.machines.Count(m => m.level == 1)}/{st.machines.Count(m => m.level >= 2)}");
                     if (nextSample <= 2400)   // early game: what each belt line does (the early bottleneck)
                         foreach (var l in s.Network.Lines.Where(x => x.Hopper != null))
                             tenMin.AppendLine($"           line {BeltNetwork.StageName(l.Stage),-3} len {l.Length,5:0.0} m, carries {s.Network.Capacity(l),5:0.0}/s, flow {l.Flow,6:0.0}/s, waiting {l.Waiting,5}, on belt {l.Stones.Sum(b => (long)b.Count),5}, target {(l.Hopper.target < 0 ? "silo" : "station " + l.Hopper.target)}");
@@ -266,6 +266,8 @@ namespace KW.Core.Tests
             double maxGap = firstHour.Count == 0 ? double.MaxValue : firstHour.Max(g => g.gap);
             log.AppendLine($"Balance bot, {Hours} h, eager buyer. Purchases: {purchases.Count}, money {st.money:0.00}, earned {st.stats.earned:0.00}");
             log.AppendLine($"Mountain removed: {s.Removed:P3}, fields cleared {st.sectorsDone.Count}/{s.Sectors.Count}, machines {st.machines.Count}");
+            log.AppendLine("Fleet: " + string.Join(", ", st.machines.GroupBy(m => m.type).Select(g =>
+                $"{g.Key} {g.Count()} ({s.Machines.Rate(g.First().type) * g.Count():0}/s base, payback {s.Config.Machine(g.Key).cost / (s.Machines.Rate(g.Key) * s.Economy.PricePerPebble):0} s)")));
             log.AppendLine($"Trips {trips}, scoops {scoops} ({failed} empty), dig {digTime / 60:0} min, walk {walkTime / 60:0} min, capacity {eco.Capacity}, per scoop {eco.Shovel.perScoop}, price/pebble {eco.PricePerPebble:0.0000}, truck {s.Machines.TruckPrice:0.0000}");
             log.AppendLine($"By hand {st.stats.dugByHand}, by machines {st.stats.dugByMachines} (belt sold {st.stats.machineSold}, earned {st.stats.machineEarned:0.00}), machine rate {s.Machines.RatePerSecond:0.00}/s, belts {s.Belts.Count}, skips waiting {st.machines.Sum(m => m.stock)}");
             {
