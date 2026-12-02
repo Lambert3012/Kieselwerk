@@ -371,6 +371,14 @@ namespace KW.Presentation
                 if (pad.dpad.right.wasPressedThisFrame) Shop.Slots.StepBet(1);
             }
             if (((kb != null && kb.mKey.wasPressedThisFrame) || (pad != null && pad.selectButton.wasPressedThisFrame)) && !Menu.IsOpen && !Shop.IsOpen) { Map.Toggle(); _snd.Play(_snd.Click, 0.35f, Map.IsOpen ? 1.1f : 0.85f); }
+            // photo mode (plan 18): P toggles, time stands still, a free camera flies around
+            if (kb != null && kb.pKey.wasPressedThisFrame && !Menu.IsOpen && !Shop.IsOpen && !Map.IsOpen) TogglePhoto();
+            if (_photo)
+            {
+                if (esc) TogglePhoto();
+                else UpdatePhoto(kb, Mouse.current, pad);
+                return;
+            }
             if (esc)
             {
                 if (Placing) EndPlacement(true);
@@ -1324,6 +1332,68 @@ namespace KW.Presentation
                 Hud.Confetti(Album.IsRare(kv.Key) || extra.Length > 0 ? 40 : 16, new Vector2(0.5f, 0.55f));
                 if (_snd.JuiceUpgrade != null) _snd.PlayUi(_snd.JuiceUpgrade, 0.45f, Album.IsRare(kv.Key) ? 1.15f : 1f);
             }
+        }
+
+        // ------------------------------------------------------------------ photo mode (plan 18 "Stimmung")
+        bool _photo;
+        Transform _camParent;
+        Vector3 _camLocalPos;
+        Quaternion _camLocalRot;
+        float _photoYaw, _photoPitch, _photoTimeScale = 1f;
+
+        void TogglePhoto()
+        {
+            _photo = !_photo;
+            if (_photo)
+            {
+                _camParent = _cam.transform.parent;
+                _camLocalPos = _cam.transform.localPosition;
+                _camLocalRot = _cam.transform.localRotation;
+                _cam.transform.SetParent(null, true);
+                var e = _cam.transform.eulerAngles;
+                _photoYaw = e.y; _photoPitch = e.x > 180f ? e.x - 360f : e.x;
+                _photoTimeScale = Time.timeScale;
+                Time.timeScale = 0f;
+                Hud.Visible = false;
+                ShowPlayerBody(false);
+                if (_tool != null) _tool.gameObject.SetActive(false);
+                Player.InputEnabled = false;
+            }
+            else
+            {
+                _cam.transform.SetParent(_camParent, false);
+                _cam.transform.localPosition = _camLocalPos;
+                _cam.transform.localRotation = _camLocalRot;
+                Time.timeScale = _photoTimeScale <= 0f ? 1f : _photoTimeScale;
+                Hud.Visible = true;
+                ShowPlayerBody(true);
+                if (_tool != null) _tool.gameObject.SetActive(Drive == null || !Drive.Driving);
+                Player.InputEnabled = true;
+            }
+        }
+
+        /// <summary>Free fly camera with real time while the game time stands still: WASD, mouse, Q/E down/up, Shift fast.</summary>
+        void UpdatePhoto(Keyboard kb, Mouse mouse, Gamepad pad)
+        {
+            float dt = Time.unscaledDeltaTime;
+            var look = mouse != null ? mouse.delta.ReadValue() * 0.12f : Vector2.zero;
+            if (pad != null) look += pad.rightStick.ReadValue() * 120f * dt;
+            _photoYaw += look.x;
+            _photoPitch = Mathf.Clamp(_photoPitch - look.y, -85f, 85f);
+            _cam.transform.rotation = Quaternion.Euler(_photoPitch, _photoYaw, 0);
+            var move = Vector3.zero;
+            if (kb != null)
+            {
+                if (kb.wKey.isPressed) move += Vector3.forward;
+                if (kb.sKey.isPressed) move += Vector3.back;
+                if (kb.aKey.isPressed) move += Vector3.left;
+                if (kb.dKey.isPressed) move += Vector3.right;
+                if (kb.eKey.isPressed) move += Vector3.up;
+                if (kb.qKey.isPressed) move += Vector3.down;
+            }
+            if (pad != null) { var st = pad.leftStick.ReadValue(); move += new Vector3(st.x, 0, st.y); }
+            float speed = kb != null && kb.shiftKey.isPressed ? 14f : 4f;
+            _cam.transform.position += _cam.transform.rotation * move * speed * dt;
         }
 
         Renderer[] _playerBody;

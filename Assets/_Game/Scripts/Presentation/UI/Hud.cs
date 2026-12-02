@@ -135,6 +135,7 @@ namespace KW.Presentation.UI
             keys.Add(Key("H", T("aufschlagen", "crack")));
             keys.Add(Key("T", T("Skilltree", "Skill tree")));
             keys.Add(Key("M", T("Karte", "Map")));
+            keys.Add(Key("P", T("Foto", "Photo")));
             keys.Add(Key("Esc", T("Menü", "Menu")));
             _junk = L("junk", "");
             _junk.style.display = DisplayStyle.None;
