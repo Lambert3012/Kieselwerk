@@ -112,7 +112,7 @@ public static class ThrowCheck
         float t0 = Time.realtimeSinceStartup;
         while (th.Flying > 0 && Time.realtimeSinceStartup - t0 < 10f) await Task.Delay(100);
         int hopperHits = s.State.stats.throwHits - hits0;
-        var mid = g.Belts.PointOn(line, line.Len * 0.5f);
+        var mid = g.Belts.PointOn(line, 2.5f);   // low on the belt (it climbs steeply to the silo)
         for (int i = 0; i < n; i++)
         {
             var from = cam.TransformPoint(new Vector3(0.18f, -0.12f, 0.35f));

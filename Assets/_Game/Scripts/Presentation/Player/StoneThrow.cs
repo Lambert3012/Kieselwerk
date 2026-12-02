@@ -135,12 +135,15 @@ namespace KW.Presentation.Player
             mr.sharedMaterial = _mats[rng.Next(_mats.Length)];
             KW.Presentation.Feedback.StoneSeed.Apply(mr);
             go.transform.localScale = Vector3.one * 0.85f;
-            var col = go.AddComponent<SphereCollider>();
-            col.radius = 0.09f / 0.85f;
+            // its own shape as a convex collider (like the loose stones): flat sides stop it, it does not roll like a ball
+            var col = go.AddComponent<MeshCollider>();
+            col.sharedMesh = mesh;
+            col.convex = true;
             col.sharedMaterial = _pm;
             if (_ignore != null) Physics.IgnoreCollision(col, _ignore);
             var rb = go.AddComponent<Rigidbody>();
             rb.mass = 0.6f;
+            rb.angularDamping = 2.5f;
             rb.useGravity = true;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;

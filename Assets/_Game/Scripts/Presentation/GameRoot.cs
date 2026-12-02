@@ -1188,7 +1188,7 @@ namespace KW.Presentation
                     return t;
                 }
             }
-            if (Belts.NearBelt(b, 0.35f, out var bl, out var along))
+            if (Belts.NearBelt(b, 0.35f, out var bl, out var along) || (TouchesBelt(b) && Belts.NearBelt(b, 1.2f, out bl, out along)))
             {
                 t.Hit = KW.Core.GameSession.ThrowHit.Belt;
                 t.Line = bl;
@@ -1205,6 +1205,14 @@ namespace KW.Presentation
             if (Silo == null) return false;
             int n = Physics.OverlapSphereNonAlloc(p, 0.16f, _throwProbe, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++) if (_throwProbe[i] != null && _throwProbe[i].transform.IsChildOf(Silo)) return true;
+            return false;
+        }
+
+        /// <summary>Does a stone at p touch a belt's moving surface (any gurt collider)?</summary>
+        bool TouchesBelt(Vector3 p)
+        {
+            int n = Physics.OverlapSphereNonAlloc(p, 0.18f, _throwProbe, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++) if (_throwProbe[i] != null && _throwProbe[i].GetComponentInParent<KW.Presentation.World.BeltSurface>() != null) return true;
             return false;
         }
 
