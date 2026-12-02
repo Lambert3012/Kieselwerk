@@ -110,5 +110,21 @@ namespace KW.Core.Tests
             Assert.That(s.Loader.Load, Is.EqualTo(0));
             Assert.That(s.State.stats.sold, Is.EqualTo(200));
         }
+    
+        [Test]
+        public void SpilledStones_FallBackOntoTheGround_NothingIsLost()
+        {
+            var s = NewSession(1e6);
+            s.State.loaderOwned = true;
+            s.State.loaderLoad = 120;
+            int q = s.Field.CellAt(-30, -30);
+            long cell0 = s.Field.Count(q), total0 = s.Field.Total;
+            Assert.That(s.Loader.Spill(-30, -30, 15), Is.EqualTo(15));
+            Assert.That(s.Loader.Load, Is.EqualTo(105));
+            Assert.That(s.Field.Count(q), Is.EqualTo(cell0 + 15));
+            Assert.That(s.Field.Total, Is.EqualTo(total0 + 15), "back in the mountain bookkeeping");
+            Assert.That(s.Loader.Spill(-30, -30, 500), Is.EqualTo(105), "never more than is in the bucket");
+            Assert.That(s.Loader.Load, Is.EqualTo(0));
+        }
     }
 }

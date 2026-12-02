@@ -85,6 +85,22 @@ namespace KW.Core.Economy
             return n;
         }
 
+        /// <summary>Plan 18: too fast through a curve or over a bump – n stones fall out of the bucket at (x, z) and lie
+        /// on the ground again (nothing is lost, they just have to be picked up again). Returns how many fell.</summary>
+        public int Spill(float x, float z, int n)
+        {
+            n = Math.Min(n, S.loaderLoad);
+            if (n <= 0) return 0;
+            int q = _field.CellAt(x, z);
+            if (q < 0) return 0;
+            S.loaderLoad -= n;
+            if (S.loaderLoad == 0) _carry = 0;
+            _field.Add(q, n);
+            _slide.Wake(q);
+            S.stats.dugByHand -= n;   // they are back in the ground: counted again when dug
+            return n;
+        }
+
         /// <summary>Tips the bucket into the silo: sells everything at the silo price. Returns the money.</summary>
         public double Dump(out int stones)
         {

@@ -38,6 +38,13 @@ namespace KW.Presentation.World
         public string LastBlock = "";
         public Transform Vehicle => _veh;
         public float Speed => _speed;
+        /// <summary>Plan 18 "loose stones in the bucket": sideways acceleration in curves (m/s²) and vertical jolts
+        /// over bumps (m/s², smoothed) – too much of either spills stones.</summary>
+        public float LateralAccel { get; private set; }
+        public float Jolt { get; private set; }
+        float _lastY, _lastVy;
+        /// <summary>Where the load sits (top of the heap in the bucket).</summary>
+        public Vector3 LoadPoint => _pile != null ? _pile.position + Vector3.up * 0.45f : BucketPoint() + Vector3.up * 1.2f;
         public float Yaw => _yaw;
         /// <summary>Driving forward against a gravel face too steep to climb: the bucket pushes in instead.</summary>
         public bool Pushing { get; private set; }
@@ -302,6 +309,7 @@ namespace KW.Presentation.World
             _speed = Mathf.MoveTowards(_speed, target, (Mathf.Abs(target) > Mathf.Abs(_speed) ? Accel : Brake) * dt);
             if (_resist > 0) { _speed *= Mathf.Max(0f, 1f - _resist * dt); _resist = Mathf.MoveTowards(_resist, 0, dt * 6f); }
             float dYaw = Mathf.Clamp(steer, -1, 1) * TurnRate * dt * Mathf.Clamp(_speed / 2.5f, -1f, 1f);
+            LateralAccel = dt > 0 ? Mathf.Abs(_speed * dYaw * Mathf.Deg2Rad / dt) : 0f;
             _yaw += dYaw;
             _player.Yaw += dYaw;   // the view turns with the machine
             var fwd = Quaternion.Euler(0, _yaw, 0) * Vector3.forward;
@@ -325,6 +333,15 @@ namespace KW.Presentation.World
             next.z = Mathf.Clamp(next.z, HallView.Z0 + 4, HallView.Z1 - 4);
             // follow the ground: height in the middle, pitch from the front and back wheels
             Pose(next, fwd);
+            if (dt > 1e-5f)
+            {
+                // vertical speed smoothed over ~0.1 s (frame-rate independent), its change = the jolt of a bump
+                float vy = (_veh.position.y - _lastY) / dt;
+                float vyS = Mathf.Lerp(_lastVy, Mathf.Clamp(vy, -8f, 8f), 1f - Mathf.Exp(-dt * 12f));
+                float jolt = Mathf.Abs(vyS - _lastVy) / dt;
+                Jolt = Mathf.Lerp(Jolt, Mathf.Min(jolt, 80f), 1f - Mathf.Exp(-dt * 8f));
+                _lastY = _veh.position.y; _lastVy = vyS;
+            }
             _player.Shake = Mathf.Max(_player.Shake, Mathf.Abs(_speed) * 0.0015f);   // engine rumble
         }
 

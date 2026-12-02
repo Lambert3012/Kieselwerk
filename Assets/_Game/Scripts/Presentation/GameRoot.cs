@@ -1059,6 +1059,7 @@ namespace KW.Presentation
             if (mouse != null && locked) dir = (mouse.rightButton.isPressed ? 1 : 0) - (mouse.leftButton.isPressed ? 1 : 0);
             if (pad != null) dir += (pad.rightShoulder.isPressed ? 1 : 0) - (pad.leftShoulder.isPressed ? 1 : 0);
             if (dir != 0) Drive.MoveBucket(dir, dt);
+            SpillFromBucket(dt);
             var ld = Session.Loader;
             Drive.SetLoad(ld.Fill, PebbleMeshes, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats : new[] { PebbleMat });
             if (!Drive.BucketDown || (Drive.Speed < 0.4f && !Drive.Pushing)) return;
@@ -1150,6 +1151,36 @@ namespace KW.Presentation
             var from = l.Head + hs.N * 0.25f;
             var to = from + hs.F * 0.5f + Vector3.down * (l.Station == null && l.Rec != null && l.Rec.target == 0 ? 2.2f : 1.3f);
             _fx.Fly(from, to, 0.42f, 0.25f, 0f, 0.55f);
+        }
+
+        // ------------------------------------------------------------------ loose stones in the bucket (plan 18 top 5)
+        float _spillAcc, _spillHintAt;
+
+        /// <summary>Too fast through a curve or over a bump with a full bucket: stones tumble out and lie on the ground
+        /// again. A lifted bucket (top-heavy) spills more, a nearly empty one nothing. Driving becomes a skill.</summary>
+        void SpillFromBucket(float dt)
+        {
+            var ld = Session.Loader;
+            if (Drive == null || ld.Load <= 0 || ld.Fill < 0.25f) { _spillAcc = 0; return; }
+            float curve = Mathf.Max(0f, Drive.LateralAccel - 3.2f);
+            float bump = Mathf.Max(0f, Drive.Jolt - 12f) * 0.25f;
+            float rate = (curve + bump) * ld.Fill * (Drive.BucketHigh ? 1.6f : 1f) * 6f;   // stones per second
+            _spillAcc += rate * dt;
+            int n = Mathf.FloorToInt(_spillAcc);
+            if (n <= 0) return;
+            _spillAcc -= n;
+            var at = Drive.LoadPoint;
+            var side = Vector3.Cross(Vector3.up, Drive.Forward) * (Mathf.Sign(Drive.Speed) >= 0 ? 1f : -1f);
+            var drop = at + side * UnityEngine.Random.Range(-0.8f, 0.8f);
+            int fell = ld.Spill(drop.x, drop.z, n);
+            if (fell <= 0) return;
+            if (Loose != null) Loose.Burst(at, side * UnityEngine.Random.Range(-1f, 1f) + Drive.Forward * 0.3f, Mathf.Min(4, fell), 2.4f);
+            _snd.PlayAnyAt(_snd.Pebble, at, 0.35f, 0.2f, 25f);
+            if (Time.time >= _spillHintAt)
+            {
+                Hud.Toast(Texts.L("Steine verschüttet – langsamer in die Kurve, Schaufel tief halten", "Stones spilled – slower into the curve, keep the bucket low"));
+                _spillHintAt = Time.time + 25f;
+            }
         }
 
         // ------------------------------------------------------------------ the crow (plan 18)
