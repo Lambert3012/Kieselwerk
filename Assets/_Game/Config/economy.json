@@ -821,7 +821,7 @@
       "id": "mini",
       "nameDe": "Minibagger",
       "nameEn": "Mini digger",
-      "rate": 18.0,
+      "rate": 13.0,
       "reach": 3,
       "cost": 220,
       "techRequires": "arm"
@@ -830,7 +830,7 @@
       "id": "bag",
       "nameDe": "Bagger",
       "nameEn": "Excavator",
-      "rate": 40,
+      "rate": 30,
       "reach": 4,
       "cost": 1600,
       "techRequires": "vac"
@@ -848,7 +848,7 @@
       "id": "big",
       "nameDe": "Großbagger",
       "nameEn": "Big excavator",
-      "rate": 240,
+      "rate": 180,
       "reach": 6,
       "cost": 90000,
       "techRequires": "bag"

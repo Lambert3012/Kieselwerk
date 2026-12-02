@@ -137,6 +137,19 @@ namespace KW.Presentation
         }
 
         /// <summary>Fleet summary: "6 graben · 2 pendeln · 1 Mulde voll" (only the states that occur).</summary>
+        /// <summary>Block F: what a machine type is good at (fleet card before the first one is bought).</summary>
+        public static string MachineRole(string type)
+        {
+            switch (type)
+            {
+                case "vac": return L("Rolle: stark auf flachem Kies ×1,6 · am Hang ×0,6", "Role: strong on flat gravel ×1.6 · on slopes ×0.6");
+                case "mini":
+                case "bag":
+                case "big": return L("Rolle: löst Hänge ×1,5 · auf flachem Grund ×0,75", "Role: loosens slopes ×1.5 · on flat ground ×0.75");
+                default: return "";
+            }
+        }
+
         public static string FleetStates(int[] n)
         {
             var parts = new System.Collections.Generic.List<string>();

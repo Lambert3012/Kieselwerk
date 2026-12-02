@@ -611,13 +611,13 @@ namespace KW.Presentation
                     // the machine's bin is emptied by hand into the bucket (sell it at the silo or a hopper)
                     Hud.SetPrompt(Texts.L("Mulde leeren", "Empty the skip") + $" · {Texts.Count(r.Rec.stock)} / {Texts.Count(cap)}",
                         Session.Economy.BagFull ? Texts.L("Eimer voll!", "Bucket full!")
-                            : MachineName(r.Rec) + " · " + Texts.MachineStateShort(Session.Machines.StateOf(r.Rec)) + Texts.L($" · {InputGlyphs.Name("R")} umsetzen", $" · {InputGlyphs.Name("R")} to move") + MachineUpgradeInfo(r.Rec));
+                            : MachineName(r.Rec) + " · " + Texts.MachineStateShort(Session.Machines.StateOf(r.Rec)) + Texts.L($" · {InputGlyphs.Name("R")} umsetzen", $" · {InputGlyphs.Name("R")} to move") + MachineRoleInfo(r.Rec) + MachineUpgradeInfo(r.Rec));
                     if (use) UnloadMachine(r);
                 }
                 else
                 {
                     Hud.SetPrompt(MachineName(r.Rec) + Texts.L(" umsetzen", " · move"),
-                        Texts.MachineInfo(Session.Machines.StateOf(r.Rec), onBelt, r.Rec.stock, cap, r.Rec.dug) + MachineUpgradeInfo(r.Rec));
+                        Texts.MachineInfo(Session.Machines.StateOf(r.Rec), onBelt, r.Rec.stock, cap, r.Rec.dug) + MachineRoleInfo(r.Rec) + MachineUpgradeInfo(r.Rec));
                     if (use) BeginPlacement(r.Rec.type, r);
                 }
                 if (playing && ((kb != null && kb.rKey.wasPressedThisFrame) || (pad != null && pad.dpad.left.wasPressedThisFrame))) BeginPlacement(r.Rec.type, r);
@@ -1649,6 +1649,19 @@ namespace KW.Presentation
             Texts.Name(_cfg.Machine(m.type)) + (m.level > 0 ? " " + KW.Core.Economy.Machines.LevelName(m.level) : "");
 
         /// <summary>Prompt tail at a machine: "· U → II: 355 € (×2 Tempo)" or what the next stage needs.</summary>
+        /// <summary>Block F roles in the machine info: the suction pipe likes flat gravel, the diggers loosen slopes – with the factor of the spot it digs at now.</summary>
+        string MachineRoleInfo(KW.Core.Economy.MachineRecord m)
+        {
+            if (!KW.Core.Economy.Machines.HasGroundRole(m.type)) return "";
+            var ms = Session.Machines;
+            var g = ms.GroundAt(ms.Target(m));
+            float f = KW.Core.Economy.Machines.GroundFactor(m.type, g);
+            string where = g == KW.Core.Economy.Machines.Ground.Flat ? Texts.L("flacher Kies", "flat gravel")
+                : g == KW.Core.Economy.Machines.Ground.Steep ? Texts.L("Hang", "slope") : Texts.L("normaler Grund", "normal ground");
+            string like = m.type == "vac" ? Texts.L("stark auf flachem Kies", "strong on flat gravel") : Texts.L("löst Hänge", "loosens slopes");
+            return $"  ·  {like} · {where} ×{f:0.##}";
+        }
+
         string MachineUpgradeInfo(KW.Core.Economy.MachineRecord m)
         {
             var ms = Session.Machines;

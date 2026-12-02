@@ -1416,7 +1416,6 @@ def build_kit():
         render_preview("MachineKit")
 
 
-
 ONLY = ARGS[ARGS.index("--only") + 1] if "--only" in ARGS else None
 if ONLY == "kit":
     build_kit()

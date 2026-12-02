@@ -38,7 +38,7 @@ namespace KW.Core.Tests
             Assert.That(s.Pick(q, 20), Is.True);
             Assert.That(f.Count(q), Is.EqualTo(25));
             var after = Visible(s, q);
-            Assert.That(after, Does.Not.Contain(20));
+            Assert.That(after, Has.No.Member(20));   // Unity's NUnit 3.5 has no Does.Contain(object)
             before.Remove(20);
             Assert.That(after, Is.EqualTo(before), "every other stone keeps its slot");
             Assert.That(s.Top(q), Is.EqualTo(26));

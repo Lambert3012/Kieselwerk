@@ -239,7 +239,7 @@ namespace KW.Presentation.UI
                     c.Count.text = n > 0 ? "× " + n : "";
                     c.Stats.text = Texts.L($"{Texts.Rate(_machines.Rate(kv.Key))} Steine/s · Reichweite {Texts.Meters(_machines.Reach(kv.Key))}",
                                            $"{Texts.Rate(_machines.Rate(kv.Key))} stones/s · reach {Texts.Meters(_machines.Reach(kv.Key))}");
-                    c.Note.text = n > 0 ? Texts.FleetStates(_machines.CountStates(kv.Key)) + StageCounts(kv.Key) : "";
+                    c.Note.text = n > 0 ? Texts.FleetStates(_machines.CountStates(kv.Key)) + StageCounts(kv.Key) : Texts.MachineRole(kv.Key);
                     if (soon) c.Cost.text = Texts.L("kommt bald", "coming soon");
                     else if (locked && _eco.S.Level("shov") < d.shovelRequires)
                         c.Cost.text = Texts.L("braucht ", "needs ") + Texts.Name(_eco.Cfg.shovels[System.Math.Min(d.shovelRequires, _eco.Cfg.shovels.Length - 1)]);

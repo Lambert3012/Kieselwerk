@@ -105,6 +105,54 @@ namespace KW.Core.Economy
             return d == null ? 0 : d.reach * (1f + (float)_cfg.boomReachPerLevel * S.Level("mR"));
         }
 
+        // ------------------------------------------------------------------ roles (block F "own role per machine")
+        /// <summary>Drop to the lowest neighbour below which a spot counts as flat / above which as a steep slope,
+        /// as a share of the angle of repose.</summary>
+        public const float FlatShare = 0.2f, SteepShare = 0.6f;
+
+        public enum Ground { Normal, Flat, Steep }
+
+        /// <summary>How steep the gravel at a cell is: drop to its lowest neighbour (m per m).</summary>
+        public float Drop(int q)
+        {
+            if (q < 0) return 0;
+            float h = _field.CellHeight(q), low = h;
+            int x = _field.CellX(q), z = _field.CellZ(q);
+            for (int i = 0; i < 4; i++)
+            {
+                int n = _field.CellAt(x + (i == 0 ? 1 : i == 1 ? -1 : 0), z + (i == 2 ? 1 : i == 3 ? -1 : 0));
+                if (n >= 0) low = Math.Min(low, _field.CellHeight(n));
+            }
+            return h - low;
+        }
+
+        public Ground GroundAt(int q)
+        {
+            if (q < 0) return Ground.Normal;
+            float d = Drop(q), rep = (float)_cfg.reposeHeight;
+            return d < FlatShare * rep ? Ground.Flat : d > SteepShare * rep ? Ground.Steep : Ground.Normal;
+        }
+
+        /// <summary>The suction pipe is quick on flat gravel and weak on slopes; the diggers (mini, excavator, big
+        /// excavator) loosen slopes and are slow on flat ground. Everything else digs the same everywhere.</summary>
+        public static float GroundFactor(string type, Ground g)
+        {
+            switch (type)
+            {
+                case "vac": return g == Ground.Flat ? 1.6f : g == Ground.Steep ? 0.6f : 1f;
+                case "mini":
+                case "bag":
+                case "big": return g == Ground.Steep ? 1.5f : g == Ground.Flat ? 0.75f : 1f;
+                default: return 1f;
+            }
+        }
+
+        /// <summary>Does this type care about the ground at all (machine info shows the line only then)?</summary>
+        public static bool HasGroundRole(string type) => type == "vac" || type == "mini" || type == "bag" || type == "big";
+
+        /// <summary>Ground factor at the spot the machine digs right now (1 when it has none).</summary>
+        public float GroundFactor(MachineRecord m) => GroundFactor(m.type, GroundAt(Target(m)));
+
         // ------------------------------------------------------------------ upgrade stages (block F, Mk I/II/III)
         public const int MaxLevel = 2;
         /// <summary>Per stage I/II/III: dig rate (the skip grows with it), reach, price × a new machine of the type,
@@ -460,7 +508,7 @@ namespace KW.Core.Economy
                     if (away) GoHome(m);   // skip full out there: back to the hopper
                     continue;              // full bin: waits for the player (or a jammed belt)
                 }
-                m.acc += Rate(m) * dt;
+                m.acc += Rate(m) * GroundFactor(m) * dt;   // its role: flat ground / slopes
                 int n = (int)Math.Floor(m.acc);
                 if (!belt) n = (int)Math.Min(n, Capacity(m) - m.stock);
                 if (n <= 0) continue;

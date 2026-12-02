@@ -19,13 +19,16 @@
 
 ## TO-DO
 
-### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-12-01 nachts, Ende; alles gepusht; Tests dotnet 119/119, Unity EditMode 119 (+1 übersprungen) + PlayMode 10 grün; Build in `C:\Projekte\Kieselwerk-Spiel\Unity-VerticalSlice`)
-**Nachts erledigt (Block F):** Maschinen-Info geprüft + „Mulde voll“ sichtbar (unity-79) · HUD-Hinweise volle Mulden / volle Trichter · Fuhrpark mit Maschinen-Anteil (5 min) + Zuständen + II/III-Zähler (unity-80) · Fix Einzugskreis · **Trichter fasst 1 min Band** (unity-81) · **Ausbau je Maschine I–III** (U an der Maschine; ×2/×4 Tempo; Blender-Kit `build_kit` → `Resources/Models/MachineKit.fbx`; Lack orange/rot; Rundumleuchte blinkt; unity-82/83) · Mulde zeigt Einzelsteine (unity-84). Bot 2 h: Maschinen-Anteil 60/75/80 %, Berg 99 %, längste Pause 49 s, 39× Stufe II.
+### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-12-02 abends; Tests dotnet 141/141, Unity EditMode 141 + PlayMode 13 grün)
+**02.12. abends erledigt (Block F Rollen, Teil 1):** **Gelände-Rollen** (`Machines.GroundAt/GroundFactor`): Saugrohr flacher Kies ×1,6 / Hang ×0,6, Mini/Bagger/Großbagger Hang ×1,5 / flach ×0,75; Info-Zeile an der Maschine („löst Hänge · Hang ×1,5“) + Rolle auf der Fuhrpark-Karte (unity-87) · Grundraten Mini 18→13, Bagger 40→30, Großbagger 240→180 · Fix: `StoneSlotsTests` kompilierte unter Unity nicht (`Does.Not.Contain(int)` → `Has.No.Member`). Bot 2 h (`docs/balance/2026-12-02-bot-rollen.txt`): Anteil **52 / 72 / 79 %** (30/60/90 min), längste Pause 49 s, **Berg nach 2 h 99 %** → kein 120-min-Messpunkt.
+Verworfen am selben Tag: Greifarm-Sortieren + Sortierkiste (war gebaut, Blender-Kiste + Unity), weil der Nutzer am 02.12. „Greifarm sortiert nicht“ entschieden hat (parallele Sitzung, PR #88) → vollständig zurückgebaut.
+Figma: Starter-Limit weiter gesperrt → Board-Skript `tools/figma/stage_board.js` (ein Aufruf).
 
 **TO-DO in dieser Reihenfolge:**
-1. [ ] Figma: Board „Maschinen-Stufen I/II/III (Block F)“ im Art-Direction-File ist **halbfertig** (Komponente StageCard + 2 Instanzen, Starter-Limit) → aufräumen und fertig bauen (Teile in die Komponente, Instanzen nur `visible`; ein Aufruf; kein `whoami` vorher).
-2. [ ] Block F: eigene Rolle je Maschine (Greifarm = Aufräumer für lose Steine, Saugrohr flache Stellen, Bagger löst Hänge …). **Greifarm sortiert nicht** (Nutzer, 02.12.).
+1. [ ] Figma: Board „Maschinen-Stufen I/II/III (Block F)“ ist **halbfertig**; Starter-Limit auch am 02.12. noch gesperrt. **Fertiges Skript liegt bereit: `tools/figma/stage_board.js`** (löscht StageCard + Instanzen, baut 3 Karten ohne Instanzen) → nach Reset `create_session` + EIN `use_figma` mit dem Dateiinhalt.
+2. [~] Block F: eigene Rolle je Maschine – Saugrohr flach / Bagger Hang **erledigt** (02.12.). Offen: **Greifarm = Aufräumer für lose Steine** (Nutzer 02.12.; **sortiert nicht**) – braucht zuerst lose Steine als echte Spielobjekte (heute rein optisch, `LooseStones` versinkt nach 6 s; Kern zählt sie schon als gegraben) → Idee: Steine, die vom Band/Steinrutsch lose liegen bleiben, als Kern-Haufen führen, Greifarm im Umkreis legt sie aufs Band. Radlader/Seilbagger/Sprengstelle/Laser ohne Rolle (Kernfels fehlt). Saugrohr sucht nicht gezielt flache Stellen (gräbt höchste Zelle) – im Spiel prüfen, ob „×0,6 am Hang“ verständlich ist.
 3. [ ] Block F Ziel 90 % Maschinen-Anteil nach 120 min (jetzt ~80 %): späte Hand-Arbeit auf Leseband/Funde/Kernfels verlagern + Sammelbefehle im Fuhrpark.
+3b. [ ] **Tempo des Werks**: Berg nach 2 h zu 99 % weg (Ziel ~2,5–3 h, Akt 7) – wohl durch Stufe II/III (119× Stufe II beim Bot). Danach erst 90-%-Ziel nach 120 min messen. Hebel: Stufe-II-Preis, LevelRate 2/4 → 1,6/2,5, oder Grundpreis-Kurve; mit `KW_BOT_HOURS=3` messen.
 4. [x] Stufe III: Bot-Check war zu streng (Endstufen-Bänder bündeln); III jetzt 2× Preis, bleibt Endspiel-Option (Bericht docs/balance/2026-12-01-bot-stufe3.txt).
 5. [ ] Bauwerkzeug Schritt 6: Bandpreis je Meter statt je Band + Bot (Vorsicht: erstes Band 12 € ist frühe Balance-Stütze).
 6. [ ] Ältere Punkte weiter unten (1.6 Rest, 1.7 Rest, Phase 4 GPU-Puffer, Credits, Issues schließen, Ton selbst anhören).

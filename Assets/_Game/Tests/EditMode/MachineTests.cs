@@ -463,5 +463,33 @@ namespace KW.Core.Tests
             s.State.SetLevel("truck", 2);
             Assert.That(s.Machines.Capacity(m), Is.GreaterThanOrEqualTo(cap * 2 - 1), "twice the skip (rounding)");
         }
+
+        // ------------------------------------------------------------------ roles (block F)
+        [Test]
+        public void Roles_SuctionPipeLikesFlatGround_DiggersLikeSlopes_ArmDoesNotCare()
+        {
+            Assert.That(Machines.GroundFactor("vac", Machines.Ground.Flat), Is.GreaterThan(1f));
+            Assert.That(Machines.GroundFactor("vac", Machines.Ground.Steep), Is.LessThan(1f));
+            foreach (var t in new[] { "mini", "bag", "big" })
+            {
+                Assert.That(Machines.GroundFactor(t, Machines.Ground.Steep), Is.GreaterThan(1f), t);
+                Assert.That(Machines.GroundFactor(t, Machines.Ground.Flat), Is.LessThan(1f), t);
+            }
+            foreach (var g in new[] { Machines.Ground.Flat, Machines.Ground.Normal, Machines.Ground.Steep })
+                Assert.That(Machines.GroundFactor("arm", g), Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void TheMountainFlank_IsSteep_TheOpenYardIsFlat()
+        {
+            var s = NewSession();
+            float foot = 0;
+            while (s.Field.Count(s.Field.CellAt(0, foot)) < 2 && foot < 100) foot += 1;
+            Assert.That(s.Machines.GroundAt(s.Field.CellAt(0, foot - 10)), Is.EqualTo(Machines.Ground.Flat), "open yard");
+            bool steep = false;
+            for (float z = foot; z < foot + 30 && !steep; z += 1)
+                steep = s.Machines.GroundAt(s.Field.CellAt(0, z)) == Machines.Ground.Steep;
+            Assert.That(steep, "somewhere on the flank the slope is steep");
+        }
     }
 }

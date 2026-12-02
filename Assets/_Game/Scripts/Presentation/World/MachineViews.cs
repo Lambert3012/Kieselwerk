@@ -185,6 +185,16 @@ namespace KW.Presentation.World
                 rig.Beacon = br;
             }
             // on the machine's base, rear left corner, scaled with the machine
+            var bb = BaseBounds(rig);
+            float sc = Mathf.Clamp(Mathf.Min(bb.size.x, bb.size.z) / 1.1f, 0.9f, 2.2f);
+            kit.transform.localScale = Vector3.one * sc;
+            kit.transform.localPosition = new Vector3(bb.min.x + 0.14f * sc, bb.max.y, bb.min.z + 0.14f * sc);
+            kit.transform.localRotation = Quaternion.identity;
+        }
+
+        /// <summary>The machine's base in the rig's local space (where kit parts and the sorting crate sit).</summary>
+        public static Bounds BaseBounds(Rig rig)
+        {
             var b = MachineRig.Find(rig.Root, "Base");
             Bounds bb = new Bounds(Vector3.zero, Vector3.one);
             if (b != null && b.GetComponent<MeshFilter>() is MeshFilter mf && mf.sharedMesh != null)
@@ -195,10 +205,7 @@ namespace KW.Presentation.World
                     bb.Encapsulate(rig.Root.InverseTransformPoint(b.TransformPoint(mb.center + Vector3.Scale(mb.extents,
                         new Vector3((c & 1) == 0 ? -1 : 1, (c & 2) == 0 ? -1 : 1, (c & 4) == 0 ? -1 : 1)))));
             }
-            float sc = Mathf.Clamp(Mathf.Min(bb.size.x, bb.size.z) / 1.1f, 0.9f, 2.2f);
-            kit.transform.localScale = Vector3.one * sc;
-            kit.transform.localPosition = new Vector3(bb.min.x + 0.14f * sc, bb.max.y, bb.min.z + 0.14f * sc);
-            kit.transform.localRotation = Quaternion.identity;
+            return bb;
         }
 
         Material _beaconMat;
