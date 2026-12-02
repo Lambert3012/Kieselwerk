@@ -98,6 +98,9 @@ namespace KW.Presentation
         Fx _fx;
         Camera _cam;
         float _digCd, _saveTimer, _slideFxBudget, _slideNear, _moneyHold;
+        // plan 18 top 2 "controlled rockslide": stones that came down near the player in the last ~1.5 s
+        float _avalanche, _avalancheCd;
+        Vector3 _avalancheSum;
         readonly Queue<(float t, double v)> _earnLog = new Queue<(float, double)>();
         // the editor never touches the player's save (tests and agent runs play in the editor)
         string SavePath => Path.Combine(Application.persistentDataPath, Application.isEditor ? "kieselwerk_save_editor.json" : "kieselwerk_save.json");
@@ -720,6 +723,7 @@ namespace KW.Presentation
             _slideNear = 0;
             Session.Slide.Step(1500);
             _snd.SetSlide(_slideNear / 60f);
+            UpdateAvalanche(dt);
             if (_slideNear > 150) Player.Shake = Mathf.Max(Player.Shake, Mathf.Min(0.08f, _slideNear / 6000f));
 
             // HUD
@@ -1646,6 +1650,36 @@ namespace KW.Presentation
             }
         }
 
+        /// <summary>A big slide near the player is a moment (plan 18 top 2): a deep rumble, a dust cloud rolling down,
+        /// a hard shake, extra stones tumbling and a headline. Smaller slides keep their normal pebble patter.</summary>
+        void UpdateAvalanche(float dt)
+        {
+            _avalancheCd -= dt;
+            if (_avalanche > 600f && _avalancheCd <= 0f)
+            {
+                var at = _avalancheSum / Mathf.Max(1f, _avalanche);
+                int n = Mathf.RoundToInt(_avalanche);
+                _avalancheCd = 9f;
+                float d = Vector3.Distance(at, Player.transform.position);
+                float k = Mathf.Clamp01(1.2f - d / 35f);
+                Player.Shake = Mathf.Max(Player.Shake, 0.05f + 0.1f * k);
+                _snd.Play(_snd.Thud, 0.55f + 0.35f * k, 0.55f);
+                _snd.Play(_snd.SiloRumble, 0.35f + 0.3f * k, 0.6f, 0.05f);
+                _snd.PlayAny(_snd.Pebble, 0.4f * k, 0.3f);
+                _snd.DuckFor(0.8f, 0.3f);
+                var down = Downhill(at);
+                for (int i = 0; i < 7; i++)
+                    _fx.Dust(at + down * (i * 0.9f) + UnityEngine.Random.insideUnitSphere * 1.2f + Vector3.up * 0.4f, 1.4f + i * 0.15f, new Color(0.88f, 0.8f, 0.66f, 0.5f), 2);
+                if (Loose != null && d < 30f) for (int i = 0; i < 4; i++) Loose.Burst(at + UnityEngine.Random.insideUnitSphere * 1.5f, down, 2, 3.2f);
+                Hud.Toast(Texts.L($"STEINRUTSCH! {Texts.Count(n)} Steine in Bewegung – unten liegen sie griffbereit",
+                                  $"ROCKSLIDE! {Texts.Count(n)} stones on the move – they lie ready at the bottom"), true, 3f);
+                FovPunch(1.2f);
+            }
+            float decay = Mathf.Exp(-dt / 1.5f);
+            _avalanche *= decay;
+            _avalancheSum *= decay;
+        }
+
         void OnSlid(int from, int to, int n)
         {
             var f = Session.Field;
@@ -1653,6 +1687,7 @@ namespace KW.Presentation
             float d = Vector3.Distance(a, Player.transform.position);
             if (d > 45) return;
             _slideNear += n * Mathf.Clamp01(1.3f - d / 40f);
+            if (d < 35f) { _avalanche += n; _avalancheSum += a * n; }
             if (_slideFxBudget <= 0) return;
             _slideFxBudget -= 1;
             var b = new Vector3(f.CellX(to), f.CellHeight(to), f.CellZ(to));
