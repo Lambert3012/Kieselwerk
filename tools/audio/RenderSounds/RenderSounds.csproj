@@ -1,0 +1,14 @@
+<!-- Renders the synthesised game sounds (SlotSounds, JuiceSounds) to WAV files outside Unity, to listen to and check them.
+     Usage: dotnet run (project tools/audio/RenderSounds), first argument = output folder -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../Assets/_Game/Scripts/Presentation/Audio/SlotSounds.cs" />
+    <Compile Include="../../../Assets/_Game/Scripts/Presentation/Audio/JuiceSounds.cs" />
+  </ItemGroup>
+</Project>
