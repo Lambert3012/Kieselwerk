@@ -99,7 +99,25 @@ namespace KW.Presentation
         float _digCd, _saveTimer, _slideFxBudget, _slideNear, _moneyHold;
         readonly Queue<(float t, double v)> _earnLog = new Queue<(float, double)>();
         // the editor never touches the player's save (tests and agent runs play in the editor)
-        string SavePath => Path.Combine(Application.persistentDataPath, Application.isEditor ? "kieselwerk_save_editor.json" : "kieselwerk_save.json");
+        string SavePath => SlotPath(Settings != null ? Settings.saveSlot : 1);
+
+        /// <summary>Save file of slot 1..5 (slot 1 keeps the old name, so existing saves stay slot 1).</summary>
+        static string SlotPath(int slot)
+        {
+            slot = Mathf.Clamp(slot, 1, MenuPanel.Slots);
+            string name = Application.isEditor ? "kieselwerk_save_editor" : "kieselwerk_save";
+            return Path.Combine(Application.persistentDataPath, slot <= 1 ? name + ".json" : $"{name}_{slot}.json");
+        }
+
+        static string SlotInfo(int slot)
+        {
+            var p = SlotPath(slot);
+            if (!File.Exists(p)) return Texts.L("leer", "empty");
+            return File.GetLastWriteTime(p).ToString(Texts.English ? "MM/dd HH:mm" : "dd.MM. HH:mm");
+        }
+
+        /// <summary>The mode a fresh works starts in (set by "new game" / selling the works, used after the reload).</summary>
+        static KW.Core.GameMode? _newMode;
 
         void Awake()
         {
@@ -116,6 +134,7 @@ namespace KW.Presentation
             WorldGenSeconds = (float)sw.Elapsed.TotalSeconds;
             if (_carry != null) { CopyState(_carry, Session.State); _carry = null; }   // a sold works starts over here
             else Load();
+            if (_newMode.HasValue) { Session.StartMode(_newMode.Value); _newMode = null; }
             Session.EnsureTreasures();
 
             Terrain = new GameObject("Terrain").AddComponent<TerrainView>();
@@ -173,6 +192,7 @@ namespace KW.Presentation
             BuildUi();
             Session.Slide.Slid += OnSlid;
             Session.MilestoneReached += OnMilestone;
+            Session.ContractEnded += OnContractEnded;
             Session.AchievementUnlocked += OnAchievement;
             Session.SectorCleared += OnSectorCleared;
             Session.OrderFinished += OnOrderFinished;
@@ -200,6 +220,7 @@ namespace KW.Presentation
             Hud = new Hud(Ui, HudSheet);
             Shop = new ShopPanel(Ui.rootVisualElement, Session, t => Machines != null && Machines.HasModel(t));
             Shop.Office.SellConfirmed += SellWorks;
+            Shop.Tree.BuyAction = id => Session.Do(GameCommand.BuySkill(id)).Buy;   // purchases go through the command door
             HookSlots();
             Shop.Clicked += OnShopClicked;
             Shop.MachineClicked += OnMachineClicked;
@@ -207,6 +228,17 @@ namespace KW.Presentation
             Menu = new MenuPanel(Ui.rootVisualElement, Settings);
             Menu.Resume += CloseMenu;
             Menu.NewGame += NewGame;
+            Menu.SlotInfo = SlotInfo;
+            Menu.SlotChosen += slot =>
+            {
+                // keep this works, then come back up in the other slot (fresh mountain if it is empty)
+                if (!SavesDisabled) Save();
+                Settings.saveSlot = slot;
+                Settings.Save();
+                Time.timeScale = 1f;
+                _skipSaveOnQuit = true;
+                UnityEngine.SceneManagement.SceneManager.LoadScene(gameObject.scene.buildIndex);
+            };
             Menu.Quit += () => { Save(); Application.Quit(); };
             Menu.SettingsChanged += ApplySettings;
             Menu.LanguageChanged += () => { BuildUi(); Hud.SnapMoney(); OpenMenu(MenuPanel.Page.Settings); };
@@ -252,8 +284,9 @@ namespace KW.Presentation
             if (!Application.isBatchMode) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
         }
 
-        void NewGame()
+        void NewGame(KW.Core.GameMode mode)
         {
+            _newMode = mode;
             Time.timeScale = 1f;
             if (!SavesDisabled && File.Exists(SavePath)) File.Delete(SavePath);
             _skipSaveOnQuit = true;
@@ -750,7 +783,7 @@ namespace KW.Presentation
             else if (Shop.Slots.Busy) Shop.Slots.Tick(Time.unscaledDeltaTime);   // a spin finishes even with the office closed
             if (Map.IsOpen) Map.Refresh(new Vector2(pp.x, pp.z), Player.Yaw);
             _achTimer += dt;
-            if (_achTimer >= 1f) { _achTimer = 0; Session.CheckAchievements(); }
+            if (_achTimer >= 1f) { _achTimer = 0; Session.CheckAchievements(); Session.CheckContract(); }
             AnimateSlotMachine(dt);
             _squash.Tick(Time.deltaTime);
             if (_chain > 0 && Time.time - _chainAt > ChainWindow) { _chain = 0; Hud.SetChain(0); }
@@ -810,11 +843,12 @@ namespace KW.Presentation
             int got;
             if (loose)
             {
-                int want = Session.ScoopWant(_scoopMult, out bool lucky);
-                Scatter.FindNear(hit, Mathf.Max(0.3f, Session.Economy.DigRadius * _scoopRadius), want, _pickCells, _pickSlots);
-                got = Session.ScoopPicked(_pickCells, _pickSlots, lucky);
+                // offer the nearest stones (enough for a lucky double grab); the host takes what the shovel may hold
+                int offer = Mathf.Max(1, Session.Economy.Shovel.perScoop * Mathf.Max(1, _scoopMult) * 2);
+                Scatter.FindNear(hit, Mathf.Max(0.3f, Session.Economy.DigRadius * _scoopRadius), offer, _pickCells, _pickSlots);
+                got = _pickCells.Count == 0 ? 0 : Session.Do(GameCommand.Pick(_pickCells.ToArray(), _pickSlots.ToArray(), _scoopMult)).Count;
             }
-            else got = Session.Scoop(hit.x, hit.z, _scoopMult, _scoopRadius);
+            else got = Session.Do(GameCommand.Scoop(hit.x, hit.z, _scoopMult, _scoopRadius)).Count;
             if (got <= 0)
             {
                 _snd.PlayAny(_snd.Pebble, 0.25f);
@@ -948,10 +982,7 @@ namespace KW.Presentation
                 _snd.Play(_snd.Denied, 0.35f);
                 return;
             }
-            int got = Session.Machines.Unload(r.Rec, eco.Room);
-            int added = eco.AddMachineStones(got);         // they stay machine stones (machine income when sold)
-            if (added < got) r.Rec.stock += got - added;   // never lose stones
-            Session.RollSorts(added);                      // rare sorts turn up while unloading too
+            int added = Session.Do(GameCommand.UnloadMachine(State.machines.IndexOf(r.Rec))).Count;
             var bucket = _cam.transform.TransformPoint(new Vector3(-0.36f, -0.5f, 0.62f));
             var from = r.Arm != null ? r.Arm.BinWorld : r.Root.position + Vector3.up * 1.2f;
             int k = Mathf.Clamp(3 + Mathf.CeilToInt(Mathf.Log(1 + added, 2) * 2f), 3, 22);
@@ -976,7 +1007,11 @@ namespace KW.Presentation
                 return;
             }
             int n = State.bag, tipped = n;
-            double v = hopper != null && hopper.Rec != null ? Session.SellBagInto(hopper.Rec, out tipped) : eco.SellBag();
+            CommandResult sold = hopper != null && hopper.Rec != null
+                ? Session.Do(GameCommand.SellIntoHopper(State.hoppers.IndexOf(hopper.Rec)))
+                : Session.Do(GameCommand.SellBag());
+            double v = sold.Value;
+            if (hopper != null && hopper.Rec != null) tipped = sold.Count;
             if (tipped <= 0)
             {
                 // a full hopper takes nothing (it holds about a minute of its belt): the bucket goes on to the silo
@@ -1667,8 +1702,9 @@ namespace KW.Presentation
 
         void UpgradeMachine(MachineViews.Rig r)
         {
-            var res = Session.Machines.CanUpgrade(r.Rec);
-            if (res != BuyResult.Ok || !Session.Machines.Upgrade(r.Rec))
+            var up = Session.Do(GameCommand.UpgradeMachine(State.machines.IndexOf(r.Rec)));
+            var res = up.Buy;
+            if (!up.Ok)
             {
                 _snd.Play(_snd.Denied, 0.35f);
                 if (res == BuyResult.TooExpensive) Hud.Toast(Texts.L("Zu wenig Geld für den Ausbau", "Not enough money for the upgrade"));
@@ -1729,6 +1765,12 @@ namespace KW.Presentation
             }
             else if (id != null && Session.Economy.CanBuy(id) == BuyResult.Ok && !Shop.IsOpen)
                 Hud.SetHint($"{Texts.L("Genug Geld für", "You can afford")}: {Texts.Name(_cfg.Skill(id))} ({Texts.Money(Session.Economy.NextCost(id))}) · T");
+            else if (Session.Mode == KW.Core.GameMode.Contract && State.contractResult == 0)
+            {
+                var left = TimeSpan.FromSeconds(Session.ContractLeft);
+                Hud.SetHint(Texts.L($"Vertrag: noch {(int)left.TotalHours}:{left.Minutes:00}:{left.Seconds:00} · {Texts.Percent(Session.Removed, 0)} von {Texts.Percent(Session.ContractGoal, 0)} abgetragen",
+                                    $"Contract: {(int)left.TotalHours}:{left.Minutes:00}:{left.Seconds:00} left · {Texts.Percent(Session.Removed, 0)} of {Texts.Percent(Session.ContractGoal, 0)} removed"));
+            }
             else Hud.SetHint(null);
         }
 
@@ -1794,6 +1836,27 @@ namespace KW.Presentation
             };
         }
 
+        void OnContractEnded(bool met)
+        {
+            var t = TimeSpan.FromSeconds(State.stats.playSeconds - State.contractStart);
+            if (met)
+            {
+                Hud.Toast(Texts.L($"VERTRAG ERFÜLLT! {Texts.Percent(Session.ContractGoal, 0)} des Bergs in {(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}",
+                                  $"CONTRACT MET! {Texts.Percent(Session.ContractGoal, 0)} of the mountain in {(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}"), true, 6f);
+                _snd.Play(_snd.Buy, 0.8f, 0.9f);
+                _snd.PlayUi(_snd.SlotFanfare, 0.6f);
+                Hud.Confetti(120, new Vector2(0.5f, 0.35f), 1.3f);
+                FovPunch(2.2f);
+            }
+            else
+            {
+                Hud.Toast(Texts.L($"Vertrag verpasst: Zeit ist um bei {Texts.Percent(Session.Removed, 0)}. Du kannst weiter graben.",
+                                  $"Contract missed: time is up at {Texts.Percent(Session.Removed, 0)}. You can keep digging."), true, 6f);
+                _snd.PlayUi(_snd.SlotLose, 0.5f);
+            }
+            Save();
+        }
+
         void OnMilestone(int index, double reward)
         {
             var m = _cfg.milestones[index];
@@ -1808,7 +1871,7 @@ namespace KW.Presentation
 
         void SortJunk()
         {
-            double v = Session.Economy.SortJunk();
+            double v = Session.Do(GameCommand.SortJunk()).Value;
             if (v <= 0) { Hud.Toast(Texts.L("Kein Kram im Behälter", "No junk in the container")); _snd.Play(_snd.Denied, 0.35f); return; }
             Hud.Toast(Texts.L("Sortiert · +", "Sorted · +") + Texts.Money(v), true);
             _squash.Pop(SortingTable, 0.1f);
@@ -1822,7 +1885,7 @@ namespace KW.Presentation
         void RadioSell()
         {
             if (State.bag <= 0) { Hud.Toast(Texts.L("Behälter ist leer", "Container is empty")); return; }
-            double v = Session.Economy.SellBag();
+            double v = Session.Do(GameCommand.SellBag()).Value;
             _earnLog.Enqueue((Time.time, v));
             _snd.Play(_snd.Click, 0.5f, 0.7f);
             _snd.Play(_snd.Buy, 0.5f, 1f, 0.4f);
@@ -2410,13 +2473,14 @@ namespace KW.Presentation
             float yaw = Player.Yaw;
             if (_moving != null)
             {
-                Machines.Move(_moving, p.x, p.z, yaw);
+                Session.Do(GameCommand.MoveMachine(State.machines.IndexOf(_moving.Rec), p.x, p.z, yaw));
+                Machines.Relocate(_moving);
                 Hud.Toast(Texts.Name(_cfg.Machine(type)) + Texts.L(" umgesetzt", " moved"));
                 EndPlacement(false);
             }
             else
             {
-                var rec = Session.Machines.Buy(type, p.x, p.z, yaw);
+                var rec = Session.Do(GameCommand.BuyMachine(type, p.x, p.z, yaw)).Machine;
                 if (rec == null) { _snd.Play(_snd.Denied, 0.4f); EndPlacement(false); return; }
                 var rig = Machines.Spawn(rec);
                 if (rig != null) _squash.Pop(rig.Root, 0.25f);   // lands with a bounce
@@ -2508,6 +2572,7 @@ namespace KW.Presentation
         {
             if (Prestige.Pending(_cfg, State) <= 0) return;
             var next = Prestige.Reset(_cfg, State);
+            _newMode = Session.Mode;   // the next works is played the same way (a contract starts a fresh clock)
             next.playerX = 0; next.playerY = 2f; next.playerZ = -6f;
             Debug.Log($"[KW] works sold: {next.meta.stars} stars, prestige #{next.meta.prestiges}");
             if (!SavesDisabled)

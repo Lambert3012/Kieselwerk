@@ -12,7 +12,14 @@ namespace KW.Presentation.UI
         public Page Current { get; private set; } = Page.None;
         public bool IsOpen => Current != Page.None;
 
-        public event Action Resume, NewGame, Quit, SettingsChanged, LanguageChanged;
+        public event Action Resume, Quit, SettingsChanged, LanguageChanged;
+        /// <summary>Start over in this mode (normal / hard / contract).</summary>
+        public event Action<KW.Core.GameMode> NewGame;
+        /// <summary>Switch to save slot 1..5 (the game saves and reloads).</summary>
+        public event Action<int> SlotChosen;
+        /// <summary>Short description of a slot ("leer" / date and mode), filled by GameRoot.</summary>
+        public Func<int, string> SlotInfo;
+        public const int Slots = 5;
 
         readonly VisualElement _root, _layer;
         readonly GameSettings _s;
@@ -82,6 +89,7 @@ namespace KW.Presentation.UI
             var c = Card("KIESELWERK", L("5 Millionen Steine. Einer nach dem anderen. Ein Diamant.", "5 million stones. One at a time. One diamond."));
             Btn(c, L("Weiter graben", "Keep digging"), () => { Show(Page.None); Resume?.Invoke(); }, true);
             Btn(c, L("Neues Spiel", "New game"), () => Show(Page.ConfirmNew));
+            SlotRow(c);
             Btn(c, L("Einstellungen", "Settings"), () => Show(Page.Settings));
             Btn(c, L("Beenden", "Quit"), () => Quit?.Invoke());
             var v = new Label("Vertical Slice · " + Application.version);
@@ -104,10 +112,35 @@ namespace KW.Presentation.UI
 
         void BuildConfirm()
         {
-            var c = Card(L("Neues Spiel?", "New game?"), L("Der Berg, deine Kasse und alle Fähigkeiten fangen von vorn an.",
-                                                            "The mountain, your cash and all skills start over."));
-            Btn(c, L("Ja, neu anfangen", "Yes, start over"), () => { Show(Page.None); NewGame?.Invoke(); }, true);
+            var c = Card(L("Neues Spiel?", "New game?"), L($"Spielstand {_s.saveSlot}: der Berg, deine Kasse und alle Fähigkeiten fangen von vorn an. Wie willst du spielen?",
+                                                            $"Save slot {_s.saveSlot}: the mountain, your cash and all skills start over. How do you want to play?"));
+            Btn(c, L("Normal", "Normal"), () => { Show(Page.None); NewGame?.Invoke(KW.Core.GameMode.Normal); }, true);
+            Btn(c, L("Schwer · alles bringt 70 %", "Hard · everything pays 70%"), () => { Show(Page.None); NewGame?.Invoke(KW.Core.GameMode.Hard); });
+            Btn(c, L("Vertrag · 95 % des Bergs in 3 Stunden", "Contract · 95% of the mountain in 3 hours"), () => { Show(Page.None); NewGame?.Invoke(KW.Core.GameMode.Contract); });
             Btn(c, L("Abbrechen", "Cancel"), () => Show(_back));
+        }
+
+        /// <summary>Five save slots: the current one highlighted, a click switches (saves and reloads).</summary>
+        void SlotRow(VisualElement parent)
+        {
+            var cap = new Label(L("Spielstand", "Save slot") + (SlotInfo != null ? " " + _s.saveSlot + " · " + SlotInfo(_s.saveSlot) : ""));
+            cap.AddToClassList("menu-sub");
+            parent.Add(cap);
+            var row = new VisualElement();
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.justifyContent = Justify.Center;
+            for (int i = 1; i <= Slots; i++)
+            {
+                int slot = i;
+                var b = new Button(() => { if (slot != _s.saveSlot) SlotChosen?.Invoke(slot); }) { text = slot.ToString() };
+                b.AddToClassList("menu-btn");
+                b.style.width = 56;
+                b.style.marginLeft = b.style.marginRight = 4;
+                if (slot == _s.saveSlot) b.AddToClassList("primary");
+                if (SlotInfo != null) b.tooltip = SlotInfo(slot);
+                row.Add(b);
+            }
+            parent.Add(row);
         }
 
         void BuildSettings()

@@ -104,6 +104,11 @@ namespace KW.Core.Economy
         /// <summary>Rare stones the hand already took (cell &lt;&lt; 32 | slot): that place never pays a rare sort again,
         /// not after a reload (gaps are not saved, slots get renumbered) nor when slides refill the cell.</summary>
         public List<long> rareTaken = new List<long>();
+        // game mode (plan 20 L10): 0 normal, 1 hard (less income), 2 contract (clear the mountain in time)
+        public int mode;
+        public double contractLimit;      // seconds of play the contract allows
+        public double contractStart;      // stats.playSeconds when this works started
+        public int contractResult;        // 0 running, 1 met, -1 missed
         public float playerX, playerY = 2f, playerZ = -6f, playerYaw, playerPitch;
         public int day = 1;
         public int goal;                  // index of the current onboarding goal

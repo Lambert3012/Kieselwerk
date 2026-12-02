@@ -22,6 +22,11 @@
 ### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-12-01 nachts, Ende; alles gepusht; Tests dotnet 119/119, Unity EditMode 119 (+1 übersprungen) + PlayMode 10 grün; Build in `C:\Projekte\Kieselwerk-Spiel\Unity-VerticalSlice`)
 **Nachts erledigt (Block F):** Maschinen-Info geprüft + „Mulde voll“ sichtbar (unity-79) · HUD-Hinweise volle Mulden / volle Trichter · Fuhrpark mit Maschinen-Anteil (5 min) + Zuständen + II/III-Zähler (unity-80) · Fix Einzugskreis · **Trichter fasst 1 min Band** (unity-81) · **Ausbau je Maschine I–III** (U an der Maschine; ×2/×4 Tempo; Blender-Kit `build_kit` → `Resources/Models/MachineKit.fbx`; Lack orange/rot; Rundumleuchte blinkt; unity-82/83) · Mulde zeigt Einzelsteine (unity-84). Bot 2 h: Maschinen-Anteil 60/75/80 %, Berg 99 %, längste Pause 49 s, 39× Stufe II.
 
+**Stand 02.12. abends – Umfang wie die Koop-Incrementals (`docs/plan/20_UMFANG_WIE_KOOP_INCREMENTALS.md`):** Koop für **1–6 Spieler** entschieden.
+- [x] Koop-Grundstein (Cloud): `GameCommand` + `GameSession.Do` (Graben, Picken, Verkaufen, Trichter, Kram, Skill, Maschine kaufen/umsetzen/ausbauen/leeren, Automat); alle Spieler-Aktionen in `GameRoot`, Skilltree und Automat laufen schon darüber. Tests `CommandTests`. Noch direkt: Bänder/Trichter bauen, Stationen, Radlader, Bauwerkzeug, Funde aufheben → als Nächstes umstellen.
+- [x] 5 Spielstand-Plätze (Hauptmenü, Platz 1 = alte Datei) + Modi Normal / Schwer (alles 70 %) / Vertrag (95 % des Bergs in 3 h Spielzeit, Uhr im Hinweis, Ende mit Fanfare oder Hinweis). Tests `ModeTests`. **PC prüfen:** Menü-Knöpfe, Platzwechsel lädt richtig, Vertragsuhr.
+- [ ] Nächste Schritte laut Plan 20: L3 Sprengen + L4 Drohnen, L2 Fuhrpark + Garage, L6 Bauprojekt, dann Koop-Prototyp (2 Spieler) → 6.
+
 **TO-DO in dieser Reihenfolge:**
 1. [ ] Figma: Board „Maschinen-Stufen I/II/III (Block F)“ im Art-Direction-File ist **halbfertig** (Komponente StageCard + 2 Instanzen, Starter-Limit) → aufräumen und fertig bauen (Teile in die Komponente, Instanzen nur `visible`; ein Aufruf; kein `whoami` vorher).
 2. [ ] Block F: eigene Rolle je Maschine (Greifarm = Aufräumer für lose Steine, Saugrohr flache Stellen, Bagger löst Hänge …). **Greifarm sortiert nicht** (Nutzer, 02.12.).

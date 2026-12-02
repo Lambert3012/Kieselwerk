@@ -186,6 +186,131 @@ namespace KW.Core
             return State.money - before;
         }
 
+        // ------------------------------------------------------------------ commands (co-op groundwork)
+        /// <summary>A command ran (host side): who did what and what came of it. Co-op sends this to the guests later.</summary>
+        public event Action<GameCommand, CommandResult> CommandDone;
+        /// <summary>Commands run so far in this session (for tests and, later, network sync checks).</summary>
+        public long CommandCount { get; private set; }
+
+        /// <summary>
+        /// The one door through which players change the works (plan 19/20: co-op for 1-6 players, the host runs
+        /// GameSession, guests send <see cref="GameCommand"/>s). Single player goes through here too, so co-op later
+        /// only has to ship commands, not rebuild every system. Invalid commands (bad index, missing data) fail
+        /// cleanly instead of throwing.
+        /// </summary>
+        public CommandResult Do(GameCommand c)
+        {
+            if (c == null) return CommandResult.Fail(BuyResult.Unknown);
+            var r = Run(c);
+            CommandCount++;
+            CommandDone?.Invoke(c, r);
+            return r;
+        }
+
+        CommandResult Run(GameCommand c)
+        {
+            switch (c.kind)
+            {
+                case CommandKind.Scoop:
+                {
+                    int n = Scoop(c.x, c.z, Math.Max(1, c.a), c.amount > 0 ? (float)c.amount : 1f);
+                    return new CommandResult { Ok = n > 0, Count = n };
+                }
+                case CommandKind.Pick:
+                {
+                    if (c.cells == null || c.slots == null || c.cells.Length != c.slots.Length) return CommandResult.Fail(BuyResult.Unknown);
+                    // the host decides how many the shovel may take (bucket room, lucky grab) and keeps the nearest
+                    int want = ScoopWant(Math.Max(1, c.a), out bool lucky);
+                    int k = Math.Min(want, c.cells.Length);
+                    var cells = k == c.cells.Length ? c.cells : Slice(c.cells, k);
+                    var slots = k == c.slots.Length ? c.slots : Slice(c.slots, k);
+                    int n = ScoopPicked(cells, slots, lucky);
+                    return new CommandResult { Ok = n > 0, Count = n };
+                }
+                case CommandKind.SellBag:
+                {
+                    if (State.bag <= 0) return CommandResult.Fail(BuyResult.Unknown);
+                    int n = State.bag;
+                    double v = Economy.SellBag();
+                    return new CommandResult { Ok = true, Count = n, Value = v };
+                }
+                case CommandKind.SellIntoHopper:
+                {
+                    var h = At(State.hoppers, c.a);
+                    if (h == null || State.bag <= 0) return CommandResult.Fail(BuyResult.Unknown);
+                    double v = SellBagInto(h, out int tipped);
+                    return new CommandResult { Ok = tipped > 0, Count = tipped, Value = v };
+                }
+                case CommandKind.SortJunk:
+                {
+                    double v = Economy.SortJunk();
+                    return new CommandResult { Ok = v > 0, Value = v };
+                }
+                case CommandKind.BuySkill:
+                {
+                    if (string.IsNullOrEmpty(c.id)) return CommandResult.Fail(BuyResult.Unknown);
+                    var b = Economy.Buy(c.id);
+                    return new CommandResult { Ok = b == BuyResult.Ok, Buy = b };
+                }
+                case CommandKind.BuyMachine:
+                {
+                    if (string.IsNullOrEmpty(c.id)) return CommandResult.Fail(BuyResult.Unknown);
+                    var b = Machines.CanBuy(c.id);
+                    if (b != BuyResult.Ok) return CommandResult.Fail(b);
+                    var rec = Machines.Buy(c.id, c.x, c.z, c.yaw);
+                    return rec == null ? CommandResult.Fail(BuyResult.TooExpensive) : new CommandResult { Ok = true, Buy = BuyResult.Ok, Machine = rec };
+                }
+                case CommandKind.MoveMachine:
+                {
+                    var m = At(State.machines, c.a);
+                    if (m == null) return CommandResult.Fail(BuyResult.Unknown);
+                    Machines.Move(m, c.x, c.z, c.yaw);
+                    return new CommandResult { Ok = true, Machine = m };
+                }
+                case CommandKind.UpgradeMachine:
+                {
+                    var m = At(State.machines, c.a);
+                    if (m == null) return CommandResult.Fail(BuyResult.Unknown);
+                    var b = Machines.CanUpgrade(m);
+                    if (b != BuyResult.Ok || !Machines.Upgrade(m)) return CommandResult.Fail(b == BuyResult.Ok ? BuyResult.TooExpensive : b);
+                    return new CommandResult { Ok = true, Buy = BuyResult.Ok, Machine = m };
+                }
+                case CommandKind.UnloadMachine:
+                {
+                    var m = At(State.machines, c.a);
+                    if (m == null) return CommandResult.Fail(BuyResult.Unknown);
+                    int n = UnloadMachine(m);
+                    return new CommandResult { Ok = n > 0, Count = n, Machine = m };
+                }
+                case CommandKind.Spin:
+                {
+                    var sp = Spin(c.amount);
+                    return new CommandResult { Ok = sp.Played, Spin = sp, Value = sp.Win };
+                }
+            }
+            return CommandResult.Fail(BuyResult.Unknown);
+        }
+
+        /// <summary>A machine's skip into the bucket (as much as fits; the rest stays in the skip). Stones stay machine
+        /// stones (machine income when sold); rare sorts turn up while unloading too. Returns stones moved.</summary>
+        public int UnloadMachine(MachineRecord m)
+        {
+            int got = Machines.Unload(m, Economy.Room);
+            int added = Economy.AddMachineStones(got);
+            if (added < got) m.stock += got - added;   // never lose stones
+            RollSorts(added);
+            return added;
+        }
+
+        static T At<T>(List<T> list, int i) where T : class => list != null && i >= 0 && i < list.Count ? list[i] : null;
+
+        static int[] Slice(int[] a, int n)
+        {
+            var r = new int[n];
+            Array.Copy(a, r, n);
+            return r;
+        }
+
         // ------------------------------------------------------------------ slot machine
         /// <summary>A spin finished (money already moved). The view saves at once: no reloading a lost bet.</summary>
         public event Action<SlotSpin> SlotSpun;
@@ -512,9 +637,39 @@ namespace KW.Core
         public MilestoneDef NextMilestone =>
             Config.milestones != null && State.milestone < Config.milestones.Length ? Config.milestones[State.milestone] : null;
 
+        // ------------------------------------------------------------------ game modes
+        /// <summary>The contract ended: true = met in time, false = time is up. Fires once per works.</summary>
+        public event Action<bool> ContractEnded;
+
+        public GameMode Mode => (GameMode)State.mode;
+
+        /// <summary>Starts a fresh works in this mode (new game). Contract: the clock starts now.</summary>
+        public void StartMode(GameMode m)
+        {
+            State.mode = (int)m;
+            State.contractResult = 0;
+            State.contractStart = State.stats.playSeconds;
+            State.contractLimit = m == GameMode.Contract && Config.modes != null ? Config.modes.contractSeconds : 0;
+        }
+
+        public double ContractGoal => Config.modes != null ? Config.modes.contractGoal : 0.95;
+
+        /// <summary>Play seconds left in a contract (infinity in the other modes).</summary>
+        public double ContractLeft => Mode != GameMode.Contract ? double.PositiveInfinity
+            : Math.Max(0, State.contractLimit - (State.stats.playSeconds - State.contractStart));
+
+        /// <summary>Call now and then (and after digging): ends the contract when the goal is met or the time is up.</summary>
+        public void CheckContract()
+        {
+            if (Mode != GameMode.Contract || State.contractResult != 0) return;
+            if (Removed >= ContractGoal - 1e-12) { State.contractResult = 1; ContractEnded?.Invoke(true); }
+            else if (ContractLeft <= 0) { State.contractResult = -1; ContractEnded?.Invoke(false); }
+        }
+
         public void CheckMilestones()
         {
             CheckSectors();
+            CheckContract();
             var m = NextMilestone;
             while (m != null && Removed >= m.fraction - 1e-12)
             {
