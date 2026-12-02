@@ -215,47 +215,64 @@ namespace KW.Presentation.World
             return l;
         }
 
-        GameObject _transferPrefab;
-        bool _transferLoaded;
 
         /// <summary>A transfer station (Blender model, tools/blender/build_machines.py build_transfer) at every corner:
         /// head unit at the corner point facing the outgoing section, tower scaled down to the ground.</summary>
+        /// <summary>Corner transfers (plan 17), slim since 03.12.: a rounded hood over the incoming belt's head drum,
+        /// a short chute down onto the next belt, four round tube legs with cross bracing down to the ground.</summary>
         void Transfers(Line line)
         {
             if (line.Segs.Count < 2) return;
-            if (!_transferLoaded) { _transferPrefab = Resources.Load<GameObject>("Models/BeltTransfer"); _transferLoaded = true; }
-            if (_transferPrefab == null) return;
             for (int i = 0; i + 1 < line.Segs.Count; i++)
             {
-                var corner = line.Segs[i].Head;
-                var outF = line.Segs[i + 1].F;
-                var dir = new Vector3(outF.x, 0, outF.z);
+                var inc = line.Segs[i];
+                var outS = line.Segs[i + 1];
+                var corner = inc.Head;
+                var parts = new Dictionary<Material, List<CombineInstance>>();
+                var dir = new Vector3(outS.F.x, 0, outS.F.z);
                 if (dir.sqrMagnitude < 1e-4f) dir = Vector3.forward;
-                var go = Instantiate(_transferPrefab, line.Root.transform);
-                go.name = "Transfer";
-                go.transform.SetPositionAndRotation(corner, Quaternion.LookRotation(dir.normalized, Vector3.up));
-                foreach (var r in go.GetComponentsInChildren<Renderer>())
-                {
-                    var mats = r.sharedMaterials;
-                    for (int k = 0; k < mats.Length; k++)
-                    {
-                        if (mats[k] == null) continue;
-                        var m = Mat(mats[k].name.Replace(" (Instance)", "").Split(' ')[0]);
-                        if (m != null) mats[k] = m;
-                    }
-                    r.sharedMaterials = mats;
-                }
-                var tower = go.transform.Find("Tower");
+                var rot = Quaternion.LookRotation(dir.normalized, Vector3.up);
+                // head drum + hood of the incoming section
+                Roll(parts, "Metal_Grey", corner + inc.N * (GurtY - 0.1f), inc.R, 0.13f, GurtHalf * 2f + 0.02f);
+                Roll(parts, "Metal_Grey", corner + inc.N * (GurtY + 0.05f) + inc.F * 0.05f, inc.R, 0.22f, GurtHalf * 2f + 0.12f);
+                // chute down onto the outgoing belt
+                var chuteTop = corner + inc.F * 0.15f - inc.N * 0.1f;
+                var chuteBot = outS.Tail + outS.F * 0.35f + outS.N * (GurtY + 0.12f);
+                if ((chuteBot - chuteTop).sqrMagnitude > 0.01f) Tube(parts, "Metal_Grey", chuteTop, chuteBot, 0.15f);
+                // tower: four tube legs around the corner, bracing on two sides
                 float ground = _s.Field.SampleHeight(corner.x, corner.z);
-                float h = corner.y - Mathf.Max(0f, ground);
-                if (tower != null)
+                float top = corner.y - 0.25f;
+                if (top - ground > 0.4f)
                 {
-                    if (h < 0.4f) tower.gameObject.SetActive(false);
-                    else tower.localScale = new Vector3(1f, h, 1f);   // its posts run from the head down to the ground
+                    var legs = new Vector3[4];
+                    int k = 0;
+                    foreach (var (x, z) in new[] { (-0.42f, -0.42f), (0.42f, -0.42f), (0.42f, 0.42f), (-0.42f, 0.42f) })
+                    {
+                        var foot = corner + rot * new Vector3(x * 1.15f, 0, z * 1.15f);
+                        foot.y = _s.Field.SampleHeight(foot.x, foot.z);
+                        var head = corner + rot * new Vector3(x, 0, z);
+                        head.y = top;
+                        Tube(parts, "Paint_Yellow", foot, head, 0.04f);
+                        Add(parts, "Concrete", _cyl, foot + Vector3.up * 0.05f, Quaternion.identity, new Vector3(0.24f, 0.05f, 0.24f));
+                        legs[k++] = head;
+                    }
+                    for (int a = 0; a < 4; a++)
+                    {
+                        var h0 = legs[a]; var h1 = legs[(a + 1) % 4];
+                        Tube(parts, "Metal_Dark", h0, h1, 0.025f);                                  // ring under the head
+                        var f0 = new Vector3(h0.x, ground + 0.3f, h0.z); var f1 = new Vector3(h1.x, ground + 0.3f, h1.z);
+                        Tube(parts, "Metal_Grey", f0, h1 - Vector3.up * 0.1f, 0.012f);               // diagonal brace
+                    }
                 }
-                var col = go.AddComponent<BoxCollider>();   // solid like the rest of the belt
-                col.center = new Vector3(0, 0.15f, 0);
-                col.size = new Vector3(1.4f, 0.8f, 1.3f);
+                var go = new GameObject("Transfer");
+                go.transform.SetParent(line.Root.transform, false);
+                Merge(go, parts);
+                var colGo = new GameObject("TransferCollider");
+                colGo.transform.SetParent(go.transform, false);
+                colGo.transform.SetPositionAndRotation(corner, rot);
+                var col = colGo.AddComponent<BoxCollider>();   // solid like the rest of the belt
+                col.center = new Vector3(0, 0.05f, 0);
+                col.size = new Vector3(0.9f, 0.6f, 0.9f);
             }
         }
 
