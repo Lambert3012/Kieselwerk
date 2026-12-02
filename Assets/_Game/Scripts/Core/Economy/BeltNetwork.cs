@@ -66,7 +66,7 @@ namespace KW.Core.Economy
         static readonly float[] StageSpeed = { 1f, 1.6f / 1.1f, 2.2f / 1.1f, 3.0f / 1.1f };   // × Speed
         static readonly float[] StageGap = { 1f, 0.25f / 0.3f, 0.25f / 0.3f, 0.25f / 0.3f };  // × Gap
         static readonly int[] StageLanes = { 1, 1, 2, 3 };
-        static readonly double[] StageCostPerMetre = { 0, 2, 8, 30 };                         // € per metre for the step up (bot-balanced 30.11.)
+        static readonly double[] StageCostPerMetre = { 0, 0.5, 2, 8 };                        // € per metre for the step up (03.12.: belts never jam, a stage is only speed -> cheap)
         public static readonly int[] StageSkill = { 0, 1, 2, 3 };                              // "Bandmotoren" level needed (level 4: +15 % speed on every belt)
 
         public static string StageName(int stage) => new[] { "I", "II", "III", "IV" }[Math.Max(0, Math.Min(3, stage))];

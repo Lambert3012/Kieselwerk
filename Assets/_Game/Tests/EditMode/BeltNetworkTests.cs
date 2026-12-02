@@ -68,7 +68,7 @@ namespace KW.Core.Tests
             s.State.SetLevel("bspd", 1);
             Assert.That(net.CanUpgrade(l), Is.EqualTo(BuyResult.Ok));
             double cost = net.UpgradeCost(l);
-            Assert.That(cost, Is.EqualTo(System.Math.Max(5, l.Length * 2)).Within(1e-6));
+            Assert.That(cost, Is.EqualTo(System.Math.Max(5, l.Length * 0.5)).Within(1e-6));   // 0.50 €/m since 03.12. (only speed)
             Assert.That(net.Upgrade(l), Is.True);
             Assert.That(h.stage, Is.EqualTo(1));
             Assert.That(s.State.money, Is.EqualTo(1e6 - cost).Within(1e-6));
