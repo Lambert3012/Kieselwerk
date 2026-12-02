@@ -1152,6 +1152,20 @@ namespace KW.Presentation
             _fx.Fly(from, to, 0.42f, 0.25f, 0f, 0.55f);
         }
 
+        // ------------------------------------------------------------------ the crow (plan 18)
+        KW.Presentation.World.Crow _crow;
+
+        void OnCrowOutcome(double value, bool saved)
+        {
+            if (saved)
+            {
+                Hud.Toast(Texts.L("Stein gerettet! Die Krähe lässt ihn fallen und haut ab", "Stone saved! The crow drops it and flees"), true, 2.4f);
+                Hud.Confetti(14, new Vector2(0.5f, 0.6f));
+            }
+            else Hud.Toast(Texts.L($"Eine Krähe hat einen Stein vom Band geklaut ({Texts.Money(value)}) – wirf das nächste Mal (RMB)!",
+                                   $"A crow stole a stone off the belt ({Texts.Money(value)}) – throw at it next time (RMB)!"), false, 3f);
+        }
+
         // ------------------------------------------------------------------ cracking pebbles (plan 18 top 4)
         KW.Presentation.Feedback.CrackView _crack;
         double _crackValue;
@@ -1284,6 +1298,7 @@ namespace KW.Presentation
         KW.Presentation.Player.StoneThrow.Target ClassifyThrow(Vector3 a, Vector3 b)
         {
             var t = new KW.Presentation.Player.StoneThrow.Target();
+            if (_crow != null && _crow.HitTest(a, b)) { t.Crow = true; return t; }   // the crow first: it sits right by the belt
             if (TouchesSilo(b)) { t.Hit = KW.Core.GameSession.ThrowHit.Silo; return t; }   // also on the way up
             if (b.y > a.y + 0.001f) return t;   // hopper and belt only on the way down
             var silo = SiloChute != null ? SiloChute.position : Silo != null ? Silo.position + Vector3.up * 1.5f : new Vector3(1e6f, 0, 0);
@@ -1345,6 +1360,13 @@ namespace KW.Presentation
                     line = bl.Rec != null ? Session.Network.Line(bl.Rec) : Session.Network.Line(bl.Station);
                     if (line != null) pos = t.Along * (line.Length / Mathf.Max(0.1f, bl.Len));
                 }
+            }
+            if (t.Crow && _crow != null)
+            {
+                _crow.Scare();
+                var cvp = _cam.WorldToViewportPoint(at);
+                Hud.Popup(Texts.L("Volltreffer! Krähe verscheucht", "Bullseye! Crow scared off"), cvp.z > 0 ? new Vector2(cvp.x, cvp.y) : new Vector2(0.5f, 0.6f), true);
+                _snd.PlayUi(_snd.JuiceChain != null ? _snd.JuiceChain : _snd.Ring, 0.45f);
             }
             var r = Session.ThrowLanded(t.Hit, f.Value, f.Machine, hopper, line, pos);
             var hand = _cam.transform.TransformPoint(new Vector3(-0.3f, -0.4f, 0.7f));
@@ -2400,6 +2422,12 @@ namespace KW.Presentation
             Session.Network.LengthOf = Belts.LengthFor;   // the core measures along the real belts
             Belts.Dropped += OnBeltDropped;
             Session.Network.Remeasure();
+            // plan 18: a crow comes now and then to steal a stone off a belt
+            _crow = new GameObject("Crow").AddComponent<KW.Presentation.World.Crow>();
+            _crow.transform.SetParent(transform, false);
+            _crow.Init(Session, Belts, Player.transform, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats[0] : PebbleMat,
+                       RockMeshes != null && RockMeshes.Length > 0 ? RockMeshes[0] : null);
+            _crow.Outcome += OnCrowOutcome;
             Stations = new GameObject("Stations").AddComponent<StationViews>();
             Stations.transform.SetParent(transform, false);
             Stations.GhostOk = GhostOk; Stations.GhostBad = GhostBad;

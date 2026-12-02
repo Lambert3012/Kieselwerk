@@ -19,6 +19,7 @@ namespace KW.Presentation.Player
             public KW.Core.GameSession.ThrowHit Hit;
             public object Line;     // the host's belt line (hopper or belt hit)
             public float Along;     // metres along that belt (belt hit)
+            public bool Crow;       // it hit the crow (plan 18): the stone bounces back into the bucket, the crow flees
         }
 
         public sealed class Flight
@@ -31,7 +32,7 @@ namespace KW.Presentation.Player
             public Vector3 Last;
         }
 
-        public const float Speed = 12f;
+        public const float Speed = 14f;   // ~10 m range with the heavy stone gravity
         const float MaxAge = 6f;
 
         /// <summary>Where is a stone that moved from a to b? (host: silo/hopper/belt geometry)</summary>
@@ -90,7 +91,7 @@ namespace KW.Presentation.Player
                 if (Classify != null && target.Hit == KW.Core.GameSession.ThrowHit.Miss)
                 {
                     var t = Classify(p, q);
-                    if (t.Hit != KW.Core.GameSession.ThrowHit.Miss) { target = t; _pts[n++] = q; break; }
+                    if (t.Hit != KW.Core.GameSession.ThrowHit.Miss || t.Crow) { target = t; _pts[n++] = q; break; }
                 }
                 if (Physics.Linecast(p, q, out var hit, ~0, QueryTriggerInteraction.Ignore) && hit.collider != _ignore)
                 {
@@ -108,10 +109,11 @@ namespace KW.Presentation.Player
             for (int i = first; i < n; i++) _arc.SetPosition(i - first, _pts[i]);
             _arc.enabled = true;
             // gold when it will land in something, white otherwise; fades in near the hand
-            var c = target.Hit != KW.Core.GameSession.ThrowHit.Miss ? new Color(1f, 0.8f, 0.2f) : new Color(1f, 1f, 1f);
+            bool onTarget = target.Hit != KW.Core.GameSession.ThrowHit.Miss || target.Crow;
+            var c = onTarget ? new Color(1f, 0.8f, 0.2f) : new Color(1f, 1f, 1f);
             var grad = new Gradient();
             grad.SetKeys(new[] { new GradientColorKey(c, 0f), new GradientColorKey(c, 1f) },
-                         new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(target.Hit != KW.Core.GameSession.ThrowHit.Miss ? 0.95f : 0.6f, 0.25f), new GradientAlphaKey(0.35f, 1f) });
+                         new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(onTarget ? 0.95f : 0.6f, 0.25f), new GradientAlphaKey(0.35f, 1f) });
             _arc.colorGradient = grad;
         }
 
@@ -168,7 +170,7 @@ namespace KW.Presentation.Player
                 f.Last = p;
                 bool slow = f.Body.linearVelocity.sqrMagnitude < 0.09f;
                 f.Still = slow ? f.Still + Time.fixedDeltaTime : 0f;
-                bool miss = t.Hit == KW.Core.GameSession.ThrowHit.Miss && (f.Still > 0.35f || f.Age > MaxAge || p.y < -5f);
+                bool miss = t.Hit == KW.Core.GameSession.ThrowHit.Miss && (t.Crow || f.Still > 0.35f || f.Age > MaxAge || p.y < -5f);
                 if (t.Hit == KW.Core.GameSession.ThrowHit.Miss && !miss) continue;
                 _flying.RemoveAt(i);
                 Destroy(f.Go);
