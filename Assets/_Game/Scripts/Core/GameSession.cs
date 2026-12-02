@@ -96,6 +96,45 @@ namespace KW.Core
             };
         }
 
+        // ------------------------------------------------------------------ cracking pebbles (plan 18 top 4)
+        /// <summary>What was inside a cracked pebble.</summary>
+        public enum CrackKind { Plain, Druse, Gold, Fossil }
+
+        /// <summary>Chance and value factor (× the stone's bag price) of what can hide inside; the rest is plain grey.
+        /// Expected value ~3.7 × a stone, but one stone per crack and a cooldown keep digging the better income.</summary>
+        public static readonly (CrackKind kind, double chance, double mult)[] CrackTable =
+        {
+            (CrackKind.Druse, 0.06, 20), (CrackKind.Gold, 0.015, 60), (CrackKind.Fossil, 0.006, 120),
+        };
+
+        /// <summary>The hammer comes with the spade (the first real tool).</summary>
+        public bool CanCrack => State.Level("shov") >= 2 && State.bag > 0;
+
+        /// <summary>Cracks one stone out of the bag with the hammer: it is sold at once at its bag price, times the factor
+        /// of what was inside. False if the bag is empty or the hammer is not there yet.</summary>
+        public bool Crack(out CrackKind kind, out double value)
+        {
+            kind = CrackKind.Plain;
+            value = 0;
+            if (!CanCrack) return false;
+            double each = Economy.BagValue / State.bag;
+            bool machine = State.bagMachine >= State.bag;
+            State.bag--;
+            if (machine) State.bagMachine--;
+            State.bagMachine = Math.Min(State.bagMachine, State.bag);
+            double u = Rng.NextDouble(), mult = 1;
+            foreach (var row in CrackTable)
+            {
+                if (u < row.chance) { kind = row.kind; mult = row.mult; break; }
+                u -= row.chance;
+            }
+            value = each * mult;
+            Economy.SellArrived(machine ? 0 : 1, machine ? 1 : 0, value);
+            State.stats.cracked++;
+            if (kind != CrackKind.Plain) State.stats.crackFinds++;
+            return true;
+        }
+
         // ------------------------------------------------------------------ throwing (plan 18, top 1)
         /// <summary>Where a thrown stone came down.</summary>
         public enum ThrowHit { Miss, Silo, Hopper, Belt }

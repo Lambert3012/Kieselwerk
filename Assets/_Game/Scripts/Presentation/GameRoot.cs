@@ -450,6 +450,8 @@ namespace KW.Presentation
                 Dig(aimHit, hit, driving ? Session.Field.CellAt(hit.x, hit.z) : aimCell);
             }
             UpdateThrow(playing && !Placing && !driving, mouse, pad);
+            if (playing && !Placing && !driving && ((kb != null && kb.hKey.wasPressedThisFrame) || (pad != null && pad.rightStickButton.wasPressedThisFrame)))
+                CrackPebble();
 
             // interact
             string near = NearInteractable();
@@ -1148,6 +1150,60 @@ namespace KW.Presentation
             var from = l.Head + hs.N * 0.25f;
             var to = from + hs.F * 0.5f + Vector3.down * (l.Station == null && l.Rec != null && l.Rec.target == 0 ? 2.2f : 1.3f);
             _fx.Fly(from, to, 0.42f, 0.25f, 0f, 0.55f);
+        }
+
+        // ------------------------------------------------------------------ cracking pebbles (plan 18 top 4)
+        KW.Presentation.Feedback.CrackView _crack;
+        double _crackValue;
+
+        /// <summary>H / right stick: crack one pebble from the bucket with the hammer – a little surprise each time.</summary>
+        void CrackPebble()
+        {
+            if (_crack == null)
+            {
+                _crack = new GameObject("Crack").AddComponent<KW.Presentation.Feedback.CrackView>();
+                _crack.transform.SetParent(transform, false);
+                _crack.Init(_cam.transform);
+                _crack.Tapped += i => { _snd.Play(_snd.Thud, 0.35f, 1.5f + i * 0.12f); _snd.Play(_snd.Click, 0.4f, 0.8f + i * 0.1f); Player.Shake = Mathf.Max(Player.Shake, 0.02f); };
+                _crack.Opened += OnCrackOpened;
+            }
+            if (_crack.Busy) return;
+            if (State.Level("shov") < 2) { Hud.Toast(Texts.L("Den Hammer gibt es mit dem Spaten", "The hammer comes with the spade")); _snd.Play(_snd.Denied, 0.3f); return; }
+            if (State.bag <= 0) { Hud.Toast(Texts.L("Erst einen Kiesel aufheben", "Pick up a pebble first")); _snd.Play(_snd.Denied, 0.3f); return; }
+            if (!Session.Crack(out var kind, out _crackValue)) return;
+            _crack.Play(kind);
+        }
+
+        void OnCrackOpened(KW.Core.GameSession.CrackKind kind)
+        {
+            _snd.Play(_snd.Crunch != null && _snd.Crunch.Length > 0 ? _snd.Crunch[0] : _snd.Click, 0.5f, 1.25f);
+            var at = new Vector2(0.5f, 0.66f);
+            string money = "+" + Texts.Money(_crackValue);
+            switch (kind)
+            {
+                case KW.Core.GameSession.CrackKind.Druse:
+                    Hud.Toast(Texts.L($"Eine Kristall-Druse! {money}", $"A crystal druse! {money}"), true, 2.6f);
+                    Hud.Confetti(26, at);
+                    if (_snd.JuiceUpgrade != null) _snd.PlayUi(_snd.JuiceUpgrade, 0.45f, 1.2f);
+                    break;
+                case KW.Core.GameSession.CrackKind.Gold:
+                    Hud.Toast(Texts.L($"Eine Goldader! {money}", $"A gold vein! {money}"), true, 2.8f);
+                    Hud.Confetti(40, at);
+                    if (_snd.JuiceKaChing != null) _snd.PlayUi(_snd.JuiceKaChing, 0.5f);
+                    break;
+                case KW.Core.GameSession.CrackKind.Fossil:
+                    Hud.Toast(Texts.L($"Ein Ammonit im Stein! {money}", $"An ammonite inside! {money}"), true, 3f);
+                    Hud.Confetti(50, at);
+                    if (_snd.JuiceChain != null) _snd.PlayUi(_snd.JuiceChain, 0.5f);
+                    _snd.DuckFor(0.6f, 0.3f);
+                    break;
+                default:
+                    Hud.Popup(Texts.L("innen grau · ", "plain grey · ") + money, at, true);
+                    break;
+            }
+            if (kind != KW.Core.GameSession.CrackKind.Plain) { FovPunch(1f); _snd.Play(_snd.Ring, 0.35f, 1.3f, 0.05f); }
+            _earnLog.Enqueue((Time.time, _crackValue));
+            Hud.SetMoney(State.money, 0);
         }
 
         // ------------------------------------------------------------------ every sort sounds different (plan 18, top 3)

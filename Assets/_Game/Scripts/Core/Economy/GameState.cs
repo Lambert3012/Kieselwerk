@@ -78,6 +78,8 @@ namespace KW.Core.Economy
         public double playSeconds;
         public int sales;
         public int throwHits;             // thrown stones that landed in the silo, a hopper or on a belt (plan 18)
+        public int cracked;               // pebbles cracked with the hammer (plan 18)
+        public int crackFinds;            // of them with a druse, a gold vein or a fossil inside
         public int junkSorted;
         public int findsFound;
         public int glitterCaught;

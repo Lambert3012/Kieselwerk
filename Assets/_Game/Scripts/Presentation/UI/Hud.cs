@@ -131,6 +131,8 @@ namespace KW.Presentation.UI
             keys.AddToClassList("keys");
             keys.Add(Key(T("Maus", "Mouse"), T("graben", "dig")));
             keys.Add(Key("E", T("benutzen", "use")));
+            keys.Add(Key(T("RMB", "RMB"), T("werfen", "throw")));
+            keys.Add(Key("H", T("aufschlagen", "crack")));
             keys.Add(Key("T", T("Skilltree", "Skill tree")));
             keys.Add(Key("M", T("Karte", "Map")));
             keys.Add(Key("Esc", T("Menü", "Menu")));
