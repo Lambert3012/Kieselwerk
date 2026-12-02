@@ -615,6 +615,11 @@ namespace KW.Presentation
                 Hud.SetPrompt(Texts.L("Baucontainer öffnen", "Open site office"), "");
                 if (use) ToggleShop();
             }
+            else if (near == "dog")
+            {
+                Hud.SetPrompt(Texts.L("Hund streicheln", "Pet the dog"), Texts.L("Er apportiert danebengeworfene Steine", "He fetches stones you miss with"));
+                if (use) _dog.Pet();
+            }
             else if (near == "machine")
             {
                 var r = Machines.Nearest(Player.transform.position, 2.6f);
@@ -940,6 +945,7 @@ namespace KW.Presentation
         {
             var p = Player.transform.position;
             if (Drive != null && Drive.Driving) return "driving";
+            if (_dog != null && _dog.LookedAt(_cam.transform.position, _cam.transform.forward)) return "dog";   // only when you look at it
             if (Player.Climbing) return "climbing";
             if (Player.LadderNearby(out _) != null) return "ladder";
             if (Belts != null && Belts.Nearest(p, 2.8f) != null) return "hopper";
@@ -1183,6 +1189,23 @@ namespace KW.Presentation
             }
         }
 
+        // ------------------------------------------------------------------ the works dog (plan 18)
+        KW.Presentation.World.Dog _dog;
+
+        void OnDogFetched(bool find)
+        {
+            var at = new Vector2(0.5f, 0.6f);
+            if (find)
+            {
+                double v = Session.Economy.HandStonePrice * 25;
+                Session.Economy.Earn(v);
+                Hud.Toast(Texts.L($"Der Hund bringt etwas Glänzendes mit! +{Texts.Money(v)}", $"The dog brings something shiny! +{Texts.Money(v)}"), true, 2.6f);
+                Hud.Confetti(12, at);
+                Hud.SetMoney(State.money, 0);
+            }
+            else Hud.Popup(Texts.L("Braver Hund!", "Good boy!"), at);
+        }
+
         // ------------------------------------------------------------------ the crow (plan 18)
         KW.Presentation.World.Crow _crow;
 
@@ -1403,8 +1426,8 @@ namespace KW.Presentation
             var hand = _cam.transform.TransformPoint(new Vector3(-0.3f, -0.4f, 0.7f));
             if (r == KW.Core.GameSession.ThrowHit.Miss)
             {
-                // nothing is lost: the stone hops back into the bucket
-                _fx.Fly(at, hand, 0.45f, 0.6f, 0.05f, 0.55f);
+                // nothing is lost: the dog fetches it, or the stone hops back into the bucket
+                if (_dog == null || !_dog.Fetch(at)) _fx.Fly(at, hand, 0.45f, 0.6f, 0.05f, 0.55f);
                 if (t.Hit == KW.Core.GameSession.ThrowHit.Hopper)
                     Hud.Toast(Texts.L("Trichter voll – der Stein springt zurück in den Eimer", "Hopper full – the stone bounces back into the bucket"));
                 return;
@@ -2459,6 +2482,13 @@ namespace KW.Presentation
             _crow.Init(Session, Belts, Player.transform, ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats[0] : PebbleMat,
                        RockMeshes != null && RockMeshes.Length > 0 ? RockMeshes[0] : null);
             _crow.Outcome += OnCrowOutcome;
+            // plan 18: the works dog, at home in front of the site office
+            _dog = new GameObject("Dog").AddComponent<KW.Presentation.World.Dog>();
+            _dog.transform.SetParent(transform, false);
+            var dogHome = SiteContainer != null ? SiteContainer.position + new Vector3(3.5f, 0, 3.2f) : new Vector3(-10.5f, 0, -11.5f);
+            _dog.Init(Session, Player.transform, dogHome, RockMeshes != null && RockMeshes.Length > 0 ? RockMeshes[0] : null,
+                      ScatterMats != null && ScatterMats.Length > 0 ? ScatterMats[0] : PebbleMat);
+            _dog.Fetched += OnDogFetched;
             Stations = new GameObject("Stations").AddComponent<StationViews>();
             Stations.transform.SetParent(transform, false);
             Stations.GhostOk = GhostOk; Stations.GhostBad = GhostBad;
