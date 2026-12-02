@@ -43,6 +43,7 @@ namespace KW.Presentation
         public StyleSheet HudSheet;
         [Header("Scene")] public Transform Silo;
         public Transform SiteContainer;
+        public Transform SlotMachine;      // "Steinreich" next to the site office (E: play)
         public Transform SiloChute;
         public Transform SortingTable;
         [Header("Treasures")] public Material[] TreasureMats;   // Gold, Bronze, Silver, Crystal, Dark, Bone, Agate, Diamond
@@ -193,6 +194,7 @@ namespace KW.Presentation
             Hud = new Hud(Ui, HudSheet);
             Shop = new ShopPanel(Ui.rootVisualElement, Session, t => Machines != null && Machines.HasModel(t));
             Shop.Office.SellConfirmed += SellWorks;
+            HookSlots();
             Shop.Clicked += OnShopClicked;
             Shop.MachineClicked += OnMachineClicked;
             Map = new FieldMap(Ui.rootVisualElement, Session);
@@ -335,6 +337,13 @@ namespace KW.Presentation
                 if (kb.digit1Key.wasPressedThisFrame) Shop.Show(ShopPanel.Tab.Skills);
                 if (kb.digit2Key.wasPressedThisFrame) Shop.Show(ShopPanel.Tab.Fleet);
                 if (kb.digit3Key.wasPressedThisFrame) Shop.Show(ShopPanel.Tab.Office);
+                if (kb.digit4Key.wasPressedThisFrame) Shop.Show(ShopPanel.Tab.Slots);
+                if (Shop.Current == ShopPanel.Tab.Slots)
+                {
+                    if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) Shop.Slots.TrySpin();
+                    if (kb.leftArrowKey.wasPressedThisFrame) Shop.Slots.StepBet(-1);
+                    if (kb.rightArrowKey.wasPressedThisFrame) Shop.Slots.StepBet(1);
+                }
                 if (kb.fKey.wasPressedThisFrame && Shop.Current == ShopPanel.Tab.Skills) Shop.Tree.Fit();
             }
             if (((kb != null && kb.mKey.wasPressedThisFrame) || (pad != null && pad.selectButton.wasPressedThisFrame)) && !Menu.IsOpen && !Shop.IsOpen) { Map.Toggle(); _snd.Play(_snd.Click, 0.35f, Map.IsOpen ? 1.1f : 0.85f); }
@@ -569,6 +578,11 @@ namespace KW.Presentation
                 Hud.SetPrompt(State.bag > 0 ? Texts.L("Am Silo verkaufen", "Sell at the silo") : Texts.L("Eimer ist leer", "Bucket is empty"), State.bag > 0 ? Texts.Money(Session.Economy.BagValue) : "");
                 if (use) Sell();
             }
+            else if (near == "slots")
+            {
+                Hud.SetPrompt(Texts.L("Spielautomat „Steinreich“", "Slot machine “Stone Rich”"), Texts.L("Einsatz aus der Werkskasse", "Stakes from the works' till"));
+                if (use) { if (!Shop.IsOpen) ToggleShop(); Shop.Show(ShopPanel.Tab.Slots); }
+            }
             else if (near == "container")
             {
                 Hud.SetPrompt(Texts.L("Baucontainer öffnen", "Open site office"), "");
@@ -724,6 +738,7 @@ namespace KW.Presentation
             if (Map.IsOpen) Map.Refresh(new Vector2(pp.x, pp.z), Player.Yaw);
             _achTimer += dt;
             if (_achTimer >= 1f) { _achTimer = 0; Session.CheckAchievements(); }
+            AnimateSlotMachine(dt);
 
             _tool.SetTools(State.Level("shov"), State.Level("bin"));
             _tool.SetFill(Session.Economy.Capacity > 0 ? State.bag / (float)Session.Economy.Capacity : 0);
@@ -895,6 +910,7 @@ namespace KW.Presentation
             if (Belts != null && Belts.NearBelt(_cam.transform.position, 1.9f, out _, out _)) return "belt";
             if (!Placing && Stations != null && Stations.Nearest(p, 3.2f) != null) return "station";
             if (Silo != null && Flat(p, Silo.position) < 6f) return "silo";
+            if (SlotMachine != null && Flat(p, SlotMachine.position) < 1.7f) return "slots";
             if (SiteContainer != null && Flat(p, SiteContainer.position) < 5.6f) return "container";
             if (SortingTable != null && Flat(p, SortingTable.position) < 3.2f) return "sort";
             if (ScreenPlant != null && Flat(p, ScreenPlant.position) < 5.2f) return "plant";
@@ -1261,6 +1277,67 @@ namespace KW.Presentation
             Player.Shake = Mathf.Max(Player.Shake, 0.03f);
             FovPunch(1.2f);
             _moneyHold = 0;
+        }
+
+        // ------------------------------------------------------------------ slot machine "Steinreich"
+        Transform _lever;
+        Quaternion _leverRest = Quaternion.identity;
+        readonly Transform[] _reels = new Transform[3];
+        readonly bool[] _reelRunning = new bool[3];
+        float _leverT = -1f;
+
+        void HookSlots()
+        {
+            var sp = Shop.Slots;
+            if (SlotMachine != null)
+            {
+                _lever = Deep(SlotMachine, "Lever");
+                if (_lever != null) _leverRest = _lever.localRotation;
+                for (int i = 0; i < 3; i++) _reels[i] = Deep(SlotMachine, "Reel_" + i);
+            }
+            sp.Started += s =>
+            {
+                Save();                                    // the bet is gone: no reloading a lost spin
+                _snd.PlayUi(_snd.Coin[0], 0.5f, 0.85f);
+                _snd.PlayUi(_snd.Creak[0], 0.35f, 1.3f, 0.08f);
+                _leverT = 0f;
+                for (int i = 0; i < 3; i++) _reelRunning[i] = true;
+                Hud.SetMoney(State.money - s.Win, 0);
+            };
+            sp.ReelStopped += i =>
+            {
+                _reelRunning[i] = false;
+                _snd.PlayUi(_snd.Click, 0.55f, 0.75f + 0.08f * i);
+            };
+            sp.Finished += s =>
+            {
+                Hud.SetMoney(State.money, 0);
+                if (s.Win <= 0) return;
+                int n = s.Jackpot ? 12 : Mathf.Clamp(1 + Mathf.RoundToInt(Mathf.Log((float)s.Multiplier + 1f, 2f) * 2f), 1, 8);
+                for (int i = 0; i < n; i++) _snd.PlayUi(_snd.Coin[i % _snd.Coin.Length], 0.45f, 1f + 0.06f * (i % 5), 0.07f * i);
+                if (s.Jackpot)
+                {
+                    _snd.PlayUi(_snd.Ring, 0.8f, 1.2f);
+                    _snd.PlayUi(_snd.Buy, 0.7f, 0.8f, 0.3f);
+                    Hud.Toast(Texts.L($"JACKPOT! Drei Diamanten · +{Texts.Money(s.Win)}", $"JACKPOT! Three diamonds · +{Texts.Money(s.Win)}"), true, 5f);
+                }
+                else if (s.Multiplier >= 25) _snd.PlayUi(_snd.Buy, 0.5f, 1.1f);
+            };
+            sp.Refused += () => _snd.PlayUi(_snd.Denied, 0.4f);
+        }
+
+        /// <summary>The cabinet in the yard: the lever swings down and back, the drums turn until their reel stops.</summary>
+        void AnimateSlotMachine(float dt)
+        {
+            if (_leverT >= 0f && _lever != null)
+            {
+                _leverT += dt;
+                float k = _leverT < 0.18f ? _leverT / 0.18f : Mathf.Clamp01(1f - (_leverT - 0.18f) / 0.45f);
+                _lever.localRotation = _leverRest * Quaternion.Euler(-65f * Mathf.SmoothStep(0, 1, k), 0, 0);
+                if (_leverT > 0.65f) { _leverT = -1f; _lever.localRotation = _leverRest; }
+            }
+            for (int i = 0; i < 3; i++)
+                if (_reelRunning[i] && _reels[i] != null) _reels[i].localRotation *= Quaternion.Euler(900f * dt, 0, 0);
         }
 
         void ToggleShop()

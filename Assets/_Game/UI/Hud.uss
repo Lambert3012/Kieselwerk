@@ -308,3 +308,21 @@
 .sector-done { font-size: 13px; color: rgba(246, 243, 236, 0.6); margin-top: 6px; }
 .rush { position: absolute; left: 28px; top: 184px; border-left-width: 4px; border-left-color: rgb(255, 214, 77); padding: 8px 14px; }
 .rush-text { font-size: 18px; color: rgb(255, 214, 77); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); }
+/* slot machine "Steinreich" (SlotPanel) */
+.slot-cab { border-color: rgba(242, 183, 5, 0.35); align-items: stretch; }
+.slot-title { font-size: 30px; color: rgb(242, 183, 5); -unity-text-align: middle-center; margin-bottom: 12px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); }
+.slot-window { flex-direction: row; justify-content: space-between; padding: 10px; border-radius: 12px; background-color: rgb(24, 22, 19); border-width: 3px; border-color: rgb(150, 146, 140); }
+.slot-reel { width: 128px; height: 150px; border-radius: 8px; background-color: rgb(238, 232, 218); align-items: center; justify-content: center; border-width: 3px; border-color: rgba(0, 0, 0, 0); }
+.slot-reel.win { border-color: rgb(242, 183, 5); background-color: rgb(255, 244, 200); }
+.slot-reel-img { width: 110px; height: 110px; }
+.slot-reel-name { font-size: 12px; -unity-font-style: bold; color: rgb(60, 52, 40); }
+.slot-result { font-size: 20px; -unity-font-style: bold; -unity-text-align: middle-center; margin-top: 12px; min-height: 30px; color: rgba(246, 243, 236, 0.8); }
+.slot-result.win { color: rgb(160, 214, 120); }
+.slot-result.jackpot { color: rgb(255, 214, 77); font-size: 28px; }
+.slot-bet-row { flex-direction: row; align-items: center; justify-content: center; margin-top: 10px; }
+.slot-bet-box { align-items: center; width: 200px; }
+.slot-bet { font-size: 26px; color: rgb(255, 214, 77); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); }
+.slot-step { width: 44px; height: 44px; border-radius: 22px; background-color: rgb(70, 64, 56); font-size: 26px; -unity-text-align: middle-center; -unity-font-style: bold; }
+.slot-step:hover { background-color: rgb(96, 88, 76); }
+.slot-pay-row { flex-direction: row; align-items: center; margin-top: 6px; }
+.slot-pay-icon { width: 30px; height: 30px; }

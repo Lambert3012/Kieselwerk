@@ -43,6 +43,8 @@ namespace KW.EditorTools
             ["Sign_Yellow"] = (new Color(1f, 0.78f, 0.06f), 0.4f, 0f),
             ["Sign_Black"] = (new Color(0.06f, 0.06f, 0.06f), 0.3f, 0f),
             ["Stone"] = (new Color(0.66f, 0.62f, 0.56f), 0.18f, 0f),
+            ["Paint_Red"] = (new Color(0.72f, 0.08f, 0.06f), 0.5f, 0f),   // slot machine belly + lever ball
+            ["Paper"] = (new Color(0.93f, 0.9f, 0.82f), 0.1f, 0f),         // slot machine reels + paytable card
             ["Silo_White"] = (new Color(0.9f, 0.89f, 0.86f), 0.55f, 0.2f),
             ["Barrel_Blue"] = (new Color(0.12f, 0.33f, 0.6f), 0.45f, 0.1f),
             ["Barrel_Green"] = (new Color(0.2f, 0.42f, 0.25f), 0.45f, 0.1f),
@@ -198,6 +200,9 @@ namespace KW.EditorTools
             chute.localPosition = new Vector3(2.1f, 1.5f, 0f);   // Blender -X side -> Unity +X (see FBX axis note)
             var container = Place("SiteContainer", yard, new Vector3(-14, 0, -15), 0, mats);
             var sortingTable = Place("SortingTable", yard, new Vector3(-7, 0, -11.5f), 0, mats);
+            // slot machine "Steinreich" (plan 18 Pausenraum) at the office's end wall next to the door corner, facing
+            // away from the wall (container: Blender -Y front -> Unity -Z, length along X; the door sits at local x -2.05)
+            var slotMachine = Place("SlotMachine", yard, new Vector3(-17.4f, 0, -15.75f), 90, mats);
             var screenPlant = Place("ScreenPlant", yard, new Vector3(13, 0, -4), 180, mats);   // skill "sieb": grades + stockpiles
             foreach (var (x, z) in new[] { (-19f, -19f), (19f, -19f), (-19f, 19f), (19f, 19f) })
                 Place("FloodMast", yard, new Vector3(x, 0, z), x < 0 ? 45 : -45, mats);
@@ -289,6 +294,7 @@ namespace KW.EditorTools
             root.HudSheet = AssetDatabase.LoadAssetAtPath<StyleSheet>("Assets/_Game/UI/Hud.uss");
             root.Silo = silo;
             root.SiteContainer = container;
+            root.SlotMachine = slotMachine;
             root.SiloChute = chute;
             root.CustomerTruckPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ModelDir + "/Yard/Props/CustomerTruck.fbx");
             root.SortingTable = sortingTable;

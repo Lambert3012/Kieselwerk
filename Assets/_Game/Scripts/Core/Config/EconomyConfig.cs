@@ -58,6 +58,31 @@ namespace KW.Core.Config
         }
     }
 
+    /// <summary>One picture on the reels of the slot machine "Steinreich" (plan 18 Pausenraum).</summary>
+    [Serializable]
+    public class SlotSymbolDef
+    {
+        public string id;
+        public string nameDe;
+        public string nameEn;
+        public int weight;      // stops per reel (all three reels are the same)
+        public double pay3;     // three in a row: multiple of the bet
+        public double pay2;     // the first two reels match (the third does not): multiple of the bet
+    }
+
+    /// <summary>The slot machine in the site office: honest odds, played with the works' real money.</summary>
+    [Serializable]
+    public class SlotConfig
+    {
+        public string nameDe;
+        public string nameEn;
+        public SlotSymbolDef[] symbols = new SlotSymbolDef[0];
+        public string wildId;   // the diamond: one or two anywhere pay something, three is the jackpot
+        public double oneWild;
+        public double twoWild;
+        public double[] bets = new double[0];
+    }
+
     /// <summary>A rarer stone sort (plan 16 step 3.1): chance per hand-dug stone and its value multiplier.</summary>
     [Serializable]
     public class StoneSortDef
@@ -147,6 +172,7 @@ namespace KW.Core.Config
         public PriceMultiplierDef[] priceMultipliers;
         public double siebMultiplier;
         public StoneSortDef[] sorts = new StoneSortDef[0];   // rare sorts among hand-dug stones (spec 12 part E)
+        public SlotConfig slots;                             // slot machine "Steinreich" (null = none)
         public double handBonusPerLevel;
         public double bulkBonusPerLevel;
         public double bulkThreshold;
@@ -288,6 +314,14 @@ namespace KW.Core.Config
             var problems = new List<string>();
             if (basePrice <= 0) problems.Add("basePrice must be > 0");
             if (pebblesPerMeter <= 0) problems.Add("pebblesPerMeter must be > 0");
+            if (slots != null && slots.symbols != null && slots.symbols.Length > 0)
+            {
+                foreach (var sy in slots.symbols)
+                    if (sy.weight <= 0 || sy.pay3 < 0 || sy.pay2 < 0) problems.Add("slot symbol " + sy.id + ": weight must be > 0, pays >= 0");
+                if (slots.bets == null || slots.bets.Length == 0) problems.Add("slots need bets");
+                else for (int i = 0; i < slots.bets.Length; i++)
+                    if (slots.bets[i] <= 0 || (i > 0 && slots.bets[i] <= slots.bets[i - 1])) problems.Add("slot bets must be > 0 and rising");
+            }
             if (shovels == null || shovels.Length < 2) problems.Add("need at least 2 shovels");
             if (containers == null || containers.Length < 1) problems.Add("need containers");
             var ids = new HashSet<string>();

@@ -84,6 +84,12 @@ namespace KW.Core.Economy
         public double machineEarned;
         public long machineSold;   // machine stones that left over a belt (hand-unloaded ones count as sold)
         public int ordersDone;
+        // slot machine "Steinreich" (winnings are not "earned" income)
+        public int slotSpins;
+        public double slotStaked;
+        public double slotWon;
+        public int slotJackpots;
+        public double slotBiggestWin;
     }
 
     /// <summary>Everything about the player's progress that is saved (the pebble field is saved separately).</summary>

@@ -23,6 +23,8 @@ namespace KW.Core
         public readonly SlideSimulation Slide;
         /// <summary>Single loose stones per cell: the hand picks exact stones, the rest keep their place.</summary>
         public readonly StoneSlots Slots;
+        /// <summary>Slot machine "Steinreich" in the site office (null if economy.json has none).</summary>
+        public readonly SlotMachine Automat;
         public readonly EconomyRules Economy;
         public readonly Machines Machines;
         public readonly Belts Belts;
@@ -79,6 +81,7 @@ namespace KW.Core
             Crane = new Crane(config, Economy);
             Loader = new WheelLoader(config, Economy, Field, Slide);
             Rng = new Random(seed);
+            if (config.slots != null && config.slots.symbols != null && config.slots.symbols.Length > 0) Automat = new SlotMachine(config.slots);
             Field.CellEmptied += OnCellEmptied;
             Economy.Sold += (n, v) =>
             {
@@ -175,6 +178,40 @@ namespace KW.Core
             }
             Slide.SettleAll(200);
             return State.money - before;
+        }
+
+        // ------------------------------------------------------------------ slot machine
+        /// <summary>A spin finished (money already moved). The view saves at once: no reloading a lost bet.</summary>
+        public event Action<SlotSpin> SlotSpun;
+
+        public bool CanSpin(double bet) => Automat != null && bet > 0 && !double.IsNaN(bet) && bet <= State.money;
+
+        /// <summary>
+        /// One spin with the works' real money (user, 30.11.: "you can lose everything or get ahead fast").
+        /// The bet leaves the till, the reels stop at random, the win (bet × multiplier) is paid at once.
+        /// Only cash is at stake: machines, belts and skills are never touched.
+        /// </summary>
+        public SlotSpin Spin(double bet)
+        {
+            var r = new SlotSpin { Bet = bet };
+            if (!CanSpin(bet)) return r;
+            State.money -= bet;
+            r.A = Automat.Draw(Rng);
+            r.B = Automat.Draw(Rng);
+            r.C = Automat.Draw(Rng);
+            r.Multiplier = Automat.Multiplier(r.A, r.B, r.C);
+            r.Jackpot = Automat.IsJackpot(r.A, r.B, r.C);
+            r.Win = bet * r.Multiplier;
+            r.Played = true;
+            State.money += r.Win;
+            var st = State.stats;
+            st.slotSpins++;
+            st.slotStaked += bet;
+            st.slotWon += r.Win;
+            if (r.Jackpot) st.slotJackpots++;
+            if (r.Win > st.slotBiggestWin) st.slotBiggestWin = r.Win;
+            SlotSpun?.Invoke(r);
+            return r;
         }
 
         // ------------------------------------------------------------------ digging
