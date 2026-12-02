@@ -5,9 +5,13 @@ Frage: **Was macht mehr Spaß, fühlt sich besser an, bleibt hängen?** Pflichta
 
 **Gestrichen (Nutzer, 02.12.):** Der Greifarm sortiert nicht. Die Sortier-Leiter ist Leseband → Sortieranlage.
 
-**Umgesetzt am 02.12.:** Lose Einzelsteine (`StoneSlots` + loses Steinbett). Wer einen Stein aufhebt, nimmt genau diesen
-einen; alle anderen bleiben liegen, darunter liegt die nächste Lage. Dazu 10 neue Kiesel mit eigenen Texturen
-(`docs/art/kiesel/`). Viele Ideen unten bauen darauf auf.
+**Umgesetzt am 02.12.** (in Unity noch ungetestet, Prüfliste im WORKLOG, Punkte 9–14):
+- Lose Einzelsteine (`StoneSlots` + loses Steinbett): genau der gegriffene Stein verschwindet, darunter liegt die nächste Lage.
+- 10 neue Kiesel mit eigenen Texturen (`docs/art/kiesel/`), im losen Bett als normaler Kies (7 Sorten gemischt) und als seltene Sorten.
+- Seltene Sorten liegen sichtbar im Berg (Quarz, Achat, Ammonit), Fadenkreuz zeigt Name und Wert.
+- Spielautomat „Steinreich“ um echtes Spielgeld, mit Walzen-Animationen, Spannungsmoment, Münzfontäne, Bannern und Klängen.
+- Belohnungs-Klänge im ganzen Spiel (Tastatur-„Thock“, **Pick-Rhythmus/Kette** aus Punkt 1 ist damit erledigt), Kasse, Pop.
+- Animationen: Squash & Stretch bei eigenen Handlungen, Konfetti bei großen Momenten, Ketten-Anzeige.
 
 ---
 
@@ -65,6 +69,6 @@ einen; alle anderen bleiben liegen, darunter liegt die nächste Lage. Dazu 10 ne
 
 1. **Steine werfen**: das fehlende Kern-Verb. Krähe, Hund und Korbwurf hängen daran.
 2. **Kontrollierter Steinrutsch**: der beste Moment für lose Steine, und Physik-Steine gibt es schon.
-3. **Jede Sorte klingt anders + Pick-Rhythmus**: macht die Grundschleife (Steine aufheben) besser, und die ist 80 % der Spielzeit.
+3. **Jede Sorte klingt anders** (Pick-Rhythmus ist erledigt): macht die Grundschleife (Steine aufheben) besser, und die ist 80 % der Spielzeit.
 4. **Kieselbuch + Steine aufschlagen**: Sammeln und Überraschung, mit den 10 neuen Kieseln als Startinhalt.
 5. **Radlader mit losen Steinen**: Fahren wird eine Fertigkeit statt nur Transport.

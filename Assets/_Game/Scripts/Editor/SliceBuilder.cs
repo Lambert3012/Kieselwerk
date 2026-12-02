@@ -273,16 +273,25 @@ namespace KW.EditorTools
             root.ScatterMats = scatter;
             root.PebbleMeshes = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/Pebbles.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();
             root.PebbleMeshesLow = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/PebblesLow.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();
-            // rare sorts in the loose bed (economy.json "sorts" order: quartz, agate, fossil) get their hand-made
-            // pebble from tools/blender/build_hero_pebbles.py: Hero_04 milk quartz, Hero_08 agate, Hero_09 ammonite
+            // hand-made pebbles (tools/blender/build_hero_pebbles.py): Hero_00..09 = granite, limestone, sandstone,
+            // basalt, milk quartz, gneiss, flint, slate, agate, ammonite; HeroLow_xx the same with ~200 triangles.
+            // The rare sorts (economy.json "sorts": quartz, agate, fossil) are 4/8/9, ordinary gravel the other seven.
+            string[] heroIds = { "granit", "kalk", "sandstein", "basalt", "quarz", "gneis", "flint", "schiefer", "achat", "ammonit" };
+            float[] heroSmooth = { 0.3f, 0.15f, 0.12f, 0.3f, 0.6f, 0.4f, 0.6f, 0.35f, 0.78f, 0.25f };
             var hero = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/PebblesHero.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();
+            var heroLow = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/PebblesHeroLow.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();
+            Mesh HeroMesh(Mesh[] all, string prefix, int i) =>
+                all.FirstOrDefault(m => m.name == $"{prefix}_{i:00}") ?? (all.Length == heroIds.Length ? all[i] : null);
+            bool heroOk = hero.Length == heroIds.Length;
+            var heroMats = heroOk ? heroIds.Select((id, i) => HeroMat(id, heroSmooth[i])).ToArray() : new Material[0];
             int[] sortHero = { 4, 8, 9 };
-            string[] sortTex = { "quarz", "achat", "ammonit" };
-            float[] sortSmooth = { 0.6f, 0.78f, 0.25f };
-            root.SortMeshes = hero.Length == 10
-                ? sortHero.Select(i => hero.FirstOrDefault(m => m.name == $"Hero_{i:00}") ?? hero[i]).ToArray()
-                : new Mesh[0];
-            root.SortMats = root.SortMeshes.Length > 0 ? sortTex.Select((id, i) => HeroMat(id, sortSmooth[i])).ToArray() : new Material[0];
+            int[] plainHero = { 0, 1, 2, 3, 5, 6, 7 };
+            root.SortMeshes = heroOk ? sortHero.Select(i => HeroMesh(hero, "Hero", i)).ToArray() : new Mesh[0];
+            root.SortMeshesLow = heroOk ? sortHero.Select(i => HeroMesh(heroLow, "HeroLow", i)).ToArray() : new Mesh[0];
+            root.SortMats = heroOk ? sortHero.Select(i => heroMats[i]).ToArray() : new Material[0];
+            root.HeroMeshes = heroOk ? plainHero.Select(i => HeroMesh(hero, "Hero", i)).ToArray() : new Mesh[0];
+            root.HeroMeshesLow = heroOk ? plainHero.Select(i => HeroMesh(heroLow, "HeroLow", i)).ToArray() : new Mesh[0];
+            root.HeroMats = heroOk ? plainHero.Select(i => heroMats[i]).ToArray() : new Material[0];
             root.VolumeMat = ShaderMat("M_Volumetric", "KW/Volumetric");
             root.VolumeMat.SetFloat("_Density", 0.0035f);
             root.VolumeMat.SetFloat("_FloorBoost", 2.5f);
@@ -419,6 +428,17 @@ namespace KW.EditorTools
                 ti.anisoLevel = 8;
                 ti.mipmapEnabled = true;
                 ti.maxTextureSize = 2048;
+                ti.SaveAndReimport();
+            }
+            // slot machine reel symbols (Resources/Slots, rendered on transparent background): UI sprites without fringes
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/_Game/Resources/Slots" }))
+            {
+                var ti = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid));
+                ti.textureType = TextureImporterType.Default;
+                ti.alphaIsTransparency = true;
+                ti.sRGBTexture = true;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.mipmapEnabled = false;
                 ti.SaveAndReimport();
             }
             foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { ModelDir }))

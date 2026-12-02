@@ -35,8 +35,10 @@ namespace KW.Presentation
         public Material[] ViewMaterials;     // matched by name to the Blender material names (prefix "M_VM_" stripped)
         [Header("Meshes")] public Mesh[] PebbleMeshes;
         public Mesh[] PebbleMeshesLow;                               // same shapes, 80 triangles (PebblesLow.fbx)
-        public Mesh[] SortMeshes;                                    // rare sorts in the loose bed (PebblesHero.fbx)
+        public Mesh[] SortMeshes, SortMeshesLow;                     // rare sorts in the loose bed (PebblesHero.fbx)
         public Material[] SortMats;
+        public Mesh[] HeroMeshes, HeroMeshesLow;                     // ordinary gravel in the loose bed (7 hand-made pebbles)
+        public Material[] HeroMats;
         public Mesh[] RockMeshes;                                    // loose stones: flat cobbles + split chunks (Rocks.fbx)
         public Material[] ScatterMats;
         [Header("UI")] public UIDocument Ui;
@@ -130,7 +132,11 @@ namespace KW.Presentation
                 Scatter.MeshesLow = PebbleMeshesLow != null && PebbleMeshesLow.Length >= 16 && PebbleMeshes.Length >= 16 ? System.Array.ConvertAll(pick, i => PebbleMeshesLow[i]) : null;
                 Scatter.Materials = ScatterMats;
                 Scatter.SortMeshes = SortMeshes;
+                Scatter.SortMeshesLow = SortMeshesLow;
                 Scatter.SortMats = SortMats;
+                Scatter.HeroMeshes = HeroMeshes;
+                Scatter.HeroMeshesLow = HeroMeshesLow;
+                Scatter.HeroMats = HeroMats;
                 Scatter.Init(Session.Field, Player.transform, Session.Slots);
                 Terrain.CellsChanged += Scatter.CellsChanged;
                 Loose = new GameObject("LooseStones").AddComponent<LooseStones>();
@@ -345,6 +351,12 @@ namespace KW.Presentation
                     if (kb.rightArrowKey.wasPressedThisFrame) Shop.Slots.StepBet(1);
                 }
                 if (kb.fKey.wasPressedThisFrame && Shop.Current == ShopPanel.Tab.Skills) Shop.Tree.Fit();
+            }
+            if (pad != null && Shop.IsOpen && Shop.Current == ShopPanel.Tab.Slots)
+            {
+                if (pad.buttonSouth.wasPressedThisFrame || pad.rightTrigger.wasPressedThisFrame) Shop.Slots.TrySpin();
+                if (pad.dpad.left.wasPressedThisFrame) Shop.Slots.StepBet(-1);
+                if (pad.dpad.right.wasPressedThisFrame) Shop.Slots.StepBet(1);
             }
             if (((kb != null && kb.mKey.wasPressedThisFrame) || (pad != null && pad.selectButton.wasPressedThisFrame)) && !Menu.IsOpen && !Shop.IsOpen) { Map.Toggle(); _snd.Play(_snd.Click, 0.35f, Map.IsOpen ? 1.1f : 0.85f); }
             if (esc)

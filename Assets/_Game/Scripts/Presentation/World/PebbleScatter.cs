@@ -22,13 +22,27 @@ namespace KW.Presentation.World
         public Material[] Materials;      // colour variants
         /// <summary>Rare sorts in the loose bed (index = economy.json "sorts": quartz, agate, fossil): their own
         /// hand-made pebble (PebblesHero.fbx) and baked material, so you can spot them and aim at them.</summary>
-        public Mesh[] SortMeshes;
+        public Mesh[] SortMeshes, SortMeshesLow;
         public Material[] SortMats;
-        int _ns;                          // usable sorts (mesh + material)
-        int Plain => _nm * _nc;           // lists 0..Plain-1: ordinary stones, then one list per rare sort
-        Mesh MeshOf(int list, bool low = false) => list >= Plain ? SortMeshes[list - Plain]
+        /// <summary>Ordinary gravel in the loose bed as the hand-made pebbles (user 02.12.: "better designed, single
+        /// stones"): granite, limestone, red sandstone, basalt, gneiss, flint, slate - full mesh close by, ~200
+        /// triangles a few metres away (PebblesHeroLow.fbx), mixed by <see cref="HeroWeights"/>. Null = old pebbles.</summary>
+        public Mesh[] HeroMeshes, HeroMeshesLow;
+        public Material[] HeroMats;
+        public float[] HeroWeights = { 30, 20, 15, 10, 10, 8, 7 };
+        int _ns, _nh;                     // usable rare sorts / hero pebbles (mesh + material)
+        float _heroTotal;
+        // lists: 0..Plain-1 old pebbles (mesh × colour), then one per rare sort, then one per hero pebble
+        int Plain => _nm * _nc;
+        int HeroBase => Plain + _ns;
+        int ListCount => Plain + _ns + _nh;
+        static Mesh LowOr(Mesh[] low, Mesh[] full, int i, bool useLow) =>
+            useLow && low != null && i < low.Length && low[i] != null ? low[i] : full[i];
+        Mesh MeshOf(int list, bool low = false) =>
+            list >= HeroBase ? LowOr(HeroMeshesLow, HeroMeshes, list - HeroBase, low)
+            : list >= Plain ? LowOr(SortMeshesLow, SortMeshes, list - Plain, low)
             : (low && MeshesLow != null && MeshesLow.Length == _nm ? MeshesLow : Meshes)[list / _nc];
-        Material MatOf(int list) => list >= Plain ? SortMats[list - Plain] : Materials[list % _nc];
+        Material MatOf(int list) => list >= HeroBase ? HeroMats[list - HeroBase] : list >= Plain ? SortMats[list - Plain] : Materials[list % _nc];
         /// <summary>Outer radius of the stone bed (metres).</summary>
         public float Radius = 20f;
         /// <summary>Density scale from the graphics setting (9 = full).</summary>
@@ -50,8 +64,13 @@ namespace KW.Presentation.World
         /// </summary>
         public static bool LooseBed = true;
         public StoneSlots Slots { get; private set; }
-        /// <summary>Visible layers per cell in the loose bed (the top layer and the one it lies on).</summary>
-        const int SlotLayers = 2;
+        /// <summary>Visible layers per cell in the loose bed: the top layer and two below it, which show through its gaps
+        /// (one layer is only 13 stones per m², so a single layer looks like stones on a black floor).</summary>
+        const int SlotLayers = 3;
+        /// <summary>Lower layers sit this many layer heights apart (visually packed closer than the bookkeeping says).</summary>
+        const float LayerPack = 0.45f;
+        /// <summary>How far the ground is drawn below the surface in the loose bed (in layers, KW/Gravel _KW_BedSink).</summary>
+        const float GroundSink = 1.5f;
         float _layerT = 0.2f;             // metres per stone layer
         readonly List<int> _slotBuf = new List<int>();
         bool LooseOn => Slots != null && LooseBed;
@@ -111,7 +130,8 @@ namespace KW.Presentation.World
             for (int cz = cz0; cz <= cz1; cz++)
                 for (int cx = cx0; cx <= cx1; cx++)
                 {
-                    if (!_chunks.TryGetValue(Key(cx, cz), out var c) || c.Ring > 1) continue;
+                    // the loose bed is off limits here: its stones only leave through FindNear + the core (StoneSlots)
+                    if (!_chunks.TryGetValue(Key(cx, cz), out var c) || c.Ring > 1 || SlotRing(c.Ring)) continue;
                     for (int l = 0; l < c.Lists.Length; l++)
                     {
                         var list = c.Lists[l];
@@ -168,7 +188,7 @@ namespace KW.Presentation.World
                         {
                             var mm = list[i];
                             float d = AimDistance(mm, p);
-                            if (d < best) { best = d; m = mm; mesh = MeshOf(l); sort = l >= Plain ? l - Plain : -1; }
+                            if (d < best) { best = d; m = mm; mesh = MeshOf(l); sort = l >= Plain && l < HeroBase ? l - Plain : -1; }
                         }
                     }
                 }
@@ -310,7 +330,11 @@ namespace KW.Presentation.World
             _nc = Materials.Length;
             _ns = SortMeshes != null && SortMats != null ? Mathf.Min(SortMeshes.Length, SortMats.Length) : 0;
             for (int i = 0; i < _ns; i++) if (SortMeshes[i] == null || SortMats[i] == null) { _ns = i; break; }
-            int n = Plain + _ns;
+            _nh = HeroMeshes != null && HeroMats != null ? Mathf.Min(HeroMeshes.Length, HeroMats.Length) : 0;
+            for (int i = 0; i < _nh; i++) if (HeroMeshes[i] == null || HeroMats[i] == null) { _nh = i; break; }
+            _heroTotal = 0;
+            for (int i = 0; i < _nh; i++) _heroTotal += HeroWeights != null && i < HeroWeights.Length ? Mathf.Max(0, HeroWeights[i]) : 1f;
+            int n = ListCount;
             _draw = new List<Matrix4x4>[Rings][];
             _rp = new RenderParams[Rings][];
             for (int r = 0; r < Rings; r++)
@@ -360,7 +384,7 @@ namespace KW.Presentation.World
             var p = _viewer.position;
             Shader.SetGlobalVector(BedCenterId, new Vector4(p.x, p.y, p.z, NearRadius));
             Shader.SetGlobalFloat(BedStrengthId, 1f);
-            Shader.SetGlobalFloat(BedSinkId, LooseOn ? _layerT : 0f);
+            Shader.SetGlobalFloat(BedSinkId, LooseOn ? _layerT * GroundSink : 0f);
             UpdateChunks(p, 8);
             Settle(Time.deltaTime);
             Draw();
@@ -399,7 +423,7 @@ namespace KW.Presentation.World
                         int lod = RingAt(d);
                         if (!_chunks.TryGetValue(key, out var c))
                         {
-                            c = new ChunkData(Plain + _ns) { X = cx, Z = cz };
+                            c = new ChunkData(ListCount) { X = cx, Z = cz };
                             _chunks[key] = c;
                         }
                         else if (c.Ring == lod && !_dirtyChunks.Contains(key)) continue;
@@ -564,7 +588,8 @@ namespace KW.Presentation.World
                 int g = (int)(((uint)k * 5u + (uint)layer * 7u + cellH) & 15u);
                 float px = x - 0.5f + ((g & 3) + 0.5f + (U(h, 0) - 0.5f) * 0.6f) * 0.25f;
                 float pz = z - 0.5f + ((g >> 2) + 0.5f + (U(h, 10) - 0.5f) * 0.6f) * 0.25f;
-                float baseY = LayerSurface(px, pz) - (topLayer - layer + 1) * _layerT;
+                // top layer: its bottom one layer below the layer surface; the ones below packed closer underneath it
+                float baseY = LayerSurface(px, pz) - _layerT - (topLayer - layer) * _layerT * LayerPack;
                 // ~25 cm stones (one stone is 1/64 m³ in the bookkeeping), each its own proportions
                 float s = Mathf.Lerp(0.85f, 1.2f, U(h, 20));
                 var scale = new Vector3(s * Mathf.Lerp(0.85f, 1.2f, U(h3, 10)), s * Mathf.Lerp(0.8f, 1.25f, U(h3, 20)), s * Mathf.Lerp(0.85f, 1.15f, U(h3, 15)));
@@ -576,6 +601,21 @@ namespace KW.Presentation.World
                           * Quaternion.Euler((U(h2, 10) * 2 - 1) * tiltMax, U(h, 13) * 360, (U(h2, 20) * 2 - 1) * tiltMax);
                 var m = Matrix4x4.TRS(new Vector3(px, baseY + 0.01f, pz), rot, scale);
                 int idx = (int)(h % (uint)_nm) * _nc + (int)((h2 >> 3) % (uint)_nc);
+                if (_nh > 0 && _heroTotal > 0)
+                {
+                    // ordinary gravel: one of the hand-made pebbles, at its true size, each a little different
+                    float pickU = U(Hash(x * 17 + layer, z * 13, k + 333), 4) * _heroTotal;
+                    int type = 0;
+                    for (; type < _nh - 1; type++)
+                    {
+                        pickU -= HeroWeights != null && type < HeroWeights.Length ? Mathf.Max(0, HeroWeights[type]) : 1f;
+                        if (pickU < 0) break;
+                    }
+                    idx = HeroBase + type;
+                    float hs = Mathf.Lerp(1.0f, 1.3f, U(h, 20));   // a bit bigger than true size: the bed must look full
+                    m = Matrix4x4.TRS(new Vector3(px, baseY + 0.01f, pz), rot,
+                        new Vector3(hs * Mathf.Lerp(0.92f, 1.08f, U(h3, 10)), hs * Mathf.Lerp(0.9f, 1.1f, U(h3, 20)), hs * Mathf.Lerp(0.92f, 1.08f, U(h3, 15))));
+                }
                 int sort = Slots.SortAt(q, slot);
                 if (sort >= 0 && sort < _ns)
                 {

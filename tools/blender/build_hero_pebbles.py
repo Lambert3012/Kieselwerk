@@ -8,6 +8,8 @@ The high-poly material is procedural; colour, roughness and tangent normals are 
 
 Output:
   Assets/_Game/Models/PebblesHero.fbx                       objects Hero_00..09 (pivot at the bottom, ~0.15-0.26 m)
+  Assets/_Game/Models/PebblesHeroLow.fbx                    the same stones decimated to ~200 triangles (same UVs) for the
+                                                            middle ring of the stone bed (--low-only: just this, from the FBX)
   Assets/_Game/Textures/Generated/Pebbles/T_Hero_<id>_Albedo.png / _Normal.png / _Rough.png
   docs/art/kiesel/<nn>_<id>.png, docs/art/kiesel/uebersicht.png   (only with --render, Cycles CPU)
 Material names on the FBX: Hero_<id> (one material per stone).
@@ -100,7 +102,8 @@ def relief(spec, p, n):
     if r == "pits":
         return -0.0016 * pit(p * 70.0, 0.32) + 0.0005 * noise.noise(q * 2)
     if r == "layers":
-        return 0.0012 * math.sin(p.z * 420 + 3 * noise.noise(q * 0.5)) + 0.0006 * noise.noise(q * 4)
+        # fine bedding planes, kept shallow (deep ones looked like a walnut)
+        return 0.0004 * math.sin(p.z * 420 + 3 * noise.noise(q * 0.5)) + 0.0004 * noise.noise(q * 4)
     if r == "vesicles":
         return -0.0026 * pit(p * 55.0, 0.24) + 0.0004 * noise.noise(q * 3)
     if r == "facets":
@@ -562,7 +565,50 @@ def render_overview(los):
 
 
 # ------------------------------------------------------------------------------------------------ main
+def export_low(objs):
+    """Decimated copies (same UVs, so the baked maps still fit) for stones a few metres away."""
+    lows = []
+    for o in objs:
+        c = o.copy()
+        c.data = o.data.copy()
+        bpy.context.scene.collection.objects.link(c)
+        c.name = o.name.replace("Hero_", "HeroLow_")
+        c.data.name = c.name
+        d = c.modifiers.new("Dec", "DECIMATE")
+        d.ratio = 200 / max(1, sum(len(p.vertices) - 2 for p in o.data.polygons))
+        bpy.context.view_layer.objects.active = c
+        bpy.ops.object.modifier_apply(modifier="Dec")
+        lows.append(c)
+        print(f"{c.name}: {sum(len(p.vertices) - 2 for p in c.data.polygons)} triangles")
+    bpy.ops.object.select_all(action="DESELECT")
+    for c in lows:
+        c.select_set(True)
+    path = os.path.join(MOD, "PebblesHeroLow.fbx")
+    bpy.ops.export_scene.fbx(filepath=path, use_selection=True, apply_scale_options="FBX_SCALE_ALL",
+                             axis_forward="-Z", axis_up="Y", bake_space_transform=True,
+                             mesh_smooth_type="FACE", add_leaf_bones=False, bake_anim=False, path_mode="STRIP")
+    print("wrote", path)
+    for c in lows:
+        bpy.data.objects.remove(c)
+
+
+def low_only():
+    """Rebuild PebblesHeroLow.fbx from the existing PebblesHero.fbx (no baking)."""
+    reset()
+    bpy.ops.import_scene.fbx(filepath=os.path.join(MOD, "PebblesHero.fbx"))
+    objs = sorted([o for o in bpy.context.scene.objects if o.type == "MESH"], key=lambda o: o.name)
+    for i, o in enumerate(objs):
+        o.name = f"Hero_{i:02d}"
+    # back to Blender axes so the export conversion is the same as for the full meshes
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    export_low(objs)
+
+
 def main():
+    if "--low-only" in ARGS:
+        low_only()
+        return
     reset()
     los, his = [], []
     for k, spec in enumerate(STONES):
@@ -581,6 +627,7 @@ def main():
                                  axis_forward="-Z", axis_up="Y", bake_space_transform=True,
                                  mesh_smooth_type="FACE", add_leaf_bones=False, bake_anim=False, path_mode="STRIP")
         print("wrote", path)
+        export_low(los)
     if RENDER:
         for h in his:
             h.hide_render = True
