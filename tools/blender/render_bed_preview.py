@@ -1,7 +1,7 @@
 # Usage: python tools/blender/render_bed_preview.py -- <out.png> [repo_root]   (pip module bpy)
 # Preview of the loose stone bed: same placement rules as PebbleScatter.BuildLoose (13 slots per layer in a
-# shuffled 4x4 grid per square metre, two visible layers, hero pebbles mixed 30/20/15/10/10/8/7, rare sorts),
-# dark ground one layer lower, a few picked gaps. Cycles render for the user.
+# shuffled 4x4 grid per square metre, three visible layers packed 0.45 apart, hero pebbles 30/20/15/10/10/8/7, rare sorts),
+# dark ground 1.5 layers lower, a few picked gaps. Cycles render for the user.
 import math, random, sys, os
 import bpy
 from mathutils import Vector, Euler, Matrix
