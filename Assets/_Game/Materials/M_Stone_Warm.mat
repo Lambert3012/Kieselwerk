@@ -36,6 +36,7 @@ Material:
     - _DustStrength: 0.45
     - _Grain: 0.55
     - _NormalStrength: 0.9
+    - _SeedFromRotation: 0
     - _Smoothness: 0.2
     - _Speckle: 0.6
     - _Tile: 0.11
