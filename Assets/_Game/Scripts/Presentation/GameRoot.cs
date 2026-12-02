@@ -379,6 +379,7 @@ namespace KW.Presentation
                 else if (Menu.IsOpen) { if (Menu.Current != MenuPanel.Page.Main) Menu.Back(); }
                 else OpenMenu(MenuPanel.Page.Pause);
             }
+            ShowPlayerBody(!Menu.IsOpen);   // the menu camera looks at the yard from outside: no floating arms in its view
             if (Menu.IsOpen) { Hud.Tick(Time.unscaledDeltaTime); return; }
             if (_slowmo > 0)
             {
@@ -1323,6 +1324,18 @@ namespace KW.Presentation
                 Hud.Confetti(Album.IsRare(kv.Key) || extra.Length > 0 ? 40 : 16, new Vector2(0.5f, 0.55f));
                 if (_snd.JuiceUpgrade != null) _snd.PlayUi(_snd.JuiceUpgrade, 0.45f, Album.IsRare(kv.Key) ? 1.15f : 1f);
             }
+        }
+
+        Renderer[] _playerBody;
+        bool _playerBodyShown = true;
+
+        /// <summary>The first-person arms hang at the player's head; seen from the menu camera they were a big brown X.</summary>
+        void ShowPlayerBody(bool on)
+        {
+            if (on == _playerBodyShown || Player == null) return;
+            _playerBody ??= Player.GetComponentsInChildren<Renderer>(true);
+            foreach (var r in _playerBody) if (r != null) r.enabled = on;
+            _playerBodyShown = on;
         }
 
         // ------------------------------------------------------------------ throwing (plan 18, top 1)
