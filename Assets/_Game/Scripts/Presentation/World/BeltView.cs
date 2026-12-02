@@ -514,36 +514,59 @@ namespace KW.Presentation.World
             Add(p, mat, _cyl, c, Quaternion.FromToRotation(Vector3.up, axis), new Vector3(r * 2, len * 0.5f, r * 2));
         }
 
+        Mesh _funnel;
+
+        /// <summary>Square frustum: half size `top` at height h, `bottom` at 0, faces on both sides.</summary>
+        static Mesh FunnelMesh(float top, float bottom, float h)
+        {
+            var v = new List<Vector3>(); var t = new List<int>();
+            for (int i = 0; i < 4; i++)
+            {
+                var q = Quaternion.Euler(0, 90 * i, 0);
+                int k = v.Count;
+                v.Add(q * new Vector3(-top, h, top)); v.Add(q * new Vector3(top, h, top));
+                v.Add(q * new Vector3(bottom, 0, bottom)); v.Add(q * new Vector3(-bottom, 0, bottom));
+                t.AddRange(new[] { k, k + 1, k + 2, k, k + 2, k + 3 });          // outside
+                t.AddRange(new[] { k, k + 2, k + 1, k, k + 3, k + 2 });          // inside
+            }
+            var m = new Mesh { name = "HopperFunnel" };
+            m.SetVertices(v); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>The feed hopper (redesign 03.12., slim like the belt): four round tube legs with cross bracing on
+        /// small footings, a funnel of thin plates with a round rim tube, a fine grate on top, the tail drum below.</summary>
         void BuildHopper(Dictionary<Material, List<CombineInstance>> p, Vector3 at, Vector3 fh)
         {
             var rot = Quaternion.LookRotation(fh, Vector3.up);
             Vector3 W(float x, float y, float z) => at + rot * new Vector3(x, y, z);
-            // legs + braces
-            foreach (var (x, z) in new[] { (-0.85f, -0.85f), (0.85f, -0.85f), (-0.85f, 0.85f), (0.85f, 0.85f) })
+            float top = HopperTop, bot = 0.98f, a = 1.0f, b = 0.3f;
+            // legs: round tubes up to the rim, footing plates, a ring of thin braces
+            foreach (var (x, z) in new[] { (-0.82f, -0.82f), (0.82f, -0.82f), (-0.82f, 0.82f), (0.82f, 0.82f) })
             {
-                Beam(p, "Paint_Yellow", W(x, 0, z), W(x * 0.9f, HopperTop - 0.25f, z * 0.9f), 0.14f);
-                Box(p, "Concrete", W(x, 0.06f, z), rot, new Vector3(0.45f, 0.12f, 0.45f));
+                Tube(p, "Paint_Yellow", W(x, 0.1f, z), W(x * 0.95f, top - 0.05f, z * 0.95f), 0.04f);
+                Add(p, "Concrete", _cyl, W(x, 0.05f, z), rot, new Vector3(0.26f, 0.05f, 0.26f));
+                Box(p, "Metal_Dark", W(x, 0.105f, z), rot, new Vector3(0.14f, 0.012f, 0.14f));
             }
-            Beam(p, "Paint_Yellow", W(-0.85f, 0.4f, -0.85f), W(0.85f, 0.9f, -0.85f), 0.07f);
-            Beam(p, "Paint_Yellow", W(-0.85f, 0.4f, 0.85f), W(0.85f, 0.9f, 0.85f), 0.07f);
-            // funnel: four sloped plates
-            float top = HopperTop, bot = 0.98f, a = 1.05f, b = 0.32f;
+            foreach (var (x0, z0, x1, z1) in new[] { (-0.82f, -0.82f, 0.82f, -0.82f), (-0.82f, 0.82f, 0.82f, 0.82f), (-0.82f, -0.82f, -0.82f, 0.82f), (0.82f, -0.82f, 0.82f, 0.82f) })
+            {
+                Tube(p, "Metal_Grey", W(x0, 0.35f, z0), W(x1, 0.8f, z1), 0.014f);
+                Tube(p, "Metal_Grey", W(x1, 0.35f, z1), W(x0, 0.8f, z0), 0.014f);
+            }
+            // funnel: a closed square frustum (inside and outside faces), a round rim tube around the top
+            _funnel ??= FunnelMesh(a, b, top - bot);
+            Add(p, "Paint_Orange", _funnel, W(0, bot, 0), rot, Vector3.one);
             for (int i = 0; i < 4; i++)
             {
                 var q = rot * Quaternion.Euler(0, 90 * i, 0);
-                var mid = at + q * new Vector3(0, (top + bot) * 0.5f, (a + b) * 0.5f);
-                float slope = Mathf.Atan2(a - b, top - bot) * Mathf.Rad2Deg;
-                Box(p, "Paint_Orange", mid, q * Quaternion.Euler(slope, 0, 0), new Vector3((a + b) * 1.02f, Mathf.Sqrt((a - b) * (a - b) + (top - bot) * (top - bot)), 0.06f));
-                // rim
-                Box(p, "Metal_Dark", at + q * new Vector3(0, top + 0.04f, a), q, new Vector3(a * 2 + 0.12f, 0.1f, 0.1f));
+                Tube(p, "Metal_Grey", at + q * new Vector3(-a - 0.03f, top + 0.02f, a + 0.02f), at + q * new Vector3(a + 0.03f, top + 0.02f, a + 0.02f), 0.03f);
             }
-            // grate on top
-            for (int k = -2; k <= 2; k++) Box(p, "Metal_Dark", W(k * 0.38f, top + 0.06f, 0), rot, new Vector3(0.05f, 0.05f, 2.1f));
+            // fine grate on top
+            for (int k = -4; k <= 4; k++) Tube(p, "Metal_Dark", W(k * 0.22f, top + 0.03f, -a), W(k * 0.22f, top + 0.03f, a), 0.012f);
             // gravel already lying in the funnel
-            Add(p, "Stone", _cyl, W(0, top - 0.32f, 0), rot, new Vector3(1.3f, 0.08f, 1.3f));
-            // tail drum + skirt box under the funnel
-            Roll(p, "Metal_Grey", W(0, TailHeight, 0.2f), rot * Vector3.right, 0.16f, 0.95f);
-            Box(p, "Metal_Dark", W(0, bot - 0.08f, 0.2f), rot, new Vector3(0.5f, 0.16f, 0.5f));
+            Add(p, "Stone", _cyl, W(0, top - 0.3f, 0), rot, new Vector3(1.05f, 0.05f, 1.05f));   // inside the funnel walls
+            // outlet skirt down onto the belt
+            Box(p, "Metal_Dark", W(0, bot - 0.06f, 0.2f), rot, new Vector3(0.42f, 0.12f, 0.42f));
         }
 
         /// <summary>

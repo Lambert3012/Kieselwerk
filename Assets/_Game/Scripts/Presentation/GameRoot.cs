@@ -579,7 +579,7 @@ namespace KW.Presentation
                 double cap = Session.Stations.Throughput(v.Rec), up = Session.Stations.UpgradeCost(v.Rec);
                 long bun = Session.Network.Bunkered(v.Rec), bcap = Session.Network.BunkerCapacity(v.Rec);
                 string name = Texts.English ? d.nameEn : d.nameDe;
-                string jam = Session.Network.BunkerFull(v.Rec) ? Texts.L($"  ·  STAU – ausbauen, zweite Linie oder Trichter mit {InputGlyphs.Name("B")} ins Silo", $"  ·  JAM – upgrade, add a line or turn a hopper to the silo ({InputGlyphs.Name("B")})") : "";
+                string jam = Session.Network.BunkerFull(v.Rec) ? Texts.L("  ·  voll – der Rest läuft unverarbeitet weiter (ausbauen lohnt sich)", "  ·  full – the rest runs on unprocessed (an upgrade pays)") : "";
                 Hud.SetPrompt(double.IsInfinity(up) ? name + Texts.L(" · voll ausgebaut", " · fully upgraded") : Texts.L($"{name} ausbauen (+60 %)", $"Upgrade {name} (+60%)"),
                     (double.IsInfinity(up) ? "" : Texts.Money(up) + "  ·  ") + Texts.L($"×{d.factor:0.0#} wert · {Texts.Rate(cap)} Steine/s · Bunker {bun}/{bcap}", $"×{d.factor:0.0#} value · {Texts.Rate(cap)} stones/s · bunker {bun}/{bcap}")
                     + jam + Texts.L($"  ·  {InputGlyphs.Name("B")} Band → ", $"  ·  {InputGlyphs.Name("B")} belt → ") + Stations.TargetName(v.Rec.target));
@@ -1298,9 +1298,9 @@ namespace KW.Presentation
                 if (!Session.Network.BunkerFull(st)) continue;
                 var d = _cfg.Station(st.type);
                 string name = Texts.English ? d.nameEn : d.nameDe;
-                Hud.Toast(Texts.L($"STAU: {name} schafft nur {Texts.Rate(Session.Stations.Throughput(st))} Steine/s · ausbauen (E) oder einen Trichter mit {InputGlyphs.Name("B")} direkt ins Silo lenken",
-                                  $"JAM: {name} handles only {Texts.Rate(Session.Stations.Throughput(st))} stones/s · upgrade it (E) or turn a hopper straight to the silo ({InputGlyphs.Name("B")})"), true, 5f);
-                _snd.Play(_snd.Denied, 0.25f, 0.8f);
+                // belts never jam any more (03.12.): a full station lets the rest pass – a hint, no alarm
+                Hud.Toast(Texts.L($"{name} schafft nur {Texts.Rate(Session.Stations.Throughput(st))} Steine/s – der Rest läuft unverarbeitet weiter · ausbauen (E) bringt mehr Wert",
+                                  $"{name} handles only {Texts.Rate(Session.Stations.Throughput(st))} stones/s – the rest runs on unprocessed · upgrade it (E) for more value"), false, 5f);
                 _jamHintAt = Time.time + 300f;
                 return;
             }
@@ -1374,9 +1374,9 @@ namespace KW.Presentation
         string StageInfo(KW.Core.Economy.BeltLine line)
         {
             var net = Session.Network;
-            // belt scale: what it carries now of what it could (the slowest belt in a chain is the bottleneck)
-            string st = Texts.L($"  ·  Stufe {KW.Core.Economy.BeltNetwork.StageName(line.Stage)} · {Texts.Rate(line.Flow)}/{Texts.Rate(net.Capacity(line))} Steine/s",
-                                $"  ·  stage {KW.Core.Economy.BeltNetwork.StageName(line.Stage)} · {Texts.Rate(line.Flow)}/{Texts.Rate(net.Capacity(line))} stones/s");
+            // belt scale: what runs now and how fast (belts carry everything since 03.12.; a stage only adds speed)
+            string st = Texts.L($"  ·  Stufe {KW.Core.Economy.BeltNetwork.StageName(line.Stage)} · {Texts.Rate(line.Flow)} Steine/s · {net.SpeedOf(line):0.0} m/s",
+                                $"  ·  stage {KW.Core.Economy.BeltNetwork.StageName(line.Stage)} · {Texts.Rate(line.Flow)} stones/s · {net.SpeedOf(line):0.0} m/s");
             if (line.Stage >= KW.Core.Economy.BeltNetwork.StageCount - 1) return st;
             string next = KW.Core.Economy.BeltNetwork.StageName(line.Stage + 1);
             var r = net.CanUpgrade(line);
