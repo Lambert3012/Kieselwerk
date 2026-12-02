@@ -206,7 +206,7 @@ graph LR
 ## 5 Maschinen
 
 ### 5.1 Rollen (jede kann etwas, das die Hand nicht kann) ✅ (Phase 3)
-- 5.1.1 Greifarm: ~~sortiert am Band~~ ❌ (02.12.) → **Aufräumer**: sammelt lose Steine im Umkreis zurück aufs Band (18_VERBESSERUNGEN.md N1)
+- 5.1.1 Greifarm: ~~sortiert am Band~~ ❌ (02.12.) → **Aufräumer**: sammelt lose Steine im Umkreis zurück aufs Band
 - 5.1.2 Saugrohr: schnell auf flachen Stellen (Spill am Bergfuß)
 - 5.1.3 Bagger: löst Hänge → Steine rollen zum Fuß ⇄ 1.5.3
 - 5.1.4 Radlader: Mengen zum Trichter ⇄ 3.4

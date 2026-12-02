@@ -36,6 +36,16 @@ Shader "KW/Gravel"
         // between single instanced stones, so the heap reads as loose stones, not a textured surface
         float4 _KW_BedCenter;
         float _KW_BedStrength;
+        // loose stones (StoneSlots): inside the bed the ground sits one stone layer lower, so the top layer of
+        // single stones lies on it and picking one shows the stones (or the gap) below instead of a sinking mass
+        float _KW_BedSink;
+        float3 BedSinkWS(float3 pW, float gravel)
+        {
+            float d = distance(pW.xz, _KW_BedCenter.xz);
+            float k = _KW_BedStrength * saturate((_KW_BedCenter.w - d) / max(0.01, _KW_BedCenter.w * 0.3));
+            pW.y -= _KW_BedSink * k * saturate(gravel * 4.0);
+            return pW;
+        }
         TEXTURE2D(_GravelMap);    SAMPLER(sampler_GravelMap);
         TEXTURE2D(_GravelNormal); SAMPLER(sampler_GravelNormal);
         TEXTURE2D(_GravelRough);
@@ -81,12 +91,12 @@ Shader "KW/Gravel"
             Varyings vert(Attributes v)
             {
                 Varyings o;
-                VertexPositionInputs p = GetVertexPositionInputs(v.positionOS.xyz);
-                o.positionCS = p.positionCS;
-                o.positionWS = p.positionWS;
+                float3 pW = BedSinkWS(TransformObjectToWorld(v.positionOS.xyz), v.color.r);
+                o.positionCS = TransformWorldToHClip(pW);
+                o.positionWS = pW;
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 o.color = v.color;
-                o.fog = ComputeFogFactor(p.positionCS.z);
+                o.fog = ComputeFogFactor(o.positionCS.z);
                 return o;
             }
 
@@ -210,10 +220,10 @@ Shader "KW/Gravel"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection;
             float3 _LightPosition;
-            struct A { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
+            struct A { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 color : COLOR; };
             float4 vertShadow(A v) : SV_POSITION
             {
-                float3 pW = TransformObjectToWorld(v.positionOS.xyz);
+                float3 pW = BedSinkWS(TransformObjectToWorld(v.positionOS.xyz), v.color.r);
                 float3 nW = TransformObjectToWorldNormal(v.normalOS);
             #if _CASTING_PUNCTUAL_LIGHT_SHADOW
                 float3 lightDir = normalize(_LightPosition - pW);
@@ -240,8 +250,8 @@ Shader "KW/Gravel"
             HLSLPROGRAM
             #pragma vertex vertD
             #pragma fragment fragD
-            struct A { float4 positionOS : POSITION; };
-            float4 vertD(A v) : SV_POSITION { return TransformObjectToHClip(v.positionOS.xyz); }
+            struct A { float4 positionOS : POSITION; float4 color : COLOR; };
+            float4 vertD(A v) : SV_POSITION { return TransformWorldToHClip(BedSinkWS(TransformObjectToWorld(v.positionOS.xyz), v.color.r)); }
             half fragD() : SV_Target { return 0; }
             ENDHLSL
         }
@@ -254,9 +264,9 @@ Shader "KW/Gravel"
             HLSLPROGRAM
             #pragma vertex vertDN
             #pragma fragment fragDN
-            struct A { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
+            struct A { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 color : COLOR; };
             struct V { float4 positionCS : SV_POSITION; float3 normalWS : TEXCOORD0; };
-            V vertDN(A v) { V o; o.positionCS = TransformObjectToHClip(v.positionOS.xyz); o.normalWS = TransformObjectToWorldNormal(v.normalOS); return o; }
+            V vertDN(A v) { V o; o.positionCS = TransformWorldToHClip(BedSinkWS(TransformObjectToWorld(v.positionOS.xyz), v.color.r)); o.normalWS = TransformObjectToWorldNormal(v.normalOS); return o; }
             half4 fragDN(V i) : SV_Target { return half4(normalize(i.normalWS), 0); }
             ENDHLSL
         }

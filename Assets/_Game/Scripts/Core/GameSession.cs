@@ -21,6 +21,8 @@ namespace KW.Core
         public readonly EconomyConfig Config;
         public readonly PebbleField Field;
         public readonly SlideSimulation Slide;
+        /// <summary>Single loose stones per cell: the hand picks exact stones, the rest keep their place.</summary>
+        public readonly StoneSlots Slots;
         public readonly EconomyRules Economy;
         public readonly Machines Machines;
         public readonly Belts Belts;
@@ -59,6 +61,7 @@ namespace KW.Core
             world.Repose = config.reposeHeight;
             Field = WorldGenerator.Generate(world, out Slide);
             StartTotal = Field.Total;
+            Slots = new StoneSlots(Field, StoneSlots.LayerFor(config.pebblesPerMeter));
             Sectors = new Sectors(Field);   // before any save is applied: fields remember the fresh mountain
             config.GenerateTechSkills();
             Economy = new EconomyRules(config, state ?? new GameState());
@@ -216,6 +219,51 @@ namespace KW.Core
                 int extra = Digging.Dig(Field, Slide, x, z, Economy.DigRadius, Math.Min(Economy.Room - got, got));
                 if (extra > 0) { got += extra; r.Lucky = true; }
             }
+            return FinishScoop(got, r);
+        }
+
+        /// <summary>
+        /// How many single stones one grab may take (shovel size × mult, bucket room), and whether the lucky
+        /// grab ("crit") doubles it. The view then picks exactly that many stones and calls <see cref="ScoopPicked"/>.
+        /// </summary>
+        public int ScoopWant(int mult, out bool lucky)
+        {
+            lucky = false;
+            int room = Economy.Room;
+            if (room <= 0) return 0;
+            int want = Math.Min(room, Economy.Shovel.perScoop * Math.Max(1, mult));
+            int crit = State.Level("crit");
+            if (crit > 0 && Rng.NextDouble() < Config.critChancePerLevel * crit)
+            {
+                int more = Math.Min(room, want * 2);
+                lucky = more > want;
+                want = more;
+            }
+            return want;
+        }
+
+        /// <summary>
+        /// The hand took exactly these stones (cell + slot, see <see cref="StoneSlots"/>): each leaves its cell, the
+        /// rest of the heap stays where it is. Same bucket, junk and sort rolls as <see cref="Scoop"/>.
+        /// Stones that are gone already (a machine was faster) are skipped. Returns stones put in the bucket.
+        /// </summary>
+        public int ScoopPicked(IReadOnlyList<int> cells, IReadOnlyList<int> slots, bool lucky = false)
+        {
+            var r = new ScoopResult { Lucky = lucky };
+            int room = Economy.Room;
+            int got = 0;
+            for (int i = 0; i < cells.Count && got < room; i++)
+            {
+                if (!Slots.Pick(cells[i], slots[i])) continue;
+                got++;
+                Slide.Wake(cells[i]);
+            }
+            if (got == 0) r.Lucky = false;
+            return FinishScoop(got, r);
+        }
+
+        int FinishScoop(int got, ScoopResult r)
+        {
             r.Pebbles = Economy.AddToBag(got);
             if (r.Pebbles > 0) RollJunk(r.Pebbles, ref r);
             if (r.Pebbles > 0) RollSorts(r.Pebbles);

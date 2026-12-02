@@ -25,12 +25,14 @@
 **TO-DO in dieser Reihenfolge:**
 1. [ ] Figma: Board „Maschinen-Stufen I/II/III (Block F)“ im Art-Direction-File ist **halbfertig** (Komponente StageCard + 2 Instanzen, Starter-Limit) → aufräumen und fertig bauen (Teile in die Komponente, Instanzen nur `visible`; ein Aufruf; kein `whoami` vorher).
 2. [ ] Block F: eigene Rolle je Maschine (Greifarm = Aufräumer für lose Steine, Saugrohr flache Stellen, Bagger löst Hänge …). **Greifarm sortiert nicht** (Nutzer, 02.12.).
-3. [ ] Block F Ziel 90 % Maschinen-Anteil nach 120 min (jetzt ~80 %): späte Hand-Arbeit auf Leseband/Funde/Kernfels verlagern (18_VERBESSERUNGEN.md B7) + Sammelbefehle (B1).
+3. [ ] Block F Ziel 90 % Maschinen-Anteil nach 120 min (jetzt ~80 %): späte Hand-Arbeit auf Leseband/Funde/Kernfels verlagern + Sammelbefehle im Fuhrpark.
 4. [x] Stufe III: Bot-Check war zu streng (Endstufen-Bänder bündeln); III jetzt 2× Preis, bleibt Endspiel-Option (Bericht docs/balance/2026-12-01-bot-stufe3.txt).
 5. [ ] Bauwerkzeug Schritt 6: Bandpreis je Meter statt je Band + Bot (Vorsicht: erstes Band 12 € ist frühe Balance-Stütze).
 6. [ ] Ältere Punkte weiter unten (1.6 Rest, 1.7 Rest, Phase 4 GPU-Puffer, Credits, Issues schließen, Ton selbst anhören).
 7. [ ] `Assets/_Game/Models/Yard/Props/WheelLoader.fbx` ist nach einem headless-Lauf von `build_yard.py --only loader` binär verändert (gleicher Inhalt) – nicht committen oder bewusst neu bauen.
-8. [ ] Neue Ideen-Runde 02.12.: **`docs/plan/18_VERBESSERUNGEN.md`** (Wichtig A1–A12, Verbessern B1–B8, Neu N1–N15, Technik T1–T4, Empfehlung zur Reihenfolge).
+8. [ ] Ideen „was das Spiel geiler macht“: **`docs/plan/18_VERBESSERUNGEN.md`** (zweite Fassung, Top 5: Werfen, Steinrutsch, Klang je Sorte + Pick-Rhythmus, Kieselbuch + Aufschlagen, Radlader mit losen Steinen).
+9. [ ] **Lose Steine im Spiel prüfen (PC):** `StoneSlots` + loses Steinbett (`PebbleScatter.LooseBed`, Shader `_KW_BedSink`) sind ungetestet in Unity. Prüfen: Stein unter dem Fadenkreuz verschwindet einzeln, nichts sinkt nach; Übergang bei NearRadius; Spieler-Füße vs. Steinlage; Leistung. Abschalten zum Vergleich: `PebbleScatter.LooseBed = false`.
+10. [ ] **10 Hero-Kiesel einbauen (PC):** `Assets/_Game/Models/PebblesHero.fbx` + `Textures/Generated/Pebbles/` (je Albedo/Normal/Rough) als Materialien in `SliceBuilder` → Steinbett/LooseStones; Renders in `docs/art/kiesel/`. Neu bauen: `python tools/blender/build_hero_pebbles.py -- . --render` (pip-Modul `bpy`) oder `blender -b -P …`.
 Agent-Skripte neu: `AgentScripts/InfoShot.cs` (InfoShot, FleetShot, HopperFullShot, StageShot), `PileShot.cs`. Frische Welt im Editor: `GameRoot.SavesDisabled = true` + `NewGame` per Reflection.
 Hinweis: Unity-Play verändert `Assets/_Game/Materials/M_*.mat` und `docs/screenshots/unity-0x…` – nicht mitcommitten.
 (Ältere Zeilen darunter: Stand 01.12. vormittags.)

@@ -126,7 +126,7 @@ namespace KW.Presentation
                 Scatter.Meshes = PebbleMeshes.Length >= 16 ? System.Array.ConvertAll(pick, i => PebbleMeshes[i]) : PebbleMeshes;
                 Scatter.MeshesLow = PebbleMeshesLow != null && PebbleMeshesLow.Length >= 16 && PebbleMeshes.Length >= 16 ? System.Array.ConvertAll(pick, i => PebbleMeshesLow[i]) : null;
                 Scatter.Materials = ScatterMats;
-                Scatter.Init(Session.Field, Player.transform);
+                Scatter.Init(Session.Field, Player.transform, Session.Slots);
                 Terrain.CellsChanged += Scatter.CellsChanged;
                 Loose = new GameObject("LooseStones").AddComponent<LooseStones>();
                 Loose.transform.SetParent(transform, false);
@@ -770,7 +770,16 @@ namespace KW.Presentation
             }
             _tool.Swing();
             if (Treasures.TryCatchAt(hit, RatePerSec())) return;
-            int got = Session.Scoop(hit.x, hit.z, _scoopMult, _scoopRadius);
+            // loose bed: the shovel takes exactly the stones nearest to the crosshair, nothing else moves
+            bool loose = Scatter != null && Scatter.LooseAt(hit);
+            int got;
+            if (loose)
+            {
+                int want = Session.ScoopWant(_scoopMult, out bool lucky);
+                Scatter.FindNear(hit, Mathf.Max(0.3f, Session.Economy.DigRadius * _scoopRadius), want, _pickCells, _pickSlots);
+                got = Session.ScoopPicked(_pickCells, _pickSlots, lucky);
+            }
+            else got = Session.Scoop(hit.x, hit.z, _scoopMult, _scoopRadius);
             if (got <= 0)
             {
                 _snd.PlayAny(_snd.Pebble, 0.25f);
@@ -780,7 +789,7 @@ namespace KW.Presentation
             Terrain.MarkDug(cell);
             // a few stones break loose at the dig spot and roll down the heap
             // few stones: these exact stones are lifted out of the bed (below); bigger scoops break a few loose
-            if (got > SinglePickMax || Scatter == null) Loose?.Burst(hit, Downhill(hit), Mathf.Clamp(1 + got / 3, 1, 5), 1.6f);
+            if (!loose && (got > SinglePickMax || Scatter == null)) Loose?.Burst(hit, Downhill(hit), Mathf.Clamp(1 + got / 3, 1, 5), 1.6f);
             float big = Mathf.Log10(1 + got);
             _snd.PlayAny(_snd.Crunch, 0.55f + 0.15f * big);
             _snd.PlayAny(_snd.Pebble, 0.35f);
@@ -797,7 +806,7 @@ namespace KW.Presentation
                 // few stones: exactly that many real stones come loose and go into the bucket - "+1" is one stone
                 _fx.Dust(hit + Vector3.up * 0.05f, 0.3f, new Color(0.88f, 0.8f, 0.66f, 0.35f), 1 + got / 4);
                 // the stone under the crosshair (and its nearest neighbours for a bigger scoop) leaves the bed itself
-                int exact = Scatter != null ? Scatter.TakeNear(hit, Mathf.Max(0.3f, Session.Economy.DigRadius), got, _picked) : 0;
+                int exact = loose ? Scatter.CommitPicked(_picked) : Scatter != null ? Scatter.TakeNear(hit, Mathf.Max(0.3f, Session.Economy.DigRadius), got, _picked) : 0;
                 for (int i = 0; i < exact; i++)
                 {
                     var t = _picked[i];
@@ -805,7 +814,8 @@ namespace KW.Presentation
                         () => { _snd.PlayAny(_snd.Pebble, 0.22f, 0.2f); _tool.Catch(1f); Hud.PulseBag(); });
                 }
                 // the stones around it lose their hold: one or two come loose and roll into the gap / down the slope
-                if (Scatter != null && Loose != null)
+                // (not in the loose bed: there every stone stays exactly where it lies until you take it)
+                if (!loose && Scatter != null && Loose != null)
                 {
                     int n = Scatter.TakeNear(hit, 0.42f, UnityEngine.Random.value < 0.5f ? 1 : 2, _picked);
                     var down = Downhill(hit); down.y = 0;
@@ -823,6 +833,18 @@ namespace KW.Presentation
                     spot.y = Session.Field.SampleHeight(spot.x, spot.z) + 0.04f;
                     _fx.Pick(spot, bucket + UnityEngine.Random.insideUnitSphere * 0.05f, i * 0.05f, 0.62f + UnityEngine.Random.value * 0.2f,
                         () => { _snd.PlayAny(_snd.Pebble, 0.22f, 0.2f); _tool.Catch(1f); Hud.PulseBag(); });   // each stone clacks into the bucket and weighs it down
+                }
+            }
+            else if (loose)
+            {
+                // a big scoop: every taken stone leaves the bed; the first dozen fly into the bucket one by one
+                int lifted = Scatter.CommitPicked(_picked);
+                _fx.Dust(hit + Vector3.up * 0.15f, 0.5f + Session.Economy.DigRadius * 0.4f, new Color(0.88f, 0.8f, 0.66f, 0.45f), 2 + Mathf.RoundToInt(big));
+                for (int i = 0; i < Mathf.Min(lifted, SinglePickMax); i++)
+                {
+                    var t = _picked[i];
+                    _fx.PickExact(t.M, t.Mesh, t.Mat, t.Seed, bucket + UnityEngine.Random.insideUnitSphere * 0.06f, i * 0.03f,
+                        () => { _snd.PlayAny(_snd.Pebble, 0.18f, 0.2f); _tool.Catch(0.8f); Hud.PulseBag(0.7f); });
                 }
             }
             else
@@ -1377,6 +1399,7 @@ namespace KW.Presentation
             Graphics.RenderMesh(new RenderParams(_hoverMat) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off }, mesh, 0, grown);
         }
         readonly List<PebbleScatter.Taken> _picked = new List<PebbleScatter.Taken>();
+        readonly List<int> _pickCells = new List<int>(), _pickSlots = new List<int>();
 
         /// <summary>What the player stands on: 0 gravel/sand (terrain), 1 concrete/wood, 2 steel.</summary>
         int Surface()
