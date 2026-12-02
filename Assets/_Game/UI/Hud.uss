@@ -309,20 +309,44 @@
 .rush { position: absolute; left: 28px; top: 184px; border-left-width: 4px; border-left-color: rgb(255, 214, 77); padding: 8px 14px; }
 .rush-text { font-size: 18px; color: rgb(255, 214, 77); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); }
 /* slot machine "Steinreich" (SlotPanel) */
-.slot-cab { border-color: rgba(242, 183, 5, 0.35); align-items: stretch; }
-.slot-title { font-size: 30px; color: rgb(242, 183, 5); -unity-text-align: middle-center; margin-bottom: 12px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); }
-.slot-window { flex-direction: row; justify-content: space-between; padding: 10px; border-radius: 12px; background-color: rgb(24, 22, 19); border-width: 3px; border-color: rgb(150, 146, 140); }
-.slot-reel { width: 128px; height: 150px; border-radius: 8px; background-color: rgb(238, 232, 218); align-items: center; justify-content: center; border-width: 3px; border-color: rgba(0, 0, 0, 0); }
-.slot-reel.win { border-color: rgb(242, 183, 5); background-color: rgb(255, 244, 200); }
-.slot-reel-img { width: 110px; height: 110px; }
-.slot-reel-name { font-size: 12px; -unity-font-style: bold; color: rgb(60, 52, 40); }
-.slot-result { font-size: 20px; -unity-font-style: bold; -unity-text-align: middle-center; margin-top: 12px; min-height: 30px; color: rgba(246, 243, 236, 0.8); }
+.slot-cab { border-color: rgba(242, 183, 5, 0.5); align-items: stretch; background-color: rgb(56, 40, 30); }
+.slot-bulbs { flex-direction: row; justify-content: space-between; margin-bottom: 8px; }
+.slot-bulb { width: 14px; height: 14px; border-radius: 7px; background-color: rgb(90, 72, 46); }
+.slot-bulb.on { border-width: 2px; border-color: rgba(255, 255, 255, 0.55); }
+.slot-title { font-size: 30px; color: rgb(242, 183, 5); -unity-text-align: middle-center; margin-bottom: 10px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); -unity-text-outline-width: 1px; -unity-text-outline-color: rgb(120, 50, 10); }
+.slot-window-row { flex-direction: row; align-items: center; }
+.slot-window { flex-direction: row; justify-content: space-between; padding: 8px; border-radius: 12px; background-color: rgb(20, 18, 15); border-width: 4px; border-color: rgb(170, 166, 158); flex-grow: 1; }
+.slot-reel { width: 120px; height: 186px; border-radius: 8px; background-color: rgb(238, 232, 218); overflow: hidden; border-width: 3px; border-color: rgba(0, 0, 0, 0); transition-property: border-color, background-color; transition-duration: 0.12s; }
+.slot-reel.win { border-color: rgb(255, 205, 40); background-color: rgb(255, 244, 196); }
+.slot-reel.tense { border-color: rgb(255, 80, 40); background-color: rgb(255, 228, 210); }
+.slot-reel.landed { border-color: rgb(255, 255, 255); }
+.slot-cell { position: absolute; left: 0; right: 0; height: 118px; align-items: center; justify-content: center; }
+.slot-cell.blur { opacity: 0.6; scale: 1 1.18; }
+.slot-reel-img { width: 92px; height: 92px; }
+.slot-reel-name { font-size: 11px; -unity-font-style: bold; color: rgb(60, 52, 40); }
+.slot-payline { position: absolute; left: 4px; right: 4px; top: 50%; height: 3px; margin-top: -1px; background-color: rgba(220, 40, 30, 0.75); }
+.slot-lever { width: 46px; height: 230px; margin-left: 10px; align-items: center; }
+.slot-lever-rod { position: absolute; top: 24px; bottom: 30px; width: 8px; border-radius: 4px; background-color: rgb(190, 190, 196); }
+.slot-lever-knob { width: 40px; height: 40px; border-radius: 20px; background-color: rgb(210, 30, 24); border-width: 3px; border-color: rgb(255, 120, 100); }
+.slot-lever:hover .slot-lever-knob { background-color: rgb(240, 50, 40); }
+.slot-wincount { font-size: 38px; color: rgb(255, 214, 77); -unity-text-align: middle-center; min-height: 48px; margin-top: 10px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); -unity-text-outline-width: 1px; -unity-text-outline-color: rgb(110, 60, 10); }
+.slot-result { font-size: 18px; -unity-font-style: bold; -unity-text-align: middle-center; min-height: 26px; color: rgba(246, 243, 236, 0.8); }
 .slot-result.win { color: rgb(160, 214, 120); }
-.slot-result.jackpot { color: rgb(255, 214, 77); font-size: 28px; }
-.slot-bet-row { flex-direction: row; align-items: center; justify-content: center; margin-top: 10px; }
+.slot-result.jackpot { color: rgb(255, 214, 77); font-size: 24px; }
+.slot-bet-row { flex-direction: row; align-items: center; justify-content: center; margin-top: 6px; }
 .slot-bet-box { align-items: center; width: 200px; }
 .slot-bet { font-size: 26px; color: rgb(255, 214, 77); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); }
 .slot-step { width: 44px; height: 44px; border-radius: 22px; background-color: rgb(70, 64, 56); font-size: 26px; -unity-text-align: middle-center; -unity-font-style: bold; }
 .slot-step:hover { background-color: rgb(96, 88, 76); }
 .slot-pay-row { flex-direction: row; align-items: center; margin-top: 6px; }
 .slot-pay-icon { width: 30px; height: 30px; }
+.slot-overlay { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.slot-flash { position: absolute; left: -40px; top: -40px; right: -40px; bottom: -40px; background-color: rgb(255, 246, 210); opacity: 0; display: none; }
+.slot-banner { position: absolute; left: 0; right: 0; top: 34%; font-size: 72px; -unity-text-align: middle-center; display: none;
+               -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf");
+               -unity-text-outline-width: 3px; -unity-text-outline-color: rgb(80, 30, 5); }
+.slot-coin { position: absolute; left: 0; top: 0; }
+/* pick chain next to the crosshair (Hud.SetChain) */
+.chain { position: absolute; left: 50%; top: 50%; margin-left: 26px; margin-top: -34px; font-size: 30px; color: rgb(255, 255, 255);
+         -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf");
+         -unity-text-outline-width: 1px; -unity-text-outline-color: rgba(30, 20, 10, 0.85); transform-origin: left center; }

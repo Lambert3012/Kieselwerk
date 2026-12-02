@@ -191,6 +191,10 @@ namespace KW.Presentation.UI
             _cross = new VisualElement();
             _cross.AddToClassList("crosshair");
             Root.Add(_cross);
+            _chain = new Label();
+            _chain.AddToClassList("chain");
+            _chain.pickingMode = PickingMode.Ignore;
+            Root.Add(_chain);
             _prompt = new VisualElement();
             _prompt.AddToClassList("prompt");
             var pb = new VisualElement();
@@ -261,6 +265,42 @@ namespace KW.Presentation.UI
         }
 
         public void PulseMoney() => _pulseTimer = 0.35f;
+
+        // ---- pick chain ("×12" next to the crosshair): pops on every stone, warms up from white to gold to orange
+        Label _chain;
+        float _chainAge = 99f, _chainHold;
+        int _chainN;
+
+        /// <summary>The pick chain grew to n (0 = broken). Shown from 3 on; a milestone (every 25) pops extra big.</summary>
+        public void SetChain(int n)
+        {
+            if (n <= 0) { _chainHold = Mathf.Min(_chainHold, 0.25f); return; }
+            _chainN = n;
+            _chainAge = n % 25 == 0 ? -0.15f : 0f;   // milestone: a longer, bigger pop
+            _chainHold = 1.3f;
+            _chain.text = "×" + n;
+        }
+
+        void TickChain(float dt)
+        {
+            _chainAge += dt;
+            _chainHold -= dt;
+            bool show = _chainN >= 3 && _chainHold > 0;
+            _chain.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!show) return;
+            float heat = Mathf.Clamp01(_chainN / 40f);
+            var cold = new Color(1f, 1f, 1f);
+            var gold = new Color(1f, 0.84f, 0.3f);
+            var hot = new Color(1f, 0.45f, 0.12f);
+            _chain.style.color = heat < 0.5f ? Color.Lerp(cold, gold, heat * 2f) : Color.Lerp(gold, hot, heat * 2f - 1f);
+            // elastic pop, bigger for longer chains; wobble a little when hot
+            float a = Mathf.Max(0f, _chainAge);
+            float pop = (0.55f + 0.5f * heat + (_chainAge < 0 ? 0.6f : 0f)) * Mathf.Exp(-a * 11f) * Mathf.Cos(a * 24f);
+            float s = 1f + pop + heat * 0.25f;
+            _chain.style.scale = new Scale(new Vector3(s, s, 1));
+            _chain.style.rotate = new Rotate(new Angle(Mathf.Sin(Time.unscaledTime * 31f) * 4f * heat * Mathf.Exp(-a * 3f)));
+            _chain.style.opacity = Mathf.Clamp01(_chainHold / 0.35f);
+        }
         float _bagPulse;
         /// <summary>A stone landed in the bucket: the bucket ring and count pump once.</summary>
         public void PulseBag(float k = 1f) => _bagPulse = Mathf.Max(_bagPulse, 0.22f * Mathf.Clamp(k, 0.3f, 1.5f));
@@ -509,6 +549,7 @@ namespace KW.Presentation.UI
             _pulseTimer -= dt;
             _money.EnableInClassList("pulse", _pulseTimer > 0);
             TickCoins(dt);
+            TickChain(dt);
             _bagPulse = Mathf.Max(0, _bagPulse - dt);
             float bp = 1f + _bagPulse * 0.9f;
             _bagRing.style.scale = new Scale(new Vector3(bp, bp, 1));

@@ -29,6 +29,13 @@ namespace KW.Presentation.Audio
         public AudioClip Pour, SiloRumble, Click, Buy, Denied, Wind, SlideLoop, Thud, Ring, Land, RoomTone, Whoosh;
         /// <summary>Machine engine loops (played by each machine from its own 3D source).</summary>
         public AudioClip DieselLoop, ServoLoop, VacuumLoop;
+        /// <summary>Reward sounds (JuiceSounds): keyboard-switch "thock" picks up a pentatonic scale, pops, the till.</summary>
+        public AudioClip[] JuicePick, JuicePop, JuiceTap;
+        public AudioClip JuiceKaChing, JuiceUpgrade, JuiceChain;
+        /// <summary>Slot machine "Steinreich" (SlotSounds).</summary>
+        public AudioClip SlotLever, SlotSpinLoop, SlotRiser, SlotLose, SlotTick, SlotJackpot, SlotFanfare;
+        public AudioClip[] SlotStop, SlotWin, SlotCoin;
+        AudioSource _slotLoop;
         float _slideTarget, _duck = 1f, _duckHold, _creakT = 6f;
         public float Effects = 1f, Ambience = 0.7f;
         /// <summary>Pitch of world sounds (follows the slow motion: 1 = normal).</summary>
@@ -83,6 +90,36 @@ namespace KW.Presentation.Audio
             ServoLoop = MakeServo("servo", rng);
             VacuumLoop = MakeNoiseLoop("vacuum", rng, 2.5f, 0.09f, 0.35f);
             _dry.Add(Click); _dry.Add(Denied); _dry.Add(Buy);
+            JuicePick = new AudioClip[JuiceSounds.Steps.Length];
+            for (int i = 0; i < JuicePick.Length; i++) JuicePick[i] = Clip("jpick" + i, JuiceSounds.Pick(i));
+            JuicePop = new AudioClip[3];
+            for (int i = 0; i < 3; i++) JuicePop[i] = Clip("jpop" + i, JuiceSounds.Pop(i));
+            JuiceTap = new AudioClip[3];
+            for (int i = 0; i < 3; i++) JuiceTap[i] = Clip("jtap" + i, JuiceSounds.Tap(i));
+            JuiceKaChing = Clip("jkaching", JuiceSounds.KaChing());
+            JuiceUpgrade = Clip("jupgrade", JuiceSounds.Upgrade());
+            JuiceChain = Clip("jchain", JuiceSounds.ChainBonus());
+            SlotLever = Clip("slever", SlotSounds.Lever());
+            SlotSpinLoop = Clip("sspin", SlotSounds.SpinLoop(), true);
+            SlotRiser = Clip("sriser", SlotSounds.Riser());
+            SlotLose = Clip("slose", SlotSounds.Lose());
+            SlotTick = Clip("stick", SlotSounds.Tick());
+            SlotJackpot = Clip("sjackpot", SlotSounds.JackpotBell());
+            SlotFanfare = Clip("sfanfare", SlotSounds.Fanfare());
+            SlotStop = new AudioClip[3];
+            SlotWin = new AudioClip[3];
+            SlotCoin = new AudioClip[3];
+            for (int i = 0; i < 3; i++)
+            {
+                SlotStop[i] = Clip("sstop" + i, SlotSounds.ReelStop(i));
+                SlotWin[i] = Clip("swin" + i, SlotSounds.Win(i));
+                SlotCoin[i] = Clip("scoin" + i, SlotSounds.Coin(i));
+            }
+            foreach (var c in JuicePick) _dry.Add(c);
+            foreach (var c in new[] { JuiceKaChing, JuiceUpgrade, JuiceChain, SlotLever, SlotRiser, SlotLose, SlotTick, SlotJackpot, SlotFanfare }) _dry.Add(c);
+            foreach (var c in SlotStop) _dry.Add(c);
+            foreach (var c in SlotWin) _dry.Add(c);
+            foreach (var c in SlotCoin) _dry.Add(c);
 
             _voices = new Voice[32];
             for (int i = 0; i < _voices.Length; i++)
@@ -97,6 +134,21 @@ namespace KW.Presentation.Audio
             _ambience = Loop(Wind, 0.22f);
             _room = Loop(RoomTone, 0.16f);
             _slide = Loop(SlideLoop, 0f);
+            _slotLoop = gameObject.AddComponent<AudioSource>();
+            _slotLoop.clip = SlotSpinLoop;
+            _slotLoop.loop = true;
+            _slotLoop.spatialBlend = 0;
+            _slotLoop.playOnAwake = false;
+        }
+
+        /// <summary>The reels' rattle while any reel runs; pitch rises a little with the reels still turning.</summary>
+        public void SlotSpin(bool on, int reelsRunning = 3)
+        {
+            if (_slotLoop == null || BatchMute.Active) return;
+            if (!on) { if (_slotLoop.isPlaying) _slotLoop.Stop(); return; }
+            _slotLoop.volume = 0.32f * Effects;
+            _slotLoop.pitch = 0.9f + 0.08f * reelsRunning;
+            if (!_slotLoop.isPlaying) _slotLoop.Play();
         }
 
         // soft distance curve: full up to 1/8 of max, then a gentle slope (no hard silence at the edge)
@@ -115,10 +167,24 @@ namespace KW.Presentation.Audio
             return s;
         }
 
-        public void Play(AudioClip clip, float volume = 1f, float pitch = 1f, float delay = 0f) => StartVoice(clip, volume, pitch, delay, null, 0, false);
+        public void Play(AudioClip clip, float volume = 1f, float pitch = 1f, float delay = 0f)
+        {
+            StartVoice(clip, volume, pitch, delay, null, 0, false);
+            LayerReward(clip, volume, delay);
+        }
+
+        /// <summary>Every reward chime (Buy: purchases, finds, milestones) gets the satisfying double key press under it.</summary>
+        void LayerReward(AudioClip clip, float volume, float delay)
+        {
+            if (clip != null && clip == Buy && JuiceUpgrade != null) StartVoice(JuiceUpgrade, volume * 0.75f, 1f, delay, null, 0, true);
+        }
 
         /// <summary>An interface sound: dry (no hall), not slowed by the slow motion.</summary>
-        public void PlayUi(AudioClip clip, float volume = 1f, float pitch = 1f, float delay = 0f) => StartVoice(clip, volume, pitch, delay, null, 0, true);
+        public void PlayUi(AudioClip clip, float volume = 1f, float pitch = 1f, float delay = 0f)
+        {
+            StartVoice(clip, volume, pitch, delay, null, 0, true);
+            LayerReward(clip, volume, delay);
+        }
 
         /// <summary>A sound at a place in the world: heard from its side and softer with distance (maxDistance metres).</summary>
         public void PlayAt(AudioClip clip, Vector3 at, float volume = 1f, float pitch = 1f, float maxDistance = 40f, float delay = 0f) =>

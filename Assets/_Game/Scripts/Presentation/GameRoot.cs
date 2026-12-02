@@ -739,6 +739,7 @@ namespace KW.Presentation
             _achTimer += dt;
             if (_achTimer >= 1f) { _achTimer = 0; Session.CheckAchievements(); }
             AnimateSlotMachine(dt);
+            if (_chain > 0 && Time.time - _chainAt > ChainWindow) { _chain = 0; Hud.SetChain(0); }
 
             _tool.SetTools(State.Level("shov"), State.Level("bin"));
             _tool.SetFill(Session.Economy.Capacity > 0 ? State.bag / (float)Session.Economy.Capacity : 0);
@@ -807,6 +808,7 @@ namespace KW.Presentation
                 return;
             }
             Terrain.MarkDug(cell);
+            PickChain(got);
             // a few stones break loose at the dig spot and roll down the heap
             // few stones: these exact stones are lifted out of the bed (below); bigger scoops break a few loose
             if (!loose && (got > SinglePickMax || Scatter == null)) Loose?.Burst(hit, Downhill(hit), Mathf.Clamp(1 + got / 3, 1, 5), 1.6f);
@@ -942,6 +944,8 @@ namespace KW.Presentation
             for (int i = 0; i < k; i++)
                 _fx.Fly(from + UnityEngine.Random.insideUnitSphere * 0.25f, bucket, 0.45f + UnityEngine.Random.value * 0.1f, 1.0f, i * 0.025f, 0.55f);
             _snd.Play(_snd.Pour, 0.55f, 1.1f);
+            _snd.PlayUi(_snd.JuicePop[UnityEngine.Random.Range(0, _snd.JuicePop.Length)], 0.6f);
+            for (int i = 1; i < Mathf.Min(5, 1 + added / 20); i++) _snd.PlayUi(_snd.JuicePick[Mathf.Min(i * 2, _snd.JuicePick.Length - 1)], 0.3f, 1f, i * 0.07f);
             _tool.Swing();
             Hud.Popup("+" + Texts.Count(added), new Vector2(0.53f, 0.52f));
             if (eco.BagFull) Hud.Toast(Texts.Name(eco.Container) + Texts.L(" voll · zum Silo oder Trichter", " full · to the silo or a hopper"), true, 2.2f);
@@ -1172,7 +1176,12 @@ namespace KW.Presentation
                 if (onScreen) Hud.Popup("+" + Texts.Money(_siloAcc), from);
                 // a few coins fly into the counter, quieter than a hand sale
                 int fly = Mathf.Clamp(2 + Mathf.RoundToInt(Mathf.Log(1 + (float)_siloAcc * 10, 2) * 0.8f), 2, 8);
-                Hud.CoinsToCounter(from, fly, i => _snd.PlayUi(_snd.Coin[i % _snd.Coin.Length], 0.12f, 1.1f + i * 0.04f));
+                Hud.CoinsToCounter(from, fly, i =>
+                {
+                    _snd.PlayUi(_snd.Coin[i % _snd.Coin.Length], 0.09f, 1.1f + i * 0.04f);
+                    _snd.PlayUi(_snd.JuicePick[Mathf.Min(i + 2, _snd.JuicePick.Length - 1)], 0.16f);
+                });
+                Hud.PulseMoney();
                 Hud.SetMoney(State.money, 0);
             }
             _siloAcc = 0;
@@ -1265,7 +1274,7 @@ namespace KW.Presentation
             _fx.CoinBurst(at + Vector3.up * 0.4f, coins);
             _fx.Dust(at, 1.6f, new Color(0.85f, 0.8f, 0.7f, 0.6f), 6);
             for (int i = 0; i < 6; i++) _snd.PlayAt(_snd.Coin[i % _snd.Coin.Length], at, 0.5f, 1f + i * 0.04f, 45f, i * 0.05f);
-            _snd.Play(_snd.Buy, 0.25f, 1f, 0.12f);
+            _snd.PlayUi(_snd.JuiceKaChing, 0.55f);
             var sp = _cam.WorldToViewportPoint(at + Vector3.up * 1.5f);
             var from = sp.z > 0 ? new Vector2(sp.x, sp.y) : new Vector2(0.5f, 0.6f);
             Hud.Popup("+" + Texts.Money(v), from, true);
@@ -1273,10 +1282,43 @@ namespace KW.Presentation
             Hud.PulseMoney();
             // coins fly into the cash counter, each one clinks a little higher
             int fly = Mathf.Clamp(4 + Mathf.RoundToInt(Mathf.Log(1 + (float)v * 10, 2) * 1.6f), 4, 22);
-            Hud.CoinsToCounter(from, fly, i => _snd.PlayUi(_snd.Coin[i % _snd.Coin.Length], 0.26f, 1.05f + i * 0.035f));
+            // each coin landing in the counter is a key press one step higher: the sale "plays" a little run
+            Hud.CoinsToCounter(from, fly, i =>
+            {
+                _snd.PlayUi(_snd.Coin[i % _snd.Coin.Length], 0.16f, 1.05f + i * 0.035f);
+                _snd.PlayUi(_snd.JuicePick[Mathf.Min(i, _snd.JuicePick.Length - 1)], 0.32f);
+            });
             Player.Shake = Mathf.Max(Player.Shake, 0.03f);
             FovPunch(1.2f);
             _moneyHold = 0;
+        }
+
+        // ------------------------------------------------------------------ pick chain (reward feel, user 02.12.)
+        int _chain;
+        float _chainAt = -99f;
+        float ChainWindow => Mathf.Max(0.9f, Session.Economy.DigCooldown * 2.4f);
+
+        /// <summary>
+        /// Every grab is a satisfying key-press "thock"; grabs in quick succession climb a pentatonic scale (it always
+        /// sounds like a melody), the HUD shows the chain and every 25th grab plays a little run and pops.
+        /// </summary>
+        void PickChain(int got)
+        {
+            float now = Time.time;
+            _chain = now - _chainAt <= ChainWindow ? _chain + 1 : 1;
+            _chainAt = now;
+            int n = _snd.JuicePick.Length;
+            int i = _chain - 1;
+            int step = i < n ? i : n - 5 + (i - (n - 5)) % 5;     // climb, then keep circling the top of the scale
+            _snd.PlayUi(_snd.JuicePick[step], 0.5f + 0.1f * Mathf.Log10(1 + got), 1f);
+            Hud.SetChain(_chain);
+            if (_chain % 25 == 0)
+            {
+                _snd.PlayUi(_snd.JuiceChain, 0.6f);
+                Hud.Popup(Texts.L($"KETTE ×{_chain}!", $"CHAIN ×{_chain}!"), new Vector2(0.56f, 0.6f), true);
+                FovPunch(-1.6f);
+                Player.Shake = Mathf.Max(Player.Shake, 0.03f);
+            }
         }
 
         // ------------------------------------------------------------------ slot machine "Steinreich"
@@ -1286,49 +1328,60 @@ namespace KW.Presentation
         readonly bool[] _reelRunning = new bool[3];
         float _leverT = -1f;
 
+        Light _slotLight;
+        float _slotParty;          // > 0: the cabinet's lights party after a win (seconds left)
+        int _slotPartyLevel;
+
         void HookSlots()
         {
             var sp = Shop.Slots;
+            sp.Snd = _snd;             // the page plays lever, reels, riser, bells, coins and fanfare itself
             if (SlotMachine != null)
             {
                 _lever = Deep(SlotMachine, "Lever");
                 if (_lever != null) _leverRest = _lever.localRotation;
                 for (int i = 0; i < 3; i++) _reels[i] = Deep(SlotMachine, "Reel_" + i);
+                // a warm light in the marquee: chases while spinning, goes wild after a win
+                var lg = new GameObject("SlotLight");
+                lg.transform.SetParent(SlotMachine, false);
+                lg.transform.localPosition = new Vector3(0, 1.6f, -0.6f);
+                _slotLight = lg.AddComponent<Light>();
+                _slotLight.type = LightType.Point;
+                _slotLight.range = 4.5f;
+                _slotLight.intensity = 0.6f;
+                _slotLight.color = new Color(1f, 0.85f, 0.55f);
+                _slotLight.shadows = LightShadows.None;
             }
             sp.Started += s =>
             {
                 Save();                                    // the bet is gone: no reloading a lost spin
-                _snd.PlayUi(_snd.Coin[0], 0.5f, 0.85f);
-                _snd.PlayUi(_snd.Creak[0], 0.35f, 1.3f, 0.08f);
                 _leverT = 0f;
                 for (int i = 0; i < 3; i++) _reelRunning[i] = true;
                 Hud.SetMoney(State.money - s.Win, 0);
             };
-            sp.ReelStopped += i =>
-            {
-                _reelRunning[i] = false;
-                _snd.PlayUi(_snd.Click, 0.55f, 0.75f + 0.08f * i);
-            };
+            sp.ReelStopped += i => _reelRunning[i] = false;
             sp.Finished += s =>
             {
                 Hud.SetMoney(State.money, 0);
                 if (s.Win <= 0) return;
-                int n = s.Jackpot ? 12 : Mathf.Clamp(1 + Mathf.RoundToInt(Mathf.Log((float)s.Multiplier + 1f, 2f) * 2f), 1, 8);
-                for (int i = 0; i < n; i++) _snd.PlayUi(_snd.Coin[i % _snd.Coin.Length], 0.45f, 1f + 0.06f * (i % 5), 0.07f * i);
-                if (s.Jackpot)
+                int level = s.Jackpot ? 4 : s.Multiplier >= 50 ? 3 : s.Multiplier >= 10 ? 2 : 1;
+                _slotParty = level == 1 ? 1.2f : level == 2 ? 2.5f : level == 3 ? 3.5f : 6f;
+                _slotPartyLevel = level;
+                if (SlotMachine != null)
                 {
-                    _snd.PlayUi(_snd.Ring, 0.8f, 1.2f);
-                    _snd.PlayUi(_snd.Buy, 0.7f, 0.8f, 0.3f);
-                    Hud.Toast(Texts.L($"JACKPOT! Drei Diamanten · +{Texts.Money(s.Win)}", $"JACKPOT! Three diamonds · +{Texts.Money(s.Win)}"), true, 5f);
+                    // coins spill out of the tray in the yard
+                    var tray = SlotMachine.TransformPoint(new Vector3(0, 0.35f, -0.4f));
+                    _fx.CoinBurst(tray, level == 1 ? 6 : level == 2 ? 20 : level == 3 ? 35 : 60);
                 }
-                else if (s.Multiplier >= 25) _snd.PlayUi(_snd.Buy, 0.5f, 1.1f);
+                if (level >= 3) { Player.Shake = Mathf.Max(Player.Shake, 0.05f); FovPunch(1.5f); }
             };
-            sp.Refused += () => _snd.PlayUi(_snd.Denied, 0.4f);
         }
 
-        /// <summary>The cabinet in the yard: the lever swings down and back, the drums turn until their reel stops.</summary>
+        /// <summary>The cabinet in the yard: the lever swings down and back, the drums turn until their reel stops,
+        /// the marquee light chases while spinning and goes wild (rainbow for the jackpot) after a win.</summary>
         void AnimateSlotMachine(float dt)
         {
+            if (!Shop.IsOpen) _snd.SlotSpin(false);
             if (_leverT >= 0f && _lever != null)
             {
                 _leverT += dt;
@@ -1336,8 +1389,25 @@ namespace KW.Presentation
                 _lever.localRotation = _leverRest * Quaternion.Euler(-65f * Mathf.SmoothStep(0, 1, k), 0, 0);
                 if (_leverT > 0.65f) { _leverT = -1f; _lever.localRotation = _leverRest; }
             }
+            bool spinning = false;
             for (int i = 0; i < 3; i++)
-                if (_reelRunning[i] && _reels[i] != null) _reels[i].localRotation *= Quaternion.Euler(900f * dt, 0, 0);
+                if (_reelRunning[i] && _reels[i] != null) { _reels[i].localRotation *= Quaternion.Euler(900f * dt, 0, 0); spinning = true; }
+            if (_slotLight == null) return;
+            float t = Time.time;
+            if (_slotParty > 0f)
+            {
+                _slotParty -= dt;
+                _slotLight.color = _slotPartyLevel == 4 ? Color.HSVToRGB(Mathf.Repeat(t * 1.3f, 1f), 0.8f, 1f)
+                    : ((int)(t * 10f) % 2 == 0 ? new Color(1f, 0.8f, 0.3f) : new Color(1f, 0.95f, 0.8f));
+                _slotLight.intensity = (_slotPartyLevel >= 3 ? 3.5f : 2.2f) * (0.6f + 0.4f * Mathf.Abs(Mathf.Sin(t * 14f)));
+                _slotLight.range = _slotPartyLevel >= 3 ? 9f : 6f;
+            }
+            else
+            {
+                _slotLight.color = new Color(1f, 0.85f, 0.55f);
+                _slotLight.intensity = spinning ? 1.2f + 0.6f * Mathf.Sin(t * 25f) : 0.55f + 0.1f * Mathf.Sin(t * 2f);
+                _slotLight.range = 4.5f;
+            }
         }
 
         void ToggleShop()
