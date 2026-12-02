@@ -28,6 +28,9 @@ namespace KW.Presentation.World
             public int Lanes = 1;                                          // belt stage III/IV: stones side by side
             public int Stage;                                              // 0..3 = I..IV: cleat colour
             public float Speed = 1.1f, CleatOffset;                        // this belt's speed (stage) and cleat phase
+            public Material GurtMat;                                       // own copy: its texture runs with this belt's speed
+            public float GurtPhase;
+            public int GurtStage = -1;
             public uint NextId;
             public float VisualAcc;
             public long CarriedSeen;
@@ -57,6 +60,11 @@ namespace KW.Presentation.World
         Material[] _stoneMats;
         Material _cleatMat;
         Material[] _cleatMats;
+        Material _gurtBase;
+        readonly Texture2D[] _gurtTex = new Texture2D[4];
+        /// <summary>Belt redesign 03.12. (user: "new, slimmer, smoother"): gurt half width, flat middle, texture tile, height.</summary>
+        public const float GurtHalf = 0.32f, GurtFlat = 0.13f, GurtTile = 0.5f, GurtY = 0.13f;
+        static readonly float WingRise = Mathf.Tan(24f * Mathf.Deg2Rad);
         Mesh _cube, _cyl;
         float _beltOffset;
         GameObject _ghost;
@@ -139,6 +147,11 @@ namespace KW.Presentation.World
                 _cleatMats[i].SetColor("_EmissionColor", Color.black);
                 _cleatMats[i].SetFloat("_Smoothness", 0.3f);
             }
+            _gurtBase = new Material(lit != null ? lit : _cleatMat) { name = "M_BeltGurt" };
+            _gurtBase.SetColor("_BaseColor", Color.white);
+            _gurtBase.SetColor("_EmissionColor", Color.black);
+            _gurtBase.SetFloat("_Smoothness", 0.22f);
+            for (int i = 0; i < 4; i++) _gurtTex[i] = GurtTexture(i == 0 ? new Color(0.55f, 0.53f, 0.5f) : stageCol[i]);
             var tmp = GameObject.CreatePrimitive(PrimitiveType.Cube);
             _cube = tmp.GetComponent<MeshFilter>().sharedMesh;
             Destroy(tmp);
@@ -255,6 +268,86 @@ namespace KW.Presentation.World
                 BuildBelt(parts, g, i == 0, i == line.Segs.Count - 1);
                 if (i == 0 && g != line) { line.Access = g.Access; line.WalkFrom = g.WalkFrom; }
             }
+            BuildGurt(line);
+        }
+
+        /// <summary>Height of the gurt surface `right` metres from the middle (flat middle, wings rise at 24 degrees).</summary>
+        public static float TroughY(float right) => GurtY + Mathf.Max(0f, Mathf.Abs(right) - GurtFlat) * WingRise;
+
+        /// <summary>The running belt: a troughed strip over every section (top run, both faces) and a flat return run
+        /// underneath, one mesh with its own material copy whose chevron texture scrolls with the belt (Update).</summary>
+        void BuildGurt(Line line)
+        {
+            var verts = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>();
+            float[] xs = { -GurtHalf, -GurtFlat, GurtFlat, GurtHalf };
+            float[] us = { 0f, 0.29f, 0.71f, 1f };
+            var origin = line.Root.transform.position;
+            void Strip(Line g, float y0, bool trough, bool up, float s0)
+            {
+                int b = verts.Count;
+                int rows = Mathf.Max(2, Mathf.CeilToInt(g.Len / 2f) + 1);
+                for (int r = 0; r < rows; r++)
+                {
+                    float sl = g.Len * r / (rows - 1);
+                    for (int k = 0; k < 4; k++)
+                    {
+                        float y = trough ? TroughY(xs[k]) : y0;
+                        verts.Add(g.Tail + g.F * sl + g.R * xs[k] * (trough ? 1f : 0.92f) + g.N * y - origin);
+                        uvs.Add(new Vector2(us[k], (s0 + sl) / GurtTile));
+                    }
+                }
+                for (int r = 0; r < rows - 1; r++)
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int a = b + r * 4 + k, c = a + 4;
+                        if (up) { tris.Add(a); tris.Add(c); tris.Add(a + 1); tris.Add(a + 1); tris.Add(c); tris.Add(c + 1); }
+                        else { tris.Add(a); tris.Add(a + 1); tris.Add(c); tris.Add(a + 1); tris.Add(c + 1); tris.Add(c); }
+                    }
+            }
+            foreach (var g in line.Segs.Count > 0 ? line.Segs : new List<Line> { line })
+            {
+                Strip(g, 0f, true, true, g.S0);        // top run, seen from above
+                Strip(g, 0f, true, false, g.S0);       // its underside
+                Strip(g, -0.07f, false, false, -g.S0); // return run, seen from below
+            }
+            var mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32, name = "Gurt" };
+            mesh.SetVertices(verts); mesh.SetUVs(0, uvs); mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            var go = new GameObject("Gurt");
+            go.transform.SetParent(line.Root.transform, false);
+            go.transform.position = origin;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            line.GurtMat = new Material(_gurtBase) { name = "M_BeltGurt_line" };
+            line.GurtStage = -1;
+            mr.sharedMaterial = line.GurtMat;
+        }
+
+        /// <summary>Rubber belt texture (u across, v along, tiles every GurtTile m): dark rubber with grain, a raised
+        /// chevron pattern in the middle and a coloured edge stripe for the belt stage.</summary>
+        static Texture2D GurtTexture(Color edge)
+        {
+            const int W = 64, H = 64;
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, name = "T_Gurt", anisoLevel = 4 };
+            var px = new Color32[W * H];
+            var rng = new System.Random(7);
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float u = (x + 0.5f) / W, v = (y + 0.5f) / H;
+                    float d = Mathf.Abs(u - 0.5f);
+                    float c = 0.085f + (float)rng.NextDouble() * 0.025f;
+                    float chev = Mathf.Repeat(v * 2f + d * 1.4f, 1f);
+                    if (d < 0.36f && chev < 0.14f) c += 0.12f * (1f - chev / 0.14f);
+                    if (d < 0.36f && chev >= 0.14f && chev < 0.2f) c -= 0.025f;
+                    Color col = new Color(c, c, c * 1.04f);
+                    if (d > 0.43f && d < 0.47f) col = Color.Lerp(col, edge, 0.85f);
+                    if (d >= 0.47f) col *= 0.8f;
+                    px[y * W + x] = col;
+                }
+            t.SetPixels32(px);
+            t.Apply(true);
+            return t;
         }
 
         public Line Build(HopperRecord h)
@@ -319,7 +412,7 @@ namespace KW.Presentation.World
                 var body = new GameObject("BeltCollider");
                 body.transform.SetParent(line.Root.transform, false);
                 body.transform.SetPositionAndRotation(g.Tail + g.F * (g.Len * 0.5f), Quaternion.LookRotation(g.F, g.N));
-                body.AddComponent<BoxCollider>().size = new Vector3(1.3f, 0.5f, g.Len);
+                body.AddComponent<BoxCollider>().size = new Vector3(0.84f, 0.4f, g.Len);
                 body.AddComponent<BeltSurface>().Velocity = g.F * (_s != null ? _s.Network.Speed : 1.1f);   // rides like a hopper belt
             }
             Lines.Add(line);
@@ -453,102 +546,109 @@ namespace KW.Presentation.World
             Box(p, "Metal_Dark", W(0, bot - 0.08f, 0.2f), rot, new Vector3(0.5f, 0.16f, 0.5f));
         }
 
+        /// <summary>
+        /// One straight section, redesigned 03.12. (user: "new, more sensible, not so fat, smoother"): a slim
+        /// galvanised frame of two light channels, three-roll troughing idlers every 1.2 m on a thin cross member,
+        /// return rollers under the return run, round tube trestles with cross bracing where the belt is high, a compact
+        /// head with drive motor, gearbox and hood, and a slim tail drum. No walkway: the belt is only as wide as its gurt.
+        /// The gurt itself is a separate running mesh (BuildGurt).
+        /// </summary>
         void BuildBelt(Dictionary<Material, List<CombineInstance>> p, Line l, bool first = true, bool last = true)
         {
             var rot = Quaternion.LookRotation(l.F, l.N);
             Vector3 At(float s, float right, float up) => l.Tail + l.F * s + l.R * right + l.N * up;
             float L = l.Len;
-            // stringers (yellow channel) + belt top/return + side skirts
-            foreach (float side in new[] { -0.5f, 0.5f })
+            l.WalkFrom = L;      // no walkway any more
+            l.Access = null;
+            const float rail = 0.39f;   // the channels sit just outside the gurt edge
+            // stringers: slim channel (web + two flanges) on each side
+            foreach (float side in new[] { -rail, rail })
             {
-                Box(p, "Paint_Yellow", At(L * 0.5f, side, 0), rot, new Vector3(0.09f, 0.24f, L));
-                Box(p, "Paint_Yellow", At(L * 0.5f, side * 0.86f, 0.24f), rot, new Vector3(0.025f, 0.16f, L - 0.6f));
+                Box(p, "Metal_Grey", At(L * 0.5f, side, 0.04f), rot, new Vector3(0.012f, 0.11f, L));
+                Box(p, "Metal_Grey", At(L * 0.5f, side - Mathf.Sign(side) * 0.022f, 0.093f), rot, new Vector3(0.045f, 0.01f, L));
+                Box(p, "Metal_Grey", At(L * 0.5f, side - Mathf.Sign(side) * 0.022f, -0.013f), rot, new Vector3(0.045f, 0.01f, L));
             }
-            Box(p, "Rubber", At(L * 0.5f, 0, 0.13f), rot, new Vector3(0.82f, 0.025f, L));
-            Box(p, "Rubber", At(L * 0.5f, 0, -0.1f), rot, new Vector3(0.78f, 0.02f, L));
-            // troughing idlers every 1.2 m + return rollers every 3 m
+            // troughing idler sets every 1.2 m: flat middle roll + two wing rolls at 24 degrees on a thin cross member
+            float wing = (GurtHalf - GurtFlat) / Mathf.Cos(24f * Mathf.Deg2Rad);
             for (float s = 0.6f; s < L - 0.3f; s += 1.2f)
             {
-                Roll(p, "Metal_Grey", At(s, 0, 0.07f), l.R, 0.055f, 0.36f);
-                Roll(p, "Metal_Grey", At(s, -0.3f, 0.1f), Quaternion.AngleAxis(-25, l.F) * l.R, 0.055f, 0.26f);
-                Roll(p, "Metal_Grey", At(s, 0.3f, 0.1f), Quaternion.AngleAxis(25, l.F) * l.R, 0.055f, 0.26f);
-                Box(p, "Metal_Dark", At(s, 0, 0.0f), rot, new Vector3(1.0f, 0.05f, 0.08f));
+                Roll(p, "Metal_Grey", At(s, 0, GurtY - 0.04f), l.R, 0.035f, GurtFlat * 2f - 0.01f);
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    float mid = side * (GurtFlat + (GurtHalf - GurtFlat) * 0.5f);
+                    var axis = Quaternion.AngleAxis(side * 24f, l.F) * l.R;   // wing rises outwards
+                    Roll(p, "Metal_Grey", At(s, mid, TroughY(mid) - 0.04f), axis, 0.035f, wing - 0.01f);
+                    Box(p, "Metal_Dark", At(s, side * (GurtHalf + 0.01f), TroughY(GurtHalf) - 0.06f), rot, new Vector3(0.012f, 0.12f, 0.05f));   // wing bracket
+                }
+                Box(p, "Metal_Dark", At(s, 0, GurtY - 0.1f), rot, new Vector3(rail * 2f + 0.03f, 0.03f, 0.05f));                             // cross member
+                Box(p, "Metal_Dark", At(s, 0, GurtY - 0.07f), rot, new Vector3(0.012f, 0.05f, 0.04f));                                       // middle bracket
             }
-            for (float s = 1.5f; s < L - 0.5f; s += 3f) Roll(p, "Metal_Grey", At(s, 0, -0.14f), l.R, 0.045f, 0.84f);
-            // walkway with handrail on the right side (only where it is high enough to need one)
-            float walkFrom = first ? Mathf.Min(L * 0.35f, 6f) : 0f;
-            l.WalkFrom = walkFrom;
-            // walkway 0.95 m wide beside the belt (wide enough to walk), grating + kick plate + handrail
-            Box(p, "Metal_Grey", At((walkFrom + L) * 0.5f, 1.05f, -0.06f), rot, new Vector3(0.95f, 0.05f, L - walkFrom));
-            Box(p, "Metal_Dark", At((walkFrom + L) * 0.5f, 1.52f, 0.02f), rot, new Vector3(0.04f, 0.14f, L - walkFrom));
-            for (float s = walkFrom; s < L; s += 2f)
+            // return rollers every 3 m under the return run
+            for (float s = 1.5f; s < L - 0.5f; s += 3f)
             {
-                var foot = At(s, 1.52f, -0.04f);
-                Beam(p, "Paint_Yellow", foot, foot + Vector3.up * 1.05f, 0.045f);
-                Beam(p, "Metal_Dark", At(s, 0.55f, -0.1f), At(s, 1.52f, -0.1f), 0.05f);   // outrigger
+                Roll(p, "Metal_Grey", At(s, 0, -0.11f), l.R, 0.03f, GurtHalf * 1.9f);
+                foreach (float side in new[] { -rail, rail }) Box(p, "Metal_Dark", At(s, side, -0.07f), rot, new Vector3(0.012f, 0.09f, 0.04f));
             }
-            Beam(p, "Paint_Yellow", At(walkFrom, 1.52f, -0.04f) + Vector3.up * 1.05f, At(L, 1.52f, -0.04f) + Vector3.up * 1.05f, 0.045f);
-            Beam(p, "Paint_Yellow", At(walkFrom, 1.52f, -0.04f) + Vector3.up * 0.55f, At(L, 1.52f, -0.04f) + Vector3.up * 0.55f, 0.035f);
-            // access ladder at the low end of the walkway (first section only)
-            if (first) {
-            var top = At(walkFrom, 1.05f, -0.03f);
-            var walkOut = new Vector3(-l.F.x, 0, -l.F.z).normalized;
-            var ladderAt = top + walkOut * 0.45f;
-            var ladderFoot = new Vector3(ladderAt.x, _s.Field.SampleHeight(ladderAt.x, ladderAt.z), ladderAt.z);
-            foreach (float side in new[] { -0.25f, 0.25f })
-                Beam(p, "Paint_Yellow", ladderFoot + l.R * side, ladderAt + l.R * side + Vector3.up * 1.0f, 0.05f);
-            for (float y = ladderFoot.y + 0.3f; y < ladderAt.y; y += 0.3f)
-                Beam(p, "Metal_Grey", new Vector3(ladderAt.x, y, ladderAt.z) - l.R * 0.25f, new Vector3(ladderAt.x, y, ladderAt.z) + l.R * 0.25f, 0.035f);
-            l.Access = new KW.Presentation.Player.Ladder
+            if (first)
             {
-                Name = "Belt",
-                Bottom = ladderFoot + walkOut * 0.6f,
-                Top = ladderAt + walkOut * 0.35f,
-                Exit = At(walkFrom + 1.0f, 1.05f, 0.05f) + Vector3.up * 0.05f,
-                Out = walkOut,
-            };
+                // tail: slim drum between two bearing blocks, a light guard over it
+                Roll(p, "Metal_Grey", At(0.05f, 0, GurtY - 0.08f), l.R, 0.11f, GurtHalf * 2f + 0.02f);
+                foreach (float side in new[] { -rail, rail }) Box(p, "Metal_Dark", At(0.05f, side, GurtY - 0.08f), rot, new Vector3(0.05f, 0.09f, 0.12f));
+                Box(p, "Paint_Orange", At(-0.1f, 0, GurtY + 0.02f), rot, new Vector3(rail * 2f, 0.16f, 0.01f));
             }
-            // corners get the transfer station model (Resources/Models/BeltTransfer, see Transfers)
-            if (last) {
-            // head: drum, hood and a chute down into the silo roof
-            Roll(p, "Metal_Grey", At(L - 0.1f, 0, 0.05f), l.R, 0.24f, 0.95f);
-            Box(p, "Metal_Grey", At(L + 0.15f, 0, 0.25f), rot, new Vector3(1.15f, 0.7f, 1.0f));
-            Box(p, "Paint_Orange", At(L + 0.15f, 0, 0.62f), rot, new Vector3(1.2f, 0.06f, 1.05f));
-            var chuteTop = At(L + 0.45f, 0, -0.1f);
-            // short chute into the roof edge (outside the walkable middle of the roof)
-            var outward = new Vector3(-l.F.x, 0, -l.F.z).normalized;
-            var roof = new Vector3(_silo.position.x, 11.3f, _silo.position.z) + outward * 1.25f;
-            Beam(p, "Metal_Grey", chuteTop, roof, 0.36f);
-            }
-            // tail guard
-            if (first) Box(p, "Paint_Orange", At(-0.15f, 0, 0.2f), rot, new Vector3(1.05f, 0.45f, 0.12f));
-            // trestles: A-frame towers every 6 m where the belt is high
-            for (float s = first ? 5f : 1.5f; s < L - (last ? 2.5f : 0.5f); s += 6f)
+            if (last)
             {
-                var c = At(s, 0, -0.2f);
+                // head: drive drum, motor + gearbox on the right, a rounded hood and a chute down into the silo roof
+                Roll(p, "Metal_Grey", At(L - 0.12f, 0, GurtY - 0.1f), l.R, 0.15f, GurtHalf * 2f + 0.02f);
+                Roll(p, "Metal_Dark", At(L - 0.12f, rail + 0.09f, GurtY - 0.1f), l.R, 0.05f, 0.14f);          // shaft
+                Box(p, "Paint_Orange", At(L - 0.12f, rail + 0.2f, GurtY - 0.1f), rot, new Vector3(0.14f, 0.2f, 0.22f));   // gearbox
+                Roll(p, "Paint_Yellow", At(L - 0.12f, rail + 0.2f, GurtY - 0.28f), l.F, 0.075f, 0.34f);      // motor
+                Roll(p, "Metal_Dark", At(L - 0.3f, rail + 0.2f, GurtY - 0.28f), l.F, 0.08f, 0.03f);          // fan cover
+                Roll(p, "Metal_Grey", At(L - 0.05f, 0, GurtY + 0.05f), l.R, 0.24f, GurtHalf * 2f + 0.1f);    // rounded hood
+                var chuteTop = At(L + 0.2f, 0, -0.12f);
+                var outward = new Vector3(-l.F.x, 0, -l.F.z).normalized;
+                var roof = new Vector3(_silo.position.x, 11.3f, _silo.position.z) + outward * 1.25f;
+                Roll(p, "Metal_Grey", (chuteTop + roof) * 0.5f, (roof - chuteTop).normalized, 0.14f, Vector3.Distance(chuteTop, roof));
+            }
+            // trestles every 6 m where the belt is high: two round tube legs, a cross tube, X bracing per storey
+            for (float s = first ? 4f : 1.5f; s < L - (last ? 2.5f : 0.5f); s += 6f)
+            {
+                var c = At(s, 0, -0.14f);
                 float ground = _s.Field.SampleHeight(c.x, c.z);
+                if (c.y - ground < 0.6f) continue;
+                var t1 = At(s, -rail, -0.02f);
+                var t2 = At(s, rail, -0.02f);
                 float h = c.y - ground;
-                if (h < 1.2f) continue;
-                var top1 = At(s, -0.55f, -0.2f);
-                var top2 = At(s, 0.55f, -0.2f);
-                float splay = 0.5f + h * 0.06f;
-                var f1 = new Vector3(top1.x, ground, top1.z) - l.R * splay;
-                var f2 = new Vector3(top2.x, ground, top2.z) + l.R * splay;
-                Beam(p, "Paint_Yellow", f1, top1, 0.16f);
-                Beam(p, "Paint_Yellow", f2, top2, 0.16f);
-                Beam(p, "Paint_Yellow", top1, top2, 0.12f);
-                int levels = Mathf.Max(1, Mathf.FloorToInt(h / 2.2f));
+                float splay = 0.1f + h * 0.035f;
+                var f1 = new Vector3(t1.x, ground, t1.z) - l.R * splay;
+                var f2 = new Vector3(t2.x, ground, t2.z) + l.R * splay;
+                Tube(p, "Paint_Yellow", f1, t1, 0.045f);
+                Tube(p, "Paint_Yellow", f2, t2, 0.045f);
+                Tube(p, "Metal_Dark", t1 - l.N * 0.04f, t2 - l.N * 0.04f, 0.03f);
+                int levels = Mathf.Max(1, Mathf.FloorToInt(h / 2.4f));
                 for (int k = 0; k < levels; k++)
                 {
-                    float t0 = k / (float)levels, t1 = (k + 1) / (float)levels;
-                    var a0 = Vector3.Lerp(f1, top1, t0); var a1 = Vector3.Lerp(f1, top1, t1);
-                    var b0 = Vector3.Lerp(f2, top2, t0); var b1 = Vector3.Lerp(f2, top2, t1);
-                    Beam(p, "Paint_Yellow", k % 2 == 0 ? a0 : b0, k % 2 == 0 ? b1 : a1, 0.07f);
-                    Beam(p, "Paint_Yellow", a1, b1, 0.06f);
+                    float a0 = k / (float)levels, a1 = (k + 1) / (float)levels;
+                    var p0 = Vector3.Lerp(f1, t1, a0); var p1 = Vector3.Lerp(f1, t1, a1);
+                    var q0 = Vector3.Lerp(f2, t2, a0); var q1 = Vector3.Lerp(f2, t2, a1);
+                    Tube(p, "Metal_Grey", p0, q1, 0.014f);
+                    Tube(p, "Metal_Grey", q0, p1, 0.014f);
+                    if (k > 0) Tube(p, "Metal_Dark", p0, q0, 0.02f);
                 }
-                Box(p, "Concrete", f1 + Vector3.up * 0.08f, Quaternion.identity, new Vector3(0.55f, 0.16f, 0.55f));
-                Box(p, "Concrete", f2 + Vector3.up * 0.08f, Quaternion.identity, new Vector3(0.55f, 0.16f, 0.55f));
+                foreach (var f in new[] { f1, f2 })
+                {
+                    Add(p, "Concrete", _cyl, f + Vector3.up * 0.05f, Quaternion.identity, new Vector3(0.3f, 0.05f, 0.3f));
+                    Box(p, "Metal_Dark", f + Vector3.up * 0.105f, Quaternion.identity, new Vector3(0.16f, 0.012f, 0.16f));   // base plate
+                }
             }
+        }
+
+        /// <summary>Round tube from a to b (smoother than a square beam).</summary>
+        void Tube(Dictionary<Material, List<CombineInstance>> p, string mat, Vector3 a, Vector3 b, float r)
+        {
+            var d = b - a;
+            if (d.sqrMagnitude < 1e-4f) return;
+            Roll(p, mat, (a + b) * 0.5f, d.normalized, r, d.magnitude);
         }
 
         static void Merge(GameObject root, Dictionary<Material, List<CombineInstance>> parts)
@@ -581,22 +681,8 @@ namespace KW.Presentation.World
                 body.transform.SetParent(l.Root.transform, false);
                 body.transform.position = g.Tail + g.F * (g.Len * 0.5f);
                 body.transform.rotation = Quaternion.LookRotation(g.F, g.N);
-                body.AddComponent<BoxCollider>().size = new Vector3(1.3f, 0.5f, g.Len);
+                body.AddComponent<BoxCollider>().size = new Vector3(0.84f, 0.4f, g.Len);   // as slim as the new frame
                 body.AddComponent<BeltSurface>().Velocity = g.F * (_s != null ? _s.Network.Speed : 1.1f);   // the player rides on the running belt
-                // walkway floor + handrail so the walkway can be walked up to the silo
-                float from = i == 0 ? l.WalkFrom : 0f;
-                float len = g.Len - from;
-                if (len < 0.2f) continue;
-                var rot = Quaternion.LookRotation(g.F, g.N);
-                var mid = g.Tail + g.F * (from + len * 0.5f) + g.R * 1.05f;
-                var walk = new GameObject("WalkwayCollider");
-                walk.transform.SetParent(l.Root.transform, false);
-                walk.transform.SetPositionAndRotation(mid - g.N * 0.06f, rot);
-                walk.AddComponent<BoxCollider>().size = new Vector3(0.95f, 0.1f, len);
-                var rail = new GameObject("RailCollider");
-                rail.transform.SetParent(l.Root.transform, false);
-                rail.transform.SetPositionAndRotation(g.Tail + g.F * (from + len * 0.5f) + g.R * 1.55f + Vector3.up * 0.55f, rot);
-                rail.AddComponent<BoxCollider>().size = new Vector3(0.08f, 1.2f, len);
             }
         }
 
@@ -683,7 +769,18 @@ namespace KW.Presentation.World
                 }
             }
             _beltOffset = (_beltOffset + _s.Network.Speed * dt) % 0.8f;
-            foreach (var l in Lines) l.CleatOffset = (l.CleatOffset + l.Speed * dt) % 0.8f;
+            foreach (var l in Lines)
+            {
+                l.CleatOffset = (l.CleatOffset + l.Speed * dt) % 0.8f;
+                if (l.GurtMat == null) continue;
+                l.GurtPhase = Mathf.Repeat(l.GurtPhase + l.Speed * dt / GurtTile, 1f);
+                l.GurtMat.SetTextureOffset("_BaseMap", new Vector2(0f, -l.GurtPhase));
+                if (l.GurtStage != l.Stage)
+                {
+                    l.GurtStage = l.Stage;
+                    l.GurtMat.SetTexture("_BaseMap", _gurtTex[Mathf.Clamp(l.Stage, 0, 3)]);
+                }
+            }
             SyncFromNetwork();
             DrawInstanced();
         }
@@ -691,28 +788,8 @@ namespace KW.Presentation.World
         void DrawInstanced()
         {
             if (_cube == null) return;
-            // cleats on the top run
+            // no cleats any more (belt redesign 03.12.): the chevron gurt shows motion and stage
             int n = 0;
-            for (int stage = 0; stage < 4; stage++)
-            {
-                var rpC = new RenderParams(_cleatMats != null ? _cleatMats[stage] : _cleatMat) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off };
-                n = 0;
-                foreach (var l in Lines)
-                {
-                    if (l.Stage != stage) continue;
-                    float w = 0.76f + 0.12f * stage;   // wider belts at higher stages
-                    foreach (var g in l.Segs)
-                    {
-                        var rot = Quaternion.LookRotation(g.F, g.N);
-                        for (float s = l.CleatOffset; s < g.Len - 0.2f; s += 0.8f)
-                        {
-                            _batch[n++] = Matrix4x4.TRS(g.Tail + g.F * s + g.N * 0.2f, rot, new Vector3(Mathf.Min(w, 1.1f), 0.035f, 0.05f));   // on top of the belt surface
-                            if (n == _batch.Length) { Graphics.RenderMeshInstanced(rpC, _cube, 0, _batch, n); n = 0; }
-                        }
-                    }
-                }
-                if (n > 0) Graphics.RenderMeshInstanced(rpC, _cube, 0, _batch, n);
-            }
             if (_pebbles == null || _pebbles.Length == 0 || _stoneMats == null || _stoneMats.Length == 0) return;
             // one batch per (colour, shape) pair: every stone keeps its colour and shape while it rides up
             int C = _stoneMats.Length, S = Mathf.Min(4, _pebbles.Length);
@@ -731,9 +808,9 @@ namespace KW.Presentation.World
                             if (s < 0) continue;
                             uint h = Hash((uint)l.Stones[i].y + l.Seed);
                             if ((int)(h % (uint)C) != c || (int)((h >> 3) % (uint)S) != sh) continue;
-                            float side = (((h >> 6) & 255) / 255f - 0.5f) * 0.46f;
+                            float side = (((h >> 6) & 255) / 255f - 0.5f) * 0.3f;
                             int lanes = l.Lanes;
-                            if (lanes > 1) side = ((int)((uint)l.Stones[i].y % (uint)lanes) - (lanes - 1) * 0.5f) * 0.34f + side * 0.25f;
+                            if (lanes > 1) side = ((int)((uint)l.Stones[i].y % (uint)lanes) - (lanes - 1) * 0.5f) * 0.17f + side * 0.25f;
                             var rot = Quaternion.Euler((h >> 8) % 360, (h >> 12) % 360, (h >> 16) % 360);
                             float size = 0.36f + ((h >> 20) & 15) / 15f * 0.22f;
                             // chippings are smaller and flatter, polished stones a bit smaller and rounder
@@ -742,7 +819,8 @@ namespace KW.Presentation.World
                             if (k > 1) size *= 1f + 0.33f * Mathf.Log10(k);
                             var scl = look == 1 ? new Vector3(0.8f, 0.5f, 0.68f) * size : look == 3 ? Vector3.one * size * 0.82f : Vector3.one * size;
                             var sg = l.SegAt(s);
-                            _batch[n++] = Matrix4x4.TRS(sg.Tail + sg.F * (s - sg.S0) + sg.R * side + sg.N * 0.2f, rot, scl);
+                            // lying in the trough (pebble pivot at the bottom): higher on the wings
+                            _batch[n++] = Matrix4x4.TRS(sg.Tail + sg.F * (s - sg.S0) + sg.R * side + sg.N * (TroughY(side) - 0.01f), rot, scl);
                             if (n == _batch.Length) { Graphics.RenderMeshInstanced(rpS, _pebbles[sh], 0, _batch, n); n = 0; }
                         }
                     }

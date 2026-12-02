@@ -26,7 +26,8 @@ namespace KW.Core.Economy
         public long Waiting;            // in the hopper / station outlet, not on the belt yet
         public double WaitingValue;     // money value of all waiting stones
         public long WaitingMachine;     // how many of them a machine dug
-        public bool Jammed;             // the front stone stands at the end: the target is full
+        public bool Jammed;             // never set since 03.12. (belts do not jam any more); kept for old callers
+        public long Bypassed;           // stones that passed a full station unprocessed (station display)
         public double Inflow;           // stones per second fed recently (smoothed), sets the bundle size
         public long FedThisTick;
         public double OfferedThisTick;  // what machines at a full hopper would have tipped (their demand, sets the bundle size)
@@ -41,9 +42,9 @@ namespace KW.Core.Economy
     /// <summary>
     /// Plan 16 step 1.1 / spec 12 part A+B: belts only carry and process; money comes when a stone falls into the
     /// silo. Stones keep a minimum gap and the belt speed, so a belt carries about speed / gap stones per second.
-    /// A station takes stones into its feed bunker (stationBufferSeconds of work); when the bunker is full the front
-    /// stone stops, the belt jams and backs up into the hopper – nothing is lost and nothing rides through
-    /// unprocessed. Pure C#, no Unity.
+    /// A station takes stones into its feed bunker (stationBufferSeconds of work); when the bunker is full the rest
+    /// passes unprocessed onto its outgoing belt. Belts never jam (user 03.12.: "unlimited, smoother"): a belt stone
+    /// stands for as many stones as the inflow needs. Pure C#, no Unity.
     /// </summary>
     public sealed class BeltNetwork
     {
@@ -428,8 +429,7 @@ namespace KW.Core.Economy
             double rate = _stations.Throughput(st);
             b.Work = Math.Min(b.Work + rate * dt, Math.Max(1, rate * dt * 2));   // no banking of idle time
             var outLine = Line(st);
-            long room = Math.Max(0, StationOutlet - outLine.Waiting);
-            long k = Math.Min(Math.Min((long)Math.Floor(b.Work), b.N), room);
+            long k = Math.Min((long)Math.Floor(b.Work), b.N);   // its outgoing belt takes everything (no jams)
             if (k <= 0) return;
             double factor = _stations.Def(st.type)?.factor ?? 1;
             double vEach = b.Value / b.N;
@@ -477,7 +477,15 @@ namespace KW.Core.Economy
                         l.Out(s.Count);
                         continue;
                     }
-                    l.Jammed = true;
+                    // user 03.12. ("unlimited belts, nothing jams"): a full station lets the rest pass unprocessed
+                    // onto its outgoing belt – the line behind keeps running, only the processing share drops
+                    var pass = Line(target);
+                    pass.Waiting += s.Count; pass.WaitingValue += s.Value; if (s.Machine) pass.WaitingMachine += s.Count;
+                    pass.FedThisTick += s.Count;
+                    target.passed += s.Count;
+                    l.Bypassed += s.Count;
+                    l.Out(s.Count);
+                    continue;
                 }
                 s.Pos = Math.Min(p, limit);
                 limit = s.Pos - gap;
@@ -493,7 +501,9 @@ namespace KW.Core.Economy
                 if (l.Stones.Count > 0) pos = Math.Min(pos, l.Stones[l.Stones.Count - 1].Pos - gap);
                 if (l.Stones.Count > 0 && pos < 0) break;
                 pos = Math.Max(0, pos);
-                int k = (int)Math.Min(l.Waiting, BundleForFlow(l.Inflow * Capacity(l) / MaxCapacity, SpeedOf(l), GapOf(l)));
+                // a belt carries everything (user 03.12.): one belt stone stands for as many as the inflow and the
+                // backlog need, so the hopper never fills up – stages only make it faster (fewer, smaller bundles)
+                int k = (int)Math.Min(l.Waiting, Math.Max(BundleForFlow(l.Inflow, SpeedOf(l), GapOf(l)), BundleFor(l.Waiting, l.Length, GapOf(l))));
                 double v = l.WaitingValue / l.Waiting * k;
                 bool machine = l.WaitingMachine >= k;
                 l.Stones.Add(new BeltStone { Pos = pos, Value = v, Machine = machine, Count = k, Id = _nextId++ });

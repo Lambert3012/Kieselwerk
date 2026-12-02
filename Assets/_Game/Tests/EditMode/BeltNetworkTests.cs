@@ -91,18 +91,19 @@ namespace KW.Core.Tests
         }
 
         [Test]
-        public void AStageIBelt_CannotKeepUpWith9StonesPerSecond_StageII_Can()
+        public void AStageIBelt_CarriesEverything_ItsStonesStandForSeveral_StageIIIsFaster()
         {
+            // user 03.12.: belts never jam – stage I bundles what it cannot carry one by one, stages only add speed
             var (_, a, ha) = Setup(15f);
             var (_, b, hb) = Setup(15f);
             hb.stage = 1;
-            Assert.That(a.Capacity(a.Line(ha)), Is.LessThan(9), "stage I carries less than 9 stones/s");
-            Assert.That(b.Capacity(b.Line(hb)), Is.GreaterThan(9.5), "stage II more");
+            Assert.That(a.Capacity(a.Line(ha)), Is.LessThan(9), "stage I carries less than 9 single stones/s");
+            Assert.That(b.SpeedOf(b.Line(hb)), Is.GreaterThan(a.SpeedOf(a.Line(ha))), "stage II runs faster");
             var ra = SteadyFeed(a, ha, 9, 60);
             var rb = SteadyFeed(b, hb, 9, 60);
-            Assert.That(ra.maxBundle, Is.EqualTo(1), "no bundling below what stage IV could carry");
-            Assert.That(ra.waiting, Is.GreaterThan(100), "stage I backs up");
-            Assert.That(rb.waiting, Is.LessThan(10), "stage II keeps up");
+            Assert.That(ra.maxBundle, Is.GreaterThan(1), "stage I bundles");
+            Assert.That(ra.waiting, Is.LessThan(30), "and keeps up: no backlog in the hopper");
+            Assert.That(rb.waiting, Is.LessThan(30));
         }
 
         [Test]
@@ -149,7 +150,7 @@ namespace KW.Core.Tests
         }
 
         [Test]
-        public void ASlowStation_Jams_TheBeltBacksUp_AndNoStoneIsLost()
+        public void ASlowStation_LetsTheRestPassUnprocessed_NothingJams_AndNoStoneIsLost()
         {
             var (s, net, h) = Setup();
             var crusher = new StationRecord { type = "crusher", x = 6, z = 0, target = 0 };
@@ -158,25 +159,24 @@ namespace KW.Core.Tests
             net.Remeasure();
             long arrived = 0;
             net.ArrivedAtSilo += (hand, mach, v) => arrived += hand + mach;
-            // a second hopper on the same crusher: 2 belts in (~7.3 stones/s), one belt out (~3.7/s) -> it must jam
+            // two hoppers on one crusher: far more arrives than it can crush
             var h2 = new HopperRecord { x = 0, z = 3, target = 1 };
             s.State.hoppers.Add(h2);
             const long fed = 3000;
             net.Feed(h, fed / 2, 1.0, true);
             net.Feed(h2, fed / 2, 1.0, false);
-            bool jammed = false, fullWhileJammed = false;
-            for (int i = 0; i < 1200; i++)
+            long maxWaiting = 0;
+            for (int i = 0; i < 2400; i++)
             {
                 net.Tick(0.05f);
-                bool j = net.Line(h).Jammed || net.Line(h2).Jammed;
-                jammed |= j;
-                fullWhileJammed |= j && net.Bunkered(crusher) > 0;
+                maxWaiting = System.Math.Max(maxWaiting, net.Line(h).Waiting + net.Line(h2).Waiting);
+                Assert.That(net.Line(h).Jammed || net.Line(h2).Jammed, Is.False, "belts never jam");
                 Assert.That(arrived + net.StonesOnBelts + net.StonesInStations, Is.EqualTo(fed), "conserved at tick " + i);
                 Assert.That(net.Bunkered(crusher), Is.LessThanOrEqualTo(net.BunkerCapacity(crusher) + 1000));
             }
-            Assert.That(jammed, Is.True, "more stones arrive than leave: the incoming belts jam");
-            Assert.That(fullWhileJammed, Is.True, "a jam means the crusher bunker could not take the next stone");
-            Assert.That(crusher.passed, Is.EqualTo(0), "nothing rides through unprocessed any more");
+            Assert.That(crusher.passed, Is.GreaterThan(0), "the rest rides past the full crusher unprocessed");
+            Assert.That(crusher.processed, Is.GreaterThan(0), "it still crushes what it can");
+            Assert.That(arrived, Is.EqualTo(fed), "everything reached the silo within two minutes");
         }
 
         [Test]
