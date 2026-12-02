@@ -96,6 +96,56 @@ namespace KW.Core
             };
         }
 
+        // ------------------------------------------------------------------ throwing (plan 18, top 1)
+        /// <summary>Where a thrown stone came down.</summary>
+        public enum ThrowHit { Miss, Silo, Hopper, Belt }
+
+        /// <summary>Hits in a row (silo, hopper or belt); a miss resets it. Feedback only, no money.</summary>
+        public int ThrowCombo { get; private set; }
+
+        /// <summary>One stone leaves the bag for a throw. value = its share of the bag's price, machine = it came out of
+        /// a machine's skip. False if the bag is empty.</summary>
+        public bool TakeThrow(out double value, out bool machine)
+        {
+            value = 0;
+            machine = false;
+            if (State.bag <= 0) return false;
+            value = Economy.BagValue / State.bag;
+            machine = State.bagMachine >= State.bag;   // hand stones fly first; the last ones of a skip are machine stones
+            State.bag--;
+            if (machine) State.bagMachine--;
+            State.bagMachine = Math.Min(State.bagMachine, State.bag);
+            return true;
+        }
+
+        /// <summary>A thrown stone came down. Silo: sold at once. Hopper: into its line (paid in the silo; a full hopper
+        /// lets it bounce off = miss). Belt: lies on the line at pos. Miss: it rolls back into the bucket – nothing is lost.
+        /// Returns what actually happened.</summary>
+        public ThrowHit ThrowLanded(ThrowHit hit, double value, bool machine, HopperRecord hopper = null, BeltLine line = null, float pos = 0f)
+        {
+            if (hit == ThrowHit.Hopper && (hopper == null || Network.Room(hopper) < 1)) hit = ThrowHit.Miss;
+            if (hit == ThrowHit.Belt && line == null) hit = ThrowHit.Miss;
+            switch (hit)
+            {
+                case ThrowHit.Silo:
+                    Economy.SellArrived(machine ? 0 : 1, machine ? 1 : 0, value);
+                    break;
+                case ThrowHit.Hopper:
+                    Network.Feed(hopper, 1, value, machine);
+                    break;
+                case ThrowHit.Belt:
+                    Network.InsertAt(line, pos, 1, value, machine);
+                    break;
+                default:
+                    State.bag++;
+                    if (machine) State.bagMachine++;
+                    break;
+            }
+            ThrowCombo = hit == ThrowHit.Miss ? 0 : ThrowCombo + 1;
+            if (hit != ThrowHit.Miss) State.stats.throwHits++;
+            return hit;
+        }
+
         /// <summary>The player tips the bag into a hopper: the stones ride its belt through the stations.</summary>
         public double SellBagInto(HopperRecord h) => SellBagInto(h, out _);
 

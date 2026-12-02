@@ -77,6 +77,7 @@ namespace KW.Core.Economy
         public double runEarned;
         public double playSeconds;
         public int sales;
+        public int throwHits;             // thrown stones that landed in the silo, a hopper or on a belt (plan 18)
         public int junkSorted;
         public int findsFound;
         public int glitterCaught;

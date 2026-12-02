@@ -304,6 +304,7 @@ namespace KW.EditorTools
             root.VolumeMat.SetFloat("_FloorBoost", 2.5f);
             root.VolumeMat.SetFloat("_FloorHeight", 6f);
             root.MoteMat = ShaderMat("M_Motes", "KW/Motes");
+            root.ArcMat = ShaderMat("M_ThrowArc", "Sprites/Default");   // throw arc (LineRenderer, vertex colours + alpha)
             root.RockMeshes = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/Rocks.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();   // build_yard.py --only rocks
             root.FindMeshes = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/Finds.fbx").OfType<Mesh>().ToArray();   // tools/blender/build_finds.py
             root.Ui = doc;

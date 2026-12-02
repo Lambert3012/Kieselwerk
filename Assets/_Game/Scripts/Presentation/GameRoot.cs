@@ -29,6 +29,7 @@ namespace KW.Presentation
         [Header("Materials")] public Material GravelMat;
         public Material PebbleMat, CoinMat, DustMat;
         public Material VolumeMat, MoteMat;                          // hall air: sun shafts + dust motes (HallAtmosphere)
+        public Material ArcMat;                                      // aim arc of a stone throw (plan 18)
         [Header("View model")] public GameObject ArmPrefab;
         public GameObject FillPrefab;
         public GameObject[] ShovelPrefabs, BucketPrefabs;
@@ -147,6 +148,13 @@ namespace KW.Presentation
                     float dd = Vector3.Distance(at, Player.transform.position);
                     if (dd < 22f) _snd.PlayAnyAt(_snd.Pebble, at, Mathf.Clamp01(v / 6f) * 0.32f, 0.25f, 22f);
                 };
+                // plan 18 top 1: throwing single stones (hold RMB / LT to aim, release to throw)
+                _throw = new GameObject("StoneThrow").AddComponent<KW.Presentation.Player.StoneThrow>();
+                _throw.transform.SetParent(transform, false);
+                _throw.Init(RockMeshes != null && RockMeshes.Length > 0 ? RockMeshes : Scatter.Meshes, ScatterMats,
+                            ArcMat != null ? ArcMat : (Machines != null ? Machines.GhostOk : null), Player.GetComponent<Collider>());
+                _throw.Classify = ClassifyThrow;
+                _throw.Landed += OnThrowLanded;
             }
             _snd = SoundKit.Create(transform);
             Music = MusicPlayer.Create(transform, _snd);   // calm generative music (ambience slider)
@@ -437,6 +445,7 @@ namespace KW.Presentation
                 _tool.CyclePeriod = Mathf.Clamp(_digCd, 0.34f, 0.6f);   // one arm cycle per dig while it is not too fast to read
                 Dig(aimHit, hit, driving ? Session.Field.CellAt(hit.x, hit.z) : aimCell);
             }
+            UpdateThrow(playing && !Placing && !driving, mouse, pad);
 
             // interact
             string near = NearInteractable();
@@ -1130,6 +1139,119 @@ namespace KW.Presentation
             var from = l.Head + hs.N * 0.25f;
             var to = from + hs.F * 0.5f + Vector3.down * (l.Station == null && l.Rec != null && l.Rec.target == 0 ? 2.2f : 1.3f);
             _fx.Fly(from, to, 0.42f, 0.25f, 0f, 0.55f);
+        }
+
+        // ------------------------------------------------------------------ throwing (plan 18, top 1)
+        KW.Presentation.Player.StoneThrow _throw;
+        /// <summary>Agent runs: behave as if the throw button were held (aim arc on screen); false = released.</summary>
+        public static bool AgentAim;
+
+        Vector3 ThrowFrom => _cam.transform.TransformPoint(new Vector3(0.18f, -0.12f, 0.35f));
+        /// <summary>A little above the crosshair: a natural lob lands where you look at a few metres.</summary>
+        Vector3 ThrowDir => Quaternion.AngleAxis(-7f, _cam.transform.right) * _cam.transform.forward;
+
+        void UpdateThrow(bool can, Mouse mouse, Gamepad pad)
+        {
+            if (_throw == null) return;
+            bool locked = Cursor.lockState == CursorLockMode.Locked;
+            bool held = can && State.bag > 0 && (AgentAim || (mouse != null && locked && mouse.rightButton.isPressed) || (pad != null && pad.leftTrigger.isPressed));
+            if (held) { _throw.Aim(ThrowFrom, ThrowDir); return; }
+            if (!_throw.Aiming) return;
+            bool released = (mouse != null && mouse.rightButton.wasReleasedThisFrame) || (pad != null && pad.leftTrigger.wasReleasedThisFrame);
+            _throw.StopAim();
+            if (!released || !can || !Session.TakeThrow(out double value, out bool machine)) return;
+            _throw.Throw(ThrowFrom, ThrowDir, value, machine);
+            _snd.Play(_snd.Whoosh, 0.3f, 1.35f + UnityEngine.Random.value * 0.1f);
+        }
+
+        /// <summary>What a thrown stone moving from a to b is over: the silo intake, a hopper's mouth or a belt.</summary>
+        KW.Presentation.Player.StoneThrow.Target ClassifyThrow(Vector3 a, Vector3 b)
+        {
+            var t = new KW.Presentation.Player.StoneThrow.Target();
+            if (TouchesSilo(b)) { t.Hit = KW.Core.GameSession.ThrowHit.Silo; return t; }   // also on the way up
+            if (b.y > a.y + 0.001f) return t;   // hopper and belt only on the way down
+            var silo = SiloChute != null ? SiloChute.position : Silo != null ? Silo.position + Vector3.up * 1.5f : new Vector3(1e6f, 0, 0);
+            if ((new Vector2(b.x - silo.x, b.z - silo.z).sqrMagnitude < 1.3f * 1.3f && Mathf.Abs(b.y - silo.y) < 1.2f))
+            {
+                t.Hit = KW.Core.GameSession.ThrowHit.Silo;
+                return t;
+            }
+            if (Belts == null) return t;
+            foreach (var l in Belts.Lines)
+            {
+                if (l.Rec == null) continue;
+                var mouth = l.Intake;
+                if (new Vector2(b.x - mouth.x, b.z - mouth.z).sqrMagnitude < 1.2f * 1.2f && b.y < mouth.y + 0.35f && b.y > mouth.y - 1.4f)
+                {
+                    t.Hit = KW.Core.GameSession.ThrowHit.Hopper;
+                    t.Line = l;
+                    return t;
+                }
+            }
+            if (Belts.NearBelt(b, 0.35f, out var bl, out var along))
+            {
+                t.Hit = KW.Core.GameSession.ThrowHit.Belt;
+                t.Line = bl;
+                t.Along = along;
+            }
+            return t;
+        }
+
+        readonly Collider[] _throwProbe = new Collider[8];
+
+        /// <summary>Does a stone at p touch the silo (cone, legs, intake)? The whole silo is the "basket".</summary>
+        bool TouchesSilo(Vector3 p)
+        {
+            if (Silo == null) return false;
+            int n = Physics.OverlapSphereNonAlloc(p, 0.16f, _throwProbe, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++) if (_throwProbe[i] != null && _throwProbe[i].transform.IsChildOf(Silo)) return true;
+            return false;
+        }
+
+        void OnThrowLanded(KW.Presentation.Player.StoneThrow.Flight f, KW.Presentation.Player.StoneThrow.Target t, Vector3 at)
+        {
+            HopperRecord hopper = null;
+            KW.Core.Economy.BeltLine line = null;
+            float pos = 0f;
+            if (t.Line is BeltView.Line bl)
+            {
+                if (t.Hit == KW.Core.GameSession.ThrowHit.Hopper) hopper = bl.Rec;
+                else
+                {
+                    line = bl.Rec != null ? Session.Network.Line(bl.Rec) : Session.Network.Line(bl.Station);
+                    if (line != null) pos = t.Along * (line.Length / Mathf.Max(0.1f, bl.Len));
+                }
+            }
+            var r = Session.ThrowLanded(t.Hit, f.Value, f.Machine, hopper, line, pos);
+            var hand = _cam.transform.TransformPoint(new Vector3(-0.3f, -0.4f, 0.7f));
+            if (r == KW.Core.GameSession.ThrowHit.Miss)
+            {
+                // nothing is lost: the stone hops back into the bucket
+                _fx.Fly(at, hand, 0.45f, 0.6f, 0.05f, 0.55f);
+                if (t.Hit == KW.Core.GameSession.ThrowHit.Hopper)
+                    Hud.Toast(Texts.L("Trichter voll – der Stein springt zurück in den Eimer", "Hopper full – the stone bounces back into the bucket"));
+                return;
+            }
+            int c = Session.ThrowCombo;
+            var vp = _cam.WorldToViewportPoint(at + Vector3.up * 0.4f);
+            bool onScreen = vp.z > 0 && vp.x > 0.05f && vp.x < 0.95f && vp.y > 0.1f && vp.y < 0.9f;
+            var where = onScreen ? new Vector2(vp.x, vp.y) : new Vector2(0.5f, 0.6f);
+            string what = r == KW.Core.GameSession.ThrowHit.Silo ? "+" + Texts.Money(f.Value) : Texts.L("Treffer!", "Nice shot!");
+            Hud.Popup(c > 1 ? $"{what}  ×{c}" : what, where, r == KW.Core.GameSession.ThrowHit.Silo);
+            // the combo climbs the same pentatonic ladder as picking stones; every 10th hit a little fanfare
+            if (_snd.JuicePick != null && _snd.JuicePick.Length > 0) _snd.PlayUi(_snd.JuicePick[Mathf.Clamp(c - 1, 0, _snd.JuicePick.Length - 1)], 0.5f);
+            _snd.PlayAt(_snd.Click, at, 0.4f, 1.3f, 30f);
+            _fx.Dust(at, 0.4f, new Color(0.85f, 0.8f, 0.7f, 0.4f), 3);
+            if (c > 0 && c % 10 == 0)
+            {
+                if (_snd.JuiceChain != null) _snd.PlayUi(_snd.JuiceChain, 0.5f);
+                Hud.Confetti(18, where);
+            }
+            if (r == KW.Core.GameSession.ThrowHit.Silo)
+            {
+                _earnLog.Enqueue((Time.time, f.Value));
+                Hud.SetMoney(State.money, 0);
+            }
         }
 
         // rare stone sorts (plan 16 step 3.1): a popup at the crosshair, more fuss the rarer it is
