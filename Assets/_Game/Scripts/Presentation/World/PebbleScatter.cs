@@ -20,6 +20,15 @@ namespace KW.Presentation.World
         public Mesh[] Meshes;             // detailed pebbles (320 triangles)
         public Mesh[] MeshesLow;          // the same shapes, 80 triangles; null = use Meshes
         public Material[] Materials;      // colour variants
+        /// <summary>Rare sorts in the loose bed (index = economy.json "sorts": quartz, agate, fossil): their own
+        /// hand-made pebble (PebblesHero.fbx) and baked material, so you can spot them and aim at them.</summary>
+        public Mesh[] SortMeshes;
+        public Material[] SortMats;
+        int _ns;                          // usable sorts (mesh + material)
+        int Plain => _nm * _nc;           // lists 0..Plain-1: ordinary stones, then one list per rare sort
+        Mesh MeshOf(int list, bool low = false) => list >= Plain ? SortMeshes[list - Plain]
+            : (low && MeshesLow != null && MeshesLow.Length == _nm ? MeshesLow : Meshes)[list / _nc];
+        Material MatOf(int list) => list >= Plain ? SortMats[list - Plain] : Materials[list % _nc];
         /// <summary>Outer radius of the stone bed (metres).</summary>
         public float Radius = 20f;
         /// <summary>Density scale from the graphics setting (9 = full).</summary>
@@ -124,7 +133,7 @@ namespace KW.Presentation.World
                 var m = b.c.Lists[b.list][b.i];
                 long key = b.c.Keys[b.list][b.i];
                 var origin = new Vector3(m.m03, m.m13, m.m23);
-                into.Add(new Taken { M = m, Mesh = Meshes[b.list / _nc], Mat = Materials[b.list % _nc], Seed = StoneSeedOf(origin) });
+                into.Add(new Taken { M = m, Mesh = MeshOf(b.list), Mat = MatOf(b.list), Seed = StoneSeedOf(origin) });
                 int q = _field.CellAt(Mathf.RoundToInt((float)(key >> 40) - 4096), Mathf.RoundToInt((float)((key >> 20) & 0xFFFFF) - 4096));
                 _taken[key] = q >= 0 ? _field.Count(q) : 0;
                 removed.Add((b.c, b.list, b.i));
@@ -137,9 +146,13 @@ namespace KW.Presentation.World
         }
 
         /// <summary>The stone that a pick at `p` would take (nothing is removed). False if none is near.</summary>
-        public bool Peek(Vector3 p, float radius, out Matrix4x4 m, out Mesh mesh)
+        public bool Peek(Vector3 p, float radius, out Matrix4x4 m, out Mesh mesh) => Peek(p, radius, out m, out mesh, out _);
+
+        /// <summary>As <see cref="Peek(Vector3, float, out Matrix4x4, out Mesh)"/>; sort = rare sort of that stone
+        /// (index into economy.json "sorts"), -1 for ordinary gravel.</summary>
+        public bool Peek(Vector3 p, float radius, out Matrix4x4 m, out Mesh mesh, out int sort)
         {
-            m = default; mesh = null;
+            m = default; mesh = null; sort = -1;
             if (_field == null) return false;
             float best = radius;
             int cx0 = Mathf.FloorToInt((p.x - radius) / Chunk), cx1 = Mathf.FloorToInt((p.x + radius) / Chunk);
@@ -155,7 +168,7 @@ namespace KW.Presentation.World
                         {
                             var mm = list[i];
                             float d = AimDistance(mm, p);
-                            if (d < best) { best = d; m = mm; mesh = Meshes[l / _nc]; }
+                            if (d < best) { best = d; m = mm; mesh = MeshOf(l); sort = l >= Plain ? l - Plain : -1; }
                         }
                     }
                 }
@@ -233,7 +246,7 @@ namespace KW.Presentation.World
                 if (f.i >= f.c.Lists[f.list].Count) continue;
                 var m = f.c.Lists[f.list][f.i];
                 var origin = new Vector3(m.m03, m.m13, m.m23);
-                into.Add(new Taken { M = m, Mesh = Meshes[f.list / _nc], Mat = Materials[f.list % _nc], Seed = StoneSeedOf(origin) });
+                into.Add(new Taken { M = m, Mesh = MeshOf(f.list), Mat = MatOf(f.list), Seed = StoneSeedOf(origin) });
                 removed.Add((f.c, f.list, f.i));
             }
             _found.Clear();
@@ -295,7 +308,9 @@ namespace KW.Presentation.World
             if (slots != null) _layerT = slots.PerLayer / (float)field.PerMeter;
             _nm = Meshes.Length;
             _nc = Materials.Length;
-            int n = _nm * _nc;
+            _ns = SortMeshes != null && SortMats != null ? Mathf.Min(SortMeshes.Length, SortMats.Length) : 0;
+            for (int i = 0; i < _ns; i++) if (SortMeshes[i] == null || SortMats[i] == null) { _ns = i; break; }
+            int n = Plain + _ns;
             _draw = new List<Matrix4x4>[Rings][];
             _rp = new RenderParams[Rings][];
             for (int r = 0; r < Rings; r++)
@@ -305,7 +320,7 @@ namespace KW.Presentation.World
                 for (int i = 0; i < n; i++)
                 {
                     _draw[r][i] = new List<Matrix4x4>(4096);
-                    _rp[r][i] = new RenderParams(Materials[i % _nc])
+                    _rp[r][i] = new RenderParams(MatOf(i))
                     {
                         shadowCastingMode = r < 2 ? ShadowCastingMode.On : ShadowCastingMode.Off,
                         receiveShadows = r < 3,
@@ -384,7 +399,7 @@ namespace KW.Presentation.World
                         int lod = RingAt(d);
                         if (!_chunks.TryGetValue(key, out var c))
                         {
-                            c = new ChunkData(_nm * _nc) { X = cx, Z = cz };
+                            c = new ChunkData(Plain + _ns) { X = cx, Z = cz };
                             _chunks[key] = c;
                         }
                         else if (c.Ring == lod && !_dirtyChunks.Contains(key)) continue;
@@ -561,6 +576,16 @@ namespace KW.Presentation.World
                           * Quaternion.Euler((U(h2, 10) * 2 - 1) * tiltMax, U(h, 13) * 360, (U(h2, 20) * 2 - 1) * tiltMax);
                 var m = Matrix4x4.TRS(new Vector3(px, baseY + 0.01f, pz), rot, scale);
                 int idx = (int)(h % (uint)_nm) * _nc + (int)((h2 >> 3) % (uint)_nc);
+                int sort = Slots.SortAt(q, slot);
+                if (sort >= 0 && sort < _ns)
+                {
+                    // a rare stone: its own pebble at true size, lying flat-ish so its face shows
+                    idx = Plain + sort;
+                    float hs = Mathf.Lerp(0.95f, 1.1f, U(h, 20));
+                    m = Matrix4x4.TRS(new Vector3(px, baseY + 0.01f, pz),
+                        Quaternion.FromToRotation(Vector3.up, normal) * Quaternion.Euler((U(h2, 10) * 2 - 1) * 12f, U(h, 13) * 360, (U(h2, 20) * 2 - 1) * 12f),
+                        Vector3.one * hs);
+                }
                 c.Lists[idx].Add(m);
                 c.Keys[idx].Add(skey);
                 if (!settle) continue;
@@ -630,11 +655,10 @@ namespace KW.Presentation.World
         {
             if (_draw == null) return;
             if (_drawDirty) Collect();
-            var low = MeshesLow != null && MeshesLow.Length == _nm ? MeshesLow : Meshes;
             for (int r = 0; r < Rings; r++)
                 for (int i = 0; i < _draw[r].Length; i++)
                     if (_draw[r][i].Count > 0)
-                        Graphics.RenderMeshInstanced(_rp[r][i], (r == 0 ? Meshes : low)[i / _nc], 0, _draw[r][i]);
+                        Graphics.RenderMeshInstanced(_rp[r][i], MeshOf(i, r > 0), 0, _draw[r][i]);
         }
 
         public void ForceRebuild()

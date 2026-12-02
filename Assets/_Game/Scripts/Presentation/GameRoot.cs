@@ -35,6 +35,8 @@ namespace KW.Presentation
         public Material[] ViewMaterials;     // matched by name to the Blender material names (prefix "M_VM_" stripped)
         [Header("Meshes")] public Mesh[] PebbleMeshes;
         public Mesh[] PebbleMeshesLow;                               // same shapes, 80 triangles (PebblesLow.fbx)
+        public Mesh[] SortMeshes;                                    // rare sorts in the loose bed (PebblesHero.fbx)
+        public Material[] SortMats;
         public Mesh[] RockMeshes;                                    // loose stones: flat cobbles + split chunks (Rocks.fbx)
         public Material[] ScatterMats;
         [Header("UI")] public UIDocument Ui;
@@ -126,6 +128,8 @@ namespace KW.Presentation
                 Scatter.Meshes = PebbleMeshes.Length >= 16 ? System.Array.ConvertAll(pick, i => PebbleMeshes[i]) : PebbleMeshes;
                 Scatter.MeshesLow = PebbleMeshesLow != null && PebbleMeshesLow.Length >= 16 && PebbleMeshes.Length >= 16 ? System.Array.ConvertAll(pick, i => PebbleMeshesLow[i]) : null;
                 Scatter.Materials = ScatterMats;
+                Scatter.SortMeshes = SortMeshes;
+                Scatter.SortMats = SortMats;
                 Scatter.Init(Session.Field, Player.transform, Session.Slots);
                 Terrain.CellsChanged += Scatter.CellsChanged;
                 Loose = new GameObject("LooseStones").AddComponent<LooseStones>();
@@ -416,6 +420,7 @@ namespace KW.Presentation
             // interact
             string near = NearInteractable();
             bool use = playing && ((kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.buttonWest.wasPressedThisFrame));
+            _promptFree = false;
             if (Placing) Hud.SetPrompt(_placePrompt.text, _placePrompt.info, "LMB");   // placing = left click / RT
             else if (near == "driving")
             {
@@ -660,7 +665,7 @@ namespace KW.Presentation
                     jn > 0 ? Texts.Money(Session.Economy.JunkValue) : "");
                 if (use) SortJunk();
             }
-            else Hud.SetPrompt(null, null);
+            else { Hud.SetPrompt(null, null); _promptFree = true; }
 
             // radio: sell from anywhere
             if (playing && State.Level("radio") > 0 && ((kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && pad.dpad.down.wasPressedThisFrame))) RadioSell();
@@ -1381,8 +1386,16 @@ namespace KW.Presentation
         /// </summary>
         void HoverStone(bool aimHit, Vector3 hit)
         {
-            if (!aimHit || Scatter == null || Session.Economy.Shovel.perScoop > 1 || Session.Economy.BagFull || Menu.IsOpen || Shop.IsOpen) return;
-            if (!Scatter.Peek(hit, 0.3f, out var m, out var mesh)) return;
+            if (!aimHit || Scatter == null || Session.Economy.BagFull || Menu.IsOpen || Shop.IsOpen) return;
+            if (!Scatter.Peek(hit, 0.3f, out var m, out var mesh, out int sort)) return;
+            // a rare stone lying in the loose bed always shows itself (name + worth), with any tool
+            bool rare = sort >= 0 && _cfg.sorts != null && sort < _cfg.sorts.Length;
+            if (!rare && Session.Economy.Shovel.perScoop > 1) return;
+            if (rare && _promptFree)
+            {
+                var d = _cfg.sorts[sort];
+                Hud.SetPrompt(Texts.L(d.nameDe + " aufheben", "Pick up the " + d.nameEn.ToLowerInvariant()), Texts.L($"{d.mult:0}-facher Wert", $"{d.mult:0}× value"), "LMB");
+            }
             if (_hoverMat == null)
             {
                 _hoverMat = new Material(DustMat) { name = "M_StoneHover" };
@@ -1393,13 +1406,14 @@ namespace KW.Presentation
                 _hoverMat.SetTexture("_BaseMap", Texture2D.whiteTexture);
             }
             _hoverPulse += Time.unscaledDeltaTime * 4f;
-            float a = 0.16f + 0.07f * Mathf.Sin(_hoverPulse);
-            _hoverMat.SetColor("_BaseColor", new Color(1f, 0.85f, 0.55f, a));
+            float a = (rare ? 0.3f : 0.16f) + (rare ? 0.12f : 0.07f) * Mathf.Sin(_hoverPulse * (rare ? 1.6f : 1f));
+            _hoverMat.SetColor("_BaseColor", rare ? new Color(1f, 0.78f, 0.3f, a) : new Color(1f, 0.85f, 0.55f, a));
             var grown = m * Matrix4x4.Scale(Vector3.one * 1.07f);
             Graphics.RenderMesh(new RenderParams(_hoverMat) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off }, mesh, 0, grown);
         }
         readonly List<PebbleScatter.Taken> _picked = new List<PebbleScatter.Taken>();
         readonly List<int> _pickCells = new List<int>(), _pickSlots = new List<int>();
+        bool _promptFree;   // nothing else uses the action line this frame (the rare-stone hint may)
 
         /// <summary>What the player stands on: 0 gravel/sand (terrain), 1 concrete/wood, 2 steel.</summary>
         int Surface()

@@ -61,7 +61,8 @@ namespace KW.Core
             world.Repose = config.reposeHeight;
             Field = WorldGenerator.Generate(world, out Slide);
             StartTotal = Field.Total;
-            Slots = new StoneSlots(Field, StoneSlots.LayerFor(config.pebblesPerMeter));
+            Slots = new StoneSlots(Field, StoneSlots.LayerFor(config.pebblesPerMeter),
+                config.sorts == null ? null : Array.ConvertAll(config.sorts, d => d.chance));
             Sectors = new Sectors(Field);   // before any save is applied: fields remember the fresh mountain
             config.GenerateTechSkills();
             Economy = new EconomyRules(config, state ?? new GameState());
@@ -197,13 +198,19 @@ namespace KW.Core
                     double u1 = 1.0 - Rng.NextDouble(), u2 = Rng.NextDouble();
                     k = Math.Max(0, (int)Math.Round(mean + sd * Math.Sqrt(-2 * Math.Log(u1)) * Math.Cos(2 * Math.PI * u2)));
                 }
-                if (k <= 0) continue;
-                double v = k * (d.mult - 1) * Economy.HandStonePrice;
-                Economy.Earn(v);
-                total += v;
-                RareStones?.Invoke(d, k, v);
+                total += PaySort(d, k);
             }
             return total;
+        }
+
+        /// <summary>Pays the extra value of k stones of a rare sort at once and announces them.</summary>
+        double PaySort(StoneSortDef d, int k)
+        {
+            if (k <= 0) return 0;
+            double v = k * (d.mult - 1) * Economy.HandStonePrice;
+            Economy.Earn(v);
+            RareStones?.Invoke(d, k, v);
+            return v;
         }
 
         public int Scoop(float x, float z, int mult = 1, float radiusMul = 1f)
@@ -252,21 +259,29 @@ namespace KW.Core
             var r = new ScoopResult { Lucky = lucky };
             int room = Economy.Room;
             int got = 0;
+            var sorts = Config.sorts;
+            int[] found = sorts == null || sorts.Length == 0 ? null : new int[sorts.Length];
             for (int i = 0; i < cells.Count && got < room; i++)
             {
+                int sort = Slots.SortAt(cells[i], slots[i]);
                 if (!Slots.Pick(cells[i], slots[i])) continue;
                 got++;
+                if (sort >= 0 && found != null) found[sort]++;
                 Slide.Wake(cells[i]);
             }
             if (got == 0) r.Lucky = false;
-            return FinishScoop(got, r);
+            int n = FinishScoop(got, r, false);
+            // the rare stones you saw lying there, not a dice roll
+            if (found != null && n > 0)
+                for (int i = 0; i < found.Length; i++) PaySort(sorts[i], found[i]);
+            return n;
         }
 
-        int FinishScoop(int got, ScoopResult r)
+        int FinishScoop(int got, ScoopResult r, bool rollSorts = true)
         {
             r.Pebbles = Economy.AddToBag(got);
             if (r.Pebbles > 0) RollJunk(r.Pebbles, ref r);
-            if (r.Pebbles > 0) RollSorts(r.Pebbles);
+            if (r.Pebbles > 0 && rollSorts) RollSorts(r.Pebbles);
             LastScoop = r;
             CheckMilestones();
             return r.Pebbles;

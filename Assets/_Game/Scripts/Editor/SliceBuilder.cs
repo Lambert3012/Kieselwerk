@@ -268,6 +268,16 @@ namespace KW.EditorTools
             root.ScatterMats = scatter;
             root.PebbleMeshes = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/Pebbles.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();
             root.PebbleMeshesLow = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/PebblesLow.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();
+            // rare sorts in the loose bed (economy.json "sorts" order: quartz, agate, fossil) get their hand-made
+            // pebble from tools/blender/build_hero_pebbles.py: Hero_04 milk quartz, Hero_08 agate, Hero_09 ammonite
+            var hero = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/PebblesHero.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();
+            int[] sortHero = { 4, 8, 9 };
+            string[] sortTex = { "quarz", "achat", "ammonit" };
+            float[] sortSmooth = { 0.6f, 0.78f, 0.25f };
+            root.SortMeshes = hero.Length == 10
+                ? sortHero.Select(i => hero.FirstOrDefault(m => m.name == $"Hero_{i:00}") ?? hero[i]).ToArray()
+                : new Mesh[0];
+            root.SortMats = root.SortMeshes.Length > 0 ? sortTex.Select((id, i) => HeroMat(id, sortSmooth[i])).ToArray() : new Material[0];
             root.VolumeMat = ShaderMat("M_Volumetric", "KW/Volumetric");
             root.VolumeMat.SetFloat("_Density", 0.0035f);
             root.VolumeMat.SetFloat("_FloorBoost", 2.5f);
@@ -430,6 +440,18 @@ namespace KW.EditorTools
                     EditorUtility.SetDirty(urp);
                 }
             }
+        }
+
+        /// <summary>URP Lit material of a hero pebble: baked albedo + tangent normal (Textures/Generated/Pebbles).</summary>
+        static Material HeroMat(string id, float smooth)
+        {
+            var m = LitMat("M_Hero_" + id, Color.white, smooth, 0f);
+            var a = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/Pebbles/T_Hero_{id}_Albedo.png");
+            var n = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/Pebbles/T_Hero_{id}_Normal.png");
+            if (a != null) m.SetTexture("_BaseMap", a);
+            if (n != null) { m.SetTexture("_BumpMap", n); m.EnableKeyword("_NORMALMAP"); }
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         static Material LitMat(string name, Color c, float smooth, float metal)

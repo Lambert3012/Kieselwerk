@@ -25,11 +25,42 @@ namespace KW.Core.World
 
         readonly Dictionary<int, Stack> _cells = new Dictionary<int, Stack>();
 
-        public StoneSlots(PebbleField field, int perLayer)
+        readonly double[] _sortChance;   // rare sorts (economy.json "sorts"), rarest decided first
+
+        public StoneSlots(PebbleField field, int perLayer, double[] sortChances = null)
         {
             if (perLayer < 1) throw new ArgumentException("perLayer must be >= 1");
             _f = field ?? throw new ArgumentNullException(nameof(field));
             PerLayer = perLayer;
+            _sortChance = sortChances ?? new double[0];
+        }
+
+        /// <summary>
+        /// The rare sort of exactly this stone (index into economy.json "sorts"), -1 for ordinary gravel.
+        /// Fixed per cell and slot, so the agate you see lying in the heap is the agate you pick up.
+        /// Same odds as the old roll at pickup (each sort's chance of one stone).
+        /// </summary>
+        public int SortAt(int q, int slot)
+        {
+            if (_sortChance.Length == 0) return -1;
+            double u = Unit(q, slot);
+            double acc = 0;
+            for (int i = 0; i < _sortChance.Length; i++)
+            {
+                acc += _sortChance[i];
+                if (u < acc) return i;
+            }
+            return -1;
+        }
+
+        static double Unit(int q, int slot)
+        {
+            unchecked
+            {
+                ulong h = (ulong)(uint)q * 0x9E3779B97F4A7C15UL ^ (ulong)(uint)slot * 0xC2B2AE3D27D4EB4FUL;
+                h ^= h >> 31; h *= 0xBF58476D1CE4E5B9UL; h ^= h >> 27; h *= 0x94D049BB133111EBUL; h ^= h >> 31;
+                return (h >> 11) * (1.0 / (1UL << 53));
+            }
         }
 
         /// <summary>Stones per layer for a field: one layer is a stone thick (~0.2 m at 64 stones per metre).</summary>

@@ -160,5 +160,52 @@ namespace KW.Core.Tests
             Assert.That(want, Is.GreaterThan(0));
             Assert.That(want, Is.LessThanOrEqualTo(session.Economy.Room));
         }
+
+        [Test]
+        public void SortAt_IsFixedPerStone_AndMatchesTheOdds()
+        {
+            var f = new PebbleField(5, 64);
+            var s = new StoneSlots(f, 13, new[] { 0.04, 0.008, 0.001 });
+            int n = 400000, quartz = 0, agate = 0, fossil = 0;
+            for (int i = 0; i < n; i++)
+            {
+                int q = i % 25, slot = i / 25;
+                int a = s.SortAt(q, slot);
+                Assert.That(s.SortAt(q, slot), Is.EqualTo(a), "same stone, same sort");
+                if (a == 0) quartz++; else if (a == 1) agate++; else if (a == 2) fossil++;
+            }
+            Assert.That(quartz / (double)n, Is.EqualTo(0.04).Within(0.002));
+            Assert.That(agate / (double)n, Is.EqualTo(0.008).Within(0.0008));
+            Assert.That(fossil / (double)n, Is.EqualTo(0.001).Within(0.0003));
+            Assert.That(new StoneSlots(f, 13).SortAt(0, 0), Is.EqualTo(-1), "no sorts configured: all ordinary");
+        }
+
+        [Test]
+        public void ScoopPicked_PaysTheRareStoneThatWasPicked()
+        {
+            var session = new GameSession(TestData.Config(), TestData.SmallWorld());
+            var f = session.Field;
+            // find a visible rare stone somewhere on the heap
+            int q = -1, slot = -1, sort = -1;
+            var vis = new List<int>();
+            for (int c = 0; c < f.CellCount && q < 0; c++)
+            {
+                if (f.Count(c) == 0) continue;
+                session.Slots.Visible(c, 2, vis);
+                foreach (int sl in vis)
+                {
+                    int so = session.Slots.SortAt(c, sl);
+                    if (so >= 0) { q = c; slot = sl; sort = so; break; }
+                }
+            }
+            Assert.That(q, Is.GreaterThanOrEqualTo(0), "a small world has rare stones lying on top");
+            var def = TestData.Config().sorts[sort];
+            int seen = 0;
+            session.RareStones += (d, k, v) => { if (d.id == def.id) seen += k; };
+            double money = session.State.money;
+            Assert.That(session.ScoopPicked(new[] { q }, new[] { slot }), Is.EqualTo(1));
+            Assert.That(seen, Is.EqualTo(1));
+            Assert.That(session.State.money - money, Is.EqualTo((def.mult - 1) * session.Economy.HandStonePrice).Within(1e-9));
+        }
     }
 }

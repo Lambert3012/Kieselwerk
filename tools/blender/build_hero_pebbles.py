@@ -431,6 +431,7 @@ def build_stone(k, spec):
 
     lo = sculpt(spec, 5, False)          # 5120 faces, macro shape only ...
     lo.name = f"Hero_{k:02d}"
+    lo.data.name = lo.name               # Unity names the mesh asset after this
     dec = lo.modifiers.new("Dec", "DECIMATE")
     dec.ratio = 0.18                      # ... down to ~920 triangles
     bpy.context.view_layer.objects.active = lo
