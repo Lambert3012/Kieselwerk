@@ -84,6 +84,12 @@ namespace KW.Core.Economy
         public double machineEarned;
         public long machineSold;   // machine stones that left over a belt (hand-unloaded ones count as sold)
         public int ordersDone;
+        // slot machine "Steinreich" (winnings are not "earned" income)
+        public int slotSpins;
+        public double slotStaked;
+        public double slotWon;
+        public int slotJackpots;
+        public double slotBiggestWin;
     }
 
     /// <summary>Everything about the player's progress that is saved (the pebble field is saved separately).</summary>
@@ -95,6 +101,9 @@ namespace KW.Core.Economy
         public int bagMachine;            // of them: unloaded from a machine's skip (machine income when sold, block F)
         public List<SkillLevel> skills = new List<SkillLevel>();
         public Stats stats = new Stats();
+        /// <summary>Rare stones the hand already took (cell &lt;&lt; 32 | slot): that place never pays a rare sort again,
+        /// not after a reload (gaps are not saved, slots get renumbered) nor when slides refill the cell.</summary>
+        public List<long> rareTaken = new List<long>();
         public float playerX, playerY = 2f, playerZ = -6f, playerYaw, playerPitch;
         public int day = 1;
         public int goal;                  // index of the current onboarding goal

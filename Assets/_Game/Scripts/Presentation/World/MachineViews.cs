@@ -21,6 +21,7 @@ namespace KW.Presentation.World
             public MachineRig Arm;
             public double PendingMoney;
             public int PendingPebbles;
+            public float TapAt;          // last "collect" key tap (throttled)
             public Transform FullMark;   // bouncing "!" while the bin is full
             public Transform Pile;       // gravel heap in the machine's skip, grows with the stock
             public Transform[] PileStones;   // single stones of the heap, lowest first
@@ -315,6 +316,14 @@ namespace KW.Presentation.World
             _terrain.MarkDug(_s.Field.CellAt(tx, tz));
             if (_player != null && (new Vector2(tx - _player.position.x, tz - _player.position.z)).sqrMagnitude < 22 * 22) _scatter?.MarkDirty();
             rig.Arm?.OnCoreDig(new Vector3(tx, _s.Field.CellHeight(_s.Field.CellAt(tx, tz)), tz), got);
+            // collecting: a soft key tap at the machine (nearby only, at most ~3 per second per machine)
+            var at = rig.Root.position + Vector3.up;
+            float near = Near(at);
+            if (_snd != null && near > 0 && Time.time >= rig.TapAt)
+            {
+                rig.TapAt = Time.time + 0.32f + UnityEngine.Random.value * 0.15f;
+                _snd.PlayAt(_snd.JuiceTap[UnityEngine.Random.Range(0, _snd.JuiceTap.Length)], at, 0.35f * near, 0.95f + UnityEngine.Random.value * 0.15f, 28f);
+            }
         }
 
         float Near(Vector3 p) => _player == null ? 1f : Mathf.Clamp01(1.2f - Vector3.Distance(p, _player.position) / 22f);

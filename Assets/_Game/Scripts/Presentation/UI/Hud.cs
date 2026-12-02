@@ -191,6 +191,10 @@ namespace KW.Presentation.UI
             _cross = new VisualElement();
             _cross.AddToClassList("crosshair");
             Root.Add(_cross);
+            _chain = new Label();
+            _chain.AddToClassList("chain");
+            _chain.pickingMode = PickingMode.Ignore;
+            Root.Add(_chain);
             _prompt = new VisualElement();
             _prompt.AddToClassList("prompt");
             var pb = new VisualElement();
@@ -261,6 +265,121 @@ namespace KW.Presentation.UI
         }
 
         public void PulseMoney() => _pulseTimer = 0.35f;
+
+        // ---- confetti for the big moments (milestone, field cleared, achievement, order, chain ×25, rare finds)
+        sealed class Bit { public VisualElement E; public Vector2 P, V; public float Rot, Spin, Life, Max, Phase; }
+        readonly List<Bit> _bits = new List<Bit>();
+        readonly Stack<VisualElement> _bitPool = new Stack<VisualElement>();
+        static readonly Color[] ConfettiColors =
+        {
+            new Color(1f, 0.82f, 0.2f), new Color(0.95f, 0.36f, 0.16f), new Color(0.35f, 0.75f, 0.95f),
+            new Color(0.55f, 0.85f, 0.4f), new Color(0.95f, 0.95f, 0.9f), new Color(0.9f, 0.4f, 0.75f),
+        };
+        readonly System.Random _confettiRng = new System.Random();
+
+        /// <summary>
+        /// Paper confetti bursting from a screen point (0..1, y up): shoots up, then flutters down swaying and turning.
+        /// n ~15 small (rare find), ~40 normal, ~90 big (milestone). Never catches clicks.
+        /// </summary>
+        public void Confetti(int n, Vector2 from01, float spread = 1f)
+        {
+            var size = Root.layout.size;
+            if (size.x <= 0) return;
+            var from = new Vector2(from01.x * size.x, (1 - from01.y) * size.y);
+            var r = _confettiRng;
+            for (int i = 0; i < n && _bits.Count < 260; i++)
+            {
+                var e = _bitPool.Count > 0 ? _bitPool.Pop() : NewBit();
+                e.style.display = DisplayStyle.Flex;
+                var c = ConfettiColors[r.Next(ConfettiColors.Length)];
+                e.style.backgroundColor = c;
+                bool strip = r.NextDouble() < 0.35;
+                e.style.width = strip ? 5 : 9;
+                e.style.height = strip ? 16 : 7;
+                float ang = ((float)r.NextDouble() - 0.5f) * 2.4f * spread;
+                float sp = 500f + 700f * (float)r.NextDouble();
+                _bits.Add(new Bit
+                {
+                    E = e, P = from,
+                    V = new Vector2(Mathf.Sin(ang) * sp, -Mathf.Cos(ang) * sp),
+                    Rot = (float)r.NextDouble() * 360f, Spin = ((float)r.NextDouble() - 0.5f) * 720f,
+                    Max = 2.4f + (float)r.NextDouble() * 1.4f, Phase = (float)r.NextDouble() * 6.28f,
+                });
+            }
+        }
+
+        VisualElement NewBit()
+        {
+            var e = new VisualElement();
+            e.pickingMode = PickingMode.Ignore;
+            e.style.position = Position.Absolute;
+            e.style.borderTopLeftRadius = e.style.borderTopRightRadius = e.style.borderBottomLeftRadius = e.style.borderBottomRightRadius = 1;
+            Root.Add(e);
+            return e;
+        }
+
+        void TickConfetti(float dt)
+        {
+            for (int i = _bits.Count - 1; i >= 0; i--)
+            {
+                var b = _bits[i];
+                b.Life += dt;
+                // paper: strong air drag, light gravity, sways sideways as it falls
+                b.V *= Mathf.Exp(-dt * 2.6f);
+                b.V.y += 520f * dt;
+                b.P += b.V * dt + new Vector2(Mathf.Sin(b.Life * 5f + b.Phase) * 60f * dt, 0);
+                b.Rot += b.Spin * dt;
+                b.E.style.left = b.P.x;
+                b.E.style.top = b.P.y;
+                b.E.style.rotate = new Rotate(new Angle(b.Rot));
+                // the flip: a paper bit turns its edge to you now and then
+                float flip = Mathf.Abs(Mathf.Sin(b.Life * 7f + b.Phase));
+                b.E.style.scale = new Scale(new Vector3(0.25f + 0.75f * flip, 1, 1));
+                b.E.style.opacity = Mathf.Clamp01((b.Max - b.Life) / 0.5f);
+                if (b.Life >= b.Max)
+                {
+                    b.E.style.display = DisplayStyle.None;
+                    _bitPool.Push(b.E);
+                    _bits.RemoveAt(i);
+                }
+            }
+        }
+
+        // ---- pick chain ("×12" next to the crosshair): pops on every stone, warms up from white to gold to orange
+        Label _chain;
+        float _chainAge = 99f, _chainHold;
+        int _chainN;
+
+        /// <summary>The pick chain grew to n (0 = broken). Shown from 3 on; a milestone (every 25) pops extra big.</summary>
+        public void SetChain(int n)
+        {
+            if (n <= 0) { _chainHold = Mathf.Min(_chainHold, 0.25f); return; }
+            _chainN = n;
+            _chainAge = n % 25 == 0 ? -0.15f : 0f;   // milestone: a longer, bigger pop
+            _chainHold = 1.3f;
+            _chain.text = "×" + n;
+        }
+
+        void TickChain(float dt)
+        {
+            _chainAge += dt;
+            _chainHold -= dt;
+            bool show = _chainN >= 3 && _chainHold > 0;
+            _chain.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!show) return;
+            float heat = Mathf.Clamp01(_chainN / 40f);
+            var cold = new Color(1f, 1f, 1f);
+            var gold = new Color(1f, 0.84f, 0.3f);
+            var hot = new Color(1f, 0.45f, 0.12f);
+            _chain.style.color = heat < 0.5f ? Color.Lerp(cold, gold, heat * 2f) : Color.Lerp(gold, hot, heat * 2f - 1f);
+            // elastic pop, bigger for longer chains; wobble a little when hot
+            float a = Mathf.Max(0f, _chainAge);
+            float pop = (0.55f + 0.5f * heat + (_chainAge < 0 ? 0.6f : 0f)) * Mathf.Exp(-a * 11f) * Mathf.Cos(a * 24f);
+            float s = 1f + pop + heat * 0.25f;
+            _chain.style.scale = new Scale(new Vector3(s, s, 1));
+            _chain.style.rotate = new Rotate(new Angle(Mathf.Sin(Time.unscaledTime * 31f) * 4f * heat * Mathf.Exp(-a * 3f)));
+            _chain.style.opacity = Mathf.Clamp01(_chainHold / 0.35f);
+        }
         float _bagPulse;
         /// <summary>A stone landed in the bucket: the bucket ring and count pump once.</summary>
         public void PulseBag(float k = 1f) => _bagPulse = Mathf.Max(_bagPulse, 0.22f * Mathf.Clamp(k, 0.3f, 1.5f));
@@ -509,6 +628,8 @@ namespace KW.Presentation.UI
             _pulseTimer -= dt;
             _money.EnableInClassList("pulse", _pulseTimer > 0);
             TickCoins(dt);
+            TickChain(dt);
+            TickConfetti(dt);
             _bagPulse = Mathf.Max(0, _bagPulse - dt);
             float bp = 1f + _bagPulse * 0.9f;
             _bagRing.style.scale = new Scale(new Vector3(bp, bp, 1));

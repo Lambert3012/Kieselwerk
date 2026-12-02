@@ -1075,5 +1075,74 @@
       "requires": "washer"
     }
   ],
-  "stationBufferSeconds": 20
+  "stationBufferSeconds": 20,
+  "slots": {
+    "nameDe": "Steinreich",
+    "nameEn": "Stone Rich",
+    "symbols": [
+      {
+        "id": "kiesel",
+        "nameDe": "Kiesel",
+        "nameEn": "Pebble",
+        "weight": 10,
+        "pay3": 6,
+        "pay2": 0
+      },
+      {
+        "id": "quarz",
+        "nameDe": "Quarz",
+        "nameEn": "Quartz",
+        "weight": 8,
+        "pay3": 12,
+        "pay2": 0
+      },
+      {
+        "id": "schaufel",
+        "nameDe": "Schaufel",
+        "nameEn": "Shovel",
+        "weight": 6,
+        "pay3": 25,
+        "pay2": 1
+      },
+      {
+        "id": "achat",
+        "nameDe": "Achat",
+        "nameEn": "Agate",
+        "weight": 4,
+        "pay3": 50,
+        "pay2": 2
+      },
+      {
+        "id": "ammonit",
+        "nameDe": "Ammonit",
+        "nameEn": "Ammonite",
+        "weight": 3,
+        "pay3": 100,
+        "pay2": 3
+      },
+      {
+        "id": "diamant",
+        "nameDe": "Diamant",
+        "nameEn": "Diamond",
+        "weight": 1,
+        "pay3": 1000,
+        "pay2": 0
+      }
+    ],
+    "wildId": "diamant",
+    "oneWild": 1,
+    "twoWild": 10,
+    "bets": [
+      1,
+      5,
+      25,
+      100,
+      500,
+      2500,
+      10000,
+      50000,
+      250000,
+      1000000
+    ]
+  }
 }

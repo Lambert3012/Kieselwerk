@@ -35,12 +35,17 @@ namespace KW.Presentation
         public Material[] ViewMaterials;     // matched by name to the Blender material names (prefix "M_VM_" stripped)
         [Header("Meshes")] public Mesh[] PebbleMeshes;
         public Mesh[] PebbleMeshesLow;                               // same shapes, 80 triangles (PebblesLow.fbx)
+        public Mesh[] SortMeshes, SortMeshesLow;                     // rare sorts in the loose bed (PebblesHero.fbx)
+        public Material[] SortMats;
+        public Mesh[] HeroMeshes, HeroMeshesLow;                     // ordinary gravel in the loose bed (7 hand-made pebbles)
+        public Material[] HeroMats;
         public Mesh[] RockMeshes;                                    // loose stones: flat cobbles + split chunks (Rocks.fbx)
         public Material[] ScatterMats;
         [Header("UI")] public UIDocument Ui;
         public StyleSheet HudSheet;
         [Header("Scene")] public Transform Silo;
         public Transform SiteContainer;
+        public Transform SlotMachine;      // "Steinreich" next to the site office (E: play)
         public Transform SiloChute;
         public Transform SortingTable;
         [Header("Treasures")] public Material[] TreasureMats;   // Gold, Bronze, Silver, Crystal, Dark, Bone, Agate, Diamond
@@ -126,7 +131,13 @@ namespace KW.Presentation
                 Scatter.Meshes = PebbleMeshes.Length >= 16 ? System.Array.ConvertAll(pick, i => PebbleMeshes[i]) : PebbleMeshes;
                 Scatter.MeshesLow = PebbleMeshesLow != null && PebbleMeshesLow.Length >= 16 && PebbleMeshes.Length >= 16 ? System.Array.ConvertAll(pick, i => PebbleMeshesLow[i]) : null;
                 Scatter.Materials = ScatterMats;
-                Scatter.Init(Session.Field, Player.transform);
+                Scatter.SortMeshes = SortMeshes;
+                Scatter.SortMeshesLow = SortMeshesLow;
+                Scatter.SortMats = SortMats;
+                Scatter.HeroMeshes = HeroMeshes;
+                Scatter.HeroMeshesLow = HeroMeshesLow;
+                Scatter.HeroMats = HeroMats;
+                Scatter.Init(Session.Field, Player.transform, Session.Slots);
                 Terrain.CellsChanged += Scatter.CellsChanged;
                 Loose = new GameObject("LooseStones").AddComponent<LooseStones>();
                 Loose.transform.SetParent(transform, false);
@@ -189,6 +200,7 @@ namespace KW.Presentation
             Hud = new Hud(Ui, HudSheet);
             Shop = new ShopPanel(Ui.rootVisualElement, Session, t => Machines != null && Machines.HasModel(t));
             Shop.Office.SellConfirmed += SellWorks;
+            HookSlots();
             Shop.Clicked += OnShopClicked;
             Shop.MachineClicked += OnMachineClicked;
             Map = new FieldMap(Ui.rootVisualElement, Session);
@@ -331,7 +343,20 @@ namespace KW.Presentation
                 if (kb.digit1Key.wasPressedThisFrame) Shop.Show(ShopPanel.Tab.Skills);
                 if (kb.digit2Key.wasPressedThisFrame) Shop.Show(ShopPanel.Tab.Fleet);
                 if (kb.digit3Key.wasPressedThisFrame) Shop.Show(ShopPanel.Tab.Office);
+                if (kb.digit4Key.wasPressedThisFrame) Shop.Show(ShopPanel.Tab.Slots);
+                if (Shop.Current == ShopPanel.Tab.Slots)
+                {
+                    if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) Shop.Slots.TrySpin();
+                    if (kb.leftArrowKey.wasPressedThisFrame) Shop.Slots.StepBet(-1);
+                    if (kb.rightArrowKey.wasPressedThisFrame) Shop.Slots.StepBet(1);
+                }
                 if (kb.fKey.wasPressedThisFrame && Shop.Current == ShopPanel.Tab.Skills) Shop.Tree.Fit();
+            }
+            if (pad != null && Shop.IsOpen && Shop.Current == ShopPanel.Tab.Slots)
+            {
+                if (pad.buttonSouth.wasPressedThisFrame || pad.rightTrigger.wasPressedThisFrame) Shop.Slots.TrySpin();
+                if (pad.dpad.left.wasPressedThisFrame) Shop.Slots.StepBet(-1);
+                if (pad.dpad.right.wasPressedThisFrame) Shop.Slots.StepBet(1);
             }
             if (((kb != null && kb.mKey.wasPressedThisFrame) || (pad != null && pad.selectButton.wasPressedThisFrame)) && !Menu.IsOpen && !Shop.IsOpen) { Map.Toggle(); _snd.Play(_snd.Click, 0.35f, Map.IsOpen ? 1.1f : 0.85f); }
             if (esc)
@@ -416,6 +441,7 @@ namespace KW.Presentation
             // interact
             string near = NearInteractable();
             bool use = playing && ((kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.buttonWest.wasPressedThisFrame));
+            _promptFree = false;
             if (Placing) Hud.SetPrompt(_placePrompt.text, _placePrompt.info, "LMB");   // placing = left click / RT
             else if (near == "driving")
             {
@@ -564,6 +590,11 @@ namespace KW.Presentation
                 Hud.SetPrompt(State.bag > 0 ? Texts.L("Am Silo verkaufen", "Sell at the silo") : Texts.L("Eimer ist leer", "Bucket is empty"), State.bag > 0 ? Texts.Money(Session.Economy.BagValue) : "");
                 if (use) Sell();
             }
+            else if (near == "slots")
+            {
+                Hud.SetPrompt(Texts.L("Spielautomat „Steinreich“", "Slot machine “Stone Rich”"), Texts.L("Einsatz aus der Werkskasse", "Stakes from the works' till"));
+                if (use) { if (!Shop.IsOpen) ToggleShop(); Shop.Show(ShopPanel.Tab.Slots); }
+            }
             else if (near == "container")
             {
                 Hud.SetPrompt(Texts.L("Baucontainer öffnen", "Open site office"), "");
@@ -660,7 +691,7 @@ namespace KW.Presentation
                     jn > 0 ? Texts.Money(Session.Economy.JunkValue) : "");
                 if (use) SortJunk();
             }
-            else Hud.SetPrompt(null, null);
+            else { Hud.SetPrompt(null, null); _promptFree = true; }
 
             // radio: sell from anywhere
             if (playing && State.Level("radio") > 0 && ((kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && pad.dpad.down.wasPressedThisFrame))) RadioSell();
@@ -688,7 +719,7 @@ namespace KW.Presentation
             double perMin = 0;
             foreach (var e in _earnLog) perMin += e.v;
             _moneyHold -= dt;
-            if (_moneyHold <= 0) Hud.SetMoney(State.money, perMin / 60.0);
+            if (_moneyHold <= 0) Hud.SetMoney(State.money - Shop.Slots.PendingWin, perMin / 60.0);   // a slot win shows when the reels stop
             Hud.ShowKeys(State.stats.sales < 3);   // key help only for new players
             int per = Session.Economy.Shovel.perScoop;
             if (Drive != null && Drive.Driving)
@@ -716,9 +747,13 @@ namespace KW.Presentation
             UpdateHint();
             Hud.Tick(dt);
             if (Shop.IsOpen) Shop.Tick(Time.unscaledDeltaTime);
+            else if (Shop.Slots.Busy) Shop.Slots.Tick(Time.unscaledDeltaTime);   // a spin finishes even with the office closed
             if (Map.IsOpen) Map.Refresh(new Vector2(pp.x, pp.z), Player.Yaw);
             _achTimer += dt;
             if (_achTimer >= 1f) { _achTimer = 0; Session.CheckAchievements(); }
+            AnimateSlotMachine(dt);
+            _squash.Tick(Time.deltaTime);
+            if (_chain > 0 && Time.time - _chainAt > ChainWindow) { _chain = 0; Hud.SetChain(0); }
 
             _tool.SetTools(State.Level("shov"), State.Level("bin"));
             _tool.SetFill(Session.Economy.Capacity > 0 ? State.bag / (float)Session.Economy.Capacity : 0);
@@ -770,7 +805,16 @@ namespace KW.Presentation
             }
             _tool.Swing();
             if (Treasures.TryCatchAt(hit, RatePerSec())) return;
-            int got = Session.Scoop(hit.x, hit.z, _scoopMult, _scoopRadius);
+            // loose bed: the shovel takes exactly the stones nearest to the crosshair, nothing else moves
+            bool loose = Scatter != null && Scatter.LooseAt(hit);
+            int got;
+            if (loose)
+            {
+                int want = Session.ScoopWant(_scoopMult, out bool lucky);
+                Scatter.FindNear(hit, Mathf.Max(0.3f, Session.Economy.DigRadius * _scoopRadius), want, _pickCells, _pickSlots);
+                got = Session.ScoopPicked(_pickCells, _pickSlots, lucky);
+            }
+            else got = Session.Scoop(hit.x, hit.z, _scoopMult, _scoopRadius);
             if (got <= 0)
             {
                 _snd.PlayAny(_snd.Pebble, 0.25f);
@@ -778,9 +822,10 @@ namespace KW.Presentation
                 return;
             }
             Terrain.MarkDug(cell);
+            PickChain(got);
             // a few stones break loose at the dig spot and roll down the heap
             // few stones: these exact stones are lifted out of the bed (below); bigger scoops break a few loose
-            if (got > SinglePickMax || Scatter == null) Loose?.Burst(hit, Downhill(hit), Mathf.Clamp(1 + got / 3, 1, 5), 1.6f);
+            if (!loose && (got > SinglePickMax || Scatter == null)) Loose?.Burst(hit, Downhill(hit), Mathf.Clamp(1 + got / 3, 1, 5), 1.6f);
             float big = Mathf.Log10(1 + got);
             _snd.PlayAny(_snd.Crunch, 0.55f + 0.15f * big);
             _snd.PlayAny(_snd.Pebble, 0.35f);
@@ -797,7 +842,7 @@ namespace KW.Presentation
                 // few stones: exactly that many real stones come loose and go into the bucket - "+1" is one stone
                 _fx.Dust(hit + Vector3.up * 0.05f, 0.3f, new Color(0.88f, 0.8f, 0.66f, 0.35f), 1 + got / 4);
                 // the stone under the crosshair (and its nearest neighbours for a bigger scoop) leaves the bed itself
-                int exact = Scatter != null ? Scatter.TakeNear(hit, Mathf.Max(0.3f, Session.Economy.DigRadius), got, _picked) : 0;
+                int exact = loose ? Scatter.CommitPicked(_picked, Session.LastPickTaken) : Scatter != null ? Scatter.TakeNear(hit, Mathf.Max(0.3f, Session.Economy.DigRadius), got, _picked) : 0;
                 for (int i = 0; i < exact; i++)
                 {
                     var t = _picked[i];
@@ -805,7 +850,8 @@ namespace KW.Presentation
                         () => { _snd.PlayAny(_snd.Pebble, 0.22f, 0.2f); _tool.Catch(1f); Hud.PulseBag(); });
                 }
                 // the stones around it lose their hold: one or two come loose and roll into the gap / down the slope
-                if (Scatter != null && Loose != null)
+                // (not in the loose bed: there every stone stays exactly where it lies until you take it)
+                if (!loose && Scatter != null && Loose != null)
                 {
                     int n = Scatter.TakeNear(hit, 0.42f, UnityEngine.Random.value < 0.5f ? 1 : 2, _picked);
                     var down = Downhill(hit); down.y = 0;
@@ -823,6 +869,18 @@ namespace KW.Presentation
                     spot.y = Session.Field.SampleHeight(spot.x, spot.z) + 0.04f;
                     _fx.Pick(spot, bucket + UnityEngine.Random.insideUnitSphere * 0.05f, i * 0.05f, 0.62f + UnityEngine.Random.value * 0.2f,
                         () => { _snd.PlayAny(_snd.Pebble, 0.22f, 0.2f); _tool.Catch(1f); Hud.PulseBag(); });   // each stone clacks into the bucket and weighs it down
+                }
+            }
+            else if (loose)
+            {
+                // a big scoop: every taken stone leaves the bed; the first dozen fly into the bucket one by one
+                int lifted = Scatter.CommitPicked(_picked, Session.LastPickTaken);
+                _fx.Dust(hit + Vector3.up * 0.15f, 0.5f + Session.Economy.DigRadius * 0.4f, new Color(0.88f, 0.8f, 0.66f, 0.45f), 2 + Mathf.RoundToInt(big));
+                for (int i = 0; i < Mathf.Min(lifted, SinglePickMax); i++)
+                {
+                    var t = _picked[i];
+                    _fx.PickExact(t.M, t.Mesh, t.Mat, t.Seed, bucket + UnityEngine.Random.insideUnitSphere * 0.06f, i * 0.03f,
+                        () => { _snd.PlayAny(_snd.Pebble, 0.18f, 0.2f); _tool.Catch(0.8f); Hud.PulseBag(0.7f); });
                 }
             }
             else
@@ -868,6 +926,7 @@ namespace KW.Presentation
             if (Belts != null && Belts.NearBelt(_cam.transform.position, 1.9f, out _, out _)) return "belt";
             if (!Placing && Stations != null && Stations.Nearest(p, 3.2f) != null) return "station";
             if (Silo != null && Flat(p, Silo.position) < 6f) return "silo";
+            if (SlotMachine != null && Flat(p, SlotMachine.position) < 1.7f) return "slots";
             if (SiteContainer != null && Flat(p, SiteContainer.position) < 5.6f) return "container";
             if (SortingTable != null && Flat(p, SortingTable.position) < 3.2f) return "sort";
             if (ScreenPlant != null && Flat(p, ScreenPlant.position) < 5.2f) return "plant";
@@ -899,6 +958,9 @@ namespace KW.Presentation
             for (int i = 0; i < k; i++)
                 _fx.Fly(from + UnityEngine.Random.insideUnitSphere * 0.25f, bucket, 0.45f + UnityEngine.Random.value * 0.1f, 1.0f, i * 0.025f, 0.55f);
             _snd.Play(_snd.Pour, 0.55f, 1.1f);
+            _snd.PlayUi(_snd.JuicePop[UnityEngine.Random.Range(0, _snd.JuicePop.Length)], 0.6f);
+            _squash.Pop(r.Root, 0.12f);
+            for (int i = 1; i < Mathf.Min(5, 1 + added / 20); i++) _snd.PlayUi(_snd.JuicePick[Mathf.Min(i * 2, _snd.JuicePick.Length - 1)], 0.3f, 1f, i * 0.07f);
             _tool.Swing();
             Hud.Popup("+" + Texts.Count(added), new Vector2(0.53f, 0.52f));
             if (eco.BagFull) Hud.Toast(Texts.Name(eco.Container) + Texts.L(" voll · zum Silo oder Trichter", " full · to the silo or a hopper"), true, 2.2f);
@@ -1077,6 +1139,7 @@ namespace KW.Presentation
         {
             string name = Texts.English ? d.nameEn : d.nameDe;
             string txt = (k > 1 ? $"{k}× " : "") + name + "! +" + Texts.Money(v);
+            if (d.mult >= 10) Hud.Confetti(d.mult >= 50 ? 50 : 14, new Vector2(0.5f, 0.52f), d.mult >= 50 ? 1f : 0.6f);
             if (d.mult >= 50)
             {
                 Hud.Toast(Texts.L($"FOSSIL! Ein Ammonit im Kies · +{Texts.Money(v)}", $"FOSSIL! An ammonite in the gravel · +{Texts.Money(v)}"), true, 3.5f);
@@ -1129,7 +1192,12 @@ namespace KW.Presentation
                 if (onScreen) Hud.Popup("+" + Texts.Money(_siloAcc), from);
                 // a few coins fly into the counter, quieter than a hand sale
                 int fly = Mathf.Clamp(2 + Mathf.RoundToInt(Mathf.Log(1 + (float)_siloAcc * 10, 2) * 0.8f), 2, 8);
-                Hud.CoinsToCounter(from, fly, i => _snd.PlayUi(_snd.Coin[i % _snd.Coin.Length], 0.12f, 1.1f + i * 0.04f));
+                Hud.CoinsToCounter(from, fly, i =>
+                {
+                    _snd.PlayUi(_snd.Coin[i % _snd.Coin.Length], 0.09f, 1.1f + i * 0.04f);
+                    _snd.PlayUi(_snd.JuicePick[Mathf.Min(i + 2, _snd.JuicePick.Length - 1)], 0.16f);
+                });
+                Hud.PulseMoney();
                 Hud.SetMoney(State.money, 0);
             }
             _siloAcc = 0;
@@ -1218,11 +1286,12 @@ namespace KW.Presentation
         void SellLanded(Vector3 at, double v)
         {
             _snd.PlayAt(_snd.SiloRumble, at, 0.6f, 1f, 45f);
+            _squash.Pop(Silo, Mathf.Clamp(0.04f + 0.012f * Mathf.Log10(1f + (float)v), 0.04f, 0.1f));   // the silo swallows it
             int coins = Mathf.Clamp(6 + Mathf.RoundToInt(Mathf.Log(1 + (float)v * 20, 2) * 3), 6, 60);
             _fx.CoinBurst(at + Vector3.up * 0.4f, coins);
             _fx.Dust(at, 1.6f, new Color(0.85f, 0.8f, 0.7f, 0.6f), 6);
             for (int i = 0; i < 6; i++) _snd.PlayAt(_snd.Coin[i % _snd.Coin.Length], at, 0.5f, 1f + i * 0.04f, 45f, i * 0.05f);
-            _snd.Play(_snd.Buy, 0.25f, 1f, 0.12f);
+            _snd.PlayUi(_snd.JuiceKaChing, 0.55f);
             var sp = _cam.WorldToViewportPoint(at + Vector3.up * 1.5f);
             var from = sp.z > 0 ? new Vector2(sp.x, sp.y) : new Vector2(0.5f, 0.6f);
             Hud.Popup("+" + Texts.Money(v), from, true);
@@ -1230,10 +1299,139 @@ namespace KW.Presentation
             Hud.PulseMoney();
             // coins fly into the cash counter, each one clinks a little higher
             int fly = Mathf.Clamp(4 + Mathf.RoundToInt(Mathf.Log(1 + (float)v * 10, 2) * 1.6f), 4, 22);
-            Hud.CoinsToCounter(from, fly, i => _snd.PlayUi(_snd.Coin[i % _snd.Coin.Length], 0.26f, 1.05f + i * 0.035f));
+            // each coin landing in the counter is a key press one step higher: the sale "plays" a little run
+            Hud.CoinsToCounter(from, fly, i =>
+            {
+                _snd.PlayUi(_snd.Coin[i % _snd.Coin.Length], 0.16f, 1.05f + i * 0.035f);
+                _snd.PlayUi(_snd.JuicePick[Mathf.Min(i, _snd.JuicePick.Length - 1)], 0.32f);
+            });
             Player.Shake = Mathf.Max(Player.Shake, 0.03f);
             FovPunch(1.2f);
             _moneyHold = 0;
+        }
+
+        readonly KW.Presentation.Feedback.Squash _squash = new KW.Presentation.Feedback.Squash();
+
+        // ------------------------------------------------------------------ pick chain (reward feel, user 02.12.)
+        int _chain;
+        float _chainAt = -99f;
+        float ChainWindow => Mathf.Max(0.9f, Session.Economy.DigCooldown * 2.4f);
+
+        /// <summary>
+        /// Every grab is a satisfying key-press "thock"; grabs in quick succession climb a pentatonic scale (it always
+        /// sounds like a melody), the HUD shows the chain and every 25th grab plays a little run and pops.
+        /// </summary>
+        void PickChain(int got)
+        {
+            float now = Time.time;
+            _chain = now - _chainAt <= ChainWindow ? _chain + 1 : 1;
+            _chainAt = now;
+            int n = _snd.JuicePick.Length;
+            int i = _chain - 1;
+            int step = i < n ? i : n - 5 + (i - (n - 5)) % 5;     // climb, then keep circling the top of the scale
+            _snd.PlayUi(_snd.JuicePick[step], 0.5f + 0.1f * Mathf.Log10(1 + got), 1f);
+            Hud.SetChain(_chain);
+            if (_chain % 25 == 0)
+            {
+                _snd.PlayUi(_snd.JuiceChain, 0.6f);
+                Hud.Popup(Texts.L($"KETTE ×{_chain}!", $"CHAIN ×{_chain}!"), new Vector2(0.56f, 0.6f), true);
+                Hud.Confetti(_chain >= 100 ? 45 : 18, new Vector2(0.5f, 0.5f), 0.8f);
+                FovPunch(-1.6f);
+                Player.Shake = Mathf.Max(Player.Shake, 0.03f);
+            }
+        }
+
+        // ------------------------------------------------------------------ slot machine "Steinreich"
+        Transform _lever;
+        Quaternion _leverRest = Quaternion.identity;
+        readonly Transform[] _reels = new Transform[3];
+        readonly bool[] _reelRunning = new bool[3];
+        float _leverT = -1f;
+
+        Light _slotLight;
+        float _slotParty;          // > 0: the cabinet's lights party after a win (seconds left)
+        int _slotPartyLevel;
+
+        void HookSlots()
+        {
+            var sp = Shop.Slots;
+            sp.Snd = _snd;             // the page plays lever, reels, riser, bells, coins and fanfare itself
+            sp.InView = () => Shop.IsOpen && Shop.Current == ShopPanel.Tab.Slots;
+            // BuildUi (language change) calls this again with a new panel: the old spin is gone, the yard parts stay
+            for (int i = 0; i < 3; i++) _reelRunning[i] = false;
+            if (_lever != null) { _lever.localRotation = _leverRest; _leverT = -1f; }
+            if (SlotMachine != null && _slotLight == null)
+            {
+                _lever = Deep(SlotMachine, "Lever");
+                if (_lever != null) _leverRest = _lever.localRotation;
+                for (int i = 0; i < 3; i++) _reels[i] = Deep(SlotMachine, "Reel_" + i);
+                // a warm light in the marquee: chases while spinning, goes wild after a win
+                var lg = new GameObject("SlotLight");
+                lg.transform.SetParent(SlotMachine, false);
+                lg.transform.localPosition = new Vector3(0, 1.6f, -0.6f);
+                _slotLight = lg.AddComponent<Light>();
+                _slotLight.type = LightType.Point;
+                _slotLight.range = 4.5f;
+                _slotLight.intensity = 0.6f;
+                _slotLight.color = new Color(1f, 0.85f, 0.55f);
+                _slotLight.shadows = LightShadows.None;
+            }
+            sp.Started += s =>
+            {
+                Save();                                    // the bet is gone: no reloading a lost spin
+                _leverT = 0f;
+                for (int i = 0; i < 3; i++) _reelRunning[i] = true;
+                Hud.SetMoney(State.money - s.Win, 0);
+            };
+            sp.ReelStopped += i => _reelRunning[i] = false;
+            sp.Finished += s =>
+            {
+                Hud.SetMoney(State.money, 0);
+                if (s.Win <= 0) return;
+                int level = s.Jackpot ? 4 : s.Multiplier >= 50 ? 3 : s.Multiplier >= 10 ? 2 : 1;
+                _slotParty = level == 1 ? 1.2f : level == 2 ? 2.5f : level == 3 ? 3.5f : 6f;
+                _slotPartyLevel = level;
+                if (SlotMachine != null)
+                {
+                    // coins spill out of the tray in the yard
+                    var tray = SlotMachine.TransformPoint(new Vector3(0, 0.35f, -0.4f));
+                    _fx.CoinBurst(tray, level == 1 ? 6 : level == 2 ? 20 : level == 3 ? 35 : 60);
+                }
+                if (level >= 3) { Player.Shake = Mathf.Max(Player.Shake, 0.05f); FovPunch(1.5f); }
+            };
+        }
+
+        /// <summary>The cabinet in the yard: the lever swings down and back, the drums turn until their reel stops,
+        /// the marquee light chases while spinning and goes wild (rainbow for the jackpot) after a win.</summary>
+        void AnimateSlotMachine(float dt)
+        {
+            if (!Shop.IsOpen || Shop.Current != ShopPanel.Tab.Slots) _snd.SlotSpin(false);   // the rattle only with the reels in view
+            if (_leverT >= 0f && _lever != null)
+            {
+                _leverT += dt;
+                float k = _leverT < 0.18f ? _leverT / 0.18f : Mathf.Clamp01(1f - (_leverT - 0.18f) / 0.45f);
+                _lever.localRotation = _leverRest * Quaternion.Euler(-65f * Mathf.SmoothStep(0, 1, k), 0, 0);
+                if (_leverT > 0.65f) { _leverT = -1f; _lever.localRotation = _leverRest; }
+            }
+            bool spinning = false;
+            for (int i = 0; i < 3; i++)
+                if (_reelRunning[i] && _reels[i] != null) { _reels[i].localRotation *= Quaternion.Euler(900f * dt, 0, 0); spinning = true; }
+            if (_slotLight == null) return;
+            float t = Time.time;
+            if (_slotParty > 0f)
+            {
+                _slotParty -= dt;
+                _slotLight.color = _slotPartyLevel == 4 ? Color.HSVToRGB(Mathf.Repeat(t * 1.3f, 1f), 0.8f, 1f)
+                    : ((int)(t * 10f) % 2 == 0 ? new Color(1f, 0.8f, 0.3f) : new Color(1f, 0.95f, 0.8f));
+                _slotLight.intensity = (_slotPartyLevel >= 3 ? 3.5f : 2.2f) * (0.6f + 0.4f * Mathf.Abs(Mathf.Sin(t * 14f)));
+                _slotLight.range = _slotPartyLevel >= 3 ? 9f : 6f;
+            }
+            else
+            {
+                _slotLight.color = new Color(1f, 0.85f, 0.55f);
+                _slotLight.intensity = spinning ? 1.2f + 0.6f * Mathf.Sin(t * 25f) : 0.55f + 0.1f * Mathf.Sin(t * 2f);
+                _slotLight.range = 4.5f;
+            }
         }
 
         void ToggleShop()
@@ -1359,8 +1557,16 @@ namespace KW.Presentation
         /// </summary>
         void HoverStone(bool aimHit, Vector3 hit)
         {
-            if (!aimHit || Scatter == null || Session.Economy.Shovel.perScoop > 1 || Session.Economy.BagFull || Menu.IsOpen || Shop.IsOpen) return;
-            if (!Scatter.Peek(hit, 0.3f, out var m, out var mesh)) return;
+            if (!aimHit || Scatter == null || Session.Economy.BagFull || Menu.IsOpen || Shop.IsOpen) return;
+            if (!Scatter.Peek(hit, 0.3f, out var m, out var mesh, out int sort)) return;
+            // a rare stone lying in the loose bed always shows itself (name + worth), with any tool
+            bool rare = sort >= 0 && _cfg.sorts != null && sort < _cfg.sorts.Length;
+            if (!rare && Session.Economy.Shovel.perScoop > 1) return;
+            if (rare && _promptFree)
+            {
+                var d = _cfg.sorts[sort];
+                Hud.SetPrompt(Texts.L(d.nameDe + " aufheben", "Pick up the " + d.nameEn.ToLowerInvariant()), Texts.L($"{d.mult:0}-facher Wert", $"{d.mult:0}× value"), "LMB");
+            }
             if (_hoverMat == null)
             {
                 _hoverMat = new Material(DustMat) { name = "M_StoneHover" };
@@ -1371,12 +1577,14 @@ namespace KW.Presentation
                 _hoverMat.SetTexture("_BaseMap", Texture2D.whiteTexture);
             }
             _hoverPulse += Time.unscaledDeltaTime * 4f;
-            float a = 0.16f + 0.07f * Mathf.Sin(_hoverPulse);
-            _hoverMat.SetColor("_BaseColor", new Color(1f, 0.85f, 0.55f, a));
+            float a = (rare ? 0.3f : 0.16f) + (rare ? 0.12f : 0.07f) * Mathf.Sin(_hoverPulse * (rare ? 1.6f : 1f));
+            _hoverMat.SetColor("_BaseColor", rare ? new Color(1f, 0.78f, 0.3f, a) : new Color(1f, 0.85f, 0.55f, a));
             var grown = m * Matrix4x4.Scale(Vector3.one * 1.07f);
             Graphics.RenderMesh(new RenderParams(_hoverMat) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off }, mesh, 0, grown);
         }
         readonly List<PebbleScatter.Taken> _picked = new List<PebbleScatter.Taken>();
+        readonly List<int> _pickCells = new List<int>(), _pickSlots = new List<int>();
+        bool _promptFree;   // nothing else uses the action line this frame (the rare-stone hint may)
 
         /// <summary>What the player stands on: 0 gravel/sand (terrain), 1 concrete/wood, 2 steel.</summary>
         int Surface()
@@ -1424,8 +1632,9 @@ namespace KW.Presentation
                 Hud.Toast(Texts.L($"Auftrag für {c.de} erfüllt · Bonus +", $"Order for {c.en} delivered · bonus +") + Texts.Money(o.reward), true, 3f);
                 for (int i = 0; i < 4; i++) _snd.Play(_snd.Coin[i % _snd.Coin.Length], 0.45f, 1.05f + i * 0.08f, i * 0.07f);
                 _snd.Play(_snd.Buy, 0.5f, 1.2f, 0.3f);
-                if (Silo != null) _fx.CoinBurst(Silo.position + Vector3.up * 3f, 22);
+                if (Silo != null) { _fx.CoinBurst(Silo.position + Vector3.up * 3f, 22); _squash.Pop(Silo, 0.08f); }
                 Hud.PulseMoney();
+                Hud.Confetti(45, new Vector2(0.5f, 0.4f));
             }
             else
             {
@@ -1470,6 +1679,8 @@ namespace KW.Presentation
             _snd.Play(_snd.Thud, 0.45f, 0.8f, 0.08f);
             _fx.Dust(r.Root.position + Vector3.up, 2.2f, new Color(0.88f, 0.8f, 0.66f, 0.5f), 8);
             _fx.CoinBurst(r.Root.position + Vector3.up * 1.8f, 10);
+            _squash.Pop(r.Root, 0.28f);
+            Hud.Confetti(r.Rec.level >= 2 ? 50 : 30, new Vector2(0.5f, 0.55f));
             Hud.Toast(Texts.L($"{MachineName(r.Rec)}! Gräbt jetzt ×{KW.Core.Economy.Machines.LevelRate[r.Rec.level]:0} so schnell",
                               $"{MachineName(r.Rec)}! Now digs ×{KW.Core.Economy.Machines.LevelRate[r.Rec.level]:0} as fast"), true, 2.6f);
             Hud.SetMoney(State.money, 0);
@@ -1591,6 +1802,8 @@ namespace KW.Presentation
             _snd.Play(_snd.Buy, 0.7f, 0.9f);
             _fx.CoinBurst(Player.transform.position + Player.transform.forward * 2f + Vector3.up * 1.5f, 30);
             Hud.PulseMoney();
+            Hud.Confetti(90, new Vector2(0.5f, 0.35f), 1.2f);
+            FovPunch(2f);
         }
 
         void SortJunk()
@@ -1598,6 +1811,7 @@ namespace KW.Presentation
             double v = Session.Economy.SortJunk();
             if (v <= 0) { Hud.Toast(Texts.L("Kein Kram im Behälter", "No junk in the container")); _snd.Play(_snd.Denied, 0.35f); return; }
             Hud.Toast(Texts.L("Sortiert · +", "Sorted · +") + Texts.Money(v), true);
+            _squash.Pop(SortingTable, 0.1f);
             _snd.Play(_snd.Click, 0.5f);
             _snd.Play(_snd.Coin[0], 0.4f, 1f, 0.08f);
             _earnLog.Enqueue((Time.time, v));
@@ -2204,7 +2418,8 @@ namespace KW.Presentation
             {
                 var rec = Session.Machines.Buy(type, p.x, p.z, yaw);
                 if (rec == null) { _snd.Play(_snd.Denied, 0.4f); EndPlacement(false); return; }
-                Machines.Spawn(rec);
+                var rig = Machines.Spawn(rec);
+                if (rig != null) _squash.Pop(rig.Root, 0.25f);   // lands with a bounce
                 Hud.SetMoney(State.money, 0);
                 Hud.SnapMoney();
                 Hud.Toast(Texts.Name(_cfg.Machine(type)) + Texts.L(" aufgestellt · gräbt jetzt von allein", " placed · now digs on its own"), true);
@@ -2268,6 +2483,7 @@ namespace KW.Presentation
             for (int i = 0; i < 3; i++) _snd.Play(_snd.Coin[i % _snd.Coin.Length], 0.5f, 1.0f + i * 0.12f, i * 0.11f);
             _snd.Play(_snd.Buy, 0.55f, 1.18f, 0.36f);
             _snd.DuckFor(2.5f, 0.55f);
+            Hud.Confetti(60, new Vector2(0.5f, 0.35f));
             if (Vector3.Distance(p, Player.transform.position) < 30f) Player.Shake = Mathf.Max(Player.Shake, 0.03f);
             Debug.Log($"[KW] field {Session.Sectors.Name(s)} cleared, +{reward}");
             Save();
@@ -2282,6 +2498,7 @@ namespace KW.Presentation
         {
             Hud.Toast(Texts.L("Erfolg: ", "Achievement: ") + Texts.L(a.De, a.En), true, 3f);
             _snd.Play(_snd.Buy, 0.45f, 1.25f);
+            Hud.Confetti(40, new Vector2(0.5f, 0.75f), 0.7f);
             Debug.Log("[KW] achievement " + a.Id);
             Save();
         }

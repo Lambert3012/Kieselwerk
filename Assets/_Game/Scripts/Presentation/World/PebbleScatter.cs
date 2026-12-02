@@ -20,6 +20,29 @@ namespace KW.Presentation.World
         public Mesh[] Meshes;             // detailed pebbles (320 triangles)
         public Mesh[] MeshesLow;          // the same shapes, 80 triangles; null = use Meshes
         public Material[] Materials;      // colour variants
+        /// <summary>Rare sorts in the loose bed (index = economy.json "sorts": quartz, agate, fossil): their own
+        /// hand-made pebble (PebblesHero.fbx) and baked material, so you can spot them and aim at them.</summary>
+        public Mesh[] SortMeshes, SortMeshesLow;
+        public Material[] SortMats;
+        /// <summary>Ordinary gravel in the loose bed as the hand-made pebbles (user 02.12.: "better designed, single
+        /// stones"): granite, limestone, red sandstone, basalt, gneiss, flint, slate - full mesh close by, ~200
+        /// triangles a few metres away (PebblesHeroLow.fbx), mixed by <see cref="HeroWeights"/>. Null = old pebbles.</summary>
+        public Mesh[] HeroMeshes, HeroMeshesLow;
+        public Material[] HeroMats;
+        public float[] HeroWeights = { 30, 20, 15, 10, 10, 8, 7 };
+        int _ns, _nh;                     // usable rare sorts / hero pebbles (mesh + material)
+        float _heroTotal;
+        // lists: 0..Plain-1 old pebbles (mesh × colour), then one per rare sort, then one per hero pebble
+        int Plain => _nm * _nc;
+        int HeroBase => Plain + _ns;
+        int ListCount => Plain + _ns + _nh;
+        static Mesh LowOr(Mesh[] low, Mesh[] full, int i, bool useLow) =>
+            useLow && low != null && i < low.Length && low[i] != null ? low[i] : full[i];
+        Mesh MeshOf(int list, bool low = false) =>
+            list >= HeroBase ? LowOr(HeroMeshesLow, HeroMeshes, list - HeroBase, low)
+            : list >= Plain ? LowOr(SortMeshesLow, SortMeshes, list - Plain, low)
+            : (low && MeshesLow != null && MeshesLow.Length == _nm ? MeshesLow : Meshes)[list / _nc];
+        Material MatOf(int list) => list >= HeroBase ? HeroMats[list - HeroBase] : list >= Plain ? SortMats[list - Plain] : Materials[list % _nc];
         /// <summary>Outer radius of the stone bed (metres).</summary>
         public float Radius = 20f;
         /// <summary>Density scale from the graphics setting (9 = full).</summary>
@@ -33,9 +56,30 @@ namespace KW.Presentation.World
         public float FarRadius = 48f;
         public float DistantDensity = 7f;
 
+        /// <summary>
+        /// Loose single stones in the close bed (rings 0 and 1, user 02.12.: "stones are loose, I pick them up one by
+        /// one"). Every stone there is one slot of <see cref="StoneSlots"/>: picking it takes exactly that stone, the
+        /// others keep their place, and the ground (KW/Gravel, _KW_BedSink) sits one layer lower so you see the stones
+        /// or the gap below. Off (or no slots) = the older look where the surface sinks with every stone.
+        /// </summary>
+        public static bool LooseBed = true;
+        public StoneSlots Slots { get; private set; }
+        /// <summary>Visible layers per cell in the loose bed: the top layer and two below it, which show through its gaps
+        /// (one layer is only 13 stones per m², so a single layer looks like stones on a black floor).</summary>
+        const int SlotLayers = 3;
+        /// <summary>Lower layers sit this many layer heights apart (visually packed closer than the bookkeeping says).</summary>
+        const float LayerPack = 0.45f;
+        /// <summary>How far the ground is drawn below the surface in the loose bed (in layers, KW/Gravel _KW_BedSink).</summary>
+        const float GroundSink = 1.5f;
+        float _layerT = 0.2f;             // metres per stone layer
+        readonly List<int> _slotBuf = new List<int>();
+        bool LooseOn => Slots != null && LooseBed;
+        bool SlotRing(int ring) => LooseOn && ring < 2;
+
         const int Chunk = 4;
         const int Rings = 4;              // 0 close, 1 middle, 2 outer, 3 distant
         static readonly int BedCenterId = Shader.PropertyToID("_KW_BedCenter"), BedStrengthId = Shader.PropertyToID("_KW_BedStrength");
+        static readonly int BedSinkId = Shader.PropertyToID("_KW_BedSink");
         PebbleField _field;
         Transform _viewer;
         bool _allDirty = true;
@@ -86,7 +130,8 @@ namespace KW.Presentation.World
             for (int cz = cz0; cz <= cz1; cz++)
                 for (int cx = cx0; cx <= cx1; cx++)
                 {
-                    if (!_chunks.TryGetValue(Key(cx, cz), out var c) || c.Ring > 1) continue;
+                    // the loose bed is off limits here: its stones only leave through FindNear + the core (StoneSlots)
+                    if (!_chunks.TryGetValue(Key(cx, cz), out var c) || c.Ring > 1 || SlotRing(c.Ring)) continue;
                     for (int l = 0; l < c.Lists.Length; l++)
                     {
                         var list = c.Lists[l];
@@ -108,7 +153,7 @@ namespace KW.Presentation.World
                 var m = b.c.Lists[b.list][b.i];
                 long key = b.c.Keys[b.list][b.i];
                 var origin = new Vector3(m.m03, m.m13, m.m23);
-                into.Add(new Taken { M = m, Mesh = Meshes[b.list / _nc], Mat = Materials[b.list % _nc], Seed = StoneSeedOf(origin) });
+                into.Add(new Taken { M = m, Mesh = MeshOf(b.list), Mat = MatOf(b.list), Seed = StoneSeedOf(origin) });
                 int q = _field.CellAt(Mathf.RoundToInt((float)(key >> 40) - 4096), Mathf.RoundToInt((float)((key >> 20) & 0xFFFFF) - 4096));
                 _taken[key] = q >= 0 ? _field.Count(q) : 0;
                 removed.Add((b.c, b.list, b.i));
@@ -121,9 +166,13 @@ namespace KW.Presentation.World
         }
 
         /// <summary>The stone that a pick at `p` would take (nothing is removed). False if none is near.</summary>
-        public bool Peek(Vector3 p, float radius, out Matrix4x4 m, out Mesh mesh)
+        public bool Peek(Vector3 p, float radius, out Matrix4x4 m, out Mesh mesh) => Peek(p, radius, out m, out mesh, out _);
+
+        /// <summary>As <see cref="Peek(Vector3, float, out Matrix4x4, out Mesh)"/>; sort = rare sort of that stone
+        /// (index into economy.json "sorts"), -1 for ordinary gravel.</summary>
+        public bool Peek(Vector3 p, float radius, out Matrix4x4 m, out Mesh mesh, out int sort)
         {
-            m = default; mesh = null;
+            m = default; mesh = null; sort = -1;
             if (_field == null) return false;
             float best = radius;
             int cx0 = Mathf.FloorToInt((p.x - radius) / Chunk), cx1 = Mathf.FloorToInt((p.x + radius) / Chunk);
@@ -138,13 +187,123 @@ namespace KW.Presentation.World
                         for (int i = 0; i < list.Count; i++)
                         {
                             var mm = list[i];
-                            float d = Vector3.Distance(new Vector3(mm.m03, mm.m13 + 0.03f, mm.m23), p);
-                            if (d < best) { best = d; m = mm; mesh = Meshes[l / _nc]; }
+                            float d = AimDistance(mm, p);
+                            if (d < best) { best = d; m = mm; mesh = MeshOf(l); sort = l >= Plain && l < HeroBase ? l - Plain : -1; }
                         }
                     }
                 }
             return mesh != null;
         }
+
+        /// <summary>How far a stone is from the aim point: mostly sideways, height counts less (the loose bed lies
+        /// up to a layer below the terrain collider the crosshair hits).</summary>
+        static float AimDistance(Matrix4x4 m, Vector3 p)
+        {
+            float dx = m.m03 - p.x, dz = m.m23 - p.z, dy = (m.m13 + 0.03f - p.y) * 0.35f;
+            return Mathf.Sqrt(dx * dx + dz * dz + dy * dy);
+        }
+
+        // ---- loose stones: find exact stones, let the core take them, then lift them out of the bed ----
+        readonly List<(float d, ChunkData c, int list, int i)> _cand = new List<(float, ChunkData, int, int)>();
+        readonly List<(ChunkData c, int list, int i, int cell, int slot)> _found = new List<(ChunkData, int, int, int, int)>();
+        readonly List<(ChunkData c, int list, int i)> _removed = new List<(ChunkData, int, int)>();
+
+        /// <summary>True when the loose bed is built at this spot (picking works stone by stone there).</summary>
+        public bool LooseAt(Vector3 p)
+        {
+            if (!LooseOn) return false;
+            return _chunks.TryGetValue(Key(Mathf.FloorToInt(p.x / Chunk), Mathf.FloorToInt(p.z / Chunk)), out var c) && SlotRing(c.Ring);
+        }
+
+        /// <summary>
+        /// The `max` loose stones nearest to `p` (within `radius`), nearest first, as cell + slot for
+        /// <see cref="KW.Core.GameSession.ScoopPicked"/>. Nothing is removed yet: call <see cref="CommitPicked"/> after the core took them.
+        /// </summary>
+        public int FindNear(Vector3 p, float radius, int max, List<int> cells, List<int> slots)
+        {
+            cells.Clear(); slots.Clear(); _cand.Clear(); _found.Clear();
+            if (!LooseOn || max <= 0) return 0;
+            int cx0 = Mathf.FloorToInt((p.x - radius) / Chunk), cx1 = Mathf.FloorToInt((p.x + radius) / Chunk);
+            int cz0 = Mathf.FloorToInt((p.z - radius) / Chunk), cz1 = Mathf.FloorToInt((p.z + radius) / Chunk);
+            for (int cz = cz0; cz <= cz1; cz++)
+                for (int cx = cx0; cx <= cx1; cx++)
+                {
+                    if (!_chunks.TryGetValue(Key(cx, cz), out var c) || !SlotRing(c.Ring)) continue;
+                    for (int l = 0; l < c.Lists.Length; l++)
+                    {
+                        var list = c.Lists[l];
+                        for (int i = 0; i < list.Count; i++)
+                        {
+                            float d = AimDistance(list[i], p);
+                            if (d <= radius) _cand.Add((d, c, l, i));
+                        }
+                    }
+                }
+            _cand.Sort((a, b) => a.d.CompareTo(b.d));
+            foreach (var cand in _cand)
+            {
+                if (cells.Count >= max) break;
+                long key = cand.c.Keys[cand.list][cand.i];
+                int x = (int)((key >> 40) - 4096), z = (int)(((key >> 20) & 0xFFFFF) - 4096), slot = (int)(key & 0xFFFFF);
+                int q = _field.CellAt(x, z);
+                if (q < 0) continue;
+                cells.Add(q); slots.Add(slot);
+                _found.Add((cand.c, cand.list, cand.i, q, slot));
+            }
+            return cells.Count;
+        }
+
+        /// <summary>
+        /// Lifts the stones of the last <see cref="FindNear"/> that the core really took out of the bed (same frame)
+        /// and returns them with their exact pose, so the very stone you aimed at flies into the bucket.
+        /// </summary>
+        public int CommitPicked(List<Taken> into, IReadOnlyList<bool> taken = null)
+        {
+            into.Clear();
+            var removed = _removed;
+            removed.Clear();
+            for (int n = 0; n < _found.Count; n++)
+            {
+                var f = _found[n];
+                // only what the core really took (GameSession.LastPickTaken); without it: whatever is gone now
+                bool took = taken != null && n < taken.Count ? taken[n] : !Slots.IsPresent(f.cell, f.slot);
+                if (!took) continue;
+                if (f.i >= f.c.Lists[f.list].Count) continue;
+                var m = f.c.Lists[f.list][f.i];
+                var origin = new Vector3(m.m03, m.m13, m.m23);
+                into.Add(new Taken { M = m, Mesh = MeshOf(f.list), Mat = MatOf(f.list), Seed = StoneSeedOf(origin) });
+                removed.Add((f.c, f.list, f.i));
+            }
+            _found.Clear();
+            removed.Sort((a, b) => b.i.CompareTo(a.i));
+            foreach (var r in removed)
+            {
+                r.c.Lists[r.list].RemoveAt(r.i); r.c.Keys[r.list].RemoveAt(r.i);
+                // a stone still settling after a rebuild: its animation entry points at a shifted index now
+                if (r.c.Anim.Count > 0) { r.c.Anim.Clear(); r.c.AnimT = -1f; _animating.Remove(r.c); }
+            }
+            if (removed.Count > 0) _drawDirty = true;
+            return into.Count;
+        }
+
+        /// <summary>Top of the top stone layer, blended between cell centres like <see cref="PebbleField.SampleHeight"/>.
+        /// Changes only when a cell's top layer is used up or a new one starts, not with every stone.</summary>
+        float LayerSurface(float x, float z)
+        {
+            var f = _field;
+            float fx = x + f.Half, fz = z + f.Half;
+            int i = (int)Mathf.Floor(fx), j = (int)Mathf.Floor(fz);
+            if (i < 0) { i = 0; fx = 0; }
+            if (j < 0) { j = 0; fz = 0; }
+            if (i >= f.N - 1) { i = f.N - 2; fx = f.N - 1; }
+            if (j >= f.N - 1) { j = f.N - 2; fz = f.N - 1; }
+            float tx = fx - i, tz = fz - j;
+            float a = LayerTop(f.Index(i, j)), b = LayerTop(f.Index(i + 1, j));
+            float c = LayerTop(f.Index(i, j + 1)), d = LayerTop(f.Index(i + 1, j + 1));
+            return a + (b - a) * tx + (c - a) * tz + (a - b - c + d) * tx * tz;
+        }
+
+        float LayerTop(int q) => _field.Ground(q) + (Slots.TopLayer(q) + 1) * _layerT;
 
         /// <summary>The per-stone tint seed of KW/Stone (same hash as the shader's vertex stage).</summary>
         public static Vector3 StoneSeedOf(Vector3 o)
@@ -166,13 +325,21 @@ namespace KW.Presentation.World
         RenderParams[][] _rp;
         bool _drawDirty = true;
 
-        public void Init(PebbleField field, Transform viewer)
+        public void Init(PebbleField field, Transform viewer, StoneSlots slots = null)
         {
             _field = field;
             _viewer = viewer;
+            Slots = slots;
+            if (slots != null) _layerT = slots.PerLayer / (float)field.PerMeter;
             _nm = Meshes.Length;
             _nc = Materials.Length;
-            int n = _nm * _nc;
+            _ns = SortMeshes != null && SortMats != null ? Mathf.Min(SortMeshes.Length, SortMats.Length) : 0;
+            for (int i = 0; i < _ns; i++) if (SortMeshes[i] == null || SortMats[i] == null) { _ns = i; break; }
+            _nh = HeroMeshes != null && HeroMats != null ? Mathf.Min(HeroMeshes.Length, HeroMats.Length) : 0;
+            for (int i = 0; i < _nh; i++) if (HeroMeshes[i] == null || HeroMats[i] == null) { _nh = i; break; }
+            _heroTotal = 0;
+            for (int i = 0; i < _nh; i++) _heroTotal += HeroWeights != null && i < HeroWeights.Length ? Mathf.Max(0, HeroWeights[i]) : 1f;
+            int n = ListCount;
             _draw = new List<Matrix4x4>[Rings][];
             _rp = new RenderParams[Rings][];
             for (int r = 0; r < Rings; r++)
@@ -182,7 +349,7 @@ namespace KW.Presentation.World
                 for (int i = 0; i < n; i++)
                 {
                     _draw[r][i] = new List<Matrix4x4>(4096);
-                    _rp[r][i] = new RenderParams(Materials[i % _nc])
+                    _rp[r][i] = new RenderParams(MatOf(i))
                     {
                         shadowCastingMode = r < 2 ? ShadowCastingMode.On : ShadowCastingMode.Off,
                         receiveShadows = r < 3,
@@ -201,6 +368,7 @@ namespace KW.Presentation.World
             if (_field == null) return;
             foreach (var q in cells)
             {
+                Slots?.Sync(q);   // machines, slides, loaders: stones leave from the top / land on top
                 float x = _field.CellX(q), z = _field.CellZ(q);
                 int cx = Mathf.FloorToInt(x / Chunk), cz = Mathf.FloorToInt(z / Chunk);
                 _dirtyChunks.Add(Key(cx, cz));
@@ -221,12 +389,13 @@ namespace KW.Presentation.World
             var p = _viewer.position;
             Shader.SetGlobalVector(BedCenterId, new Vector4(p.x, p.y, p.z, NearRadius));
             Shader.SetGlobalFloat(BedStrengthId, 1f);
+            Shader.SetGlobalFloat(BedSinkId, LooseOn ? _layerT * GroundSink : 0f);
             UpdateChunks(p, 8);
             Settle(Time.deltaTime);
             Draw();
         }
 
-        void OnDisable() => Shader.SetGlobalFloat(BedStrengthId, 0f);
+        void OnDisable() { Shader.SetGlobalFloat(BedStrengthId, 0f); Shader.SetGlobalFloat(BedSinkId, 0f); }
 
         int RingAt(float d) => d < CloseRadius ? 0 : d < NearRadius ? 1 : d < Radius ? 2 : 3;
         float Outer => Mathf.Max(Radius, FarRadius);
@@ -259,7 +428,7 @@ namespace KW.Presentation.World
                         int lod = RingAt(d);
                         if (!_chunks.TryGetValue(key, out var c))
                         {
-                            c = new ChunkData(_nm * _nc) { X = cx, Z = cz };
+                            c = new ChunkData(ListCount) { X = cx, Z = cz };
                             _chunks[key] = c;
                         }
                         else if (c.Ring == lod && !_dirtyChunks.Contains(key)) continue;
@@ -331,6 +500,7 @@ namespace KW.Presentation.World
                     if (q < 0) continue;
                     int count = _field.Count(q);
                     if (count <= 0) continue;
+                    if (SlotRing(ring)) { BuildLoose(c, x, z, q, settle, ref maxShift, ref sumShift, ref moved, ref born); continue; }
                     // thin gravel (spill at the edge of the heaps) gets fewer stones
                     float amount = Mathf.Clamp01(count / (per * 0.15f));
                     int n = Mathf.RoundToInt(density * amount);
@@ -399,6 +569,90 @@ namespace KW.Presentation.World
             }
         }
 
+        /// <summary>
+        /// One cell of the loose bed: every visible slot is one real stone at a fixed spot of its layer (a 4 × 4 grid
+        /// per square metre, jittered, each layer shuffled differently so the next layer shows through the gaps).
+        /// Its height only depends on its layer, so picking a stone moves no other stone.
+        /// </summary>
+        void BuildLoose(ChunkData c, int x, int z, int q, bool settle, ref float maxShift, ref float sumShift, ref int moved, ref int born)
+        {
+            Slots.Sync(q);
+            Slots.Visible(q, SlotLayers, _slotBuf);
+            if (_slotBuf.Count == 0) return;
+            int per = Slots.PerLayer;
+            int topLayer = Slots.TopLayer(q);
+            uint cellH = Hash(x, z, 977);
+            foreach (int slot in _slotBuf)
+            {
+                int layer = slot / per, k = slot % per;
+                long skey = StoneKey(x, z, slot);
+                uint h = Hash(x * 131 + layer, z, k);
+                uint h2 = Hash(z, x * 7 + layer, k + 7919);
+                uint h3 = Hash(x + 31, z - 17, slot * 3 + 1);
+                // spot in the 4 x 4 grid: (k * 5 + offset) mod 16 hits every spot once per layer
+                int g = (int)(((uint)k * 5u + (uint)layer * 7u + cellH) & 15u);
+                float px = x - 0.5f + ((g & 3) + 0.5f + (U(h, 0) - 0.5f) * 0.6f) * 0.25f;
+                float pz = z - 0.5f + ((g >> 2) + 0.5f + (U(h, 10) - 0.5f) * 0.6f) * 0.25f;
+                // top layer: its bottom one layer below the layer surface; the ones below packed closer underneath it
+                float baseY = LayerSurface(px, pz) - _layerT - (topLayer - layer) * _layerT * LayerPack;
+                // ~25 cm stones (one stone is 1/64 m³ in the bookkeeping), each its own proportions
+                float s = Mathf.Lerp(0.85f, 1.2f, U(h, 20));
+                var scale = new Vector3(s * Mathf.Lerp(0.85f, 1.2f, U(h3, 10)), s * Mathf.Lerp(0.8f, 1.25f, U(h3, 20)), s * Mathf.Lerp(0.85f, 1.15f, U(h3, 15)));
+                float gx = LayerSurface(px + 0.3f, pz) - LayerSurface(px - 0.3f, pz);
+                float gz = LayerSurface(px, pz + 0.3f) - LayerSurface(px, pz - 0.3f);
+                var normal = new Vector3(-gx / 0.6f, 1f, -gz / 0.6f).normalized;
+                float tiltMax = U(h3, 5) < 0.2f ? 40f : 18f;
+                var rot = Quaternion.FromToRotation(Vector3.up, normal)
+                          * Quaternion.Euler((U(h2, 10) * 2 - 1) * tiltMax, U(h, 13) * 360, (U(h2, 20) * 2 - 1) * tiltMax);
+                var m = Matrix4x4.TRS(new Vector3(px, baseY + 0.01f, pz), rot, scale);
+                int idx = (int)(h % (uint)_nm) * _nc + (int)((h2 >> 3) % (uint)_nc);
+                if (_nh > 0 && _heroTotal > 0)
+                {
+                    // ordinary gravel: one of the hand-made pebbles, at its true size, each a little different
+                    float pickU = U(Hash(x * 17 + layer, z * 13, k + 333), 4) * _heroTotal;
+                    int type = 0;
+                    for (; type < _nh - 1; type++)
+                    {
+                        pickU -= HeroWeights != null && type < HeroWeights.Length ? Mathf.Max(0, HeroWeights[type]) : 1f;
+                        if (pickU < 0) break;
+                    }
+                    idx = HeroBase + type;
+                    float hs = Mathf.Lerp(1.0f, 1.3f, U(h, 20));   // a bit bigger than true size: the bed must look full
+                    m = Matrix4x4.TRS(new Vector3(px, baseY + 0.01f, pz), rot,
+                        new Vector3(hs * Mathf.Lerp(0.92f, 1.08f, U(h3, 10)), hs * Mathf.Lerp(0.9f, 1.1f, U(h3, 20)), hs * Mathf.Lerp(0.92f, 1.08f, U(h3, 15))));
+                }
+                int sort = Slots.SortAt(q, slot);
+                if (sort >= 0 && sort < _ns)
+                {
+                    // a rare stone: its own pebble at true size, lying flat-ish so its face shows
+                    idx = Plain + sort;
+                    float hs = Mathf.Lerp(0.95f, 1.1f, U(h, 20));
+                    m = Matrix4x4.TRS(new Vector3(px, baseY + 0.01f, pz),
+                        Quaternion.FromToRotation(Vector3.up, normal) * Quaternion.Euler((U(h2, 10) * 2 - 1) * 12f, U(h, 13) * 360, (U(h2, 20) * 2 - 1) * 12f),
+                        Vector3.one * hs);
+                }
+                c.Lists[idx].Add(m);
+                c.Keys[idx].Add(skey);
+                if (!settle) continue;
+                Vector3 to = m.GetColumn(3);
+                if (_oldPos.TryGetValue(skey, out var from))
+                {
+                    float d = (to - from).magnitude;
+                    if (d > 0.002f && d < 0.8f)
+                    {
+                        c.Anim.Add((idx, c.Lists[idx].Count - 1, from, to));
+                        maxShift = Mathf.Max(maxShift, d); sumShift += d; moved++;
+                    }
+                }
+                else
+                {
+                    // the layer below came into view: it rises out of the heap instead of popping in
+                    c.Anim.Add((idx, c.Lists[idx].Count - 1, to - normal * 0.08f, to));
+                    born++;
+                }
+            }
+        }
+
         static float Ease(float t) { t = Mathf.Clamp01(t); float u = 1f - t; return 1f - u * u * u; }
 
         static void ApplyAnim(ChunkData c, float t)
@@ -446,11 +700,10 @@ namespace KW.Presentation.World
         {
             if (_draw == null) return;
             if (_drawDirty) Collect();
-            var low = MeshesLow != null && MeshesLow.Length == _nm ? MeshesLow : Meshes;
             for (int r = 0; r < Rings; r++)
                 for (int i = 0; i < _draw[r].Length; i++)
                     if (_draw[r][i].Count > 0)
-                        Graphics.RenderMeshInstanced(_rp[r][i], (r == 0 ? Meshes : low)[i / _nc], 0, _draw[r][i]);
+                        Graphics.RenderMeshInstanced(_rp[r][i], MeshOf(i, r > 0), 0, _draw[r][i]);
         }
 
         public void ForceRebuild()

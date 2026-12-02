@@ -21,6 +21,10 @@ namespace KW.Core
         public readonly EconomyConfig Config;
         public readonly PebbleField Field;
         public readonly SlideSimulation Slide;
+        /// <summary>Single loose stones per cell: the hand picks exact stones, the rest keep their place.</summary>
+        public readonly StoneSlots Slots;
+        /// <summary>Slot machine "Steinreich" in the site office (null if economy.json has none).</summary>
+        public readonly SlotMachine Automat;
         public readonly EconomyRules Economy;
         public readonly Machines Machines;
         public readonly Belts Belts;
@@ -34,6 +38,11 @@ namespace KW.Core
         public GameState State => Economy.S;
         public readonly long StartTotal;
         public readonly Random Rng;
+        /// <summary>The slot machine's own dice, seeded from the clock: the main Rng starts from a fixed seed on every
+        /// launch, so spins drawn from it could be predicted (and farmed) after a restart.</summary>
+        public Random SlotRng = new Random(unchecked(Environment.TickCount * 397) ^ Guid.NewGuid().GetHashCode());
+        readonly HashSet<long> _rareTaken = new HashSet<long>();
+        List<long> _rareTakenOf;
         public ScoopResult LastScoop;
 
         /// <summary>A find (or the diamond, kind -1) came to the surface.</summary>
@@ -59,6 +68,8 @@ namespace KW.Core
             world.Repose = config.reposeHeight;
             Field = WorldGenerator.Generate(world, out Slide);
             StartTotal = Field.Total;
+            Slots = new StoneSlots(Field, StoneSlots.LayerFor(config.pebblesPerMeter),
+                config.sorts == null ? null : Array.ConvertAll(config.sorts, d => d.chance));
             Sectors = new Sectors(Field);   // before any save is applied: fields remember the fresh mountain
             config.GenerateTechSkills();
             Economy = new EconomyRules(config, state ?? new GameState());
@@ -75,6 +86,8 @@ namespace KW.Core
             Crane = new Crane(config, Economy);
             Loader = new WheelLoader(config, Economy, Field, Slide);
             Rng = new Random(seed);
+            if (config.slots != null && config.slots.symbols != null && config.slots.symbols.Length > 0) Automat = new SlotMachine(config.slots);
+            Slots.Spent = RareTaken;
             Field.CellEmptied += OnCellEmptied;
             Economy.Sold += (n, v) =>
             {
@@ -173,6 +186,40 @@ namespace KW.Core
             return State.money - before;
         }
 
+        // ------------------------------------------------------------------ slot machine
+        /// <summary>A spin finished (money already moved). The view saves at once: no reloading a lost bet.</summary>
+        public event Action<SlotSpin> SlotSpun;
+
+        public bool CanSpin(double bet) => Automat != null && bet > 0 && !double.IsNaN(bet) && bet <= State.money;
+
+        /// <summary>
+        /// One spin with the works' real money (user, 30.11.: "you can lose everything or get ahead fast").
+        /// The bet leaves the till, the reels stop at random, the win (bet × multiplier) is paid at once.
+        /// Only cash is at stake: machines, belts and skills are never touched.
+        /// </summary>
+        public SlotSpin Spin(double bet)
+        {
+            var r = new SlotSpin { Bet = bet };
+            if (!CanSpin(bet)) return r;
+            State.money -= bet;
+            r.A = Automat.Draw(SlotRng);
+            r.B = Automat.Draw(SlotRng);
+            r.C = Automat.Draw(SlotRng);
+            r.Multiplier = Automat.Multiplier(r.A, r.B, r.C);
+            r.Jackpot = Automat.IsJackpot(r.A, r.B, r.C);
+            r.Win = bet * r.Multiplier;
+            r.Played = true;
+            State.money += r.Win;
+            var st = State.stats;
+            st.slotSpins++;
+            st.slotStaked += bet;
+            st.slotWon += r.Win;
+            if (r.Jackpot) st.slotJackpots++;
+            if (r.Win > st.slotBiggestWin) st.slotBiggestWin = r.Win;
+            SlotSpun?.Invoke(r);
+            return r;
+        }
+
         // ------------------------------------------------------------------ digging
         /// <summary>One scoop at (x, z) with the current shovel (mult/radiusMul: the wheel loader's big bucket). Returns pebbles put into the bag.</summary>
         /// <summary>A rare sort turned up among hand-dug stones: sort, how many, bonus money paid at once.</summary>
@@ -194,13 +241,19 @@ namespace KW.Core
                     double u1 = 1.0 - Rng.NextDouble(), u2 = Rng.NextDouble();
                     k = Math.Max(0, (int)Math.Round(mean + sd * Math.Sqrt(-2 * Math.Log(u1)) * Math.Cos(2 * Math.PI * u2)));
                 }
-                if (k <= 0) continue;
-                double v = k * (d.mult - 1) * Economy.HandStonePrice;
-                Economy.Earn(v);
-                total += v;
-                RareStones?.Invoke(d, k, v);
+                total += PaySort(d, k);
             }
             return total;
+        }
+
+        /// <summary>Pays the extra value of k stones of a rare sort at once and announces them.</summary>
+        double PaySort(StoneSortDef d, int k)
+        {
+            if (k <= 0) return 0;
+            double v = k * (d.mult - 1) * Economy.HandStonePrice;
+            Economy.Earn(v);
+            RareStones?.Invoke(d, k, v);
+            return v;
         }
 
         public int Scoop(float x, float z, int mult = 1, float radiusMul = 1f)
@@ -216,9 +269,97 @@ namespace KW.Core
                 int extra = Digging.Dig(Field, Slide, x, z, Economy.DigRadius, Math.Min(Economy.Room - got, got));
                 if (extra > 0) { got += extra; r.Lucky = true; }
             }
+            return FinishScoop(got, r);
+        }
+
+        /// <summary>
+        /// How many single stones one grab may take (shovel size × mult, bucket room), and whether the lucky
+        /// grab ("crit") doubles it. The view then picks exactly that many stones and calls <see cref="ScoopPicked"/>.
+        /// </summary>
+        public int ScoopWant(int mult, out bool lucky)
+        {
+            lucky = false;
+            int room = Economy.Room;
+            if (room <= 0) return 0;
+            int want = Math.Min(room, Economy.Shovel.perScoop * Math.Max(1, mult));
+            int crit = State.Level("crit");
+            if (crit > 0 && Rng.NextDouble() < Config.critChancePerLevel * crit)
+            {
+                int more = Math.Min(room, want * 2);
+                lucky = more > want;
+                want = more;
+            }
+            return want;
+        }
+
+        /// <summary>
+        /// The hand took exactly these stones (cell + slot, see <see cref="StoneSlots"/>): each leaves its cell, the
+        /// rest of the heap stays where it is. Same bucket, junk and sort rolls as <see cref="Scoop"/>.
+        /// Stones that are gone already (a machine was faster) are skipped. Returns stones put in the bucket.
+        /// </summary>
+        public int ScoopPicked(IReadOnlyList<int> cells, IReadOnlyList<int> slots, bool lucky = false)
+        {
+            var r = new ScoopResult { Lucky = lucky };
+            int room = Economy.Room;
+            int got = 0;
+            var sorts = Config.sorts;
+            int[] found = sorts == null || sorts.Length == 0 ? null : new int[sorts.Length];
+            LastPickTaken.Clear();
+            for (int i = 0; i < cells.Count; i++)
+            {
+                bool took = false;
+                if (got < room)
+                {
+                    int sort = Slots.SortAt(cells[i], slots[i]);
+                    if (Slots.Pick(cells[i], slots[i]))
+                    {
+                        took = true;
+                        got++;
+                        if (sort >= 0 && found != null)
+                        {
+                            found[sort]++;
+                            // this place never pays a rare sort again (reload, refill by slides)
+                            long key = StoneSlots.Key(cells[i], slots[i]);
+                            SyncRareTaken();
+                            if (_rareTaken.Add(key)) State.rareTaken.Add(key);
+                        }
+                        Slide.Wake(cells[i]);
+                    }
+                }
+                LastPickTaken.Add(took);
+            }
+            if (got == 0) r.Lucky = false;
+            int n = FinishScoop(got, r, false);
+            // the rare stones you saw lying there, not a dice roll
+            if (found != null && n > 0)
+                for (int i = 0; i < found.Length; i++) PaySort(sorts[i], found[i]);
+            return n;
+        }
+
+        /// <summary>For each stone of the last <see cref="ScoopPicked"/> call: was it really taken?</summary>
+        public readonly List<bool> LastPickTaken = new List<bool>();
+
+        bool RareTaken(int q, int slot)
+        {
+            SyncRareTaken();
+            return _rareTaken.Count > 0 && _rareTaken.Contains(StoneSlots.Key(q, slot));
+        }
+
+        // the state can be swapped (load, prestige): rebuild the lookup when it is a different list
+        void SyncRareTaken()
+        {
+            if (State.rareTaken == null) State.rareTaken = new List<long>();
+            if (ReferenceEquals(_rareTakenOf, State.rareTaken)) return;
+            _rareTakenOf = State.rareTaken;
+            _rareTaken.Clear();
+            foreach (var k in State.rareTaken) _rareTaken.Add(k);
+        }
+
+        int FinishScoop(int got, ScoopResult r, bool rollSorts = true)
+        {
             r.Pebbles = Economy.AddToBag(got);
             if (r.Pebbles > 0) RollJunk(r.Pebbles, ref r);
-            if (r.Pebbles > 0) RollSorts(r.Pebbles);
+            if (r.Pebbles > 0 && rollSorts) RollSorts(r.Pebbles);
             LastScoop = r;
             CheckMilestones();
             return r.Pebbles;

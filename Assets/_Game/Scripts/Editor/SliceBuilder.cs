@@ -43,6 +43,8 @@ namespace KW.EditorTools
             ["Sign_Yellow"] = (new Color(1f, 0.78f, 0.06f), 0.4f, 0f),
             ["Sign_Black"] = (new Color(0.06f, 0.06f, 0.06f), 0.3f, 0f),
             ["Stone"] = (new Color(0.66f, 0.62f, 0.56f), 0.18f, 0f),
+            ["Paint_Red"] = (new Color(0.72f, 0.08f, 0.06f), 0.5f, 0f),   // slot machine belly + lever ball
+            ["Paper"] = (new Color(0.93f, 0.9f, 0.82f), 0.1f, 0f),         // slot machine reels + paytable card
             ["Silo_White"] = (new Color(0.9f, 0.89f, 0.86f), 0.55f, 0.2f),
             ["Barrel_Blue"] = (new Color(0.12f, 0.33f, 0.6f), 0.45f, 0.1f),
             ["Barrel_Green"] = (new Color(0.2f, 0.42f, 0.25f), 0.45f, 0.1f),
@@ -198,6 +200,12 @@ namespace KW.EditorTools
             chute.localPosition = new Vector3(2.1f, 1.5f, 0f);   // Blender -X side -> Unity +X (see FBX axis note)
             var container = Place("SiteContainer", yard, new Vector3(-14, 0, -15), 0, mats);
             var sortingTable = Place("SortingTable", yard, new Vector3(-7, 0, -11.5f), 0, mats);
+            // slot machine "Steinreich" (plan 18 Pausenraum) at the office's end wall next to the door corner, facing
+            // away from the wall (container: Blender -Y front -> Unity -Z, length along X; the door sits at local x -2.05)
+            var slotMachine = Place("SlotMachine", yard, new Vector3(-17.4f, 0, -15.75f), 90, mats);
+            // lever and reels move every frame (GameRoot.AnimateSlotMachine): no static colliders on them
+            foreach (var mc in slotMachine.GetComponentsInChildren<MeshCollider>())
+                if (mc.transform != slotMachine && (mc.name == "Lever" || mc.name.StartsWith("Reel_"))) Object.DestroyImmediate(mc);
             var screenPlant = Place("ScreenPlant", yard, new Vector3(13, 0, -4), 180, mats);   // skill "sieb": grades + stockpiles
             foreach (var (x, z) in new[] { (-19f, -19f), (19f, -19f), (-19f, 19f), (19f, 19f) })
                 Place("FloodMast", yard, new Vector3(x, 0, z), x < 0 ? 45 : -45, mats);
@@ -268,6 +276,25 @@ namespace KW.EditorTools
             root.ScatterMats = scatter;
             root.PebbleMeshes = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/Pebbles.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();
             root.PebbleMeshesLow = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/PebblesLow.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();
+            // hand-made pebbles (tools/blender/build_hero_pebbles.py): Hero_00..09 = granite, limestone, sandstone,
+            // basalt, milk quartz, gneiss, flint, slate, agate, ammonite; HeroLow_xx the same with ~200 triangles.
+            // The rare sorts (economy.json "sorts": quartz, agate, fossil) are 4/8/9, ordinary gravel the other seven.
+            string[] heroIds = { "granit", "kalk", "sandstein", "basalt", "quarz", "gneis", "flint", "schiefer", "achat", "ammonit" };
+            float[] heroSmooth = { 0.3f, 0.15f, 0.12f, 0.3f, 0.6f, 0.4f, 0.6f, 0.35f, 0.78f, 0.25f };
+            var hero = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/PebblesHero.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();
+            var heroLow = AssetDatabase.LoadAllAssetsAtPath(ModelDir + "/PebblesHeroLow.fbx").OfType<Mesh>().OrderBy(m => m.name).ToArray();
+            Mesh HeroMesh(Mesh[] all, string prefix, int i) =>
+                all.FirstOrDefault(m => m.name == $"{prefix}_{i:00}") ?? (all.Length == heroIds.Length ? all[i] : null);
+            bool heroOk = hero.Length == heroIds.Length;
+            var heroMats = heroOk ? heroIds.Select((id, i) => HeroMat(id, heroSmooth[i])).ToArray() : new Material[0];
+            int[] sortHero = { 4, 8, 9 };
+            int[] plainHero = { 0, 1, 2, 3, 5, 6, 7 };
+            root.SortMeshes = heroOk ? sortHero.Select(i => HeroMesh(hero, "Hero", i)).ToArray() : new Mesh[0];
+            root.SortMeshesLow = heroOk ? sortHero.Select(i => HeroMesh(heroLow, "HeroLow", i)).ToArray() : new Mesh[0];
+            root.SortMats = heroOk ? sortHero.Select(i => heroMats[i]).ToArray() : new Material[0];
+            root.HeroMeshes = heroOk ? plainHero.Select(i => HeroMesh(hero, "Hero", i)).ToArray() : new Mesh[0];
+            root.HeroMeshesLow = heroOk ? plainHero.Select(i => HeroMesh(heroLow, "HeroLow", i)).ToArray() : new Mesh[0];
+            root.HeroMats = heroOk ? plainHero.Select(i => heroMats[i]).ToArray() : new Material[0];
             root.VolumeMat = ShaderMat("M_Volumetric", "KW/Volumetric");
             root.VolumeMat.SetFloat("_Density", 0.0035f);
             root.VolumeMat.SetFloat("_FloorBoost", 2.5f);
@@ -279,6 +306,7 @@ namespace KW.EditorTools
             root.HudSheet = AssetDatabase.LoadAssetAtPath<StyleSheet>("Assets/_Game/UI/Hud.uss");
             root.Silo = silo;
             root.SiteContainer = container;
+            root.SlotMachine = slotMachine;
             root.SiloChute = chute;
             root.CustomerTruckPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ModelDir + "/Yard/Props/CustomerTruck.fbx");
             root.SortingTable = sortingTable;
@@ -405,6 +433,17 @@ namespace KW.EditorTools
                 ti.maxTextureSize = 2048;
                 ti.SaveAndReimport();
             }
+            // slot machine reel symbols (Resources/Slots, rendered on transparent background): UI sprites without fringes
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/_Game/Resources/Slots" }))
+            {
+                var ti = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid));
+                ti.textureType = TextureImporterType.Default;
+                ti.alphaIsTransparency = true;
+                ti.sRGBTexture = true;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.mipmapEnabled = false;
+                ti.SaveAndReimport();
+            }
             foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { ModelDir }))
             {
                 var p = AssetDatabase.GUIDToAssetPath(guid);
@@ -430,6 +469,18 @@ namespace KW.EditorTools
                     EditorUtility.SetDirty(urp);
                 }
             }
+        }
+
+        /// <summary>URP Lit material of a hero pebble: baked albedo + tangent normal (Textures/Generated/Pebbles).</summary>
+        static Material HeroMat(string id, float smooth)
+        {
+            var m = LitMat("M_Hero_" + id, Color.white, smooth, 0f);
+            var a = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/Pebbles/T_Hero_{id}_Albedo.png");
+            var n = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/Pebbles/T_Hero_{id}_Normal.png");
+            if (a != null) m.SetTexture("_BaseMap", a);
+            if (n != null) { m.SetTexture("_BumpMap", n); m.EnableKeyword("_NORMALMAP"); }
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         static Material LitMat(string name, Color c, float smooth, float metal)

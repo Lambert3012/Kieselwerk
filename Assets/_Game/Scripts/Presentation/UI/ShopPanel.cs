@@ -28,9 +28,11 @@ namespace KW.Presentation.UI
         /// <summary>A fleet card was clicked: machine type (or <see cref="Belts.Type"/>), whether it can be bought now.</summary>
         public event Action<string, BuyResult> MachineClicked;
 
-        public enum Tab { Skills, Fleet, Office }
+        public enum Tab { Skills, Fleet, Office, Slots }
         public Tab Current { get; private set; }
         public readonly BueroPanel Office;
+        /// <summary>The slot machine "Steinreich" (fourth tab; also opened by E at the machine in the yard).</summary>
+        public readonly SlotPanel Slots;
         public readonly SkillTreeView Tree;
         readonly VisualElement _fleetPage;
         readonly Label _hint;
@@ -68,7 +70,7 @@ namespace KW.Presentation.UI
             foreach (var (tab, de, en, glyph) in new[]
                      {
                          (Tab.Skills, "Skilltree", "Skill tree", "root"), (Tab.Fleet, "Fuhrpark", "Fleet", "big"),
-                         (Tab.Office, "Büro", "Office", "interest"),
+                         (Tab.Office, "Büro", "Office", "interest"), (Tab.Slots, "Automat", "Slots", "crit"),
                      })
             {
                 var b = new VisualElement();
@@ -108,6 +110,8 @@ namespace KW.Presentation.UI
 
             Office = new BueroPanel(session);
             shop.Add(Office.Root);
+            Slots = new SlotPanel(session);
+            shop.Add(Slots.Root);
             Show(Tab.Skills);
             _backdrop.style.display = DisplayStyle.None;
             root.Add(_backdrop);
@@ -281,7 +285,8 @@ namespace KW.Presentation.UI
             Tree.style.display = tab == Tab.Skills ? DisplayStyle.Flex : DisplayStyle.None;
             _fleetPage.style.display = tab == Tab.Fleet ? DisplayStyle.Flex : DisplayStyle.None;
             Office.Root.style.display = tab == Tab.Office ? DisplayStyle.Flex : DisplayStyle.None;
-            _hint.text = Texts.L("Esc / T schließen · 1 2 3 Reiter", "Esc / T close · 1 2 3 tabs");
+            Slots.Root.style.display = tab == Tab.Slots ? DisplayStyle.Flex : DisplayStyle.None;
+            _hint.text = Texts.L("Esc / T schließen · 1 2 3 4 Reiter", "Esc / T close · 1 2 3 4 tabs");
             if (tab == Tab.Skills) Tree.Refresh();
             if (tab == Tab.Fleet) RefreshFleet();
         }
@@ -292,6 +297,7 @@ namespace KW.Presentation.UI
             Refresh();
             if (Current == Tab.Skills) Tree.Tick(unscaledDt);
             if (Current == Tab.Office) Office.Tick(unscaledDt);
+            if (Current == Tab.Slots || Slots.Busy) Slots.Tick(unscaledDt);
         }
 
         public void Open()
@@ -311,7 +317,7 @@ namespace KW.Presentation.UI
 
         public void Refresh()
         {
-            _money.text = Texts.Money(_eco.S.money);
+            _money.text = Texts.Money(_eco.S.money - Slots.PendingWin);   // a win shows once the reels stop
             if (Current == Tab.Skills) Tree.Refresh();
             if (Current == Tab.Fleet) RefreshFleet();
         }
