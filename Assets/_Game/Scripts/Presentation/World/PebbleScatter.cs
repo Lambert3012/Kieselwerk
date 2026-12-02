@@ -206,6 +206,7 @@ namespace KW.Presentation.World
         // ---- loose stones: find exact stones, let the core take them, then lift them out of the bed ----
         readonly List<(float d, ChunkData c, int list, int i)> _cand = new List<(float, ChunkData, int, int)>();
         readonly List<(ChunkData c, int list, int i, int cell, int slot)> _found = new List<(ChunkData, int, int, int, int)>();
+        readonly List<(ChunkData c, int list, int i)> _removed = new List<(ChunkData, int, int)>();
 
         /// <summary>True when the loose bed is built at this spot (picking works stone by stone there).</summary>
         public bool LooseAt(Vector3 p)
@@ -256,13 +257,17 @@ namespace KW.Presentation.World
         /// Lifts the stones of the last <see cref="FindNear"/> that the core really took out of the bed (same frame)
         /// and returns them with their exact pose, so the very stone you aimed at flies into the bucket.
         /// </summary>
-        public int CommitPicked(List<Taken> into)
+        public int CommitPicked(List<Taken> into, IReadOnlyList<bool> taken = null)
         {
             into.Clear();
-            var removed = new List<(ChunkData c, int list, int i)>();
-            foreach (var f in _found)
+            var removed = _removed;
+            removed.Clear();
+            for (int n = 0; n < _found.Count; n++)
             {
-                if (Slots.IsPresent(f.cell, f.slot)) continue;       // not taken (bucket full, or gone already)
+                var f = _found[n];
+                // only what the core really took (GameSession.LastPickTaken); without it: whatever is gone now
+                bool took = taken != null && n < taken.Count ? taken[n] : !Slots.IsPresent(f.cell, f.slot);
+                if (!took) continue;
                 if (f.i >= f.c.Lists[f.list].Count) continue;
                 var m = f.c.Lists[f.list][f.i];
                 var origin = new Vector3(m.m03, m.m13, m.m23);

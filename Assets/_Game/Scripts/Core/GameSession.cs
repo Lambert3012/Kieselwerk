@@ -38,6 +38,11 @@ namespace KW.Core
         public GameState State => Economy.S;
         public readonly long StartTotal;
         public readonly Random Rng;
+        /// <summary>The slot machine's own dice, seeded from the clock: the main Rng starts from a fixed seed on every
+        /// launch, so spins drawn from it could be predicted (and farmed) after a restart.</summary>
+        public Random SlotRng = new Random(unchecked(Environment.TickCount * 397) ^ Guid.NewGuid().GetHashCode());
+        readonly HashSet<long> _rareTaken = new HashSet<long>();
+        List<long> _rareTakenOf;
         public ScoopResult LastScoop;
 
         /// <summary>A find (or the diamond, kind -1) came to the surface.</summary>
@@ -82,6 +87,7 @@ namespace KW.Core
             Loader = new WheelLoader(config, Economy, Field, Slide);
             Rng = new Random(seed);
             if (config.slots != null && config.slots.symbols != null && config.slots.symbols.Length > 0) Automat = new SlotMachine(config.slots);
+            Slots.Spent = RareTaken;
             Field.CellEmptied += OnCellEmptied;
             Economy.Sold += (n, v) =>
             {
@@ -196,9 +202,9 @@ namespace KW.Core
             var r = new SlotSpin { Bet = bet };
             if (!CanSpin(bet)) return r;
             State.money -= bet;
-            r.A = Automat.Draw(Rng);
-            r.B = Automat.Draw(Rng);
-            r.C = Automat.Draw(Rng);
+            r.A = Automat.Draw(SlotRng);
+            r.B = Automat.Draw(SlotRng);
+            r.C = Automat.Draw(SlotRng);
             r.Multiplier = Automat.Multiplier(r.A, r.B, r.C);
             r.Jackpot = Automat.IsJackpot(r.A, r.B, r.C);
             r.Win = bet * r.Multiplier;
@@ -298,13 +304,29 @@ namespace KW.Core
             int got = 0;
             var sorts = Config.sorts;
             int[] found = sorts == null || sorts.Length == 0 ? null : new int[sorts.Length];
-            for (int i = 0; i < cells.Count && got < room; i++)
+            LastPickTaken.Clear();
+            for (int i = 0; i < cells.Count; i++)
             {
-                int sort = Slots.SortAt(cells[i], slots[i]);
-                if (!Slots.Pick(cells[i], slots[i])) continue;
-                got++;
-                if (sort >= 0 && found != null) found[sort]++;
-                Slide.Wake(cells[i]);
+                bool took = false;
+                if (got < room)
+                {
+                    int sort = Slots.SortAt(cells[i], slots[i]);
+                    if (Slots.Pick(cells[i], slots[i]))
+                    {
+                        took = true;
+                        got++;
+                        if (sort >= 0 && found != null)
+                        {
+                            found[sort]++;
+                            // this place never pays a rare sort again (reload, refill by slides)
+                            long key = StoneSlots.Key(cells[i], slots[i]);
+                            SyncRareTaken();
+                            if (_rareTaken.Add(key)) State.rareTaken.Add(key);
+                        }
+                        Slide.Wake(cells[i]);
+                    }
+                }
+                LastPickTaken.Add(took);
             }
             if (got == 0) r.Lucky = false;
             int n = FinishScoop(got, r, false);
@@ -312,6 +334,25 @@ namespace KW.Core
             if (found != null && n > 0)
                 for (int i = 0; i < found.Length; i++) PaySort(sorts[i], found[i]);
             return n;
+        }
+
+        /// <summary>For each stone of the last <see cref="ScoopPicked"/> call: was it really taken?</summary>
+        public readonly List<bool> LastPickTaken = new List<bool>();
+
+        bool RareTaken(int q, int slot)
+        {
+            SyncRareTaken();
+            return _rareTaken.Count > 0 && _rareTaken.Contains(StoneSlots.Key(q, slot));
+        }
+
+        // the state can be swapped (load, prestige): rebuild the lookup when it is a different list
+        void SyncRareTaken()
+        {
+            if (State.rareTaken == null) State.rareTaken = new List<long>();
+            if (ReferenceEquals(_rareTakenOf, State.rareTaken)) return;
+            _rareTakenOf = State.rareTaken;
+            _rareTaken.Clear();
+            foreach (var k in State.rareTaken) _rareTaken.Add(k);
         }
 
         int FinishScoop(int got, ScoopResult r, bool rollSorts = true)

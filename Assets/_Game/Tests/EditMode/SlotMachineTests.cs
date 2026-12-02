@@ -29,6 +29,7 @@ namespace KW.Core.Tests
             Assert.That(m.Multiplier(achat, diamant, diamant), Is.EqualTo(10), "two diamonds anywhere");
             Assert.That(m.Multiplier(kiesel, diamant, achat), Is.EqualTo(1), "one diamond: bet back");
             Assert.That(m.Multiplier(achat, achat, kiesel), Is.EqualTo(2), "first two reels match");
+            Assert.That(m.Multiplier(achat, achat, diamant), Is.EqualTo(2), "pair beats a single diamond: the better one counts");
             Assert.That(m.Multiplier(kiesel, kiesel, achat), Is.EqualTo(0), "two pebbles pay nothing");
             Assert.That(m.Multiplier(kiesel, schaufel, achat), Is.EqualTo(0));
         }

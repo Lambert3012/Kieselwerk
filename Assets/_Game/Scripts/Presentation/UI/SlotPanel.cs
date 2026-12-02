@@ -82,7 +82,7 @@ namespace KW.Presentation.UI
         bool Showing => _show >= 0f;
         /// <summary>A spin or its win show is running: keep ticking even when the office is closed or another tab shows.</summary>
         public bool Busy => Spinning || Showing;
-        float _lastTick = -1f;
+        int _lastTickFrame = -1;
         /// <summary>The win of the running spin/show: the till shows the money without it until it is counted up.</summary>
         public double PendingWin => Spinning ? _cur.Win : Showing ? _cur.Win * (1 - CountFrac()) : 0;
 
@@ -313,8 +313,8 @@ namespace KW.Presentation.UI
         {
             if (_m == null) return;
             // ticked from the shop and (while busy) from the game loop: once per frame only
-            if (Mathf.Approximately(_lastTick, Time.unscaledTime)) return;
-            _lastTick = Time.unscaledTime;
+            if (_lastTickFrame == Time.frameCount) return;
+            _lastTickFrame = Time.frameCount;
             dt = Mathf.Min(dt, 0.05f);
             if (Spinning) TickSpin(dt);
             if (Showing) TickShow(dt);

@@ -101,6 +101,9 @@ namespace KW.Core.Economy
         public int bagMachine;            // of them: unloaded from a machine's skip (machine income when sold, block F)
         public List<SkillLevel> skills = new List<SkillLevel>();
         public Stats stats = new Stats();
+        /// <summary>Rare stones the hand already took (cell &lt;&lt; 32 | slot): that place never pays a rare sort again,
+        /// not after a reload (gaps are not saved, slots get renumbered) nor when slides refill the cell.</summary>
+        public List<long> rareTaken = new List<long>();
         public float playerX, playerY = 2f, playerZ = -6f, playerYaw, playerPitch;
         public int day = 1;
         public int goal;                  // index of the current onboarding goal

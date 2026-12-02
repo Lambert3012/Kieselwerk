@@ -25,7 +25,11 @@ namespace KW.Core.World
 
         readonly Dictionary<int, Stack> _cells = new Dictionary<int, Stack>();
 
-        readonly double[] _sortChance;   // rare sorts (economy.json "sorts"), rarest decided first
+        readonly double[] _sortChance;   // rare sorts (economy.json "sorts"), decided in config order
+        /// <summary>True if the rare stone of this place was taken already (it then reads as ordinary gravel).</summary>
+        public Func<int, int, bool> Spent;
+
+        public static long Key(int q, int slot) => ((long)q << 32) | (uint)slot;
 
         public StoneSlots(PebbleField field, int perLayer, double[] sortChances = null)
         {
@@ -43,6 +47,7 @@ namespace KW.Core.World
         public int SortAt(int q, int slot)
         {
             if (_sortChance.Length == 0) return -1;
+            if (Spent != null && Spent(q, slot)) return -1;
             double u = Unit(q, slot);
             double acc = 0;
             for (int i = 0; i < _sortChance.Length; i++)

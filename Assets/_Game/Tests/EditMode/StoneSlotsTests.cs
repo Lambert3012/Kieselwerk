@@ -207,5 +207,65 @@ namespace KW.Core.Tests
             Assert.That(seen, Is.EqualTo(1));
             Assert.That(session.State.money - money, Is.EqualTo((def.mult - 1) * session.Economy.HandStonePrice).Within(1e-9));
         }
+
+        static (GameSession s, int q, int slot) RareOnTop()
+        {
+            var session = new GameSession(TestData.Config(), TestData.SmallWorld());
+            var f = session.Field;
+            var vis = new List<int>();
+            for (int c = 0; c < f.CellCount; c++)
+            {
+                if (f.Count(c) == 0) continue;
+                session.Slots.Visible(c, 2, vis);
+                foreach (int sl in vis)
+                    if (session.Slots.SortAt(c, sl) >= 0) return (session, c, sl);
+            }
+            return (session, -1, -1);
+        }
+
+        [Test]
+        public void RareStone_PaysOnlyOnce_EvenWhenTheCellIsRefilled()
+        {
+            var (s, q, slot) = RareOnTop();
+            Assert.That(q, Is.GreaterThanOrEqualTo(0));
+            int paid = 0;
+            s.RareStones += (d, k, v) => paid += k;
+            // take every stone from the rare one up, so the place is on top and gets refilled
+            for (int sl = s.Slots.Top(q) - 1; sl >= slot; sl--) { s.State.bag = 0; s.ScoopPicked(new[] { q }, new[] { sl }); }
+            int after = paid;
+            Assert.That(after, Is.GreaterThanOrEqualTo(1));
+            s.Field.Add(q, 30);                    // stones slide in on top: slot numbers are used again
+            s.Slots.Sync(q);
+            Assert.That(s.Slots.IsPresent(q, slot), Is.True);
+            Assert.That(s.Slots.SortAt(q, slot), Is.EqualTo(-1), "the place of a taken rare stone is ordinary now");
+            s.State.bag = 0;
+            s.ScoopPicked(new[] { q }, new[] { slot });
+            Assert.That(paid, Is.EqualTo(after));
+        }
+
+        [Test]
+        public void RareStone_StaysTakenAfterReload()
+        {
+            var (s, q, slot) = RareOnTop();
+            Assert.That(q, Is.GreaterThanOrEqualTo(0));
+            s.ScoopPicked(new[] { q }, new[] { slot });
+            Assert.That(s.State.rareTaken, Does.Contain(StoneSlots.Key(q, slot)));
+            // a new session with the saved state (gaps are not saved: the slot exists again)
+            var json = TestData.Parse<KW.Core.Economy.GameState>(TestData.Write(s.State));
+            var s2 = new GameSession(TestData.Config(), TestData.SmallWorld(), json);
+            Assert.That(s2.Slots.SortAt(q, slot), Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void ScoopPicked_ReportsWhichStonesWereTaken()
+        {
+            var session = new GameSession(TestData.Config(), TestData.SmallWorld());
+            var f = session.Field;
+            int q = -1;
+            for (int i = 0; i < f.CellCount; i++) if (f.Count(i) > 40) { q = i; break; }
+            int top = session.Slots.Top(q);
+            session.ScoopPicked(new[] { q, q }, new[] { top - 2, top - 3 });   // bucket holds one stone
+            Assert.That(session.LastPickTaken, Is.EqualTo(new[] { true, false }));
+        }
     }
 }

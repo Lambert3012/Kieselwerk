@@ -719,7 +719,7 @@ namespace KW.Presentation
             double perMin = 0;
             foreach (var e in _earnLog) perMin += e.v;
             _moneyHold -= dt;
-            if (_moneyHold <= 0) Hud.SetMoney(State.money, perMin / 60.0);
+            if (_moneyHold <= 0) Hud.SetMoney(State.money - Shop.Slots.PendingWin, perMin / 60.0);   // a slot win shows when the reels stop
             Hud.ShowKeys(State.stats.sales < 3);   // key help only for new players
             int per = Session.Economy.Shovel.perScoop;
             if (Drive != null && Drive.Driving)
@@ -842,7 +842,7 @@ namespace KW.Presentation
                 // few stones: exactly that many real stones come loose and go into the bucket - "+1" is one stone
                 _fx.Dust(hit + Vector3.up * 0.05f, 0.3f, new Color(0.88f, 0.8f, 0.66f, 0.35f), 1 + got / 4);
                 // the stone under the crosshair (and its nearest neighbours for a bigger scoop) leaves the bed itself
-                int exact = loose ? Scatter.CommitPicked(_picked) : Scatter != null ? Scatter.TakeNear(hit, Mathf.Max(0.3f, Session.Economy.DigRadius), got, _picked) : 0;
+                int exact = loose ? Scatter.CommitPicked(_picked, Session.LastPickTaken) : Scatter != null ? Scatter.TakeNear(hit, Mathf.Max(0.3f, Session.Economy.DigRadius), got, _picked) : 0;
                 for (int i = 0; i < exact; i++)
                 {
                     var t = _picked[i];
@@ -874,7 +874,7 @@ namespace KW.Presentation
             else if (loose)
             {
                 // a big scoop: every taken stone leaves the bed; the first dozen fly into the bucket one by one
-                int lifted = Scatter.CommitPicked(_picked);
+                int lifted = Scatter.CommitPicked(_picked, Session.LastPickTaken);
                 _fx.Dust(hit + Vector3.up * 0.15f, 0.5f + Session.Economy.DigRadius * 0.4f, new Color(0.88f, 0.8f, 0.66f, 0.45f), 2 + Mathf.RoundToInt(big));
                 for (int i = 0; i < Mathf.Min(lifted, SinglePickMax); i++)
                 {
@@ -1357,7 +1357,10 @@ namespace KW.Presentation
             var sp = Shop.Slots;
             sp.Snd = _snd;             // the page plays lever, reels, riser, bells, coins and fanfare itself
             sp.InView = () => Shop.IsOpen && Shop.Current == ShopPanel.Tab.Slots;
-            if (SlotMachine != null)
+            // BuildUi (language change) calls this again with a new panel: the old spin is gone, the yard parts stay
+            for (int i = 0; i < 3; i++) _reelRunning[i] = false;
+            if (_lever != null) { _lever.localRotation = _leverRest; _leverT = -1f; }
+            if (SlotMachine != null && _slotLight == null)
             {
                 _lever = Deep(SlotMachine, "Lever");
                 if (_lever != null) _leverRest = _lever.localRotation;

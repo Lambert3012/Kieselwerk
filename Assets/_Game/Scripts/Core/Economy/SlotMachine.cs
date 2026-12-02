@@ -58,14 +58,14 @@ namespace KW.Core.Economy
         public double Multiplier(int a, int b, int c)
         {
             if (a == b && b == c) return Config.symbols[a].pay3;
+            double wild = 0;
             if (_wild >= 0)
             {
                 int w = (a == _wild ? 1 : 0) + (b == _wild ? 1 : 0) + (c == _wild ? 1 : 0);
-                if (w == 2) return Config.twoWild;
-                if (w == 1) return Config.oneWild;
+                wild = w == 2 ? Config.twoWild : w == 1 ? Config.oneWild : 0;
             }
-            if (a == b) return Config.symbols[a].pay2;
-            return 0;
+            double pair = a == b ? Config.symbols[a].pay2 : 0;
+            return Math.Max(wild, pair);   // the better of the two, as the paytable reads
         }
 
         public bool IsJackpot(int a, int b, int c) => a == _wild && b == _wild && c == _wild;

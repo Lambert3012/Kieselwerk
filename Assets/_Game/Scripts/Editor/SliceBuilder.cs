@@ -203,6 +203,9 @@ namespace KW.EditorTools
             // slot machine "Steinreich" (plan 18 Pausenraum) at the office's end wall next to the door corner, facing
             // away from the wall (container: Blender -Y front -> Unity -Z, length along X; the door sits at local x -2.05)
             var slotMachine = Place("SlotMachine", yard, new Vector3(-17.4f, 0, -15.75f), 90, mats);
+            // lever and reels move every frame (GameRoot.AnimateSlotMachine): no static colliders on them
+            foreach (var mc in slotMachine.GetComponentsInChildren<MeshCollider>())
+                if (mc.transform != slotMachine && (mc.name == "Lever" || mc.name.StartsWith("Reel_"))) Object.DestroyImmediate(mc);
             var screenPlant = Place("ScreenPlant", yard, new Vector3(13, 0, -4), 180, mats);   // skill "sieb": grades + stockpiles
             foreach (var (x, z) in new[] { (-19f, -19f), (19f, -19f), (-19f, 19f), (19f, 19f) })
                 Place("FloodMast", yard, new Vector3(x, 0, z), x < 0 ? 45 : -45, mats);
