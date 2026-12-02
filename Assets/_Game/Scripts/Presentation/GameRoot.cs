@@ -747,6 +747,7 @@ namespace KW.Presentation
             UpdateHint();
             Hud.Tick(dt);
             if (Shop.IsOpen) Shop.Tick(Time.unscaledDeltaTime);
+            else if (Shop.Slots.Busy) Shop.Slots.Tick(Time.unscaledDeltaTime);   // a spin finishes even with the office closed
             if (Map.IsOpen) Map.Refresh(new Vector2(pp.x, pp.z), Player.Yaw);
             _achTimer += dt;
             if (_achTimer >= 1f) { _achTimer = 0; Session.CheckAchievements(); }
@@ -1355,6 +1356,7 @@ namespace KW.Presentation
         {
             var sp = Shop.Slots;
             sp.Snd = _snd;             // the page plays lever, reels, riser, bells, coins and fanfare itself
+            sp.InView = () => Shop.IsOpen && Shop.Current == ShopPanel.Tab.Slots;
             if (SlotMachine != null)
             {
                 _lever = Deep(SlotMachine, "Lever");
@@ -1400,7 +1402,7 @@ namespace KW.Presentation
         /// the marquee light chases while spinning and goes wild (rainbow for the jackpot) after a win.</summary>
         void AnimateSlotMachine(float dt)
         {
-            if (!Shop.IsOpen) _snd.SlotSpin(false);
+            if (!Shop.IsOpen || Shop.Current != ShopPanel.Tab.Slots) _snd.SlotSpin(false);   // the rattle only with the reels in view
             if (_leverT >= 0f && _lever != null)
             {
                 _leverT += dt;

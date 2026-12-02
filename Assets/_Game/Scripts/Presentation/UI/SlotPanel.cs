@@ -24,6 +24,8 @@ namespace KW.Presentation.UI
         public readonly VisualElement Root;
         /// <summary>Plays the machine's sounds (null = silent).</summary>
         public SoundKit Snd;
+        /// <summary>Whether the page is on screen (the reel rattle only plays then). Null = always.</summary>
+        public Func<bool> InView;
 
         readonly GameSession _s;
         readonly SlotMachine _m;
@@ -78,6 +80,9 @@ namespace KW.Presentation.UI
 
         public bool Spinning => _t >= 0f;
         bool Showing => _show >= 0f;
+        /// <summary>A spin or its win show is running: keep ticking even when the office is closed or another tab shows.</summary>
+        public bool Busy => Spinning || Showing;
+        float _lastTick = -1f;
         /// <summary>The win of the running spin/show: the till shows the money without it until it is counted up.</summary>
         public double PendingWin => Spinning ? _cur.Win : Showing ? _cur.Win * (1 - CountFrac()) : 0;
 
@@ -255,8 +260,11 @@ namespace KW.Presentation.UI
         {
             if (_m == null || Spinning) return;
             int was = _betIndex;
-            _betIndex = Mathf.Clamp(_betIndex + dir, 0, _m.Config.bets.Length - 1);
+            int next = Mathf.Clamp(_betIndex + dir, 0, _m.Config.bets.Length - 1);
+            if (dir > 0 && _m.Config.bets[next] > _s.State.money) next = was;   // the till cannot pay more
+            _betIndex = next;
             if (_betIndex != was) Snd?.PlayUi(Snd.JuicePick[Mathf.Clamp(_betIndex, 0, Snd.JuicePick.Length - 1)], 0.35f);
+            else if (dir > 0) Snd?.PlayUi(Snd.Denied, 0.3f);
             Refresh();
         }
 
@@ -304,6 +312,9 @@ namespace KW.Presentation.UI
         public void Tick(float dt)
         {
             if (_m == null) return;
+            // ticked from the shop and (while busy) from the game loop: once per frame only
+            if (Mathf.Approximately(_lastTick, Time.unscaledTime)) return;
+            _lastTick = Time.unscaledTime;
             dt = Mathf.Min(dt, 0.05f);
             if (Spinning) TickSpin(dt);
             if (Showing) TickShow(dt);
@@ -348,7 +359,7 @@ namespace KW.Presentation.UI
                 }
                 Layout(r);
             }
-            Snd?.SlotSpin(running > 0 && _t > 0.1f, running);
+            Snd?.SlotSpin(running > 0 && _t > 0.1f && (InView == null || InView()), running);
             if (running == 0)
             {
                 _t = -1f;

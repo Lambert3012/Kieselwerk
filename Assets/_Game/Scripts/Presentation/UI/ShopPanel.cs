@@ -297,7 +297,7 @@ namespace KW.Presentation.UI
             Refresh();
             if (Current == Tab.Skills) Tree.Tick(unscaledDt);
             if (Current == Tab.Office) Office.Tick(unscaledDt);
-            if (Current == Tab.Slots || Slots.Spinning) Slots.Tick(unscaledDt);
+            if (Current == Tab.Slots || Slots.Busy) Slots.Tick(unscaledDt);
         }
 
         public void Open()
