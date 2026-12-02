@@ -71,7 +71,9 @@ namespace KW.Presentation.World
         const float LayerPack = 0.45f;
         /// <summary>How far the ground is drawn below the surface in the loose bed (in layers, KW/Gravel _KW_BedSink).</summary>
         const float GroundSink = 1.5f;
-        float _layerT = 0.2f;             // metres per stone layer
+        /// <summary>Ring 2: cells with at most this many layers (yard spill) are drawn like the loose bed.</summary>
+        const int ThinLayers = 3;
+        float _layerT = 0.2f;            // metres per stone layer
         readonly List<int> _slotBuf = new List<int>();
         bool LooseOn => Slots != null && LooseBed;
         bool SlotRing(int ring) => LooseOn && ring < 2;
@@ -501,6 +503,13 @@ namespace KW.Presentation.World
                     int count = _field.Count(q);
                     if (count <= 0) continue;
                     if (SlotRing(ring)) { BuildLoose(c, x, z, q, settle, ref maxShift, ref sumShift, ref moved, ref born); continue; }
+                    // thin spill on the yard (a few layers): drawn like the loose bed out here too, so the full stone
+                    // carpet near the player does not end in a ring of bare sand that walks along with him
+                    if (LooseOn && ring == 2 && count <= Slots.PerLayer * ThinLayers)
+                    {
+                        BuildLoose(c, x, z, q, false, ref maxShift, ref sumShift, ref moved, ref born);
+                        continue;
+                    }
                     // thin gravel (spill at the edge of the heaps) gets fewer stones
                     float amount = Mathf.Clamp01(count / (per * 0.15f));
                     int n = Mathf.RoundToInt(density * amount);
