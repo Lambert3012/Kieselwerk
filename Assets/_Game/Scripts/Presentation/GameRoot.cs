@@ -739,6 +739,7 @@ namespace KW.Presentation
             _achTimer += dt;
             if (_achTimer >= 1f) { _achTimer = 0; Session.CheckAchievements(); }
             AnimateSlotMachine(dt);
+            _squash.Tick(Time.deltaTime);
             if (_chain > 0 && Time.time - _chainAt > ChainWindow) { _chain = 0; Hud.SetChain(0); }
 
             _tool.SetTools(State.Level("shov"), State.Level("bin"));
@@ -945,6 +946,7 @@ namespace KW.Presentation
                 _fx.Fly(from + UnityEngine.Random.insideUnitSphere * 0.25f, bucket, 0.45f + UnityEngine.Random.value * 0.1f, 1.0f, i * 0.025f, 0.55f);
             _snd.Play(_snd.Pour, 0.55f, 1.1f);
             _snd.PlayUi(_snd.JuicePop[UnityEngine.Random.Range(0, _snd.JuicePop.Length)], 0.6f);
+            _squash.Pop(r.Root, 0.12f);
             for (int i = 1; i < Mathf.Min(5, 1 + added / 20); i++) _snd.PlayUi(_snd.JuicePick[Mathf.Min(i * 2, _snd.JuicePick.Length - 1)], 0.3f, 1f, i * 0.07f);
             _tool.Swing();
             Hud.Popup("+" + Texts.Count(added), new Vector2(0.53f, 0.52f));
@@ -1124,6 +1126,7 @@ namespace KW.Presentation
         {
             string name = Texts.English ? d.nameEn : d.nameDe;
             string txt = (k > 1 ? $"{k}× " : "") + name + "! +" + Texts.Money(v);
+            if (d.mult >= 10) Hud.Confetti(d.mult >= 50 ? 50 : 14, new Vector2(0.5f, 0.52f), d.mult >= 50 ? 1f : 0.6f);
             if (d.mult >= 50)
             {
                 Hud.Toast(Texts.L($"FOSSIL! Ein Ammonit im Kies · +{Texts.Money(v)}", $"FOSSIL! An ammonite in the gravel · +{Texts.Money(v)}"), true, 3.5f);
@@ -1270,6 +1273,7 @@ namespace KW.Presentation
         void SellLanded(Vector3 at, double v)
         {
             _snd.PlayAt(_snd.SiloRumble, at, 0.6f, 1f, 45f);
+            _squash.Pop(Silo, Mathf.Clamp(0.04f + 0.012f * Mathf.Log10(1f + (float)v), 0.04f, 0.1f));   // the silo swallows it
             int coins = Mathf.Clamp(6 + Mathf.RoundToInt(Mathf.Log(1 + (float)v * 20, 2) * 3), 6, 60);
             _fx.CoinBurst(at + Vector3.up * 0.4f, coins);
             _fx.Dust(at, 1.6f, new Color(0.85f, 0.8f, 0.7f, 0.6f), 6);
@@ -1292,6 +1296,8 @@ namespace KW.Presentation
             FovPunch(1.2f);
             _moneyHold = 0;
         }
+
+        readonly KW.Presentation.Feedback.Squash _squash = new KW.Presentation.Feedback.Squash();
 
         // ------------------------------------------------------------------ pick chain (reward feel, user 02.12.)
         int _chain;
@@ -1316,6 +1322,7 @@ namespace KW.Presentation
             {
                 _snd.PlayUi(_snd.JuiceChain, 0.6f);
                 Hud.Popup(Texts.L($"KETTE ×{_chain}!", $"CHAIN ×{_chain}!"), new Vector2(0.56f, 0.6f), true);
+                Hud.Confetti(_chain >= 100 ? 45 : 18, new Vector2(0.5f, 0.5f), 0.8f);
                 FovPunch(-1.6f);
                 Player.Shake = Mathf.Max(Player.Shake, 0.03f);
             }
@@ -1608,8 +1615,9 @@ namespace KW.Presentation
                 Hud.Toast(Texts.L($"Auftrag für {c.de} erfüllt · Bonus +", $"Order for {c.en} delivered · bonus +") + Texts.Money(o.reward), true, 3f);
                 for (int i = 0; i < 4; i++) _snd.Play(_snd.Coin[i % _snd.Coin.Length], 0.45f, 1.05f + i * 0.08f, i * 0.07f);
                 _snd.Play(_snd.Buy, 0.5f, 1.2f, 0.3f);
-                if (Silo != null) _fx.CoinBurst(Silo.position + Vector3.up * 3f, 22);
+                if (Silo != null) { _fx.CoinBurst(Silo.position + Vector3.up * 3f, 22); _squash.Pop(Silo, 0.08f); }
                 Hud.PulseMoney();
+                Hud.Confetti(45, new Vector2(0.5f, 0.4f));
             }
             else
             {
@@ -1654,6 +1662,8 @@ namespace KW.Presentation
             _snd.Play(_snd.Thud, 0.45f, 0.8f, 0.08f);
             _fx.Dust(r.Root.position + Vector3.up, 2.2f, new Color(0.88f, 0.8f, 0.66f, 0.5f), 8);
             _fx.CoinBurst(r.Root.position + Vector3.up * 1.8f, 10);
+            _squash.Pop(r.Root, 0.28f);
+            Hud.Confetti(r.Rec.level >= 2 ? 50 : 30, new Vector2(0.5f, 0.55f));
             Hud.Toast(Texts.L($"{MachineName(r.Rec)}! Gräbt jetzt ×{KW.Core.Economy.Machines.LevelRate[r.Rec.level]:0} so schnell",
                               $"{MachineName(r.Rec)}! Now digs ×{KW.Core.Economy.Machines.LevelRate[r.Rec.level]:0} as fast"), true, 2.6f);
             Hud.SetMoney(State.money, 0);
@@ -1775,6 +1785,8 @@ namespace KW.Presentation
             _snd.Play(_snd.Buy, 0.7f, 0.9f);
             _fx.CoinBurst(Player.transform.position + Player.transform.forward * 2f + Vector3.up * 1.5f, 30);
             Hud.PulseMoney();
+            Hud.Confetti(90, new Vector2(0.5f, 0.35f), 1.2f);
+            FovPunch(2f);
         }
 
         void SortJunk()
@@ -1782,6 +1794,7 @@ namespace KW.Presentation
             double v = Session.Economy.SortJunk();
             if (v <= 0) { Hud.Toast(Texts.L("Kein Kram im Behälter", "No junk in the container")); _snd.Play(_snd.Denied, 0.35f); return; }
             Hud.Toast(Texts.L("Sortiert · +", "Sorted · +") + Texts.Money(v), true);
+            _squash.Pop(SortingTable, 0.1f);
             _snd.Play(_snd.Click, 0.5f);
             _snd.Play(_snd.Coin[0], 0.4f, 1f, 0.08f);
             _earnLog.Enqueue((Time.time, v));
@@ -2388,7 +2401,8 @@ namespace KW.Presentation
             {
                 var rec = Session.Machines.Buy(type, p.x, p.z, yaw);
                 if (rec == null) { _snd.Play(_snd.Denied, 0.4f); EndPlacement(false); return; }
-                Machines.Spawn(rec);
+                var rig = Machines.Spawn(rec);
+                if (rig != null) _squash.Pop(rig.Root, 0.25f);   // lands with a bounce
                 Hud.SetMoney(State.money, 0);
                 Hud.SnapMoney();
                 Hud.Toast(Texts.Name(_cfg.Machine(type)) + Texts.L(" aufgestellt · gräbt jetzt von allein", " placed · now digs on its own"), true);
@@ -2452,6 +2466,7 @@ namespace KW.Presentation
             for (int i = 0; i < 3; i++) _snd.Play(_snd.Coin[i % _snd.Coin.Length], 0.5f, 1.0f + i * 0.12f, i * 0.11f);
             _snd.Play(_snd.Buy, 0.55f, 1.18f, 0.36f);
             _snd.DuckFor(2.5f, 0.55f);
+            Hud.Confetti(60, new Vector2(0.5f, 0.35f));
             if (Vector3.Distance(p, Player.transform.position) < 30f) Player.Shake = Mathf.Max(Player.Shake, 0.03f);
             Debug.Log($"[KW] field {Session.Sectors.Name(s)} cleared, +{reward}");
             Save();
@@ -2466,6 +2481,7 @@ namespace KW.Presentation
         {
             Hud.Toast(Texts.L("Erfolg: ", "Achievement: ") + Texts.L(a.De, a.En), true, 3f);
             _snd.Play(_snd.Buy, 0.45f, 1.25f);
+            Hud.Confetti(40, new Vector2(0.5f, 0.75f), 0.7f);
             Debug.Log("[KW] achievement " + a.Id);
             Save();
         }
