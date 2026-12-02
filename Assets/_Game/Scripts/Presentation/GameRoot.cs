@@ -861,8 +861,9 @@ namespace KW.Presentation
                 for (int i = 0; i < exact; i++)
                 {
                     var t = _picked[i];
+                    var mat = t.Mat;
                     _fx.PickExact(t.M, t.Mesh, t.Mat, t.Seed, bucket + UnityEngine.Random.insideUnitSphere * 0.04f, i * 0.05f,
-                        () => { _snd.PlayAny(_snd.Pebble, 0.22f, 0.2f); _tool.Catch(1f); Hud.PulseBag(); });
+                        () => { PebbleClack(mat, 0.22f); _tool.Catch(1f); Hud.PulseBag(); });
                 }
                 // the stones around it lose their hold: one or two come loose and roll into the gap / down the slope
                 // (not in the loose bed: there every stone stays exactly where it lies until you take it)
@@ -895,8 +896,9 @@ namespace KW.Presentation
                 for (int i = 0; i < Mathf.Min(lifted, SinglePickMax); i++)
                 {
                     var t = _picked[i];
+                    var mat = t.Mat;
                     _fx.PickExact(t.M, t.Mesh, t.Mat, t.Seed, bucket + UnityEngine.Random.insideUnitSphere * 0.06f, i * 0.03f,
-                        () => { _snd.PlayAny(_snd.Pebble, 0.18f, 0.2f); _tool.Catch(0.8f); Hud.PulseBag(0.7f); });
+                        () => { PebbleClack(mat, 0.18f); _tool.Catch(0.8f); Hud.PulseBag(0.7f); });
                 }
             }
             else
@@ -1146,6 +1148,26 @@ namespace KW.Presentation
             var from = l.Head + hs.N * 0.25f;
             var to = from + hs.F * 0.5f + Vector3.down * (l.Station == null && l.Rec != null && l.Rec.target == 0 ? 2.2f : 1.3f);
             _fx.Fly(from, to, 0.42f, 0.25f, 0f, 0.55f);
+        }
+
+        // ------------------------------------------------------------------ every sort sounds different (plan 18, top 3)
+        /// <summary>Pitch, loudness and an extra "ring" per sort: slate clinks like porcelain, flint and quartz are glassy,
+        /// basalt is a dull knock, limestone and sandstone soft. You hear what you picked without looking.</summary>
+        static readonly Dictionary<string, (float pitch, float vol, float ring)> SortSound = new Dictionary<string, (float, float, float)>
+        {
+            ["granit"] = (1.0f, 1f, 0f), ["kalk"] = (0.86f, 0.8f, 0f), ["sandstein"] = (0.8f, 0.85f, 0f), ["basalt"] = (0.68f, 1.15f, 0f),
+            ["gneis"] = (1.05f, 1f, 0f), ["flint"] = (1.32f, 0.9f, 0.35f), ["schiefer"] = (1.45f, 0.85f, 0.5f),
+            ["quarz"] = (1.25f, 1f, 0.7f), ["achat"] = (1.18f, 1f, 0.9f), ["ammonit"] = (0.9f, 1.05f, 0.25f),
+        };
+
+        void PebbleClack(Material m, float vol)
+        {
+            string id = null;
+            if (m != null) { int at = m.name.IndexOf("M_Hero_", StringComparison.Ordinal); if (at >= 0) id = m.name.Substring(at + 7).Replace(" (Instance)", ""); }
+            if (id == null || !SortSound.TryGetValue(id, out var ss)) { _snd.PlayAny(_snd.Pebble, vol, 0.2f); return; }
+            var clip = _snd.Pebble[UnityEngine.Random.Range(0, _snd.Pebble.Length)];
+            _snd.Play(clip, vol * ss.vol, ss.pitch * (0.95f + UnityEngine.Random.value * 0.1f));
+            if (ss.ring > 0f) _snd.Play(_snd.Click, vol * 0.5f * ss.ring, 2.1f * ss.pitch, 0.012f);   // a short glassy ring on top
         }
 
         // ------------------------------------------------------------------ pebble book (plan 18, top 4)
