@@ -48,3 +48,28 @@ public static class DesignShots
         return $"view {i}";
     }
 }
+
+public static class DesignUi
+{
+    static readonly BindingFlags NP = BindingFlags.NonPublic | BindingFlags.Instance;
+
+    /// <summary>tab: Skills, Fleet, Buero, Slots, Album, or "Menu" for the main menu, "None" to close all.</summary>
+    public static string Show(string tab)
+    {
+        var g = GameRoot.Instance;
+        UnityEditor.EditorUtility.audioMasterMute = true;
+        if (tab == "Menu") { typeof(GameRoot).GetMethod("OpenMenu", NP).Invoke(g, new object[] { MenuPanel.Page.Main }); return "menu"; }
+        if (g.Menu.IsOpen)
+        {
+            g.Menu.Show(MenuPanel.Page.None);
+            typeof(GameRoot).GetMethod("CloseMenu", NP).Invoke(g, null);
+        }
+        if (tab == "None") { g.Shop.Close(); g.Hud.Visible = true; return "closed"; }
+        g.Session.State.money = 25000;
+        g.Shop.Open();
+        g.Hud.Visible = false;
+        g.Shop.Show((ShopPanel.Tab)System.Enum.Parse(typeof(ShopPanel.Tab), tab));
+        if (tab == "Skills") g.Shop.Tree.Fit();
+        return "tab " + tab;
+    }
+}
