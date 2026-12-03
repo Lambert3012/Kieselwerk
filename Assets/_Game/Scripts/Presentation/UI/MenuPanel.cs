@@ -57,6 +57,14 @@ namespace KW.Presentation.UI
             card.AddToClassList("menu-card");
             var t = new Label(title);
             t.AddToClassList(Current == Page.Main ? "menu-logo" : "menu-title");
+            // design pass 03.12.: the main menu shows the painted hall wordmark (same art as the wall above the door)
+            var logo = Current == Page.Main ? Resources.Load<Texture2D>("Decals/T_Decal_wordmark") : null;
+            if (logo != null)
+            {
+                card.AddToClassList("main");
+                t.AddToClassList("menu-logo-art");
+                t.style.backgroundImage = new StyleBackground(logo);
+            }
             card.Add(t);
             if (!string.IsNullOrEmpty(subtitle))
             {

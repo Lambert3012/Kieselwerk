@@ -375,3 +375,14 @@
 .tab, .menu-btn, .sell-btn { border-bottom-width: 4px; border-bottom-color: rgba(0, 0, 0, 0.4); }
 .tab.active, .menu-btn.primary, .sell-btn { border-bottom-color: rgb(184, 124, 0); }
 .fleet-card.affordable { border-bottom-color: rgb(30, 140, 124); }
+
+/* main menu (design pass 03.12.): no box - a petrol fade from the left over the live hall, the painted wordmark,
+   big sign-plate buttons with a yellow marker on hover */
+.menu-layer.main { background-color: rgba(0, 0, 0, 0); background-image: url("project://database/Assets/_Game/UI/T_MenuFade.png"); -unity-background-scale-mode: stretch-to-fill; padding-left: 6%; }
+.menu-card.main { background-color: rgba(0, 0, 0, 0); border-width: 0; width: 820px; padding: 0; }
+.menu-logo-art { width: 680px; height: 150px; color: rgba(0, 0, 0, 0); font-size: 1px; -unity-background-scale-mode: scale-to-fit; -unity-background-image-tint-color: rgb(255, 196, 26); margin-bottom: 10px; }
+.menu-card.main .menu-sub { font-size: 20px; color: rgb(214, 236, 238); margin-bottom: 26px; -unity-font-style: bold; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6); }
+.menu-card.main .menu-btn { width: 420px; height: 58px; font-size: 22px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); padding-left: 22px; border-left-width: 0; transition-property: translate, border-left-width; transition-duration: 0.12s; }
+.menu-card.main .menu-btn:hover { translate: 8px 0; border-left-width: 8px; border-left-color: rgb(255, 196, 26); }
+.menu-card.main .menu-btn.primary:hover { border-left-color: rgb(255, 255, 255); }
+.menu-card.main .menu-foot { margin-top: 22px; }
