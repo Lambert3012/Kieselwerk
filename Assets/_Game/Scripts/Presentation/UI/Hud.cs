@@ -158,6 +158,8 @@ namespace KW.Presentation.UI
             keys.Add(Key("E", T("benutzen", "use")));
             keys.Add(Key(T("RMB", "RMB"), T("werfen", "throw")));
             keys.Add(Key("H", T("aufschlagen", "crack")));
+            keys.Add(_blastKey = Key("G", T("sprengen", "blast")));
+            _blastKey.style.display = DisplayStyle.None;
             keys.Add(Key("T", T("Skilltree", "Skill tree")));
             keys.Add(Key("M", T("Karte", "Map")));
             keys.Add(Key("P", T("Foto", "Photo")));
@@ -587,12 +589,15 @@ namespace KW.Presentation.UI
         VisualElement _blast;
         readonly VisualElement[] _blastFill = new VisualElement[3];
         Label _blastInfo;
+        VisualElement _blastKey;
         int _blastLast = -1;
 
         /// <summary>Blasting charges left (sticks), the one coming back fills up; hidden until unlocked.</summary>
         public void SetCharges(bool unlocked, int charges, float regen)
         {
-            _blast.style.display = unlocked ? DisplayStyle.Flex : DisplayStyle.None;
+            var show = unlocked ? DisplayStyle.Flex : DisplayStyle.None;
+            _blast.style.display = show;
+            _blastKey.style.display = show;
             if (!unlocked) return;
             for (int i = 0; i < 3; i++)
             {
