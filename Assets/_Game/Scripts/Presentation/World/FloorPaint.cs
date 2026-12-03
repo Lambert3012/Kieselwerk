@@ -48,7 +48,7 @@ namespace KW.Presentation.World
             if (hatch != null) hatch.SetParent(root, true);
         }
 
-        static List<Vector2> P(params float[] xz)
+        internal static List<Vector2> P(params float[] xz)
         {
             var l = new List<Vector2>();
             for (int i = 0; i + 1 < xz.Length; i += 2) l.Add(new Vector2(xz[i], xz[i + 1]));
@@ -56,7 +56,7 @@ namespace KW.Presentation.World
         }
 
         /// <summary>Base ground height (bilinear between cell centres), ignoring pebbles lying on it.</summary>
-        static float Ground(PebbleField f, float x, float z)
+        internal static float Ground(PebbleField f, float x, float z)
         {
             if (f == null) return 0f;
             float fx = x + f.Half, fz = z + f.Half;
@@ -74,7 +74,7 @@ namespace KW.Presentation.World
         }
 
         /// <summary>A flat strip of `width` along a Catmull-Rom path through `pts`, lifted `lift` above the ground; v tiles every `tile` metres.</summary>
-        static void Ribbon(Transform root, PebbleField field, Material mat, float width, float tile, float lift, List<Vector2> pts)
+        internal static void Ribbon(Transform root, PebbleField field, Material mat, float width, float tile, float lift, List<Vector2> pts)
         {
             // resample the spline evenly
             var path = new List<Vector2> { pts[0] };

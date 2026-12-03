@@ -143,10 +143,28 @@ def line():
     img.save(os.path.join(OUT, "T_Decal_line.png"))
 
 
+def road():
+    """Compacted gravel road, top view, tileable along v (512 px = 8 m wide, 1024 px = 16 m): darker packed centre,
+    two worn wheel lanes, soft ragged edges. Alpha-blended over the sand like the tyre tracks."""
+    w, h = 512, 1024
+    x = np.abs(np.arange(w) - (w - 1) / 2)[None, :] / (w / 2)
+    edge = 0.86 + (tile_noise(w, h, 64, 31, 4) - 0.5) * 0.18
+    a = np.clip((edge - x) / 0.14, 0, 1) * 0.5
+    lanes = np.exp(-((x - 0.36) / 0.09) ** 2) * 0.22
+    a = a + lanes * (a > 0)
+    a *= 0.7 + 0.45 * tile_noise(w, h, 96, 32, 6)
+    a *= 0.8 + 0.3 * tile_noise(w, h, 5, 33, 0.5)
+    a = np.clip(a, 0, 0.85)
+    img = Image.new("RGBA", (w, h), (92, 80, 66, 0))
+    img.putalpha(Image.fromarray((a * 255).astype("uint8")))
+    img.save(os.path.join(OUT, "T_Decal_road.png"))
+
+
 if __name__ == "__main__":
     wordmark()
     zones()
     chevrons()
     tracks()
     line()
+    road()
     print("ok", OUT)

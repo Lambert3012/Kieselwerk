@@ -73,7 +73,7 @@ namespace KW.EditorTools
             foreach (var sym in new[] { "kiesel", "quarz", "schaufel", "achat", "ammonit", "diamant" })
                 mats["Sym_" + sym] = SymbolMat(sym);
             // painted hall graphics (tools/textures/hall_graphics.py): wordmark, zone letters, hazard band
-            foreach (var key in new[] { "wordmark", "zones", "chevron", "tracks", "line" }) DecalMat(key);
+            foreach (var key in new[] { "wordmark", "zones", "chevron", "tracks", "line", "road" }) DecalMat(key);
 
             var gravel = ShaderMat("M_Gravel", "KW/Gravel");
             gravel.SetTexture("_GravelMap", PhTex("T_Pebbles_Albedo"));
@@ -526,7 +526,7 @@ namespace KW.EditorTools
             ti.mipmapEnabled = true;
             ti.anisoLevel = 8;
             ti.maxTextureSize = 4096;
-            ti.wrapMode = key == "chevron" || key == "tracks" || key == "line" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            ti.wrapMode = key == "chevron" || key == "tracks" || key == "line" || key == "road" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             ti.SaveAndReimport();
             var path = $"{dir}/M_Decal_{key}.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -539,7 +539,7 @@ namespace KW.EditorTools
             m.SetColor("_BaseColor", Color.white);
             m.SetFloat("_Smoothness", 0.3f);
             m.SetFloat("_Metallic", 0f);
-            if (key == "tracks")
+            if (key == "tracks" || key == "road")
             {
                 // soft floor overlay (tyre tracks): alpha-blended, drawn first among the transparents
                 m.SetFloat("_Surface", 1f);
