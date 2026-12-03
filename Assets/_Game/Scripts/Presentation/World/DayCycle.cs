@@ -16,6 +16,8 @@ namespace KW.Presentation.World
         /// <summary>Phase 0..1 (0 = sunrise, 0.25 noon, 0.66 golden hour, 0.8 dusk, 0.9 night). Settable for screenshots.</summary>
         public float T = 0.3f;
         public bool Paused;
+        /// <summary>Price boost during the golden hour (Economy.Boost, set in GameRoot together with the gravel rush).</summary>
+        public const double GoldenMultiplier = 1.25;
         public float FloodIntensity = 420f;
 
         struct Key
@@ -113,7 +115,8 @@ namespace KW.Presentation.World
         static readonly (float mark, string de, string en)[] Notes =
         {
             (0.02f, "☀ Ein neuer Morgen im Kieselwerk", "☀ A new morning at the gravel works"),
-            (0.58f, "Goldene Stunde – die Sonne steht tief", "Golden hour – the sun is low"),
+            (0.58f, "Goldene Stunde – jeder Stein ×1,25 wert", "Golden hour – every stone worth ×1.25"),
+            (0.765f, "Die goldene Stunde ist vorbei", "Golden hour is over"),
             (0.79f, "Feierabendlicht – die Hallenlampen gehen an", "Evening – the hall lamps come on"),
         };
 

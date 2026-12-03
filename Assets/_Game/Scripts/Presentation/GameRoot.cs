@@ -770,6 +770,10 @@ namespace KW.Presentation
             Hud.SetDetector(State.Level("det") > 0, sig);
             DetectorBeep(dt, sig);
             Treasures.Tick(dt, perMin / 60.0);
+            // price boost: gravel rush x golden hour (DayCycle, design pass 03.12.)
+            var day = KW.Presentation.World.DayCycle.Instance;
+            Session.Economy.Boost = (Treasures.RushLeft > 0 ? Session.Config.rushMultiplier : 1)
+                                    * (day != null && day.IsGoldenHour ? KW.Presentation.World.DayCycle.GoldenMultiplier : 1);
             Hud.SetRush(Treasures.RushLeft);
             var nm = Session.NextMilestone;
             Hud.SetNextMilestone(nm == null ? null : Texts.L("Nächster Meilenstein: ", "Next milestone: ") + MilestoneText(nm.fraction) + " · " + Texts.Money(nm.reward));
