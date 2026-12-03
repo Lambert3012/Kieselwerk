@@ -52,6 +52,14 @@ mindmap
       7.1 Look
       7.2 Leben
       7.3 Zeit
+    10 Koop
+      10.1 Gemeinsames Werk
+      10.2 Koop-Momente
+      10.3 Technik
+    9 Geschichte
+      9.1 Chef-Anrufe
+      9.2 Lagebericht
+      9.3 Bogen je Werk
     8 Fortschritt
       8.1 Bauplan-Skilltree
       8.2 Sammlung
@@ -315,3 +323,49 @@ graph LR
 - Bagger-Anbaugerät als echte Entscheidung Sortieren vs. Hammer (5.3.2)
 - Renaturierungs-Bild hängt im nächsten Werk (8.3.1.2)
 - Skilltree-Äste nach dem Weg des Steins (8.1.3)
+
+---
+
+## 7.4 Pausenraum ✅ (Phase 5, Spec 18)
+- 7.4.1 Spielautomat „Steinreich“ (Sorten als Symbole) ⇄ 1.3 ✅
+- 7.4.2 Blackjack-Tisch ✅
+- 7.4.3 **Mit Spielgeld** ✅ (Nutzer 30.11.: Risiko ist der Reiz; Chips-Idee verworfen) – kein Sackgassen-Zustand, sofort speichern, ehrliche Quoten, „Alles setzen“ ⇄ 9.1 (Herbert als Gewissen)
+  - 7.4.3.1 Kosmetik-Quelle bleibt offen (Jackpot-Plaketten, Erfolge, Prestige) ⏸
+  - 7.4.3.2 Koop: Host-Einstellung für die Werkskasse ⇄ 10.1 ✅
+- 7.4.4 Ausschaltbar, Einsatzgrenze, kein Echtgeld ✅
+- 7.4.5 Herbert ruft an, wenn man zu lange spielt ⇄ 9.1 ✅
+
+## 9 Geschichte ✅ (Spec 18)
+### 9.1 Chef-Anrufe
+- 9.1.1 Erstes Telefonat = Einstieg (ersetzt Einstiegstext) ✅ (Phase 1)
+- 9.1.2 Wandtelefon im Container → später Funkgerät ⇄ 7.2.2 ✅
+- 9.1.3 Brabbel-Stimme + Untertitel (0 €) ✅
+- 9.1.4 Anrufbeantworter, wenn man nicht rangeht ✅
+### 9.2 Lagebericht
+- 9.2.1 Antwort-Wahl ehrlich / angeben / Problem ✅ (Phase 3)
+- 9.2.2 Ziel bis zum nächsten Anruf, keine Strafe ⇄ 6.2 ✅
+- 9.2.3 „Problem melden“ ersetzt Tutorial-Texte ⇄ 4.4 ✅
+- 9.2.4 Herbert reagiert auf echte Zahlen (Stau, Stillstand, Rekord, Vitrine) ⇄ 5.2.3, 8.2 ✅
+### 9.3 Bogen je Werk
+- 9.3.1 an die 8 Akte gekoppelt ⇄ 13 Abschnitt 3 ✅
+- 9.3.2 Diamant = Stein aus dem Ring seiner Frau ⇄ 1.4.2 ✅ (entschieden 30.11.)
+- 9.3.3 Finale: Herbert am Baggersee ⇄ 8.3.1 ✅
+- 9.3.4 Geschichte in der Welt: Fotos, Zeitung, Radio ⇄ 7.2 ✅
+
+## 10 Koop ✅ (Phase 7, Spec 19)
+### 10.1 Gemeinsames Werk
+- 10.1.1 Gemeinsam: Berg, Kasse, Skilltree, Fuhrpark, Chef ✅
+- 10.1.2 Persönlich: Figur, Werkzeug, Behälter, Kosmetik ✅ · 2–4 Spieler (entschieden)
+- 10.1.3 Rollen ergeben sich (graben, bauen, sortieren, fahren) ⇄ 2, 3, 4.1, 3.4 ✅
+### 10.2 Koop-Momente
+- 10.2.1 Steine zuwerfen ⇄ 2.2 ✅
+- 10.2.2 Chef-Anruf über Lautsprecher, wer rangeht entscheidet ⇄ 9.2 ✅
+- 10.2.3 Blackjack als Mehrspieler-Tisch ⇄ 7.4.2 ✅
+- 10.2.4 Ping + Emotes ⇄ 4.4 ✅
+- 10.2.5 Gemeinsame große Momente (Diamant, Baggersee) ⇄ 1.4.2, 8.3 ✅
+### 10.3 Technik
+- 10.3.1 Befehle durch `GameSession` ab Phase 1 ✏️ (Sinn-Prüfung: sonst später Umbau aller Systeme) ✅
+- 10.3.2 Host-Autorität, Berg als Säulen-Anzahl ⇄ 1.1.1 ✅
+- 10.3.3 Physik-Steine nur beim Host ⇄ 1.1.5 ✅
+- 10.3.4 0 €: Netcode + EOS/Unity Relay, Einladungs-Code ✅
+- 10.3.5 ~~Öffentliche Lobbys~~ ❌ (entschieden 30.11.: nur Freunde per Code)

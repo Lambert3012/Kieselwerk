@@ -253,6 +253,31 @@ Regel: jedes neue Upgrade ändert ein Verb, eine Entscheidung oder das Bild/den 
 - [ ] Skilltree-Äste nach dem Weg des Steins (Berg, Spieler, Transport, Verarbeitung, Maschinen, Verkauf)
 - [ ] Gestrichen: Kiepe, Lorenbahn, Abdeckhaube, Personal-System, Dumper; Wetter ohne Gratis-Wäsche
 
+**M – Kleine Geschichte + Pausenraum** (Nutzer 30.11.: „Telefonat mit dem Chef, Lagebericht; Blackjack-Tisch/Spielautomat in der Hütte“) → `docs/plan/18_LORE_UND_PAUSENRAUM.md`
+- [ ] Einstieg: erstes Telefonat mit dem Chef (Herbert, brummig mit Herz) statt Einstiegstext; Wandtelefon im Container
+- [ ] Lagebericht alle ~15–25 min: 2–3 Antworten (ehrlich / angeben / Problem melden) → Ziel bis zum nächsten Anruf, Bonus + Ruf, keine Strafe; Herbert reagiert auf echte Zahlen
+- [ ] Nicht rangehen → Anrufbeantworter; Brabbel-Stimme + Untertitel DE/EN (0 €)
+- [ ] Bogen je Werk an die Akte gekoppelt; Diamant = Stein aus dem Ring seiner Frau; Finale: Herbert kommt zum Baggersee
+- [ ] Geschichte in der Welt: Fotos, Zeitungsausschnitte (ändern sich mit Fortschritt), Radio-Lokalsender, alte Mailbox-Nachrichten
+- [ ] Pausenraum im Container: Spielautomat „Steinreich“ (Sorten-Symbole) + Blackjack-Tisch, Blender-Modelle, Bedienung in der Welt
+- [ ] **Mit Spielgeld** (Nutzer 30.11.: „alles verlieren oder schnell vorankommen – das gibt den Reiz“): „Alles setzen“ mit Bestätigung, ehrliche Quoten (Blackjack ~1–2 % Hausvorteil, Automat 92–95 %), Jackpot = Geld + Vitrinen-Plakette
+- [ ] Kein Sackgassen-Zustand (mit 0 € geht es weiter, Gebautes bleibt; Bot-Test 0 € → nächster Kauf < 5 min), sofort speichern nach jeder Runde (kein Neu-Laden-Trick), kein Echtgeld/keine Käufe, ausblendbar, Alterseinstufung beim Release angeben
+- [ ] Running Gag: Herbert ruft an, wenn man zu lange am Automaten steht
+- [x] Entschieden 30.11.: Pausenraum mit Spielgeld
+- [x] Entschieden 30.11.: Chef Herbert (brummig mit Herz), Diamant = Stein aus dem Ring seiner Frau, Geschichte wie in 17
+
+**N – Mehrspieler/Koop** (Nutzer 30.11.: „natürlich Mehrspieler, dann macht das Ganze viel mehr Spaß“) → `docs/plan/19_MEHRSPIELER.md`
+- [ ] **Ab Phase 1:** Architektur-Regel „jede Änderung als Befehl durch `GameSession`“ (Graben, Kaufen, Bauen, Werfen …) + Ereignisse – auch im Einzelspieler
+- [ ] Koop 2–4 Spieler in einem Werk: gemeinsame Kasse/Berg/Skilltree/Chef, persönliche Figur/Werkzeug/Behälter/Kosmetik (entschieden: **2–4 Spieler**); Pausenraum im Koop: Host-Einstellung „Werkskasse frei / nur Host / Limit pro Spieler“; Einzelspieler bleibt Normalfall, Drop-in/out
+- [ ] Host-Autorität mit `KW.Core`; Berg im Netz nur als Säulen-Anzahl (Steine aus Hash), Bänder deterministisch, Physik-Steine nur beim Host
+- [ ] Netzwerk 0 €: Netcode for GameObjects + Epic Online Services (oder Unity Relay/Lobby, Kontingent prüfen); Einladungs-Code; später Steam-Lobbys
+- [ ] Koop-Momente: Steine zuwerfen, zusammen Band fahren, Leseband zu zweit, Chef-Anruf über Lautsprecher, Blackjack als Mehrspieler-Tisch, Ping, Emotes
+- [ ] Graben beim Gast lokal vorhersagen (fühlt sich sofort an), Host bestätigt
+- [ ] Balance je Spielerzahl (Kosten/Ziele skalieren oder „großer Berg“), Tests mit Multiplayer Play Mode + Bot-Mitspieler
+- [ ] Phase 7 Koop-Prototyp (2 Spieler: graben, verkaufen, Band) → Ausbau → Feinschliff
+- [x] Entschieden 30.11.: Beitritt **nur für Freunde per Einladungs-Code**, keine öffentlichen Lobbys
+- [ ] Offen: Skalierung je Spielerzahl (Kosten/Ziele oder größerer Berg) – Vorschlag: Kosten/Ziele leicht mitwachsen lassen, im Bot prüfen
+
 **Danach**
 - [ ] Balance-Bot neu (Geld verzögert, Stau, Bandkosten je Meter): erstes Band < 15 min, längste Kaufpause Stunde 1 ≤ 300 s
 - [ ] Lernziele/Tutorial an Bauwerkzeug und Silo-Verkauf anpassen

@@ -25,6 +25,7 @@ richtigen Reihenfolge; das **Warum** steht in den Konzepten:
 3. Tests nie abschalten; PlayMode-/Agent-Tests mit umbauen.
 4. Am Ende jedes Schritts: Abnahme-Satz prüfen, Beleg-Screenshot, WORKLOG abhaken.
 5. Neue Upgrades nur nach der Regel „Verb, Entscheidung oder Bild – keine reinen Prozent“.
+6. **Koop-fähig bauen (19_MEHRSPIELER.md):** jede Zustandsänderung als Befehl durch `GameSession`, jede Änderung als Ereignis – auch wenn Koop erst in Phase 7 kommt.
 
 ---
 
@@ -101,6 +102,8 @@ Bündelung ×2…×1000 als Übergang bis Band-Stufen) · 1.3 ✔ (`StoneLedger`
 1.5 ✔ (Nachtschicht über dieselbe Simulation) · 1.6 zum Teil ✔ (sichtbare Bandsteine = Netz-Steine, Beleg unity-68) ·
 **offen:** Werfen aufs Band, Stein vom Band nehmen, Mitfahren, „×k“-Anzeige für Bündel, 1.7 Silo-Moment, 1.8 Balance-Bot.
 
+Geschichte (18): erstes Telefonat als Einstieg, Wandtelefon im Container.
+
 ## Phase 2 – Weg bauen (Block C + Band-Stufen)
 
 | Schritt | Was | Fertig, wenn |
@@ -132,6 +135,7 @@ längste Pause 100 s → Plan-Ziele erfüllt; das Mittelspiel ist langsamer, der
 | 3.6 | Rollen je Maschine, Stufen I–III, Hand-Kurve spät flacher | Bot: Maschinen 50/75/90 % |
 
 Kunst-Spur: Greifarm/Minibagger nach Checkliste; Shop mit 3D-Vorschau.
+Geschichte (18): Lageberichte mit Antwort-Wahl, Ziel bis zum nächsten Anruf, Anrufbeantworter.
 
 ## Phase 4 – Gestapelter Berg (Block D) · eigener Zweig
 
@@ -151,11 +155,24 @@ Kunst-Spur: Silo/Container, lebendige Welt (Requisiten), Werkstatt als Einbau-Or
 Weichen + Zusammenführung, Silo je Sorte, Sortieranlage, Sorten-Aufträge mit Kunde, Vitrine + Sets, Sammler,
 Werkzeuggürtel (Hammer/Lupe/Greifzange), Kernfels-Leiter, Steinsäge + Druse, Anbaugeräte.
 Kunst-Spur: Klemmbrett/Funkgerät, Bauplan-Skilltree, Hauptmenü 3D.
+Pausenraum (18): Spielautomat + Blackjack mit Spielgeld (sofort speichern, kein Sackgassen-Zustand); Fotos/Zeitung/Radio.
 
 ## Phase 6 – Werks-Ende und neue Werke
 
 Renaturierung zum Baggersee, Werks-Rückblick mit Zeitraffer, Geologie je Werk (Flusskies, Kalkstein, Granit,
-Marmor), Tag/Nacht. Kunst-Spur: Material-/Farbsätze je Geologie, Trailer-Bildmomente.
+Marmor), Tag/Nacht. Geschichte (18): Herbert am Baggersee, Diamant-Geschichte, Anrufe in neuen Werken. Kunst-Spur: Material-/Farbsätze je Geologie, Trailer-Bildmomente.
+
+---
+
+## Phase 7 – Koop (19_MEHRSPIELER.md)
+
+| Schritt | Was | Fertig, wenn |
+|---|---|---|
+| 7.1 | Netcode for GameObjects + EOS (oder Unity Relay), Einladungs-Code | zwei Rechner im selben Werk |
+| 7.2 | Host führt `GameSession`, Gäste schicken Befehle; Berg als Säulen-Anzahl | Gast gräbt, beide sehen dasselbe |
+| 7.3 | Bänder, Verkauf im Silo, Kauf, Bau, Maschinen im Netz | ganze Kette zu zweit spielbar |
+| 7.4 | Ping, Emotes, Zuwerfen, Chef über Lautsprecher, Blackjack-Tisch | Koop-Momente funktionieren |
+| 7.5 | Drop-in/out, Wiederverbinden, Balance je Spielerzahl, 4 Spieler | Abend zu viert ohne Abbruch |
 
 ---
 
