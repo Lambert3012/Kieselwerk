@@ -7,7 +7,9 @@ namespace KW.Presentation.World
     /// <summary>
     /// Staff cars (design pass 03.12., "mehr Leben"): the works hires as it grows - one car per two machines in the
     /// painted parking bays right of the roller door (FloorPaint), up to two per bay. A new car drives in through the
-    /// door, along the front wall and noses into its bay; saved games show them parked. Model:
+    /// door, along the front wall and noses into its bay; saved games show them parked. The day has a shift: at
+    /// knocking-off time (DayCycle, dusk) the workers walk to their cars and the cars back out of the bays and drive
+    /// home through the door, last in first out; in the morning they come back one after another. Model:
     /// tools/blender/build_car.py → Resources/Models/Car (material "Car_Paint" tinted per car).
     /// </summary>
     public sealed class StaffCars : MonoBehaviour
@@ -24,15 +26,19 @@ namespace KW.Presentation.World
         Quaternion _modelFix = Quaternion.identity;   // turns the model so its nose points along +Z
         Vector3 _half = new Vector3(0.9f, 0.75f, 2.1f);
         readonly List<Vector3> _spots = new List<Vector3>();
-        readonly List<Transform> _cars = new List<Transform>();
+        /// <summary>One parking place: its car (null while away), the worker it brought, whether it is at home.</summary>
+        sealed class Slot { public int Index; public Transform Car; public Walker Worker; public bool Away; }
+        readonly List<Slot> _slots = new List<Slot>();
         float _check;
 
         public static int CarsFor(int machines) => machines <= 0 ? 0 : 1 + (machines - 1) / 2;
 
         readonly List<Vector3> _anchors = new List<Vector3>();
         GameObject _workerPrefab;
-        readonly List<Walker> _workers = new List<Walker>();
         const int MaxWorkers = 3;
+
+        /// <summary>Working hours: morning (DayCycle 0.02) to knocking-off (0.80); always on duty without a day cycle.</summary>
+        static bool OnDuty { get { var d = DayCycle.Instance; return d == null || (d.T >= 0.02f && d.T < 0.8f); } }
 
         /// <summary>anchors: places the workers wander between (container, silo, stock yard …).</summary>
         public void Init(GameSession s, Transform player, params Vector3[] anchors)
@@ -91,28 +97,69 @@ namespace KW.Presentation.World
         void Sync(bool instant)
         {
             int want = Mathf.Min(CarsFor(_s.State.machines.Count), _spots.Count);
-            // one arrival at a time: the next car waits until the previous one has parked
-            if (!instant && _cars.Count > 0 && _cars[_cars.Count - 1].GetComponent<Drive>() != null) return;
-            while (_cars.Count < want)
+            while (_slots.Count < want)
             {
-                int i = _cars.Count;
-                var spot = _spots[i];
-                var go = Instantiate(_prefab, transform);
-                go.name = "StaffCar";
-                foreach (var r in go.GetComponentsInChildren<Renderer>())
-                {
-                    var mats = r.materials;
-                    foreach (var m in mats)
-                        if (m.name.StartsWith("Car_Paint")) { m.SetColor("_BaseColor", Paint[(i * 3 + 1) % Paint.Length]); m.SetFloat("_Smoothness", 0.62f); }
-                    r.materials = mats;
-                }
-                var parked = Quaternion.Euler(0, 90f, 0) * _modelFix;   // nose to the wall (+X)
-                _cars.Add(go.transform);
-                if (instant) { go.transform.SetPositionAndRotation(spot, parked); Solid(go); Parked(go.transform); continue; }
-                var drive = go.AddComponent<Drive>();
-                drive.Init(this, Path(spot), _modelFix);
-                break;   // only one new car per check
+                var sl = new Slot { Index = _slots.Count, Away = true };
+                _slots.Add(sl);
+                if (instant && OnDuty) { var car = NewCar(sl.Index); car.SetPositionAndRotation(_spots[sl.Index], ParkedRot); sl.Car = car; sl.Away = false; Solid(car.gameObject); Parked(sl); }
             }
+            // one car on the move at a time
+            foreach (var sl in _slots) if (sl.Car != null && sl.Car.GetComponent<Drive>() != null) return;
+            if (OnDuty)
+            {
+                foreach (var sl in _slots)
+                {
+                    if (!sl.Away) continue;
+                    if (sl.Worker != null) { Destroy(sl.Worker.gameObject); sl.Worker = null; }
+                    var car = NewCar(sl.Index);
+                    sl.Car = car; sl.Away = false;
+                    var slot = sl;
+                    car.gameObject.AddComponent<Drive>().Init(this, Path(_spots[sl.Index]), _modelFix, 0f, () => { slot.Car.SetPositionAndRotation(_spots[slot.Index], ParkedRot); Solid(slot.Car.gameObject); Parked(slot); });
+                    return;   // only one arrival per check
+                }
+            }
+            else
+            {
+                // knocking-off: everybody walks to his car; the last car in leaves first (the front row blocks the deep one)
+                foreach (var sl in _slots)
+                    if (sl.Worker != null && sl.Car != null && !sl.Worker.GoingHome) sl.Worker.GoHome(Beside(sl.Car));
+                for (int i = _slots.Count - 1; i >= 0; i--)
+                {
+                    var sl = _slots[i];
+                    if (sl.Away || sl.Car == null) continue;
+                    if (sl.Worker != null) return;   // still on his way to this car
+                    var col = sl.Car.GetComponent<BoxCollider>();
+                    if (col != null) Destroy(col);
+                    var slot = sl;
+                    var path = LeavePath(_spots[sl.Index], out float rev);
+                    sl.Car.gameObject.AddComponent<Drive>().Init(this, path, _modelFix, rev, () => { Destroy(slot.Car.gameObject); slot.Car = null; slot.Away = true; });
+                    return;
+                }
+            }
+        }
+
+        Quaternion ParkedRot => Quaternion.Euler(0, 90f, 0) * _modelFix;   // nose to the wall (+X)
+
+        Transform NewCar(int i)
+        {
+            var go = Instantiate(_prefab, transform);
+            go.name = "StaffCar";
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                var mats = r.materials;
+                foreach (var m in mats)
+                    if (m.name.StartsWith("Car_Paint")) { m.SetColor("_BaseColor", Paint[(i * 3 + 1) % Paint.Length]); m.SetFloat("_Smoothness", 0.62f); }
+                r.materials = mats;
+            }
+            return go.transform;
+        }
+
+        /// <summary>Driver side of a parked car, on the ground.</summary>
+        Vector3 Beside(Transform car)
+        {
+            var p = car.position - car.rotation * Quaternion.Inverse(_modelFix) * Vector3.right * 1.5f;
+            p.y = _s.Field.SampleHeight(p.x, p.z);
+            return p;
         }
 
         void Solid(GameObject go)
@@ -133,7 +180,12 @@ namespace KW.Presentation.World
                 new Vector3(3f, 0, HallView.Z0 - 22f), new Vector3(3f, 0, HallView.Z0 - 6f), new Vector3(9f, 0, lane),
                 new Vector3(Mathf.Max(14f, approach), 0, lane), new Vector3(spot.x - 2f * _half.z - 2f, 0, spot.z), spot,
             };
-            // Catmull-Rom through the control points, sampled every ~0.5 m, on the ground
+            return Spline(ctrl);
+        }
+
+        /// <summary>Catmull-Rom through the control points, sampled every ~0.5 m, on the ground.</summary>
+        List<Vector3> Spline(List<Vector3> ctrl)
+        {
             var pts = new List<Vector3>();
             for (int k = 0; k < ctrl.Count - 1; k++)
             {
@@ -147,21 +199,52 @@ namespace KW.Presentation.World
                     pts.Add(q);
                 }
             }
-            pts.Add(spot);
+            var last = ctrl[ctrl.Count - 1];
+            last.y = _s.Field.SampleHeight(last.x, last.z);
+            pts.Add(last);
             return pts;
         }
 
-        /// <summary>A parked car brings a worker (up to three): they get out on the driver side and start their rounds.</summary>
-        void Parked(Transform car)
+        /// <summary>A parked car brings a worker (the first three bays): they get out on the driver side and start their rounds.</summary>
+        void Parked(Slot sl)
         {
-            if (_workerPrefab == null || _workers.Count >= MaxWorkers) return;
+            if (_workerPrefab == null || sl.Index >= MaxWorkers || sl.Worker != null || sl.Car == null) return;
             var go = Instantiate(_workerPrefab, transform);
             go.name = "Worker";
-            var start = car.position - car.rotation * Quaternion.Inverse(_modelFix) * Vector3.right * 1.5f;   // beside the car
-            start.y = _s.Field.SampleHeight(start.x, start.z);
             var w = go.AddComponent<Walker>();
-            w.Init(this, start, _workers.Count);
-            _workers.Add(w);
+            w.Init(this, Beside(sl.Car), sl.Index);
+            sl.Worker = w;
+        }
+
+        /// <summary>A worker reached his car at knocking-off time: he gets in (gone), the car can leave.</summary>
+        internal void WorkerHome(Walker w)
+        {
+            foreach (var sl in _slots) if (sl.Worker == w) sl.Worker = null;
+            Destroy(w.gameObject);
+            _check = Mathf.Min(_check, 1.2f);   // the car pulls out soon after
+        }
+
+        /// <summary>Backing out of the bay (straight, then the tail swings towards the back of the hall so the nose
+        /// ends up facing the front wall), then forward to the lane along the front wall and out of the door.</summary>
+        List<Vector3> LeavePath(Vector3 spot, out float reverseLen)
+        {
+            float front = HallView.X1 - 4.6f - _half.z - 2f * _half.z - 0.5f;   // front-row centre
+            var p1 = new Vector3(front - 1.2f, 0, spot.z);
+            var back = new List<Vector3> { spot, p1, p1 + new Vector3(-2.4f, 0, 1.1f), p1 + new Vector3(-3.4f, 0, 3.6f) };
+            var pts = Spline(back);
+            reverseLen = 0f;
+            for (int i = 1; i < pts.Count; i++) reverseLen += Vector3.Distance(pts[i - 1], pts[i]);
+            var e = back[back.Count - 1];
+            float lane = HallView.Z0 + 2.4f;
+            var fwd = new List<Vector3>
+            {
+                e, e + new Vector3(-0.4f, 0, -3f), new Vector3(e.x - 6f, 0, lane), new Vector3(9f, 0, lane),
+                new Vector3(3f, 0, HallView.Z0 - 6f), new Vector3(3f, 0, HallView.Z0 - 22f),
+            };
+            var f = Spline(fwd);
+            f.RemoveAt(0);
+            pts.AddRange(f);
+            return pts;
         }
 
         /// <summary>Picks the next spot for a worker: near one of the anchors, on flat open ground, with a clear
@@ -213,6 +296,7 @@ namespace KW.Presentation.World
             Vector3 _target, _focus, _dir = Vector3.forward;
             float _wait, _phase, _speed, _look, _torsoY, _point;
             System.Random _rng;
+            public bool GoingHome { get; private set; }
             static readonly Quaternion Face = Quaternion.Euler(0, 180f, 0);   // the model looks along -Z after export
 
             public void Init(StaffCars o, Vector3 start, int seed)
@@ -239,12 +323,22 @@ namespace KW.Presentation.World
                 col.center = Vector3.up * 0.9f; col.height = 1.8f; col.radius = 0.28f;
             }
 
+            /// <summary>Knocking-off: straight to the car (cutting across is fine at that hour).</summary>
+            public void GoHome(Vector3 car)
+            {
+                GoingHome = true;
+                _target = car;
+                _wait = 0f;
+                _point = 0f;
+            }
+
             void Update()
             {
                 float dt = Time.deltaTime;
                 var to = _target - transform.position; to.y = 0;
+                if (GoingHome && to.magnitude < 0.4f) { _o.WorkerHome(this); return; }
                 bool walking = to.magnitude > 0.15f && _wait <= 0f;
-                float want = walking ? 1.35f : 0f;
+                float want = walking ? (GoingHome ? 1.75f : 1.35f) : 0f;   // knocking-off: a brisker step
                 var pl = _o._player;
                 if (walking && pl != null)
                 {
@@ -258,7 +352,7 @@ namespace KW.Presentation.World
                     var p = transform.position + _dir * _speed * dt;
                     p.y = _o._s.Field.SampleHeight(p.x, p.z);
                     transform.position = p;
-                    if (to.magnitude < 0.3f)
+                    if (to.magnitude < 0.3f && !GoingHome)
                     {
                         _wait = Mathf.Lerp(3f, 9f, (float)_rng.NextDouble());
                         _look = (float)_rng.NextDouble() * 120f - 60f;
@@ -277,7 +371,7 @@ namespace KW.Presentation.World
                 transform.rotation = Quaternion.LookRotation(_dir) * Face;
                 // walk cycle: stride with the speed, arms opposite the legs, a little bob; standing: look around
                 _phase += dt * _speed * 4.6f;
-                float k = Mathf.Clamp01(_speed / 1.35f), sw = Mathf.Sin(_phase);
+                float k = Mathf.Clamp01(_speed / 1.35f), sw = Mathf.Sin(_phase);   // (k stays 1 at the brisker pace)
                 if (_legL != null) _legL.localRotation = _lLR * Quaternion.Euler(sw * 30f * k, 0, 0);
                 if (_legR != null) _legR.localRotation = _lRR * Quaternion.Euler(-sw * 30f * k, 0, 0);
                 if (_armL != null) _armL.localRotation = _aLR * Quaternion.Euler(-sw * 22f * k, 0, 4f);
@@ -305,13 +399,16 @@ namespace KW.Presentation.World
             List<Vector3> _pts;
             float[] _len;
             float _s, _speed;
+            bool _snapDir;
             Quaternion _fix;
             Vector3 _lastDir;
             Light _beam;
+            float _rev;               // the first metres are driven backwards (backing out of a bay)
+            System.Action _done;
 
-            public void Init(StaffCars owner, List<Vector3> pts, Quaternion fix)
+            public void Init(StaffCars owner, List<Vector3> pts, Quaternion fix, float reverseLen, System.Action done)
             {
-                _owner = owner; _pts = pts; _fix = fix;
+                _owner = owner; _pts = pts; _fix = fix; _rev = reverseLen; _done = done;
                 _len = new float[pts.Count];
                 for (int i = 1; i < pts.Count; i++) _len[i] = _len[i - 1] + Vector3.Distance(pts[i - 1], pts[i]);
                 _lastDir = (pts[1] - pts[0]).normalized;
@@ -331,23 +428,27 @@ namespace KW.Presentation.World
                 float total = _len[_len.Length - 1];
                 float left = total - _s;
                 float target = Mathf.Min(7f, Mathf.Max(0.8f, left * 0.6f));   // ~25 km/h, creeps into the bay
+                if (_s < _rev) target = Mathf.Min(2.2f, Mathf.Max(0.5f, (_rev - _s) * 0.8f));   // backing: slow, stops at the turn
+                bool backing = _s < _rev;
                 // stops for the player standing in front (and waits until the way is clear)
                 var pl = _owner._player;
                 if (pl != null)
                 {
                     var to = pl.position - transform.position; to.y = 0;
                     if (to.magnitude < _owner._half.z + 2.6f + _speed * 0.6f && Vector3.Dot(to.normalized, _lastDir) > 0.45f) target = 0f;
+                    if (backing && to.magnitude < _owner._half.z + 1.8f && Vector3.Dot(to.normalized, _lastDir) > 0.3f) target = 0f;
                 }
                 _speed = Mathf.MoveTowards(_speed, target, Time.deltaTime * (target < _speed ? 6f : 3f));
+                float before = _s;
                 _s += _speed * Time.deltaTime;
+                if (before < _rev && _s >= _rev) _snapDir = true;   // gear change: the travel direction flips
                 if (_s >= total)
                 {
                     _s = total;
                     Place();
-                    _owner.Solid(gameObject);
-                    _owner.Parked(transform);
                     if (_beam != null) Destroy(_beam.gameObject);
                     Destroy(this);
+                    _done?.Invoke();
                     return;
                 }
                 Place();
@@ -361,11 +462,13 @@ namespace KW.Presentation.World
                 var p = Vector3.Lerp(_pts[i - 1], _pts[i], Mathf.Clamp01((_s - _len[i - 1]) / seg));
                 var d = _pts[i] - _pts[i - 1]; d.y = 0;
                 if (d.sqrMagnitude > 1e-4f) d.Normalize(); else d = _lastDir;
+                if (_snapDir) { _lastDir = d; _snapDir = false; }
                 float turn = Vector3.SignedAngle(_lastDir, d, Vector3.up);
                 _lastDir = Vector3.Slerp(_lastDir, d, 0.25f);
                 float roll = Mathf.Clamp(-turn * _speed * 0.6f, -3f, 3f);
-                transform.SetPositionAndRotation(p, Quaternion.LookRotation(_lastDir) * Quaternion.Euler(0, 0, roll) * _fix);
-                if (_beam != null) _beam.transform.SetPositionAndRotation(p + Vector3.up * 0.7f + _lastDir * 2.2f, Quaternion.LookRotation(_lastDir + Vector3.down * 0.12f));
+                var nose = _s < _rev ? -_lastDir : _lastDir;   // backing: the nose points against the travel direction
+                transform.SetPositionAndRotation(p, Quaternion.LookRotation(nose) * Quaternion.Euler(0, 0, roll) * _fix);
+                if (_beam != null) _beam.transform.SetPositionAndRotation(p + Vector3.up * 0.7f + nose * 2.2f, Quaternion.LookRotation(nose + Vector3.down * 0.12f));
             }
         }
     }
