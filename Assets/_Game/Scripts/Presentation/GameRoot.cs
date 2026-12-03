@@ -2587,6 +2587,10 @@ namespace KW.Presentation
             var yard = new GameObject("YardGrowth").AddComponent<KW.Presentation.World.YardGrowth>();
             yard.transform.SetParent(transform, false);
             yard.Init(Session, Silo != null ? Silo.position : new Vector3(14f, 0, -15f));
+            // staff cars: one per two machines, they drive in and park in the painted bays (design pass 03.12.)
+            var cars = new GameObject("StaffCars").AddComponent<KW.Presentation.World.StaffCars>();
+            cars.transform.SetParent(transform, false);
+            cars.Init(Session);
             Stations = new GameObject("Stations").AddComponent<StationViews>();
             Stations.transform.SetParent(transform, false);
             Stations.GhostOk = GhostOk; Stations.GhostBad = GhostBad;
