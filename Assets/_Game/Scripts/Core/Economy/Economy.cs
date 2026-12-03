@@ -36,7 +36,10 @@ namespace KW.Core.Economy
         public double Boost = 1;
 
         /// <summary>Income multiplier from reputation stars (prestige).</summary>
-        public double PrestigeMult => Prestige.Multiplier(Cfg, S.meta == null ? 0 : S.meta.stars);
+        public double PrestigeMult => Prestige.Multiplier(Cfg, S.meta == null ? 0 : S.meta.stars) * ModeIncome;
+
+        /// <summary>Hard mode pays less for everything that goes through the stone price (sales, machines, fields).</summary>
+        public double ModeIncome => S.mode == (int)GameMode.Hard && Cfg.modes != null ? Cfg.modes.hardIncome : 1.0;
 
         public float DigCooldown => Cfg.digCooldown * (float)Math.Pow(Cfg.digCooldownFactorPerPow, S.Level("pow"));
         public float Reach => Cfg.baseReach + S.Level("reach");

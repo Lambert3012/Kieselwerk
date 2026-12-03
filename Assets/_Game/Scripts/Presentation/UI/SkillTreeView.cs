@@ -351,13 +351,16 @@ namespace KW.Presentation.UI
         static float EaseOutBack(float t) => t <= 0 ? 0 : Mathf.Sin(t * Mathf.PI) * (1f + 0.4f * t);
 
         // ------------------------------------------------------------------ buying
+        /// <summary>How a skill is bought (GameRoot: a BuySkill command through GameSession.Do). Null = directly.</summary>
+        public Func<string, BuyResult> BuyAction;
+
         void Buy(Node n, bool many)
         {
             int count = many ? 10 : 1, bought = 0;
             BuyResult r = BuyResult.Ok;
             for (int i = 0; i < count; i++)
             {
-                r = _eco.Buy(n.Id);
+                r = BuyAction != null ? BuyAction(n.Id) : _eco.Buy(n.Id);
                 if (r != BuyResult.Ok) break;
                 bought++;
             }

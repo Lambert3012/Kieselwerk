@@ -15,6 +15,7 @@ namespace KW.Presentation
         public bool english;
         public bool invertY;
         public bool shake = true;
+        public int saveSlot = 1;           // 1..5 (plan 20 L10)
 
         static string PathFor() => System.IO.Path.Combine(Application.persistentDataPath, "kieselwerk_settings.json");
 

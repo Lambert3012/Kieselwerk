@@ -1144,5 +1144,10 @@
       250000,
       1000000
     ]
+  },
+  "modes": {
+    "hardIncome": 0.7,
+    "contractSeconds": 10800,
+    "contractGoal": 0.95
   }
 }

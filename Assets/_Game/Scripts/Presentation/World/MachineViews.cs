@@ -307,6 +307,9 @@ namespace KW.Presentation.World
             Place(rig.Root, x, z, yaw, true);
         }
 
+        /// <summary>The machine's record was moved (a MoveMachine command): put the model where the record says.</summary>
+        public void Relocate(Rig rig) => Place(rig.Root, rig.Rec.x, rig.Rec.z, rig.Rec.yaw, true);
+
         Vector3? TargetOf(Rig rig)
         {
             int q = _s.Machines.Target(rig.Rec);

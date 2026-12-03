@@ -281,7 +281,7 @@ namespace KW.Presentation.UI
                 _shake = Mathf.Max(_shake, 0.25f);
                 return;
             }
-            _cur = _s.Spin(bet);
+            _cur = _s.Do(GameCommand.Spin(bet)).Spin;
             if (!_cur.Played) { Refused?.Invoke(); return; }
             _t = 0f;
             _leverT = 0f;

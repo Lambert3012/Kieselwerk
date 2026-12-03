@@ -58,6 +58,15 @@ namespace KW.Core.Config
         }
     }
 
+    /// <summary>Game modes (plan 20 L10): hard pays less, a contract asks for most of the mountain within a play time.</summary>
+    [Serializable]
+    public class ModeConfig
+    {
+        public double hardIncome = 0.7;          // all income × this in hard mode
+        public double contractSeconds = 10800;   // 3 h of play
+        public double contractGoal = 0.95;       // share of the mountain to remove
+    }
+
     /// <summary>One picture on the reels of the slot machine "Steinreich" (plan 18 Pausenraum).</summary>
     [Serializable]
     public class SlotSymbolDef
@@ -173,6 +182,7 @@ namespace KW.Core.Config
         public double siebMultiplier;
         public StoneSortDef[] sorts = new StoneSortDef[0];   // rare sorts among hand-dug stones (spec 12 part E)
         public SlotConfig slots;                             // slot machine "Steinreich" (null = none)
+        public ModeConfig modes = new ModeConfig();
         public double handBonusPerLevel;
         public double bulkBonusPerLevel;
         public double bulkThreshold;
