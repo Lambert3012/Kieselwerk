@@ -460,7 +460,7 @@ namespace KW.Presentation.UI
             var pts = _nodes.Values.Where(n => n.State == State.Affordable || n.State == State.Open).Select(n => n.Pos).ToList();
             if (pts.Count == 0) { Fit(); return; }
             var c = new Vector2(pts.Average(p => p.x), pts.Average(p => p.y)) * 0.5f;   // halfway to the works: keeps the middle in view
-            _zoom = 0.62f;
+            _zoom = 0.88f;   // design pass 03.12.: was 0.62 - names unreadable at 720p
             _pan = -c * _zoom;
             ApplyTransform();
         }
