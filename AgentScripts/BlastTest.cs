@@ -21,3 +21,31 @@ public static class BlastTest
         return sb.ToString();
     }
 }
+
+public static class BoulderTest
+{
+    /// <summary>Camera to the nearest resting boulder (2.5 m away, looking at it).</summary>
+    public static string Look()
+    {
+        var root = GameObject.Find("Blasting");
+        Transform best = null;
+        foreach (Transform t in root.transform) if (t.name == "Boulder" && (best == null || t.position.z < best.position.z)) best = t;
+        if (best == null) return "none";
+        var p = best.position;
+        return p.x.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "," + (p.z - 2.6f).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + ",0,25";
+    }
+
+    /// <summary>Digs at the nearest boulder through the game's own Dig (as the player would).</summary>
+    public static string Hit()
+    {
+        var g = KW.Presentation.GameRoot.Instance;
+        var root = GameObject.Find("Blasting");
+        Transform best = null;
+        foreach (Transform t in root.transform) if (t.name == "Boulder" && (best == null || t.position.z < best.position.z)) best = t;
+        if (best == null) return "none";
+        double before = g.Session.State.money;
+        var m = typeof(KW.Presentation.GameRoot).GetMethod("Dig", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        m.Invoke(g, new object[] { true, best.position, -1 });
+        return "money +" + (g.Session.State.money - before).ToString("0.00") + " boulder " + (best == null ? "gone" : "still");
+    }
+}

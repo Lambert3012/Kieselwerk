@@ -29,6 +29,7 @@ namespace KW.Presentation.World
         GameObject _prefab;
         Mesh[] _rockMeshes;
         Material _rockMat, _fireMat;
+        Material[] _rockMats;
         ParticleSystem _fire;
         AudioClip _boom, _beep;
         readonly List<Boulder> _boulders = new List<Boulder>();
@@ -39,10 +40,12 @@ namespace KW.Presentation.World
         public bool Unlocked => _s != null && _s.State.machines.Count > 0;
         public event Action<int, double, Vector3> Blasted;   // stones, money, where
 
-        public void Init(GameSession s, Fx fx, SoundKit snd, Transform player, Action<float> shake, Mesh[] rocks, Material rockMat)
+        /// <summary>rocks/rockMats: the hand-made hero pebbles and their textured materials (paired by index).</summary>
+        public void Init(GameSession s, Fx fx, SoundKit snd, Transform player, Action<float> shake, Mesh[] rocks, Material[] rockMats)
         {
             _s = s; _fx = fx; _snd = snd; _player = player; _shake = shake;
-            _rockMeshes = rocks; _rockMat = rockMat;
+            _rockMeshes = rocks; _rockMats = rockMats;
+            _rockMat = rockMats != null && rockMats.Length > 0 ? rockMats[0] : null;
             _prefab = Resources.Load<GameObject>("Models/Dynamite");
             var fm = Resources.Load<Material>("M_Fire");
             _fireMat = fm != null ? new Material(fm) : null;
@@ -194,9 +197,10 @@ namespace KW.Presentation.World
             if (_rockMeshes == null || _rockMeshes.Length == 0 || _rockMat == null) return;
             var go = new GameObject("Boulder");
             go.transform.SetParent(transform, false);
-            go.AddComponent<MeshFilter>().sharedMesh = _rockMeshes[UnityEngine.Random.Range(0, _rockMeshes.Length)];
+            int pick = UnityEngine.Random.Range(0, _rockMeshes.Length);
+            go.AddComponent<MeshFilter>().sharedMesh = _rockMeshes[pick];
             var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = _rockMat;
+            mr.sharedMaterial = _rockMats != null && _rockMats.Length > 0 ? _rockMats[pick % _rockMats.Length] : _rockMat;
             float size = UnityEngine.Random.Range(0.55f, 1.15f);
             var mb = go.GetComponent<MeshFilter>().sharedMesh.bounds;
             float scale = size / Mathf.Max(0.01f, mb.size.magnitude * 0.6f);

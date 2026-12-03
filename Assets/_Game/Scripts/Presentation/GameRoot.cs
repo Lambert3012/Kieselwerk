@@ -2618,7 +2618,7 @@ namespace KW.Presentation
             // blasting charges (design pass 03.12., the big moment)
             Blast = new GameObject("Blasting").AddComponent<KW.Presentation.World.Blasting>();
             Blast.transform.SetParent(transform, false);
-            Blast.Init(Session, _fx, _snd, Player.transform, k => { Player.Shake = Mathf.Max(Player.Shake, k); FovPunch(k * 18f); }, PebbleMeshes, PebbleMat);
+            Blast.Init(Session, _fx, _snd, Player.transform, k => { Player.Shake = Mathf.Max(Player.Shake, k); FovPunch(k * 18f); }, HeroMeshes != null && HeroMeshes.Length > 0 ? HeroMeshes : PebbleMeshes, HeroMats != null && HeroMats.Length > 0 ? HeroMats : new[] { PebbleMat });
             Blast.Blasted += (stones, money, at) =>
             {
                 if (stones <= 0) return;
