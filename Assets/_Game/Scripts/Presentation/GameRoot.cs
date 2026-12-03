@@ -2590,7 +2590,13 @@ namespace KW.Presentation
             // staff cars: one per two machines, they drive in and park in the painted bays (design pass 03.12.)
             var cars = new GameObject("StaffCars").AddComponent<KW.Presentation.World.StaffCars>();
             cars.transform.SetParent(transform, false);
-            cars.Init(Session, Player.transform);
+            var anchorList = new List<Vector3>();
+            if (SiteContainer != null) anchorList.Add(SiteContainer.position);
+            if (Silo != null) anchorList.Add(Silo.position);
+            anchorList.Add(Silo != null ? Silo.position + new Vector3(13f, 0, -10f) : new Vector3(27f, 0, -25f));   // big bag yard
+            anchorList.Add(new Vector3(HallView.X1 - 15f, 0, -20f));                                          // car park
+            anchorList.Add(new Vector3(0f, 0, HallView.Z0 + 6f));                                              // roller door
+            cars.Init(Session, Player.transform, anchorList.ToArray());
             Stations = new GameObject("Stations").AddComponent<StationViews>();
             Stations.transform.SetParent(transform, false);
             Stations.GhostOk = GhostOk; Stations.GhostBad = GhostBad;

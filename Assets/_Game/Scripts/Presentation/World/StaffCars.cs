@@ -29,10 +29,18 @@ namespace KW.Presentation.World
 
         public static int CarsFor(int machines) => machines <= 0 ? 0 : 1 + (machines - 1) / 2;
 
-        public void Init(GameSession s, Transform player)
+        readonly List<Vector3> _anchors = new List<Vector3>();
+        GameObject _workerPrefab;
+        readonly List<Walker> _workers = new List<Walker>();
+        const int MaxWorkers = 3;
+
+        /// <summary>anchors: places the workers wander between (container, silo, stock yard …).</summary>
+        public void Init(GameSession s, Transform player, params Vector3[] anchors)
         {
             _s = s;
             _player = player;
+            _anchors.AddRange(anchors);
+            _workerPrefab = Resources.Load<GameObject>("Models/Worker");
             _prefab = Resources.Load<GameObject>("Models/Car");
             if (_prefab == null) return;
             Measure();
@@ -100,7 +108,7 @@ namespace KW.Presentation.World
                 }
                 var parked = Quaternion.Euler(0, 90f, 0) * _modelFix;   // nose to the wall (+X)
                 _cars.Add(go.transform);
-                if (instant) { go.transform.SetPositionAndRotation(spot, parked); Solid(go); continue; }
+                if (instant) { go.transform.SetPositionAndRotation(spot, parked); Solid(go); Parked(go.transform); continue; }
                 var drive = go.AddComponent<Drive>();
                 drive.Init(this, Path(spot), _modelFix);
                 break;   // only one new car per check
@@ -141,6 +149,138 @@ namespace KW.Presentation.World
             }
             pts.Add(spot);
             return pts;
+        }
+
+        /// <summary>A parked car brings a worker (up to three): they get out on the driver side and start their rounds.</summary>
+        void Parked(Transform car)
+        {
+            if (_workerPrefab == null || _workers.Count >= MaxWorkers) return;
+            var go = Instantiate(_workerPrefab, transform);
+            go.name = "Worker";
+            var start = car.position - car.rotation * Quaternion.Inverse(_modelFix) * Vector3.right * 1.5f;   // beside the car
+            start.y = _s.Field.SampleHeight(start.x, start.z);
+            var w = go.AddComponent<Walker>();
+            w.Init(this, start, _workers.Count);
+            _workers.Add(w);
+        }
+
+        /// <summary>Picks the next spot for a worker: near one of the anchors, on flat open ground, with a clear
+        /// straight walk from `from` (no prop in the way, no gravel heap to climb).</summary>
+        internal bool NextSpot(Vector3 from, System.Random rng, out Vector3 to)
+        {
+            to = from;
+            if (_anchors.Count == 0) return false;
+            for (int tries = 0; tries < 14; tries++)
+            {
+                var a = _anchors[rng.Next(_anchors.Count)];
+                float ang = (float)(rng.NextDouble() * Mathf.PI * 2), r = Mathf.Lerp(3f, 7f, (float)rng.NextDouble());
+                var p = a + new Vector3(Mathf.Cos(ang) * r, 0, Mathf.Sin(ang) * r);
+                if (p.x < HallView.X0 + 2f || p.x > HallView.X1 - 2f || p.z < HallView.Z0 + 1.5f) continue;
+                p.y = _s.Field.SampleHeight(p.x, p.z);
+                if ((p - from).sqrMagnitude < 9f) continue;
+                if (!Flat(from, p)) continue;
+                var up = Vector3.up;
+                if (Physics.CheckCapsule(p + up * 0.4f, p + up * 1.5f, 0.35f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                var d = p - from; d.y = 0;
+                if (Physics.CapsuleCast(from + up * 0.5f, from + up * 1.5f, 0.35f, d.normalized, d.magnitude, ~0, QueryTriggerInteraction.Ignore)) continue;
+                to = p;
+                return true;
+            }
+            return false;
+        }
+
+        bool Flat(Vector3 a, Vector3 b)
+        {
+            float g0 = _s.Field.SampleHeight(a.x, a.z);
+            int n = Mathf.CeilToInt(Vector3.Distance(a, b));
+            for (int i = 0; i <= n; i++)
+            {
+                var q = Vector3.Lerp(a, b, i / (float)Mathf.Max(1, n));
+                if (Mathf.Abs(_s.Field.SampleHeight(q.x, q.z) - g0) > 0.35f) return false;   // no climbing heaps
+            }
+            return true;
+        }
+
+        /// <summary>A worker on his rounds: walks (procedural swing of legs/arms, a little bob), stops for the
+        /// player, stands a while at each spot and looks around. Parts: Torso, Head, ArmL/R, LegL/R (build_worker.py).</summary>
+        internal sealed class Walker : MonoBehaviour
+        {
+            StaffCars _o;
+            Transform _head, _armL, _armR, _legL, _legR, _torso;
+            Quaternion _hR, _aLR, _aRR, _lLR, _lRR, _tR;
+            Vector3 _target, _dir = Vector3.forward;
+            float _wait, _phase, _speed, _look, _torsoY;
+            System.Random _rng;
+            static readonly Quaternion Face = Quaternion.Euler(0, 180f, 0);   // the model looks along -Z after export
+
+            public void Init(StaffCars o, Vector3 start, int seed)
+            {
+                _o = o;
+                _rng = new System.Random(4711 + seed * 31);
+                transform.position = start;
+                _target = start;
+                _wait = 1f + seed;
+                foreach (var t in GetComponentsInChildren<Transform>())
+                {
+                    switch (t.name)
+                    {
+                        case "Head": _head = t; _hR = t.localRotation; break;
+                        case "ArmL": _armL = t; _aLR = t.localRotation; break;
+                        case "ArmR": _armR = t; _aRR = t.localRotation; break;
+                        case "LegL": _legL = t; _lLR = t.localRotation; break;
+                        case "LegR": _legR = t; _lRR = t.localRotation; break;
+                        case "Torso": _torso = t; _tR = t.localRotation; _torsoY = t.localPosition.y; break;
+                    }
+                }
+                var col = gameObject.AddComponent<CapsuleCollider>();   // solid like everything physical
+                col.center = Vector3.up * 0.9f; col.height = 1.8f; col.radius = 0.28f;
+            }
+
+            void Update()
+            {
+                float dt = Time.deltaTime;
+                var to = _target - transform.position; to.y = 0;
+                bool walking = to.magnitude > 0.15f && _wait <= 0f;
+                float want = walking ? 1.35f : 0f;
+                var pl = _o._player;
+                if (walking && pl != null)
+                {
+                    var tp = pl.position - transform.position; tp.y = 0;
+                    if (tp.magnitude < 1.8f && Vector3.Dot(tp.normalized, to.normalized) > 0.3f) want = 0f;   // lets you pass
+                }
+                _speed = Mathf.MoveTowards(_speed, want, dt * 3f);
+                if (walking)
+                {
+                    _dir = Vector3.Slerp(_dir, to.normalized, 1f - Mathf.Exp(-dt * 6f));
+                    var p = transform.position + _dir * _speed * dt;
+                    p.y = _o._s.Field.SampleHeight(p.x, p.z);
+                    transform.position = p;
+                    if (to.magnitude < 0.3f) { _wait = Mathf.Lerp(3f, 9f, (float)_rng.NextDouble()); _look = (float)_rng.NextDouble() * 120f - 60f; }
+                }
+                else if (_wait > 0f)
+                {
+                    _wait -= dt;
+                    if (_wait <= 0f && !_o.NextSpot(transform.position, _rng, out _target)) _wait = 2f;
+                }
+                transform.rotation = Quaternion.LookRotation(_dir) * Face;
+                // walk cycle: stride with the speed, arms opposite the legs, a little bob; standing: look around
+                _phase += dt * _speed * 4.6f;
+                float k = Mathf.Clamp01(_speed / 1.35f), sw = Mathf.Sin(_phase);
+                if (_legL != null) _legL.localRotation = _lLR * Quaternion.Euler(sw * 30f * k, 0, 0);
+                if (_legR != null) _legR.localRotation = _lRR * Quaternion.Euler(-sw * 30f * k, 0, 0);
+                if (_armL != null) _armL.localRotation = _aLR * Quaternion.Euler(-sw * 22f * k, 0, 4f);
+                if (_armR != null) _armR.localRotation = _aRR * Quaternion.Euler(sw * 22f * k, 0, -4f);
+                if (_torso != null)
+                {
+                    var lp = _torso.localPosition; lp.y = _torsoY + Mathf.Abs(Mathf.Cos(_phase)) * 0.03f * k; _torso.localPosition = lp;
+                    _torso.localRotation = _tR * Quaternion.Euler(0, sw * 4f * k, 0);
+                }
+                if (_head != null)
+                {
+                    float look = (1f - k) * Mathf.Sin(Time.time * 0.6f + _look) * 35f;
+                    _head.localRotation = _hR * Quaternion.Euler(0, look, 0);
+                }
+            }
         }
 
         /// <summary>Drives a car along a sampled path: smooth speed (slow in the bay), heading from the path,
@@ -191,6 +331,7 @@ namespace KW.Presentation.World
                     _s = total;
                     Place();
                     _owner.Solid(gameObject);
+                    _owner.Parked(transform);
                     if (_beam != null) Destroy(_beam.gameObject);
                     Destroy(this);
                     return;
