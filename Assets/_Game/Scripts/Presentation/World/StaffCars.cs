@@ -106,6 +106,20 @@ namespace KW.Presentation.World
             }
             // one car on the move at a time
             foreach (var sl in _slots) if (sl.Car != null && sl.Car.GetComponent<Drive>() != null) return;
+            // fewer machines (sold): the newest hire goes home for good - worker gets in, the car leaves, the bay is free
+            if (_slots.Count > want)
+            {
+                var last = _slots[_slots.Count - 1];
+                if (last.Away || last.Car == null)
+                {
+                    if (last.Worker != null) Destroy(last.Worker.gameObject);
+                    _slots.RemoveAt(_slots.Count - 1);
+                    return;
+                }
+                if (last.Worker != null) { if (!last.Worker.GoingHome) last.Worker.GoHome(Beside(last.Car)); return; }
+                Leave(last);
+                return;
+            }
             if (OnDuty)
             {
                 foreach (var sl in _slots)
@@ -129,14 +143,24 @@ namespace KW.Presentation.World
                     var sl = _slots[i];
                     if (sl.Away || sl.Car == null) continue;
                     if (sl.Worker != null) return;   // still on his way to this car
-                    var col = sl.Car.GetComponent<BoxCollider>();
-                    if (col != null) Destroy(col);
-                    var slot = sl;
-                    var path = LeavePath(_spots[sl.Index], out float rev);
-                    sl.Car.gameObject.AddComponent<Drive>().Init(this, path, _modelFix, rev, () => { Destroy(slot.Car.gameObject); slot.Car = null; slot.Away = true; });
+                    Leave(sl);
                     return;
                 }
             }
+        }
+
+        /// <summary>Backs the slot's car out and drives it home through the door; the bay is free when it is gone.</summary>
+        void Leave(Slot sl)
+        {
+            var col = sl.Car.GetComponent<BoxCollider>();
+            if (col != null) Destroy(col);
+            var path = LeavePath(_spots[sl.Index], out float rev);
+            sl.Car.gameObject.AddComponent<Drive>().Init(this, path, _modelFix, rev, () =>
+            {
+                if (sl.Car != null) Destroy(sl.Car.gameObject);
+                sl.Car = null;
+                sl.Away = true;
+            });
         }
 
         Quaternion ParkedRot => Quaternion.Euler(0, 90f, 0) * _modelFix;   // nose to the wall (+X)
