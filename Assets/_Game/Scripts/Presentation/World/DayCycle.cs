@@ -46,6 +46,9 @@ namespace KW.Presentation.World
         Material _sky, _shafts, _lamp;
         Color _lampBase;
         readonly List<Light> _flood = new List<Light>();
+        // per floodlight: switch-on threshold (a wave from the gate to the back) and when it last came on (flicker)
+        readonly List<float> _floodAt = new List<float>();
+        readonly List<float> _floodOnSince = new List<float>();
         float _shaftDensity;
 
         public void Init(Material shafts)
@@ -91,6 +94,8 @@ namespace KW.Presentation.World
                 l.shadows = LightShadows.None;
                 l.enabled = false;
                 _flood.Add(l);
+                _floodAt.Add(0.05f + 0.4f * Mathf.InverseLerp(-34f, 122f, p.z) + 0.04f * Mathf.Repeat(p.x * 0.37f, 1f));
+                _floodOnSince.Add(-1f);
             }
             Apply();
         }
@@ -164,10 +169,19 @@ namespace KW.Presentation.World
                 _lamp.SetColor("_EmissionColor", _lampBase * Mathf.Lerp(0.6f, 3.2f, l));
             }
             float lit = Mathf.Lerp(a.lamps, b.lamps, f);
-            foreach (var fl in _flood)
+            // floodlights come on row by row from the gate, each with a short fluorescent stutter
+            for (int k = 0; k < _flood.Count; k++)
             {
-                fl.enabled = lit > 0.05f;
-                fl.intensity = lit * FloodIntensity;
+                var fl = _flood[k];
+                bool on = lit > _floodAt[k];
+                if (!on) { fl.enabled = false; _floodOnSince[k] = -1f; continue; }
+                if (_floodOnSince[k] < 0f) _floodOnSince[k] = Time.time;
+                float age = Time.time - _floodOnSince[k];
+                float flick = 1f;
+                if (age < 0.8f)
+                    flick = Mathf.PerlinNoise(k * 3.1f, Time.time * 22f) < age / 0.8f + 0.15f ? 1f : 0.06f;
+                fl.enabled = true;
+                fl.intensity = lit * FloodIntensity * flick;
             }
         }
     }
