@@ -22,8 +22,8 @@ namespace KW.Presentation.World
         public const float RegenTime = 75f, Fuse = 3.2f, Radius = 4.2f;
 
         GameSession _s;
-        Fx _fx;
-        SoundKit _snd;
+        internal Fx _fx;
+        internal SoundKit _snd;
         Transform _player;
         Action<float> _shake;
         GameObject _prefab;
@@ -104,22 +104,46 @@ namespace KW.Presentation.World
                 if (b == null) { _boulders.RemoveAt(i--); continue; }
                 if ((b.transform.position - at).sqrMagnitude > (b.Size * 0.75f + 0.9f) * (b.Size * 0.75f + 0.9f)) continue;
                 if (!b.Hit()) return true;   // took a hit, not broken yet
-                int stones = Mathf.RoundToInt(80f * b.Size * b.Size * b.Size) + 20;
+                Break(b, true);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>Nearest boulder lying still that no drone has taken yet (claims it), or null.</summary>
+        internal Boulder Claim(Vector3 from)
+        {
+            Boulder best = null;
+            float bd = float.MaxValue;
+            foreach (var b in _boulders)
+            {
+                if (b == null || b.Claimed || !b.Resting) continue;
+                float d = (b.transform.position - from).sqrMagnitude;
+                if (d < bd) { bd = d; best = b; }
+            }
+            if (best != null) best.Claimed = true;
+            return best;
+        }
+
+        /// <summary>Breaks a boulder up: stones paid, burst of pebbles, dust, sound (by hand: coins + shake).</summary>
+        internal int Break(Boulder b, bool byHand)
+        {
+            if (b == null) return 0;
+            int stones = Mathf.RoundToInt(80f * b.Size * b.Size * b.Size) + 20;
+            {
                 double v = _s.BreakBoulder(stones);
                 var p = b.transform.position;
                 _fx.PebbleBurst(p + Vector3.up * 0.3f, 26, 0.9f * b.Size, new Color(0.74f, 0.68f, 0.6f));
                 _fx.Dust(p + Vector3.up * 0.4f, 1.4f * b.Size, new Color(0.84f, 0.78f, 0.68f, 0.6f), 8);
-                _fx.CoinBurst(p + Vector3.up * 0.6f, 6);
+                if (byHand) _fx.CoinBurst(p + Vector3.up * 0.6f, 6);
                 _snd.PlayAt(_snd.Thud, p, 0.7f, 0.8f, 30f);
                 _snd.PlayAnyAt(_snd.Crunch, p, 0.8f, 0.1f, 30f);
-                _snd.Play(_snd.JuiceKaChing, 0.35f, 1.1f, 0.08f);
-                _shake?.Invoke(0.05f);
+                if (byHand) { _snd.Play(_snd.JuiceKaChing, 0.35f, 1.1f, 0.08f); _shake?.Invoke(0.05f); }
                 Blasted?.Invoke(stones, v, p);
+                _boulders.Remove(b);
                 Destroy(b.gameObject);
-                _boulders.RemoveAt(i);
-                return true;
             }
-            return false;
+            return stones;
         }
 
         // ------------------------------------------------------------ the blast
@@ -382,6 +406,7 @@ namespace KW.Presentation.World
             float _rest, _age;
             int _hits;
             public float Size { get; private set; }
+            public bool Claimed;   // a drone is on its way / cutting it
             public bool Resting => _rest > 1f;
 
             public void Init(Blasting o, Vector3 p, Vector3 v, float size)

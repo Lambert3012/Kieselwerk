@@ -6,6 +6,7 @@ Shader "KW/FireAdd"
     {
         _Strength("Strength", Float) = 2.2
         _Core("Core", Range(0, 1)) = 0.6
+        _Line("Line (falloff across only)", Float) = 0
     }
 
     SubShader
@@ -26,7 +27,7 @@ Shader "KW/FireAdd"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
-                float _Strength, _Core;
+                float _Strength, _Core, _Line;
             CBUFFER_END
 
             struct A { float4 positionOS : POSITION; half4 color : COLOR; float2 uv : TEXCOORD0; };
@@ -43,7 +44,9 @@ Shader "KW/FireAdd"
 
             half4 frag(V i) : SV_Target
             {
-                float d = saturate(length(i.uv - 0.5) * 2);
+                float2 q = i.uv - 0.5;
+                if (_Line > 0.5) q.x = 0;   // beams (LineRenderer): bright core along the whole length
+                float d = saturate(length(q) * 2);
                 float a = 1 - d;
                 a = a * a;
                 float core = pow(saturate(1 - d * 1.6), 3) * _Core;   // white-hot centre
