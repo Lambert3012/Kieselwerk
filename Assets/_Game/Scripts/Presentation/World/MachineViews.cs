@@ -291,18 +291,76 @@ namespace KW.Presentation.World
                 if (t == null) t = r.Root.Find("Base");
                 if (t == null) t = r.Root;
                 r.StackParent = t;
-                var mf = t.GetComponent<MeshFilter>();
-                if (mf != null && mf.sharedMesh != null)
+                var ex = FindActive(r.Root, "Exhaust");   // stage-III chrome stack, when the machine shows one
+                if (ex != null && ex.GetComponent<MeshFilter>() != null && ex.GetComponent<MeshFilter>().sharedMesh != null)
                 {
-                    var b = mf.sharedMesh.bounds;
-                    r.Stack = new Vector3(b.center.x + b.extents.x * 0.55f, b.max.y + 0.12f, b.min.z + b.extents.z * 0.3f);
+                    var b = ex.GetComponent<MeshFilter>().sharedMesh.bounds;
+                    r.StackParent = ex;
+                    r.Stack = new Vector3(b.center.x, b.max.y + 0.05f, b.center.z);
                 }
-                else r.Stack = t.InverseTransformPoint(r.Root.position + Vector3.up * 2.2f);
+                else if (PipeTop(t, out var top)) r.Stack = top;
+                else
+                {
+                    var mf = t.GetComponent<MeshFilter>();
+                    if (mf != null && mf.sharedMesh != null)
+                    {
+                        var b = mf.sharedMesh.bounds;
+                        r.Stack = new Vector3(b.center.x + b.extents.x * 0.55f, b.max.y + 0.12f, b.min.z + b.extents.z * 0.3f);
+                    }
+                    else r.Stack = t.InverseTransformPoint(r.Root.position + Vector3.up * 2.2f);
+                }
             }
             r.SmokeT -= dt * (0.8f + 3.2f * r.Effort);
             if (r.SmokeT > 0f) return;
             r.SmokeT = 0.35f;
             _fx.Smoke(r.StackParent.TransformPoint(r.Stack), r.Effort);
+        }
+
+        static Transform FindActive(Transform root, string name)
+        {
+            foreach (var t in root.GetComponentsInChildren<Transform>(false)) if (t.name == name) return t;
+            return null;
+        }
+
+        /// <summary>The exhaust pipe in the machine kit is a thin dark-metal cylinder standing on the engine hood: the
+        /// highest "Metal_Dark" vertex of the turret mesh, centred over the ring of vertices at that height (local space).</summary>
+        static bool PipeTop(Transform t, out Vector3 top)
+        {
+            top = Vector3.zero;
+            var mf = t.GetComponent<MeshFilter>();
+            var mr = t.GetComponent<MeshRenderer>();
+            if (mf == null || mr == null || mf.sharedMesh == null || !mf.sharedMesh.isReadable) return false;
+            var mesh = mf.sharedMesh;
+            var mats = mr.sharedMaterials;
+            var verts = mesh.vertices;
+            float best = float.NegativeInfinity;
+            var tris = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < mats.Length && i < mesh.subMeshCount; i++)
+            {
+                if (mats[i] == null || !mats[i].name.StartsWith("Metal_Dark")) continue;
+                mesh.GetTriangles(tris, i);
+                foreach (int v in tris) if (verts[v].y > best) best = verts[v].y;
+            }
+            if (float.IsNegativeInfinity(best)) return false;
+            // centre of the top cap: vertices within 2 cm of the top, close to the first one found (one pipe)
+            Vector3 sum = Vector3.zero, first = Vector3.zero;
+            int n = 0;
+            for (int i = 0; i < mats.Length && i < mesh.subMeshCount; i++)
+            {
+                if (mats[i] == null || !mats[i].name.StartsWith("Metal_Dark")) continue;
+                mesh.GetTriangles(tris, i);
+                foreach (int v in tris)
+                {
+                    var p = verts[v];
+                    if (p.y < best - 0.02f) continue;
+                    if (n == 0) first = p;
+                    else if (new Vector2(p.x - first.x, p.z - first.z).sqrMagnitude > 0.04f) continue;
+                    sum += p; n++;
+                }
+            }
+            if (n == 0) return false;
+            top = sum / n + Vector3.up * 0.06f;
+            return true;
         }
 
         void EngineSound(Rig r, bool full, float dt)
