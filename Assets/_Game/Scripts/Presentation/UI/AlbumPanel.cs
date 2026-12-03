@@ -21,8 +21,6 @@ namespace KW.Presentation.UI
         int _shownMask = -1;
         long _shownTotal = -1;
 
-        static readonly Color Paper = new Color(0.93f, 0.9f, 0.82f), Ink = new Color(0.22f, 0.19f, 0.15f), Faded = new Color(0.5f, 0.46f, 0.4f);
-
         public AlbumPanel(GameSession session)
         {
             _s = session;
@@ -38,9 +36,7 @@ namespace KW.Presentation.UI
             top.style.alignItems = Align.FlexEnd;
             top.style.marginBottom = 12;
             _head = new Label();
-            _head.style.fontSize = 22;
-            _head.style.unityFontStyleAndWeight = FontStyle.Bold;
-            _head.style.color = new Color(0.97f, 0.8f, 0.3f);
+            _head.AddToClassList("album-head");
             _bonus = new Label();
             _bonus.style.fontSize = 14;
             _bonus.style.color = new Color(0.85f, 0.82f, 0.75f);
@@ -55,49 +51,30 @@ namespace KW.Presentation.UI
             Root.Add(grid);
             foreach (var id in Album.Ids)
             {
-                // a page of an old field guide: paper card, the stone, its name in ink, a pencilled count
+                // design pass 03.12.: a collector card in the works look (petrol card, the stone on a dark plate,
+                // rare sorts framed in gold) instead of the beige field-guide paper that clashed with the dark UI
                 var card = new VisualElement();
-                card.style.width = Length.Percent(18.6f);   // five per row: everyday sorts above, the rest below
-                card.style.height = 238;
-                card.style.marginRight = Length.Percent(1.2f);
-                card.style.marginBottom = 12;
-                card.style.paddingLeft = card.style.paddingRight = 10;
-                card.style.paddingTop = 8;
-                card.style.backgroundColor = Paper;
-                card.style.borderTopLeftRadius = card.style.borderTopRightRadius = card.style.borderBottomLeftRadius = card.style.borderBottomRightRadius = 4;
-                card.style.borderBottomWidth = 3;
-                card.style.borderBottomColor = new Color(0.72f, 0.66f, 0.55f);
-                card.style.alignItems = Align.Center;
+                card.AddToClassList("album-card");
+                if (Album.IsRare(id)) card.AddToClassList("rare");
+                var plate = new VisualElement();
+                plate.AddToClassList("album-plate");
                 var img = new Image { scaleMode = ScaleMode.ScaleToFit, image = Resources.Load<Texture2D>("Kiesel/" + id) };
-                img.style.width = 120;
-                img.style.height = 120;
+                img.AddToClassList("album-img");
+                plate.Add(img);
                 var name = new Label();
-                name.style.fontSize = 16;
-                name.style.unityFontStyleAndWeight = FontStyle.Bold;
-                name.style.color = Ink;
-                name.style.marginTop = 2;
+                name.AddToClassList("album-name");
                 var count = new Label();
-                count.style.fontSize = 13;
-                count.style.color = Faded;
+                count.AddToClassList("album-count");
                 var info = new Label();
-                info.style.fontSize = 11;
-                info.style.color = Ink;
-                info.style.whiteSpace = WhiteSpace.Normal;
-                info.style.unityTextAlign = TextAnchor.UpperCenter;
-                info.style.marginTop = 4;
-                card.Add(img);
+                info.AddToClassList("album-info");
+                card.Add(plate);
                 card.Add(name);
                 card.Add(count);
                 card.Add(info);
                 if (Album.IsRare(id))
                 {
-                    // rare pages get a gold corner tab
-                    var tab = new Label("★");
-                    tab.style.position = Position.Absolute;
-                    tab.style.right = 6;
-                    tab.style.top = 4;
-                    tab.style.fontSize = 16;
-                    tab.style.color = new Color(0.85f, 0.6f, 0.1f);
+                    var tab = new Label(Texts.L("SELTEN", "RARE"));
+                    tab.AddToClassList("album-tab");
                     card.Add(tab);
                 }
                 grid.Add(card);
@@ -123,12 +100,12 @@ namespace KW.Presentation.UI
             {
                 int c = Album.Count(st, id);
                 bool known = c > 0;
-                img.tintColor = known ? Color.white : new Color(0.16f, 0.14f, 0.12f, 1f);   // silhouette until found
+                img.tintColor = known ? Color.white : new Color(0.02f, 0.09f, 0.11f, 1f);   // silhouette until found
                 name.text = known ? Album.Name(id, Texts.English) : "?";
                 count.text = known ? Texts.L($"{Texts.Count(c)} gesammelt", $"{Texts.Count(c)} collected")
                                    : Album.IsRare(id) ? Texts.L("selten – halte die Augen offen", "rare – keep your eyes open") : Texts.L("noch nicht gefunden", "not found yet");
                 info.text = known ? Album.Info(id, Texts.English) : "";
-                card.style.opacity = known ? 1f : 0.82f;
+                card.EnableInClassList("known", known);
             }
         }
     }

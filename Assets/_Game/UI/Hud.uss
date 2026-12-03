@@ -391,3 +391,24 @@
 /* golden hour badge (DayCycle) - under the gravel rush slot */
 .golden { position: absolute; left: 28px; top: 236px; padding: 7px 14px; background-color: rgba(255, 196, 26, 0.95); border-radius: 10px; border-bottom-width: 4px; border-bottom-color: rgb(184, 124, 0); }
 .golden-text { font-size: 17px; color: rgb(40, 22, 0); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); letter-spacing: 1px; }
+
+/* Kieselbuch (design pass 03.12.): collector cards in the works look */
+.album-head { font-size: 24px; color: rgb(255, 196, 26); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); }
+.album-card {
+    width: 18.6%; height: 262px; margin: 0 1.2% 14px 0; padding: 12px 12px 10px 12px; align-items: center;
+    background-color: rgb(13, 44, 52); border-radius: 14px; border-width: 2px; border-color: rgba(255, 255, 255, 0.06);
+    border-bottom-width: 5px; border-bottom-color: rgb(5, 22, 27); opacity: 0.8;
+}
+.album-card.known { opacity: 1; border-color: rgba(64, 224, 200, 0.35); border-bottom-color: rgb(5, 22, 27); }
+.album-card.rare { border-color: rgba(255, 196, 26, 0.55); border-bottom-color: rgb(120, 82, 0); background-color: rgb(24, 46, 44); }
+.album-card:hover { background-color: rgb(18, 58, 68); }
+.album-plate { width: 132px; height: 132px; border-radius: 66px; background-color: rgba(0, 0, 0, 0.28); border-width: 2px; border-color: rgba(120, 220, 230, 0.1); align-items: center; justify-content: center; }
+.album-card.rare .album-plate { border-color: rgba(255, 196, 26, 0.35); background-color: rgba(60, 40, 0, 0.3); }
+.album-img { width: 112px; height: 112px; }
+.album-name { font-size: 17px; margin-top: 8px; color: rgb(246, 243, 236); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); }
+.album-count { font-size: 13px; color: rgba(214, 236, 238, 0.45); -unity-font-style: bold; -unity-text-align: upper-center; white-space: normal; }
+.album-card.known .album-count { color: rgb(64, 224, 200); }
+.album-card.rare .album-count { color: rgba(255, 196, 26, 0.7); }
+.album-card.rare.known .album-count { color: rgb(255, 196, 26); }
+.album-info { font-size: 11px; color: rgba(214, 236, 238, 0.7); white-space: normal; -unity-text-align: upper-center; margin-top: 4px; }
+.album-tab { position: absolute; right: 8px; top: 8px; font-size: 10px; padding: 2px 6px; border-radius: 5px; color: rgb(40, 22, 0); background-color: rgb(255, 196, 26); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); }
