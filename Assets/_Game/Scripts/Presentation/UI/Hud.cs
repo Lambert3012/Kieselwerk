@@ -79,7 +79,9 @@ namespace KW.Presentation.UI
 
             // money
             var money = Panel("money");
-            money.Add(new Icon(Icon.Kind.Coin, 42));
+            var coin = new Icon(Icon.Kind.Coin, 42);
+            coin.AddToClassList("money-coin");   // dark disc behind the gold coin on the yellow plate
+            money.Add(coin);
             var mt = new VisualElement();
             mt.AddToClassList("money-text");
             mt.Add(_money = L("money-value", "0 ct"));

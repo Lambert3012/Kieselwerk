@@ -5,30 +5,38 @@
 
 .hud-root { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 
-/* HUD v2 – Figma "HUD v2 – Spielansicht" (docs/art/ui-hud-v2.jpg): ink pills, gold/teal accents, little surface */
+/* HUD v3 "Werksschild" (design pass 03.12.): deep petrol plates like the hall band, a darker lower edge so every
+   panel reads as a physical sign, construction yellow for money and progress, teal for machines */
 .panel {
-    background-color: rgba(21, 22, 27, 0.82);
-    border-radius: 22px;
-    border-width: 1px;
-    border-color: rgba(246, 243, 236, 0.08);
+    background-color: rgba(9, 33, 40, 0.9);
+    border-radius: 14px;
+    border-width: 2px;
+    border-color: rgba(120, 220, 230, 0.1);
+    border-bottom-width: 5px;
+    border-bottom-color: rgba(2, 12, 15, 0.75);
     padding: 12px 20px;
 }
 
 /* ---------------- money (top left) */
-.money { position: absolute; left: 36px; top: 32px; flex-direction: row; align-items: center; border-radius: 40px; padding: 10px 26px 10px 10px; }
-.money-text { margin-left: 14px; }
-.money-value { font-size: 40px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); margin-top: -4px; }
-.money-rate { font-size: 15px; color: rgb(51, 212, 194); -unity-font-style: bold; margin-top: -4px; }
-.money-value.pulse { color: rgb(255, 210, 77); scale: 1.08 1.08; }
+/* money = the yellow plate: the one number that matters most is the loudest thing on screen */
+.money {
+    position: absolute; left: 36px; top: 32px; flex-direction: row; align-items: center; border-radius: 16px; padding: 8px 26px 8px 10px;
+    background-color: rgb(255, 196, 26); border-color: rgb(255, 222, 120); border-bottom-color: rgb(184, 124, 0);
+}
+.money-coin { background-color: rgb(16, 26, 30); border-radius: 30px; border-width: 4px; border-color: rgb(16, 26, 30); }
+.money-text { margin-left: 12px; }
+.money-value { font-size: 44px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); margin-top: -4px; color: rgb(16, 26, 30); }
+.money-rate { font-size: 15px; color: rgb(70, 52, 8); -unity-font-style: bold; margin-top: -6px; }
+.money-value.pulse { color: rgb(255, 255, 255); scale: 1.1 1.1; }
 .money-value { transition-property: scale, color; transition-duration: 0.25s; }
 
 /* ---------------- goal / order (top right) */
-.goal { position: absolute; right: 36px; top: 32px; width: 380px; padding: 14px 18px 16px 18px; }
-.goal-head { font-size: 13px; color: rgb(255, 125, 92); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); letter-spacing: 1px; }
+.goal { position: absolute; right: 36px; top: 32px; width: 390px; padding: 14px 18px 16px 18px; border-top-width: 6px; border-top-color: rgb(255, 196, 26); }
+.goal-head { font-size: 13px; color: rgb(255, 196, 26); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); letter-spacing: 1px; }
 .goal-title { font-size: 22px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); margin-top: 4px; white-space: normal; }
-.goal-hint { font-size: 14px; color: rgba(246, 243, 236, 0.62); margin-top: 2px; white-space: normal; }
-.goal-bar { height: 10px; margin-top: 10px; background-color: rgba(246, 243, 236, 0.12); border-radius: 5px; overflow: hidden; }
-.goal-fill { height: 10px; background-color: rgb(51, 212, 194); border-radius: 5px; width: 0%; transition-property: width; transition-duration: 0.3s; }
+.goal-hint { font-size: 14px; color: rgba(214, 236, 238, 0.7); margin-top: 2px; white-space: normal; }
+.goal-bar { height: 12px; margin-top: 10px; background-color: rgba(0, 0, 0, 0.35); border-radius: 6px; overflow: hidden; border-width: 1px; border-color: rgba(120, 220, 230, 0.12); }
+.goal-fill { height: 100%; background-color: rgb(64, 224, 200); border-radius: 5px; width: 0%; transition-property: width; transition-duration: 0.3s; }
 .goal.done .goal-fill { background-color: rgb(255, 210, 77); }
 
 /* ---------------- field strip (top centre) */
@@ -36,69 +44,72 @@
 .field-row { flex-direction: row; align-items: center; }
 .sector-name {
     font-size: 15px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf");
-    color: rgb(21, 22, 27); background-color: rgb(255, 210, 77); border-radius: 10px; padding: 3px 10px;
+    color: rgb(16, 26, 30); background-color: rgb(255, 196, 26); border-radius: 6px; padding: 3px 10px;
+    border-bottom-width: 3px; border-color: rgb(184, 124, 0);
 }
-.field-bar { width: 300px; height: 14px; margin: 0 12px; border-radius: 7px; background-color: rgba(246, 243, 236, 0.12); overflow: hidden; }
-.field-fill { height: 100%; width: 0%; border-radius: 7px; background-color: rgb(255, 210, 77); transition-property: width; transition-duration: 0.3s; }
-.sector-pct { font-size: 24px; color: rgb(255, 210, 77); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); min-width: 70px; }
-.sector-done { font-size: 13px; color: rgba(246, 243, 236, 0.58); margin-top: 6px; }
+.field-bar { width: 300px; height: 16px; margin: 0 12px; border-radius: 8px; background-color: rgba(0, 0, 0, 0.35); overflow: hidden; border-width: 1px; border-color: rgba(120, 220, 230, 0.12); }
+.field-fill { height: 100%; width: 0%; border-radius: 7px; background-color: rgb(255, 196, 26); transition-property: width; transition-duration: 0.3s; }
+.sector-pct { font-size: 24px; color: rgb(255, 196, 26); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); min-width: 70px; }
+.sector-done { font-size: 13px; color: rgba(214, 236, 238, 0.62); margin-top: 6px; }
 .field.clear .field-fill { background-color: rgb(51, 212, 194); }
 .field.clear .sector-pct { color: rgb(51, 212, 194); }
 
 /* ---------------- bucket ring (bottom left) */
-.bag { position: absolute; left: 36px; bottom: 36px; flex-direction: row; align-items: center; border-radius: 70px; padding: 12px 26px 12px 12px; }
+.bag { position: absolute; left: 36px; bottom: 36px; flex-direction: row; align-items: center; border-radius: 18px; padding: 12px 26px 12px 12px; }
 .bag-ring { align-items: center; justify-content: center; }
 .bag-col { margin-left: 16px; }
 .row { flex-direction: row; align-items: center; justify-content: space-between; }
-.bag-name { font-size: 13px; color: rgba(246, 243, 236, 0.55); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); letter-spacing: 1px; }
+.bag-name { font-size: 13px; color: rgb(64, 224, 200); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); letter-spacing: 1px; }
 .bag-count { font-size: 36px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); margin-top: -4px; }
 .bag-count.full { color: rgb(255, 140, 41); }
-.tool-chip { flex-direction: row; align-items: center; margin-top: 4px; padding: 5px 10px; border-radius: 10px; background-color: rgba(246, 243, 236, 0.08); }
+.tool-chip { flex-direction: row; align-items: center; margin-top: 4px; padding: 5px 10px; border-radius: 8px; background-color: rgba(0, 0, 0, 0.3); border-width: 1px; border-color: rgba(120, 220, 230, 0.14); }
 .tool-name { font-size: 14px; -unity-font-style: bold; margin-left: 6px; }
 .keys-panel { position: absolute; left: 50%; translate: -50% 0; bottom: 36px; padding: 8px 14px; border-radius: 14px; }
 .keys { flex-direction: row; flex-wrap: nowrap; }
 .key { flex-direction: row; align-items: center; margin-right: 14px; margin-top: 4px; }
+/* real keycaps: light, with a darker lower edge */
 .key-cap {
-    font-size: 13px; -unity-font-style: bold; padding: 1px 6px; border-radius: 5px;
-    background-color: rgba(255, 255, 255, 0.14); border-width: 1px; border-color: rgba(255,255,255,0.18); margin-right: 6px;
+    font-size: 13px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); padding: 1px 7px; border-radius: 5px; color: rgb(16, 26, 30);
+    background-color: rgb(238, 234, 224); border-width: 0; border-bottom-width: 3px; border-color: rgb(140, 133, 117); margin-right: 6px;
 }
-.key-text { font-size: 14px; color: rgba(246, 243, 236, 0.7); }
+.key-text { font-size: 14px; color: rgba(214, 236, 238, 0.8); }
 
 /* ---------------- mountain (bottom right) */
 .mountain { position: absolute; right: 36px; bottom: 36px; flex-direction: row; align-items: center; padding: 14px 24px 14px 16px; }
 .m-col { margin-left: 14px; width: 300px; }
 .m-row { flex-direction: row; align-items: flex-end; }
-.m-label { font-size: 14px; color: rgba(246, 243, 236, 0.58); margin-left: 8px; margin-bottom: 4px; -unity-font-style: bold; }
+.m-label { font-size: 14px; color: rgba(214, 236, 238, 0.62); margin-left: 8px; margin-bottom: 4px; -unity-font-style: bold; }
 .m-value { font-size: 32px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); }
-.m-bar { height: 8px; margin: 6px 0 4px 0; border-radius: 4px; background-color: rgba(246, 243, 236, 0.12); overflow: hidden; }
-.m-fill { height: 100%; width: 1.5%; border-radius: 4px; background-color: rgb(51, 212, 194); }
-.m-pct { font-size: 15px; color: rgb(51, 212, 194); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); }
-.m-next { font-size: 12px; color: rgba(246, 243, 236, 0.5); margin-top: 2px; }
+.m-bar { height: 10px; margin: 6px 0 4px 0; border-radius: 5px; background-color: rgba(0, 0, 0, 0.35); overflow: hidden; border-width: 1px; border-color: rgba(120, 220, 230, 0.12); }
+.m-fill { height: 100%; width: 1.5%; border-radius: 4px; background-color: rgb(64, 224, 200); }
+.m-pct { font-size: 15px; color: rgb(64, 224, 200); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); }
+.m-next { font-size: 12px; color: rgba(214, 236, 238, 0.55); margin-top: 2px; }
 
 /* ---------------- centre */
 .crosshair { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin-left: -3px; margin-top: -3px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.9); }
-.crosshair.target { width: 12px; height: 12px; margin-left: -6px; margin-top: -6px; border-radius: 6px; background-color: rgba(0,0,0,0); border-width: 2px; border-color: rgb(255, 214, 77); }
+.crosshair { border-width: 1px; border-color: rgba(0, 0, 0, 0.45); }
+.crosshair.target { width: 14px; height: 14px; margin-left: -7px; margin-top: -7px; border-radius: 7px; background-color: rgba(0,0,0,0); border-width: 3px; border-color: rgb(255, 196, 26); }
 .prompt { position: absolute; left: 0; right: 0; bottom: 196px; align-items: center; }
-.prompt-box { flex-direction: row; align-items: center; padding: 10px 22px 10px 10px; border-radius: 30px; }
+.prompt-box { flex-direction: row; align-items: center; padding: 10px 22px 10px 10px; border-radius: 16px; }
 .prompt-box > .key-cap {
-    font-size: 22px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); color: rgb(21, 22, 27);
-    background-color: rgb(246, 243, 236); border-radius: 10px; min-width: 44px; height: 44px; -unity-text-align: middle-center;
-    border-bottom-width: 4px; border-color: rgb(140, 133, 117); padding: 0 8px; margin-right: 14px;
+    font-size: 22px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); color: rgb(16, 26, 30);
+    background-color: rgb(255, 196, 26); border-radius: 10px; min-width: 44px; height: 44px; -unity-text-align: middle-center;
+    border-bottom-width: 5px; border-color: rgb(184, 124, 0); padding: 0 8px; margin-right: 14px;
 }
 .prompt-box > .key-glyph { width: 50px; height: 50px; margin-right: 12px; margin-top: -2px; }
 .prompt-text { font-size: 22px; -unity-font-style: bold; }
-.prompt-value { font-size: 22px; color: rgb(255, 210, 77); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); margin-left: 14px; }
+.prompt-value { font-size: 22px; color: rgb(255, 196, 26); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); margin-left: 14px; }
 
 .toast { position: absolute; left: 0; right: 0; top: 150px; align-items: center; opacity: 0; translate: 0 -8px; transition-property: opacity, translate; transition-duration: 0.25s; }
 .toast.show { opacity: 1; translate: 0 0; }
-.toast-text { font-size: 20px; -unity-font-style: bold; padding: 10px 22px; border-radius: 30px; }
+.toast-text { font-size: 20px; -unity-font-style: bold; padding: 10px 22px; border-radius: 14px; border-left-width: 6px; border-left-color: rgb(64, 224, 200); }
 .toast.gold .toast-text {
-    color: rgb(21, 22, 27); background-color: rgb(255, 210, 77); border-color: rgb(255, 210, 77);
+    color: rgb(16, 26, 30); background-color: rgb(255, 196, 26); border-color: rgb(184, 124, 0); border-left-color: rgb(16, 26, 30);
     -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf");
 }
 
-.popup { position: absolute; font-size: 26px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); color: rgb(255, 255, 255); text-shadow: 0 2px 6px rgba(0,0,0,0.7); }
-.popup.money { color: rgb(255, 214, 77); font-size: 40px; }
+.popup { position: absolute; font-size: 28px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); color: rgb(255, 255, 255); text-shadow: 0 3px 0 rgba(4, 20, 24, 0.85); -unity-text-outline-width: 1px; -unity-text-outline-color: rgba(4, 20, 24, 0.9); }
+.popup.money { color: rgb(255, 196, 26); font-size: 42px; }
 
 .hint { position: absolute; left: 28px; top: 132px; flex-direction: row; align-items: center; padding: 8px 12px; border-left-width: 4px; border-left-color: rgb(160, 214, 120); }
 .hint-text { font-size: 15px; margin-left: 8px; }
