@@ -67,7 +67,7 @@ public static class DesignUi
     {
         var g = GameRoot.Instance;
         UnityEditor.EditorUtility.audioMasterMute = true;
-        if (tab == "Menu") { typeof(GameRoot).GetMethod("OpenMenu", NP).Invoke(g, new object[] { MenuPanel.Page.Main }); return "menu"; }
+        if (tab == "Menu") { g.OpenMenu(MenuPanel.Page.Main); return "menu"; }
         if (g.Menu.IsOpen)
         {
             g.Menu.Show(MenuPanel.Page.None);
