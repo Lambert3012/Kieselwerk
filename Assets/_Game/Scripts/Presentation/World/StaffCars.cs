@@ -166,9 +166,10 @@ namespace KW.Presentation.World
 
         /// <summary>Picks the next spot for a worker: near one of the anchors, on flat open ground, with a clear
         /// straight walk from `from` (no prop in the way, no gravel heap to climb).</summary>
-        internal bool NextSpot(Vector3 from, System.Random rng, out Vector3 to)
+        internal bool NextSpot(Vector3 from, System.Random rng, out Vector3 to, out Vector3 focus)
         {
             to = from;
+            focus = from;
             if (_anchors.Count == 0) return false;
             for (int tries = 0; tries < 14; tries++)
             {
@@ -184,6 +185,7 @@ namespace KW.Presentation.World
                 var d = p - from; d.y = 0;
                 if (Physics.CapsuleCast(from + up * 0.5f, from + up * 1.5f, 0.35f, d.normalized, d.magnitude, ~0, QueryTriggerInteraction.Ignore)) continue;
                 to = p;
+                focus = a;
                 return true;
             }
             return false;
@@ -208,8 +210,8 @@ namespace KW.Presentation.World
             StaffCars _o;
             Transform _head, _armL, _armR, _legL, _legR, _torso;
             Quaternion _hR, _aLR, _aRR, _lLR, _lRR, _tR;
-            Vector3 _target, _dir = Vector3.forward;
-            float _wait, _phase, _speed, _look, _torsoY;
+            Vector3 _target, _focus, _dir = Vector3.forward;
+            float _wait, _phase, _speed, _look, _torsoY, _point;
             System.Random _rng;
             static readonly Quaternion Face = Quaternion.Euler(0, 180f, 0);   // the model looks along -Z after export
 
@@ -219,6 +221,7 @@ namespace KW.Presentation.World
                 _rng = new System.Random(4711 + seed * 31);
                 transform.position = start;
                 _target = start;
+                _focus = start + Vector3.forward;
                 _wait = 1f + seed;
                 foreach (var t in GetComponentsInChildren<Transform>())
                 {
@@ -255,12 +258,21 @@ namespace KW.Presentation.World
                     var p = transform.position + _dir * _speed * dt;
                     p.y = _o._s.Field.SampleHeight(p.x, p.z);
                     transform.position = p;
-                    if (to.magnitude < 0.3f) { _wait = Mathf.Lerp(3f, 9f, (float)_rng.NextDouble()); _look = (float)_rng.NextDouble() * 120f - 60f; }
+                    if (to.magnitude < 0.3f)
+                    {
+                        _wait = Mathf.Lerp(3f, 9f, (float)_rng.NextDouble());
+                        _look = (float)_rng.NextDouble() * 120f - 60f;
+                        _point = _rng.NextDouble() < 0.45 ? Mathf.Min(_wait - 0.5f, 2.2f) : 0f;   // sometimes points at what he came for
+                    }
                 }
                 else if (_wait > 0f)
                 {
                     _wait -= dt;
-                    if (_wait <= 0f && !_o.NextSpot(transform.position, _rng, out _target)) _wait = 2f;
+                    _point = Mathf.Max(0f, _point - dt);
+                    // turn to face what he came for (silo, container, cars …)
+                    var f = _focus - transform.position; f.y = 0;
+                    if (f.sqrMagnitude > 0.5f) _dir = Vector3.Slerp(_dir, f.normalized, 1f - Mathf.Exp(-dt * 2.5f));
+                    if (_wait <= 0f && !_o.NextSpot(transform.position, _rng, out _target, out _focus)) _wait = 2f;
                 }
                 transform.rotation = Quaternion.LookRotation(_dir) * Face;
                 // walk cycle: stride with the speed, arms opposite the legs, a little bob; standing: look around
@@ -269,7 +281,9 @@ namespace KW.Presentation.World
                 if (_legL != null) _legL.localRotation = _lLR * Quaternion.Euler(sw * 30f * k, 0, 0);
                 if (_legR != null) _legR.localRotation = _lRR * Quaternion.Euler(-sw * 30f * k, 0, 0);
                 if (_armL != null) _armL.localRotation = _aLR * Quaternion.Euler(-sw * 22f * k, 0, 4f);
-                if (_armR != null) _armR.localRotation = _aRR * Quaternion.Euler(sw * 22f * k, 0, -4f);
+                // pointing: the right arm comes up to the front and holds (eased in and out)
+                float pt = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_point / 0.4f)) * (1f - k);
+                if (_armR != null) _armR.localRotation = _aRR * Quaternion.Euler(sw * 22f * k + 75f * pt, 0, -4f);
                 if (_torso != null)
                 {
                     var lp = _torso.localPosition; lp.y = _torsoY + Mathf.Abs(Mathf.Cos(_phase)) * 0.03f * k; _torso.localPosition = lp;
