@@ -73,7 +73,7 @@ namespace KW.EditorTools
             foreach (var sym in new[] { "kiesel", "quarz", "schaufel", "achat", "ammonit", "diamant" })
                 mats["Sym_" + sym] = SymbolMat(sym);
             // painted hall graphics (tools/textures/hall_graphics.py): wordmark, zone letters, hazard band
-            foreach (var key in new[] { "wordmark", "zones", "chevron", "tracks", "line", "road" }) DecalMat(key);
+            foreach (var key in new[] { "wordmark", "zones", "chevron", "tracks", "line", "road", "banners" }) DecalMat(key);
 
             var gravel = ShaderMat("M_Gravel", "KW/Gravel");
             gravel.SetTexture("_GravelMap", PhTex("T_Pebbles_Albedo"));

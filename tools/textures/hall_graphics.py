@@ -160,6 +160,51 @@ def road():
     img.save(os.path.join(OUT, "T_Decal_road.png"))
 
 
+def banners():
+    """Hanging cloth banners over the yard, atlas of 4 cells (512 x 1376 = 2.6 x 7 m): KIES, SAND, SPLITT, KW 1987.
+    Printed cloth: solid colours, soft vertical folds, a hem band with grommets on top, V-notch at the bottom."""
+    cw, h = 512, 1376
+    petrol, yellow, dark, white = (16, 92, 108), (250, 192, 24), (10, 40, 48), (244, 240, 230)
+    specs = [("KIES", petrol, white, yellow), ("SAND", yellow, dark, petrol), ("SPLITT", petrol, white, yellow), ("KW", yellow, dark, petrol)]
+    img = Image.new("RGBA", (cw * 4, h), (0, 0, 0, 0))
+    for i, (word, bg, fg, hem) in enumerate(specs):
+        cell = Image.new("RGBA", (cw, h), bg + (255,))
+        d = ImageDraw.Draw(cell)
+        d.rectangle([0, 0, cw, 110], fill=hem + (255,))
+        for gx in (60, cw // 2, cw - 60):
+            d.ellipse([gx - 16, 40, gx + 16, 72], fill=(60, 60, 60, 255), outline=(200, 200, 200, 255), width=5)
+        d.rectangle([0, h - 230, cw, h - 200], fill=hem + (255,))
+        if word == "KW":
+            f = ImageFont.truetype(FONT, 330)
+            for k, ch in enumerate("KW"):
+                bb = d.textbbox((0, 0), ch, font=f)
+                d.text(((cw - (bb[2] - bb[0])) // 2 - bb[0], 190 + k * 360 - bb[1]), ch, font=f, fill=fg + (255,))
+            fs = ImageFont.truetype(FONT, 104)
+            bb = d.textbbox((0, 0), "1987", font=fs)
+            d.text(((cw - (bb[2] - bb[0])) // 2 - bb[0], 960 - bb[1]), "1987", font=fs, fill=fg + (255,))
+        else:
+            n = len(word)
+            size = 250 if n <= 4 else 168
+            step = (h - 230 - 150 - 60) / n
+            f = ImageFont.truetype(FONT, size)
+            for k, ch in enumerate(word):
+                bb = d.textbbox((0, 0), ch, font=f)
+                cy = 150 + step * (k + 0.5)
+                d.text(((cw - (bb[2] - bb[0])) // 2 - bb[0], cy - (bb[1] + bb[3]) / 2), ch, font=f, fill=fg + (255,))
+        # V-notch at the bottom (swallowtail)
+        a = Image.new("L", (cw, h), 255)
+        ImageDraw.Draw(a).polygon([(0, h), (cw // 2, h - 150), (cw, h), (cw, h + 1), (0, h + 1)], fill=0)
+        # cloth folds + fine weave noise
+        x = np.arange(cw, dtype=np.float32)
+        fold = 1.0 + 0.07 * np.sin(x / cw * np.pi * 5.0 + i) + 0.03 * np.sin(x / cw * np.pi * 13.0 + 2 * i)
+        rgb = np.asarray(cell.convert("RGB"), np.float32) * fold[None, :, None]
+        rgb *= 0.96 + 0.08 * np.random.default_rng(40 + i).random((h, cw, 1)).astype(np.float32)
+        out = Image.fromarray(np.clip(rgb, 0, 255).astype("uint8"))
+        out.putalpha(a)
+        img.paste(out, (i * cw, 0))
+    img.save(os.path.join(OUT, "T_Decal_banners.png"))
+
+
 if __name__ == "__main__":
     wordmark()
     zones()
@@ -167,4 +212,5 @@ if __name__ == "__main__":
     tracks()
     line()
     road()
+    banners()
     print("ok", OUT)

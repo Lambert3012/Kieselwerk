@@ -273,7 +273,57 @@ namespace KW.Presentation.World
                     var t = Decals.World("chevron", new Vector3(sx * (X1 + 0.6f) - sx * 0.81f, 0.4f, z), new Vector3(-sx, 0, 0), 1.2f, -1, 1, 0.6f, 0f);
                     if (t != null) t.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
+            Banners();
         }
+
+        /// <summary>
+        /// Four cloth banners (KIES / SAND / SPLITT / KW 1987) hanging from the roof over the yard, printed on both
+        /// sides, on a steel rod with two hangers; they sway a little (BannerSway). Above the crane bridge (17.8 m).
+        /// </summary>
+        void Banners()
+        {
+            var steel = M("Metal_Dark");
+            const float z = -6f, w = 3.7f, len = 10f, top = 32f;   // bottoms at 22 m: clear of the crane bridge (17.8 m)
+            float[] xs = { -24f, -8f, 8f, 24f };   // where the roof is above 33 m
+            for (int i = 0; i < xs.Length; i++)
+            {
+                float x = xs[i];
+                var pivot = new GameObject("Banner_" + i).transform;
+                pivot.SetParent(transform, false);
+                pivot.position = new Vector3(x, top, z);
+                foreach (var (n, off) in new[] { (Vector3.back, -0.02f), (Vector3.forward, 0.02f) })
+                {
+                    var d = Decals.World("banners", new Vector3(x, top - len * 0.5f, z + off), n, w, i, 4);
+                    if (d == null) continue;
+                    var holder = d.parent;
+                    d.SetParent(pivot, true);
+                    if (holder != null && holder.childCount == 0) Destroy(holder.gameObject);
+                    if (n == Vector3.back) d.GetComponentInChildren<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                }
+                if (steel != null)
+                {
+                    var rod = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    Destroy(rod.GetComponent<Collider>());
+                    rod.transform.SetParent(pivot, false);
+                    rod.transform.localPosition = new Vector3(0, 0.05f, 0);
+                    rod.transform.localRotation = Quaternion.Euler(0, 0, 90);
+                    rod.transform.localScale = new Vector3(0.08f, w * 0.56f, 0.08f);
+                    rod.GetComponent<MeshRenderer>().sharedMaterial = steel;
+                    foreach (float sx in new[] { -1f, 1f })
+                    {
+                        var hang = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                        Destroy(hang.GetComponent<Collider>());
+                        hang.transform.SetParent(transform, false);
+                        float hx = x + sx * w * 0.45f, ry = RoofY(Mathf.Abs(hx)) - 0.3f;
+                        hang.transform.position = new Vector3(hx, (top + ry) * 0.5f, z);
+                        hang.transform.localScale = new Vector3(0.025f, Mathf.Max(0.05f, (ry - top) * 0.5f), 0.025f);
+                        hang.GetComponent<MeshRenderer>().sharedMaterial = steel;
+                    }
+                }
+                pivot.gameObject.AddComponent<BannerSway>().Phase = i * 1.7f;
+            }
+        }
+
 
         /// <summary>Indoor light: a higher sun shining through the skylights, brighter ambient, a little hall haze.</summary>
         void Light()
@@ -292,6 +342,19 @@ namespace KW.Presentation.World
             RenderSettings.fogColor = new Color(0.66f, 0.72f, 0.8f);
             RenderSettings.fogStartDistance = 40f;
             RenderSettings.fogEndDistance = 420f;
+        }
+    }
+
+    /// <summary>Slow cloth sway of a hanging banner around its top rod (a few degrees, no physics).</summary>
+    public sealed class BannerSway : MonoBehaviour
+    {
+        public float Phase;
+        Quaternion _rest;
+        void Start() => _rest = transform.localRotation;
+        void Update()
+        {
+            float t = Time.time * 0.45f + Phase;
+            transform.localRotation = _rest * Quaternion.Euler(2.2f * Mathf.Sin(t) + 0.8f * Mathf.Sin(t * 2.3f), 0, 0.6f * Mathf.Sin(t * 0.7f));
         }
     }
 }
