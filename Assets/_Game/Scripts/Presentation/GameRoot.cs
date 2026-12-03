@@ -2536,6 +2536,10 @@ namespace KW.Presentation
             Atmosphere = new GameObject("HallAir").AddComponent<HallAtmosphere>();
             Atmosphere.transform.SetParent(transform, false);
             Atmosphere.Init(_cam, Player.transform, VolumeMat, MoteMat);
+            // design pass 03.12.: time of day (golden hour, dusk with lamps, blue hour)
+            var day = new GameObject("DayCycle").AddComponent<KW.Presentation.World.DayCycle>();
+            day.transform.SetParent(transform, false);
+            day.Init(Atmosphere.Volume);
             Atmosphere.SetQuality(Mathf.Clamp(Settings.quality, 0, 2));
             Customers = new GameObject("Customers").AddComponent<CustomerTruckView>();
             Customers.transform.SetParent(transform, false);

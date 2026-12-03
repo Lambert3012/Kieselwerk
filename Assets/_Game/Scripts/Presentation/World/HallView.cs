@@ -59,6 +59,16 @@ namespace KW.Presentation.World
         }
 
         /// <summary>Roof height at x (pitched roof, ridge along z at x = 0).</summary>
+        /// <summary>Light-emitting faces of the high-bay lamps (same grid as Build), for the night floodlights (DayCycle).</summary>
+        public static List<Vector3> LampSpots()
+        {
+            var l = new List<Vector3>();
+            for (float z = Z0 + Bay; z < Z1; z += Bay * 2)
+                for (float x = -60f; x <= 60f; x += 20f)
+                    l.Add(new Vector3(x, RoofY(x) - 3.2f - 0.3f, z));
+            return l;
+        }
+
         static float RoofY(float x) => Mathf.Lerp(Ridge, Eave, Mathf.Abs(x) / X1);
 
         void Build()

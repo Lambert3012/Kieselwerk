@@ -14,6 +14,7 @@ namespace KW.Presentation.World
         ParticleSystem _motes;
         Transform _follow;
         Material _volumeMat;
+        public Material Volume => _volumeMat;   // DayCycle tints the shafts
 
         public void Init(Camera cam, Transform follow, Material volumeMat, Material moteMat)
         {
