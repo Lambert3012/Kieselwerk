@@ -47,11 +47,15 @@
     color: rgb(16, 26, 30); background-color: rgb(255, 196, 26); border-radius: 6px; padding: 3px 10px;
     border-bottom-width: 3px; border-color: rgb(184, 124, 0);
 }
-.field-bar { width: 300px; height: 16px; margin: 0 12px; border-radius: 8px; background-color: rgba(0, 0, 0, 0.35); overflow: hidden; border-width: 1px; border-color: rgba(120, 220, 230, 0.12); }
-.field-fill { height: 100%; width: 0%; border-radius: 7px; background-color: rgb(255, 196, 26); transition-property: width; transition-duration: 0.3s; }
+.field-bar { width: 320px; height: 20px; margin: 0 12px; border-radius: 6px; background-color: rgba(0, 0, 0, 0.42); overflow: hidden; border-width: 1px; border-top-width: 2px; border-color: rgba(0, 0, 0, 0.5); border-bottom-color: rgba(120, 220, 230, 0.16); }
+.field-fill { height: 100%; width: 0%; border-radius: 4px; background-color: rgb(255, 196, 26); border-top-width: 3px; border-top-color: rgb(255, 228, 130); border-bottom-width: 3px; border-bottom-color: rgb(214, 148, 0); transition-property: width; transition-duration: 0.3s; }
+.field-tick { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background-color: rgba(4, 18, 22, 0.55); }
+.field-row2 { flex-direction: row; align-items: center; margin-top: 7px; }
+.field-mini { width: 180px; height: 6px; margin-left: 10px; border-radius: 3px; background-color: rgba(0, 0, 0, 0.4); overflow: hidden; }
+.field-mini-fill { height: 100%; width: 0%; background-color: rgb(64, 224, 200); border-radius: 3px; }
 .sector-pct { font-size: 24px; color: rgb(255, 196, 26); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); min-width: 70px; }
-.sector-done { font-size: 13px; color: rgba(214, 236, 238, 0.62); margin-top: 6px; }
-.field.clear .field-fill { background-color: rgb(51, 212, 194); }
+.sector-done { font-size: 12px; color: rgba(214, 236, 238, 0.7); -unity-font-style: bold; letter-spacing: 1px; }
+.field.clear .field-fill { background-color: rgb(51, 212, 194); border-top-color: rgb(150, 245, 232); border-bottom-color: rgb(24, 150, 136); }
 .field.clear .sector-pct { color: rgb(51, 212, 194); }
 
 /* ---------------- bucket ring (bottom left) */
@@ -314,13 +318,10 @@
 .map-canvas { height: 560px; margin-top: 12px; }
 .map-legend { font-size: 13px; color: rgba(246, 243, 236, 0.6); margin-top: 10px; -unity-text-align: middle-center; }
 .sector { margin-bottom: 10px; padding-bottom: 10px; border-bottom-width: 1px; border-bottom-color: rgba(120, 220, 230, 0.12); }
-.sector-name { font-size: 16px; -unity-font-style: bold; }
-.sector-pct { font-size: 16px; -unity-font-style: bold; color: rgb(64, 224, 200); }
 .sector-bar { height: 8px; margin-top: 6px; }
 .sector-fill { height: 8px; background-color: rgb(64, 224, 200); }
 .sector.clear .sector-fill { background-color: rgb(255, 196, 26); }
 .sector.clear .sector-pct { color: rgb(255, 214, 77); }
-.sector-done { font-size: 13px; color: rgba(246, 243, 236, 0.6); margin-top: 6px; }
 .rush { position: absolute; left: 28px; top: 184px; border-left-width: 4px; border-left-color: rgb(255, 214, 77); padding: 8px 14px; }
 .rush-text { font-size: 18px; color: rgb(255, 214, 77); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); }
 /* slot machine "Steinreich" (SlotPanel) */

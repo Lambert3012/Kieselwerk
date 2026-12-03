@@ -164,10 +164,26 @@ namespace KW.Presentation.UI
             _sectorFill = new VisualElement();
             _sectorFill.AddToClassList("field-fill");
             sb.Add(_sectorFill);
+            // design pass 03.12.: 10 % notches over the fill, and a second thin bar for the whole mountain
+            for (int i = 1; i < 10; i++)
+            {
+                var tick = new VisualElement { pickingMode = PickingMode.Ignore };
+                tick.AddToClassList("field-tick");
+                tick.style.left = Length.Percent(i * 10);
+                sb.Add(tick);
+            }
             sr.Add(sb);
             sr.Add(_sectorPct = L("sector-pct", ""));
             _sector.Add(sr);
-            _sector.Add(_sectorsDone = L("sector-done", ""));
+            var dr = new VisualElement();
+            dr.AddToClassList("field-row2");
+            dr.Add(_sectorsDone = L("sector-done", ""));
+            var mini = new VisualElement();
+            mini.AddToClassList("field-mini");
+            mini.Add(_doneFill = new VisualElement());
+            _doneFill.AddToClassList("field-mini-fill");
+            dr.Add(mini);
+            _sector.Add(dr);
 
             var mountain = Panel("mountain");
             mountain.Add(new Icon(Icon.Kind.Mountain, 46));
@@ -545,7 +561,7 @@ namespace KW.Presentation.UI
 
         public void SetNextMilestone(string text) => _mNext.text = text ?? "";
 
-        VisualElement _sector, _sectorFill;
+        VisualElement _sector, _sectorFill, _doneFill;
         Label _sectorName, _sectorPct, _sectorsDone;
 
         /// <summary>The mountain field the player works on (name null = not on a field).</summary>
@@ -556,7 +572,8 @@ namespace KW.Presentation.UI
             _sectorPct.text = name == null ? "" : clear ? T("geräumt ✓", "cleared ✓") : Texts.Percent(progress, 0);
             _sectorFill.style.width = Length.Percent(name == null ? 0 : (float)progress * 100f);
             _sector.EnableInClassList("clear", clear);
-            _sectorsDone.text = T($"Felder geräumt: {done} von {total}", $"Fields cleared: {done} of {total}");
+            _sectorsDone.text = T($"FELDER {done} / {total}", $"FIELDS {done} / {total}");
+            _doneFill.style.width = Length.Percent(total > 0 ? Mathf.Max(done > 0 ? 1.5f : 0f, done * 100f / total) : 0f);
         }
 
         public void SetTargeting(bool onGravel) => _cross.EnableInClassList("target", onGravel);
