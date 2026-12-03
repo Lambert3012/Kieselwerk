@@ -12,6 +12,9 @@ namespace KW.Presentation.World
     /// </summary>
     public static class Surroundings
     {
+        /// <summary>Lamp heads of the road masts (DayCycle lights them at night).</summary>
+        public static readonly List<Vector3> MastLamps = new List<Vector3>();
+
         public static void Build(Transform parent, PebbleField field, Dictionary<string, Material> mats, Material gravel)
         {
             var root = new GameObject("Surroundings").transform;
@@ -61,6 +64,7 @@ namespace KW.Presentation.World
             var bases = new List<CombineInstance>();
             var heads = new List<CombineInstance>();
             var path = Sample(roadPts, 1f);
+            MastLamps.Clear();
             for (int i = 14, side = 1; i < path.Count - 4; i += 28, side = -side)
             {
                 var a = path[i]; var dir = (path[i + 1] - a).normalized;
@@ -74,6 +78,7 @@ namespace KW.Presentation.World
                 var arm = basePos + Vector3.up * 10.4f + toRoad * 1.1f;
                 poles.Add(Inst(cube, arm, Quaternion.LookRotation(toRoad), new Vector3(0.14f, 0.14f, 2.4f)));
                 heads.Add(Inst(cube, arm + toRoad * 1.2f - Vector3.up * 0.12f, Quaternion.LookRotation(toRoad), new Vector3(0.5f, 0.12f, 0.8f)));
+                MastLamps.Add(arm + toRoad * 1.2f - Vector3.up * 0.3f);
             }
             Merge(root, "MastPoles", metal, poles, true);
             Merge(root, "MastBases", paint, bases, true);

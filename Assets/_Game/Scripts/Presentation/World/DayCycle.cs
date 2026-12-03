@@ -49,7 +49,55 @@ namespace KW.Presentation.World
         // per floodlight: switch-on threshold (a wave from the gate to the back) and when it last came on (flicker)
         readonly List<float> _floodAt = new List<float>();
         readonly List<float> _floodOnSince = new List<float>();
+        readonly List<float> _floodGain = new List<float>();   // low road masts (10 m) need far less than the high bays
         float _shaftDensity;
+        Material _stars;
+
+        /// <summary>Star sky for the night (KW/Stars, no fog, follows the camera): seen through the door and skylights.</summary>
+        void BuildStars()
+        {
+            var m = Resources.Load<Material>("M_Stars");
+            if (m == null) { var sh = Shader.Find("KW/Stars"); if (sh == null) return; m = new Material(sh); }
+            _stars = new Material(m);
+            const int N = 1600;
+            const float R = 1500f;
+            var rng = new System.Random(1987);
+            var v = new List<Vector3>(N * 4); var c = new List<Color>(N * 4); var uv = new List<Vector2>(N * 4); var uv2 = new List<Vector2>(N * 4);
+            var idx = new List<int>(N * 6);
+            for (int i = 0; i < N; i++)
+            {
+                // even on the sphere, upper half only (a little below the horizon is hidden by the hills anyway)
+                float y = Mathf.Lerp(-0.05f, 1f, (float)rng.NextDouble());
+                float a = (float)(rng.NextDouble() * Mathf.PI * 2);
+                float r = Mathf.Sqrt(1 - y * y);
+                var dir = new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
+                float k = (float)rng.NextDouble();
+                float size = R * Mathf.Lerp(0.0022f, 0.0055f, k * k * k);
+                float bright = Mathf.Lerp(0.45f, 1.6f, k) * Mathf.Clamp01(0.35f + y * 1.4f);   // fainter near the horizon haze
+                var col = Color.Lerp(new Color(0.75f, 0.85f, 1f), new Color(1f, 0.86f, 0.7f), (float)rng.NextDouble() * 0.6f);
+                col.a = bright;
+                var right = Vector3.Cross(Vector3.up, dir).normalized;
+                if (right.sqrMagnitude < 0.01f) right = Vector3.right;
+                var up = Vector3.Cross(dir, right);
+                var ctr = dir * R;
+                int b = v.Count;
+                v.Add(ctr + (-right - up) * size); v.Add(ctr + (right - up) * size); v.Add(ctr + (right + up) * size); v.Add(ctr + (-right + up) * size);
+                uv.Add(new Vector2(0, 0)); uv.Add(new Vector2(1, 0)); uv.Add(new Vector2(1, 1)); uv.Add(new Vector2(0, 1));
+                var tw = new Vector2((float)rng.NextDouble() * 6.28f, Mathf.Lerp(1.5f, 5f, (float)rng.NextDouble()));
+                for (int q = 0; q < 4; q++) { c.Add(col); uv2.Add(tw); }
+                idx.Add(b); idx.Add(b + 2); idx.Add(b + 1); idx.Add(b); idx.Add(b + 3); idx.Add(b + 2);
+            }
+            var mesh = new Mesh { name = "Stars", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.SetVertices(v); mesh.SetColors(c); mesh.SetUVs(0, uv); mesh.SetUVs(1, uv2); mesh.SetTriangles(idx, 0);
+            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);   // drawn around the camera: never cull
+            var go = new GameObject("Stars");
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = _stars;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+        }
 
         public void Init(Material shafts)
         {
@@ -78,8 +126,12 @@ namespace KW.Presentation.World
                 }
                 if (hit) r.sharedMaterials = ms;
             }
-            // night floodlights under every high-bay lamp (Forward+ on PC: many lights are fine), off by day
-            foreach (var p in HallView.LampSpots())
+            BuildStars();
+            // night floodlights under every high-bay lamp (Forward+ on PC: many lights are fine), off by day;
+            // the road masts outside come first (their z is before the gate: the wave starts with them)
+            var spots = new List<Vector3>(HallView.LampSpots());
+            spots.AddRange(Surroundings.MastLamps);
+            foreach (var p in spots)
             {
                 var go = new GameObject("Flood");
                 go.transform.SetParent(transform, false);
@@ -96,6 +148,7 @@ namespace KW.Presentation.World
                 _flood.Add(l);
                 _floodAt.Add(0.05f + 0.4f * Mathf.InverseLerp(-34f, 122f, p.z) + 0.04f * Mathf.Repeat(p.x * 0.37f, 1f));
                 _floodOnSince.Add(-1f);
+                _floodGain.Add(p.y < 15f ? 0.22f : 1f);
             }
             Apply();
         }
@@ -158,6 +211,11 @@ namespace KW.Presentation.World
                 _sky.SetFloat("_Exposure", Mathf.Lerp(a.skyExp, b.skyExp, f));
                 _sky.SetFloat("_AtmosphereThickness", Mathf.Lerp(a.thick, b.thick, f));
             }
+            if (_stars != null)
+            {
+                float night = 1f - Mathf.InverseLerp(0.25f, 0.7f, Mathf.Lerp(a.skyExp, b.skyExp, f));
+                _stars.SetFloat("_Night", night);
+            }
             if (_shafts != null)
             {
                 _shafts.SetFloat("_Density", _shaftDensity * Mathf.Lerp(a.shafts, b.shafts, f));
@@ -181,7 +239,7 @@ namespace KW.Presentation.World
                 if (age < 0.8f)
                     flick = Mathf.PerlinNoise(k * 3.1f, Time.time * 22f) < age / 0.8f + 0.15f ? 1f : 0.06f;
                 fl.enabled = true;
-                fl.intensity = lit * FloodIntensity * flick;
+                fl.intensity = lit * FloodIntensity * flick * _floodGain[k];
             }
         }
     }
