@@ -19,6 +19,7 @@ namespace KW.Presentation.World
         };
 
         GameSession _s;
+        Transform _player;
         GameObject _prefab;
         Quaternion _modelFix = Quaternion.identity;   // turns the model so its nose points along +Z
         Vector3 _half = new Vector3(0.9f, 0.75f, 2.1f);
@@ -28,9 +29,10 @@ namespace KW.Presentation.World
 
         public static int CarsFor(int machines) => machines <= 0 ? 0 : 1 + (machines - 1) / 2;
 
-        public void Init(GameSession s)
+        public void Init(GameSession s, Transform player)
         {
             _s = s;
+            _player = player;
             _prefab = Resources.Load<GameObject>("Models/Car");
             if (_prefab == null) return;
             Measure();
@@ -151,6 +153,7 @@ namespace KW.Presentation.World
             float _s, _speed;
             Quaternion _fix;
             Vector3 _lastDir;
+            Light _beam;
 
             public void Init(StaffCars owner, List<Vector3> pts, Quaternion fix)
             {
@@ -158,6 +161,14 @@ namespace KW.Presentation.World
                 _len = new float[pts.Count];
                 for (int i = 1; i < pts.Count; i++) _len[i] = _len[i - 1] + Vector3.Distance(pts[i - 1], pts[i]);
                 _lastDir = (pts[1] - pts[0]).normalized;
+                // headlights for the drive (only at dusk/night): one wide spot at the nose
+                var day = DayCycle.Instance;
+                if (day != null && (day.T > 0.74f || day.T < 0.06f))
+                {
+                    _beam = new GameObject("Headlights").AddComponent<Light>();
+                    _beam.type = LightType.Spot; _beam.spotAngle = 70f; _beam.innerSpotAngle = 35f; _beam.range = 26f;
+                    _beam.intensity = 60f; _beam.color = new Color(1f, 0.93f, 0.8f); _beam.shadows = LightShadows.None;
+                }
                 Place();
             }
 
@@ -166,13 +177,21 @@ namespace KW.Presentation.World
                 float total = _len[_len.Length - 1];
                 float left = total - _s;
                 float target = Mathf.Min(7f, Mathf.Max(0.8f, left * 0.6f));   // ~25 km/h, creeps into the bay
-                _speed = Mathf.MoveTowards(_speed, target, Time.deltaTime * 3f);
+                // stops for the player standing in front (and waits until the way is clear)
+                var pl = _owner._player;
+                if (pl != null)
+                {
+                    var to = pl.position - transform.position; to.y = 0;
+                    if (to.magnitude < _owner._half.z + 2.6f + _speed * 0.6f && Vector3.Dot(to.normalized, _lastDir) > 0.45f) target = 0f;
+                }
+                _speed = Mathf.MoveTowards(_speed, target, Time.deltaTime * (target < _speed ? 6f : 3f));
                 _s += _speed * Time.deltaTime;
                 if (_s >= total)
                 {
                     _s = total;
                     Place();
                     _owner.Solid(gameObject);
+                    if (_beam != null) Destroy(_beam.gameObject);
                     Destroy(this);
                     return;
                 }
@@ -191,6 +210,7 @@ namespace KW.Presentation.World
                 _lastDir = Vector3.Slerp(_lastDir, d, 0.25f);
                 float roll = Mathf.Clamp(-turn * _speed * 0.6f, -3f, 3f);
                 transform.SetPositionAndRotation(p, Quaternion.LookRotation(_lastDir) * Quaternion.Euler(0, 0, roll) * _fix);
+                if (_beam != null) _beam.transform.SetPositionAndRotation(p + Vector3.up * 0.7f + _lastDir * 2.2f, Quaternion.LookRotation(_lastDir + Vector3.down * 0.12f));
             }
         }
     }
