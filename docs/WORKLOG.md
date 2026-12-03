@@ -19,7 +19,15 @@
 
 ## TO-DO
 
-### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-12-02 abends; Tests dotnet 141/141, Unity EditMode 141 + PlayMode 13 grün)
+### ▶▶ NÄCHSTES MAL HIER STARTEN (Stand 2026-12-03 nachts, Design-Pass; davor 2026-12-02 abends; Tests dotnet 141/141, Unity EditMode 141 + PlayMode 13 grün)
+**03.12. nachts DESIGN-PASS (Nutzer: „mach das gesamte Design 100x cooler und geiler“), alles gepusht (294c8b2 … 7da7638):**
+- Licht/Grade: wärmere, stärkere Sonne gegen kühl-blauen Schatten, weniger Dunst, Kontrast 22, Weißabgleich kühler (vorher milchig-beige). Hofboden = Poly Haven `gravelly_sand` (KW_Gravel `_SandTint/_SandPatches`), Fernboden passend.
+- Halle: Petrol-Wandband (`Hall_Accent`, AlbedoMix 0.15!) mit gelber Kante, gemalter KIESELWERK-Schriftzug über dem Tor, Zonenbuchstaben A–H, Warnstreifen an allen Stützen (`tools/textures/hall_graphics.py` → `Resources/Decals`, `Decals.World`).
+- **Boden** (`World/FloorPaint.cs`, Bänder folgen `PebbleField.Ground`): Radlader-Reifenspuren (weich überblendet, `M_Decal_tracks` transparent), gelber Doppel-Gehweg an beiden Längswänden, Parkbuchten rechts vom Tor, Sperrfläche am Tor.
+- UI: HUD v3 „Werksschild“ (Petrol-Platten, gelbe Geld-Plakette, Tastenkappen); Baucontainer/Menü/Karte im selben Look; **Fuhrpark mit gerenderten 3/4-Porträts** (`AgentScripts/FleetPortraits.cs` + `tools/textures/fleet_crop.py` → `Resources/Fleet/<id>.png`, gesperrt = Silhouette; Importer NPOT=None!); **Hauptmenü filmisch** (Verlauf `UI/T_MenuFade.png`, Logo-Bild, große Knöpfe).
+- Werkzeuge: `AgentScripts/DesignShots.cs` (`Fresh`, `View(0–7)`, `At(x,z,yaw,pitch)`, `DesignUi.Show(tab)`, `DesignUnlock.Go`), `AgentScripts/TopView.cs` (Draufsicht unter dem Dach).
+- **Design offen (nächste Schritte):** Blick aus dem Tor = leere Wüstenebene (Hof draußen: Zaun, Halden, Lkw); Feld-Leiste oben (FELD A6 0 %) noch nackt; mehr Leben (Lichterketten, Banner, Arbeiter); Hof-Schild sagt „KIESWERK“ (Absicht? sonst auf KIESELWERK ändern); `DesignUi.Show("Menu")` wirft NullRef; Maschinen-Porträts nach Modelländerung neu rendern (`FleetPortraits.Go(215,22)` im Play + `fleet_crop.py`). Unverfolgt: `Assets/Kieswerk.unity` (falsche Szene, nicht committen).
+
 **02.12. abends erledigt (Block F Rollen, Teil 1):** **Gelände-Rollen** (`Machines.GroundAt/GroundFactor`): Saugrohr flacher Kies ×1,6 / Hang ×0,6, Mini/Bagger/Großbagger Hang ×1,5 / flach ×0,75; Info-Zeile an der Maschine („löst Hänge · Hang ×1,5“) + Rolle auf der Fuhrpark-Karte (unity-87) · Grundraten Mini 18→13, Bagger 40→30, Großbagger 240→180 · Fix: `StoneSlotsTests` kompilierte unter Unity nicht (`Does.Not.Contain(int)` → `Has.No.Member`). Bot 2 h (`docs/balance/2026-12-02-bot-rollen.txt`): Anteil **52 / 72 / 79 %** (30/60/90 min), längste Pause 49 s, **Berg nach 2 h 99 %** → kein 120-min-Messpunkt.
 Verworfen am selben Tag: Greifarm-Sortieren + Sortierkiste (war gebaut, Blender-Kiste + Unity), weil der Nutzer am 02.12. „Greifarm sortiert nicht“ entschieden hat (parallele Sitzung, PR #88) → vollständig zurückgebaut.
 Figma: Starter-Limit weiter gesperrt → Board-Skript `tools/figma/stage_board.js` (ein Aufruf).
