@@ -36,6 +36,7 @@ namespace KW.Presentation.World
         readonly List<Vector3> _anchors = new List<Vector3>();
         GameObject _workerPrefab;
         const int MaxWorkers = 3;
+        public KW.Presentation.Feedback.Fx Fx;   // dust when a worker shovels
 
         /// <summary>Working hours: morning (DayCycle 0.02) to knocking-off (0.80); always on duty without a day cycle.</summary>
         static bool OnDuty { get { var d = DayCycle.Instance; return d == null || (d.T >= 0.02f && d.T < 0.8f); } }
@@ -291,7 +292,12 @@ namespace KW.Presentation.World
         internal sealed class Walker : MonoBehaviour
         {
             StaffCars _o;
-            Transform _head, _armL, _armR, _legL, _legR, _torso;
+            Transform _head, _armL, _armR, _legL, _legR, _torso, _clip, _shovel;
+            enum Job { Foreman, Shoveller, Walker }
+            Job _job;
+            float _work;            // activity clock while standing
+            bool _plunged;
+            Quaternion _shR = Quaternion.identity;
             Quaternion _hR, _aLR, _aRR, _lLR, _lRR, _tR;
             Vector3 _target, _focus, _dir = Vector3.forward;
             float _wait, _phase, _speed, _look, _torsoY, _point;
@@ -317,8 +323,21 @@ namespace KW.Presentation.World
                         case "LegL": _legL = t; _lLR = t.localRotation; break;
                         case "LegR": _legR = t; _lRR = t.localRotation; break;
                         case "Torso": _torso = t; _tR = t.localRotation; _torsoY = t.localPosition.y; break;
+                        case "Clipboard": _clip = t; break;
+                        case "Shovel": _shovel = t; break;
                     }
                 }
+                // head and arms ride on the torso (bob, lean); rest rotations re-read in the new parent
+                if (_torso != null)
+                {
+                    if (_head != null) { _head.SetParent(_torso, true); _hR = _head.localRotation; }
+                    if (_armL != null) { _armL.SetParent(_torso, true); _aLR = _armL.localRotation; }
+                    if (_armR != null) { _armR.SetParent(_torso, true); _aRR = _armR.localRotation; }
+                }
+                // one job per worker: the foreman checks his clipboard, the next one shovels, the third just does rounds
+                _job = (Job)(seed % 3);
+                if (_clip != null) { if (_job == Job.Foreman && _armL != null) _clip.SetParent(_armL, true); else _clip.gameObject.SetActive(false); }
+                if (_shovel != null) { if (_job == Job.Shoveller && _armR != null) { _shovel.SetParent(_armR, true); _shR = _shovel.localRotation; } else _shovel.gameObject.SetActive(false); }
                 var col = gameObject.AddComponent<CapsuleCollider>();   // solid like everything physical
                 col.center = Vector3.up * 0.9f; col.height = 1.8f; col.radius = 0.28f;
             }
@@ -356,12 +375,15 @@ namespace KW.Presentation.World
                     {
                         _wait = Mathf.Lerp(3f, 9f, (float)_rng.NextDouble());
                         _look = (float)_rng.NextDouble() * 120f - 60f;
-                        _point = _rng.NextDouble() < 0.45 ? Mathf.Min(_wait - 0.5f, 2.2f) : 0f;   // sometimes points at what he came for
+                        _point = _job != Job.Shoveller && _rng.NextDouble() < 0.45 ? Mathf.Min(_wait - 0.5f, 2.2f) : 0f;   // sometimes points at what he came for
+                        _work = 0f;
+                        if (_job == Job.Shoveller) _wait += 4f;   // shovelling takes a while
                     }
                 }
                 else if (_wait > 0f)
                 {
                     _wait -= dt;
+                    _work += dt;
                     _point = Mathf.Max(0f, _point - dt);
                     // turn to face what he came for (silo, container, cars …)
                     var f = _focus - transform.position; f.y = 0;
@@ -374,19 +396,56 @@ namespace KW.Presentation.World
                 float k = Mathf.Clamp01(_speed / 1.35f), sw = Mathf.Sin(_phase);   // (k stays 1 at the brisker pace)
                 if (_legL != null) _legL.localRotation = _lLR * Quaternion.Euler(sw * 30f * k, 0, 0);
                 if (_legR != null) _legR.localRotation = _lRR * Quaternion.Euler(-sw * 30f * k, 0, 0);
-                if (_armL != null) _armL.localRotation = _aLR * Quaternion.Euler(-sw * 22f * k, 0, 4f);
+                float still = 1f - k;
+                // activity while standing (eases in after a moment): foreman reads and writes, shoveller digs
+                float act = still * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((_work - 0.6f) / 0.8f)) * (_wait > 0.6f ? 1f : Mathf.Clamp01(_wait / 0.6f));
+                float armL = -sw * 22f * k, armR = sw * 22f * k, lean = 0f, nod = 0f, rollR = -4f, shovelTilt = 0f;
+                if (_job == Job.Foreman)
+                {
+                    armL += 55f * act;                                                  // board up in front of the chest
+                    float write = Mathf.PingPong(_work * 0.35f, 1f) > 0.55f ? 1f : 0f;   // now and then the pen hand comes over
+                    armR += (48f + Mathf.Sin(_work * 9f) * 3f) * act * write;
+                    rollR += 14f * act * write;
+                    nod = 24f * act;
+                }
+                else if (_job == Job.Shoveller)
+                {
+                    // dig cycle (1.8 s): reach down + plunge, lift, toss to the side
+                    float c = (_work * 0.55f) % 1f;
+                    float down = c < 0.4f ? Mathf.SmoothStep(0f, 1f, c / 0.4f) : c < 0.6f ? 1f : 1f - Mathf.SmoothStep(0f, 1f, (c - 0.6f) / 0.4f);
+                    // the blade goes into the ground in front: lean in, arms forward, shaft tilted back in the hands
+                    armR += (18f + 16f * down) * act;
+                    armL += (45f + 20f * down) * act;
+                    lean = (10f + 22f * down) * act;
+                    nod = 14f * down * act;
+                    shovelTilt = (-8f + 38f * down) * act;   // plunged: blade out in front in the ground; lifted: tipped back with its load
+                    if (act > 0.5f && c > 0.38f && !_plunged)
+                    {
+                        _plunged = true;
+                        var fx = _o.Fx;
+                        if (fx != null)
+                        {
+                            var at = transform.position + transform.rotation * Face * Vector3.forward * 0.55f;
+                            at.y = _o._s.Field.SampleHeight(at.x, at.z) + 0.08f;
+                            fx.Dust(at, 0.35f, new Color(0.62f, 0.55f, 0.45f, 0.55f), 4);
+                        }
+                    }
+                    if (c < 0.3f) _plunged = false;
+                }
                 // pointing: the right arm comes up to the front and holds (eased in and out)
-                float pt = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_point / 0.4f)) * (1f - k);
-                if (_armR != null) _armR.localRotation = _aRR * Quaternion.Euler(sw * 22f * k + 75f * pt, 0, -4f);
+                float pt = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_point / 0.4f)) * still;
+                if (_armL != null) _armL.localRotation = _aLR * Quaternion.Euler(armL, 0, 4f - 14f * (_job == Job.Shoveller ? act : 0f));
+                if (_shovel != null && _shovel.gameObject.activeSelf) _shovel.localRotation = _shR * Quaternion.Euler(shovelTilt, 0, 0);
+                if (_armR != null) _armR.localRotation = _aRR * Quaternion.Euler(armR + 75f * pt, 0, rollR);
                 if (_torso != null)
                 {
                     var lp = _torso.localPosition; lp.y = _torsoY + Mathf.Abs(Mathf.Cos(_phase)) * 0.03f * k; _torso.localPosition = lp;
-                    _torso.localRotation = _tR * Quaternion.Euler(0, sw * 4f * k, 0);
+                    _torso.localRotation = _tR * Quaternion.Euler(-lean, sw * 4f * k, 0);   // +X tips an upright part backwards
                 }
                 if (_head != null)
                 {
-                    float look = (1f - k) * Mathf.Sin(Time.time * 0.6f + _look) * 35f;
-                    _head.localRotation = _hR * Quaternion.Euler(0, look, 0);
+                    float look = still * (1f - act) * Mathf.Sin(Time.time * 0.6f + _look) * 35f;
+                    _head.localRotation = _hR * Quaternion.Euler(-nod, look, 0);
                 }
             }
         }

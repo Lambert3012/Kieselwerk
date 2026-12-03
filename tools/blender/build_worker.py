@@ -133,6 +133,28 @@ def worker():
         l = capsule(0.085, 0.7, (x, 0, 0.5), pants)
         l.append(rbox((0.15, 0.27, 0.12), (x, 0.04, 0.06), boots, 0.04))
         part(l, name, (x, 0, hip - 0.04))
+    # hand tools (separate parts, pivot at the hand; the game parents them to an arm and shows one per worker)
+    board = mat("Worker_Board", (0.42, 0.27, 0.13), 0.7)
+    paper = mat("Worker_Paper", (0.93, 0.92, 0.87), 0.9)
+    steel = mat("Worker_Steel", (0.55, 0.57, 0.6), 0.35, 1.0)
+    wood = mat("Worker_Wood", (0.6, 0.42, 0.22), 0.75)
+    lh = (-0.29, 0.01, 0.9)
+    c = [rbox((0.24, 0.016, 0.32), (lh[0] + 0.02, lh[1] + 0.09, lh[2] + 0.12), board, 0.01)]
+    c.append(rbox((0.2, 0.006, 0.25), (lh[0] + 0.02, lh[1] + 0.1, lh[2] + 0.1), paper, 0.0))
+    c.append(rbox((0.09, 0.02, 0.04), (lh[0] + 0.02, lh[1] + 0.1, lh[2] + 0.27), steel, 0.005))
+    for o in c:
+        o.rotation_euler = (math.radians(-35), 0, 0)
+    bpy.ops.object.select_all(action="DESELECT")
+    piv = Vector(lh)
+    for o in c:   # rotate the whole board about the hand, not each piece about its own centre
+        o.location = piv + Matrix.Rotation(math.radians(-35), 4, "X") @ (o.location - piv)
+    part(c, "Clipboard", lh)
+    rh = (0.29, 0.01, 0.9)
+    sh = [capsule(0.018, 1.15, (rh[0] + 0.02, rh[1] + 0.06, 0.8), wood)]
+    sh = sh[0]
+    sh.append(rbox((0.11, 0.03, 0.03), (rh[0] + 0.02, rh[1] + 0.06, 1.42), wood, 0.01))       # D-grip
+    sh.append(rbox((0.24, 0.03, 0.27), (rh[0] + 0.02, rh[1] + 0.09, 0.15), steel, 0.02))     # blade
+    part(sh, "Shovel", rh)
     path = os.path.join(OUT, "Worker.fbx")
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.fbx(filepath=path, use_selection=True, apply_scale_options="FBX_SCALE_ALL",

@@ -2596,6 +2596,7 @@ namespace KW.Presentation
             anchorList.Add(Silo != null ? Silo.position + new Vector3(13f, 0, -10f) : new Vector3(27f, 0, -25f));   // big bag yard
             anchorList.Add(new Vector3(HallView.X1 - 15f, 0, -20f));                                          // car park
             anchorList.Add(new Vector3(0f, 0, HallView.Z0 + 6f));                                              // roller door
+            cars.Fx = _fx;
             cars.Init(Session, Player.transform, anchorList.ToArray());
             Stations = new GameObject("Stations").AddComponent<StationViews>();
             Stations.transform.SetParent(transform, false);
