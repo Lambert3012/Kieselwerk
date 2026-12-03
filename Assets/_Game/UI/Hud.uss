@@ -412,3 +412,8 @@
 .album-card.rare.known .album-count { color: rgb(255, 196, 26); }
 .album-info { font-size: 11px; color: rgba(214, 236, 238, 0.7); white-space: normal; -unity-text-align: upper-center; margin-top: 4px; }
 .album-tab { position: absolute; right: 8px; top: 8px; font-size: 10px; padding: 2px 6px; border-radius: 5px; color: rgb(40, 22, 0); background-color: rgb(255, 196, 26); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); }
+
+/* Büro: achievements past half way stand out (design pass 03.12.) */
+.ach-tile.near { border-color: rgba(64, 224, 200, 0.6); background-color: rgb(14, 50, 56); }
+.ach-tile.near .ach-badge { background-color: rgba(64, 224, 200, 0.28); }
+.ach-tile.near .ach-value { color: rgb(64, 224, 200); }

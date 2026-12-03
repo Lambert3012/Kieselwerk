@@ -131,12 +131,16 @@ namespace KW.Presentation.UI
             right.Add(head);
             var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             scroll.AddToClassList("ach-scroll");
-            var grid = new VisualElement();
+            var grid = _grid = new VisualElement();
             grid.AddToClassList("ach-grid");
             scroll.Add(grid);
             right.Add(scroll);
             foreach (var a in Achievements.All) grid.Add(Tile(a));
         }
+
+        VisualElement _grid;
+        float _sortIn;
+        readonly Dictionary<VisualElement, float> _order = new Dictionary<VisualElement, float>();
 
         bool CanSell => Prestige.Pending(_s.Config, _s.State) > 0;
 
@@ -235,12 +239,33 @@ namespace KW.Presentation.UI
                 bool has = Achievements.Has(st, def.Id);
                 if (has) done++;
                 double v = def.Value(st, removed);
-                fill.style.width = Length.Percent(has ? 100f : (float)Math.Clamp(v / def.Goal, 0, 1) * 100f);
+                float frac = has ? 1f : (float)Math.Clamp(v / def.Goal, 0, 1);
+                fill.style.width = Length.Percent(frac * 100f);
                 value.text = has ? Texts.L("Geschafft", "Done") : Progress(def, v);
                 tile.EnableInClassList("done", has);
+                tile.EnableInClassList("near", !has && frac >= 0.5f);   // design pass 03.12.: "almost there" stands out
+                _order[tile] = has ? -1f : frac;
             }
             _achCount.text = Texts.L($"{done} von {_tiles.Count}", $"{done} of {_tiles.Count}");
             // badges only change when an achievement does: rebuild the icons then
+            // closest to done first, finished ones at the end (every few seconds while open, stable for equal progress)
+            _sortIn -= unscaledDt;
+            if (_sortIn <= 0f && _grid != null)
+            {
+                _sortIn = 4f;
+                var kids = new List<VisualElement>(_grid.Children());
+                var rank = new Dictionary<VisualElement, int>();
+                for (int i = 0; i < _tiles.Count; i++) rank[_tiles[i].tile] = i;
+                kids.Sort((x, y) =>
+                {
+                    int c = (_order.TryGetValue(y, out var b) ? b : 0f).CompareTo(_order.TryGetValue(x, out var a) ? a : 0f);
+                    return c != 0 ? c : rank[x].CompareTo(rank[y]);
+                });
+                bool same = true;
+                int k = 0;
+                foreach (var ch in _grid.Children()) { if (ch != kids[k]) { same = false; break; } k++; }
+                if (!same) { _grid.Clear(); foreach (var ch in kids) _grid.Add(ch); }
+            }
             int mask = done;
             if (mask != _lastDoneMask)
             {
