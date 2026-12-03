@@ -52,6 +52,7 @@ namespace KW.Presentation
         [Header("Treasures")] public Material[] TreasureMats;   // Gold, Bronze, Silver, Crystal, Dark, Bone, Agate, Diamond
         public Mesh[] FindMeshes;                                    // Models/Finds.fbx (Find_Diamond, Find_Nugget …)
         public TreasureView Treasures { get; private set; }
+        public KW.Presentation.World.Blasting Blast { get; private set; }
         [Header("Machines")] public GameObject[] MachinePrefabs;   // Models/Machines/Machine_<id>.fbx
         public GameObject[] StationPrefabs;                          // Models/Machines/Station_<id>.fbx (processing chain)
         public StationViews Stations { get; private set; }
@@ -461,6 +462,10 @@ namespace KW.Presentation
             UpdateThrow(playing && !Placing && !driving, mouse, pad);
             if (playing && !Placing && !driving && ((kb != null && kb.hKey.wasPressedThisFrame) || (pad != null && pad.rightStickButton.wasPressedThisFrame)))
                 CrackPebble();
+            // blasting charge (G / LB; at a hopper G routes the belt instead)
+            if (playing && !Placing && !driving && Blast != null && NearInteractable() != "hopper"
+                && ((kb != null && kb.gKey.wasPressedThisFrame) || (pad != null && pad.leftShoulder.wasPressedThisFrame)))
+                PlantCharge(aimHit, hit);
 
             // interact
             string near = NearInteractable();
@@ -775,6 +780,7 @@ namespace KW.Presentation
             Session.Economy.Boost = (Treasures.RushLeft > 0 ? Session.Config.rushMultiplier : 1)
                                     * (day != null && day.IsGoldenHour ? KW.Presentation.World.DayCycle.GoldenMultiplier : 1);
             Hud.SetGolden(day != null && day.IsGoldenHour);
+            if (Blast != null) Hud.SetCharges(Blast.Unlocked, Blast.Charges, Blast.Regen);
             Hud.SetRush(Treasures.RushLeft);
             var nm = Session.NextMilestone;
             Hud.SetNextMilestone(nm == null ? null : Texts.L("Nächster Meilenstein: ", "Next milestone: ") + MilestoneText(nm.fraction) + " · " + Texts.Money(nm.reward));
@@ -824,9 +830,20 @@ namespace KW.Presentation
         /// <summary>Up to this many stones per scoop are shown one by one (hands, sand shovel, spade, shovel).</summary>
         const int SinglePickMax = 12;
 
+        void PlantCharge(bool aimHit, Vector3 hit)
+        {
+            if (!Blast.Unlocked) { Hud.Toast(Texts.L("Sprengladungen gibt es ab der ersten Maschine", "Blasting charges come with your first machine")); _snd.Play(_snd.Denied, 0.35f); return; }
+            var cam = Player.Cam.transform;
+            if (!aimHit || Vector3.Distance(cam.position, hit) > 9f) { Hud.Toast(Texts.L("Ladung auf den Kies setzen · näher ran", "Put the charge on the gravel · get closer")); _snd.Play(_snd.Denied, 0.35f); return; }
+            if (Blast.Charges <= 0) { Hud.Toast(Texts.L("Keine Ladung mehr · die nächste kommt gleich", "No charge left · the next one is on its way")); _snd.Play(_snd.Denied, 0.35f); return; }
+            if (Blast.Plant(hit, cam.forward))
+                Hud.Toast(Texts.L("Ladung gesetzt · ZURÜCK!", "Charge set · STAND BACK!"), true, 2.4f);
+        }
+
         void Dig(bool aimHit, Vector3 hit, int cell)
         {
             if (!aimHit) return;
+            if (Blast != null && Blast.HitBoulder(hit)) { _tool.Swing(); Player.Shake = Mathf.Max(Player.Shake, 0.025f); return; }
             var eco = Session.Economy;
             if (eco.BagFull)
             {
@@ -2598,6 +2615,17 @@ namespace KW.Presentation
             anchorList.Add(new Vector3(0f, 0, HallView.Z0 + 6f));                                              // roller door
             cars.Fx = _fx;
             cars.Init(Session, Player.transform, anchorList.ToArray());
+            // blasting charges (design pass 03.12., the big moment)
+            Blast = new GameObject("Blasting").AddComponent<KW.Presentation.World.Blasting>();
+            Blast.transform.SetParent(transform, false);
+            Blast.Init(Session, _fx, _snd, Player.transform, k => { Player.Shake = Mathf.Max(Player.Shake, k); FovPunch(k * 18f); }, PebbleMeshes, PebbleMat);
+            Blast.Blasted += (stones, money, at) =>
+            {
+                if (stones <= 0) return;
+                var sp = Player.Cam.WorldToViewportPoint(at + Vector3.up * 2f);
+                var pos = sp.z > 0 ? new Vector2(Mathf.Clamp(sp.x, 0.15f, 0.85f), Mathf.Clamp(sp.y, 0.2f, 0.8f)) : new Vector2(0.5f, 0.6f);
+                Hud.Popup("+" + Texts.Count(stones) + Texts.L(" Steine", " stones") + " · " + Texts.Money(money), pos, true);
+            };
             Stations = new GameObject("Stations").AddComponent<StationViews>();
             Stations.transform.SetParent(transform, false);
             Stations.GhostOk = GhostOk; Stations.GhostBad = GhostBad;

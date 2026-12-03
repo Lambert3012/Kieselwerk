@@ -345,6 +345,31 @@ namespace KW.Core
             return v;
         }
 
+        /// <summary>
+        /// Blasting charge: blows up to <paramref name="want"/> stones out of the cells within
+        /// <paramref name="radius"/> (a crater - the slide simulation lets the slope run in after it). The stones are
+        /// sold on the spot at the silo price like machine stones. Returns how many were blown out.
+        /// </summary>
+        public int Blast(float x, float z, float radius, int want, out double value)
+        {
+            value = 0;
+            int got = Digging.Dig(Field, Slide, x, z, radius, want);
+            if (got <= 0) return 0;
+            value = got * Economy.PricePerPebble;
+            Economy.Earn(value);
+            State.stats.dugByMachines += got;
+            return got;
+        }
+
+        /// <summary>A boulder from a blast broken up by hand: its stones are paid at the hand price.</summary>
+        public double BreakBoulder(int stones)
+        {
+            double v = stones * Economy.HandStonePrice;
+            Economy.Earn(v);
+            State.stats.dugByHand += stones;
+            return v;
+        }
+
         public int Scoop(float x, float z, int mult = 1, float radiusMul = 1f)
         {
             var r = new ScoopResult();

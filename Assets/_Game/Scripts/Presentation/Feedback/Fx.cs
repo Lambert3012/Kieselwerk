@@ -36,6 +36,7 @@ namespace KW.Presentation.Feedback
             fx._coins = fx.MakeMeshSystem("Coins", coinMat, new[] { MakeCoinMesh() }, 0.9f, 9.81f);
             fx._dust = fx.MakeDust(dustMat);
             fx._smoke = fx.MakeSmoke(dustMat);
+            fx._cloud = fx.MakeCloud(dustMat);
             fx._sparkle = fx.MakeSparkle(coinMat);
             fx._sand = fx.MakeGrains("Sand", dustMat, false);
             fx._sparks = fx.MakeGrains("Sparks", dustMat, true);
@@ -303,7 +304,51 @@ namespace KW.Presentation.Feedback
             }
         }
 
-        ParticleSystem _smoke;
+        ParticleSystem _smoke, _cloud;
+
+        /// <summary>Big slow clouds (blasting): own lifetime and velocity per puff, they grow, slow down and fade.</summary>
+        ParticleSystem MakeCloud(Material mat)
+        {
+            var cm = Resources.Load<Material>("M_Cloud");   // own billow shader (KW/Cloud), dust material as fallback
+            var ps = MakeDust(cm != null ? cm : mat);
+            ps.gameObject.name = "Cloud";
+            var rend = ps.GetComponent<ParticleSystemRenderer>();
+            rend.renderMode = ParticleSystemRenderMode.Billboard;   // the dust system stretches with speed: clouds must not
+            rend.maxParticleSize = 3f;
+            var main = ps.main;
+            main.maxParticles = 420;
+            main.gravityModifier = -0.015f;
+            var vel = ps.velocityOverLifetime;
+            vel.enabled = false;
+            var limit = ps.limitVelocityOverLifetime;
+            limit.enabled = true;
+            limit.limit = 0.6f;
+            limit.dampen = 0.06f;
+            var sol = ps.sizeOverLifetime;
+            sol.enabled = true;
+            sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0, 0.45f), new Keyframe(0.25f, 1f), new Keyframe(1, 1.9f)));
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var gr = new Gradient();
+            gr.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
+                       new[] { new GradientAlphaKey(0f, 0), new GradientAlphaKey(1f, 0.06f), new GradientAlphaKey(0.7f, 0.5f), new GradientAlphaKey(0f, 1) });
+            col.color = gr;
+            return ps;
+        }
+
+        /// <summary>One big puff of a blast cloud.</summary>
+        public void Cloud(Vector3 at, Vector3 velocity, float size, Color color, float life)
+        {
+            if (_cloud == null) return;
+            var ep = new ParticleSystem.EmitParams();
+            ep.position = at;
+            ep.velocity = velocity;
+            ep.startSize = size;
+            ep.startColor = color;
+            ep.startLifetime = life;
+            ep.rotation = UnityEngine.Random.Range(0f, 360f);
+            _cloud.Emit(ep, 1);
+        }
 
         /// <summary>Diesel exhaust (design pass 03.12.): own system so machine smoke never starves the dig dust.</summary>
         ParticleSystem MakeSmoke(Material mat)

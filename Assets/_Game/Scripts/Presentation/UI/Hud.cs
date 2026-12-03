@@ -93,6 +93,26 @@ namespace KW.Presentation.UI
             _golden = Panel("golden");
             _golden.Add(L("golden-text", T("☀ GOLDENE STUNDE · ×1,25", "☀ GOLDEN HOUR · ×1.25")));
             _golden.style.display = DisplayStyle.None;
+            // blasting charges: three sticks that fill up again
+            _blast = Panel("blast");
+            var sticks = new VisualElement();
+            sticks.AddToClassList("blast-sticks");
+            for (int i = 0; i < 3; i++)
+            {
+                var st = new VisualElement();
+                st.AddToClassList("blast-stick");
+                var fill = new VisualElement();
+                fill.AddToClassList("blast-fill");
+                st.Add(fill);
+                sticks.Add(st);
+                _blastFill[i] = fill;
+            }
+            _blast.Add(sticks);
+            var blastCol = new VisualElement();
+            blastCol.Add(L("blast-title", T("SPRENGLADUNG", "BLASTING CHARGE")));
+            blastCol.Add(_blastInfo = L("blast-info", ""));
+            _blast.Add(blastCol);
+            _blast.style.display = DisplayStyle.None;
 
             // purchase hint
             _hint = Panel("hint");
@@ -564,6 +584,28 @@ namespace KW.Presentation.UI
 
         VisualElement _golden;
         bool _goldenOn;
+        VisualElement _blast;
+        readonly VisualElement[] _blastFill = new VisualElement[3];
+        Label _blastInfo;
+        int _blastLast = -1;
+
+        /// <summary>Blasting charges left (sticks), the one coming back fills up; hidden until unlocked.</summary>
+        public void SetCharges(bool unlocked, int charges, float regen)
+        {
+            _blast.style.display = unlocked ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!unlocked) return;
+            for (int i = 0; i < 3; i++)
+            {
+                float f = i < charges ? 1f : i == charges ? regen : 0f;
+                _blastFill[i].style.height = Length.Percent(f * 100f);
+                _blastFill[i].EnableInClassList("ready", i < charges);
+            }
+            if (charges != _blastLast)
+            {
+                _blastLast = charges;
+                _blastInfo.text = charges > 0 ? T($"G setzen · {charges} bereit", $"G to plant · {charges} ready") : T("lädt nach …", "recharging …");
+            }
+        }
 
         /// <summary>Badge while the golden hour (DayCycle) raises every price.</summary>
         public void SetGolden(bool on)

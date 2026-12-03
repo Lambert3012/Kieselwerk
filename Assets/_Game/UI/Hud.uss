@@ -417,3 +417,12 @@
 .ach-tile.near { border-color: rgba(64, 224, 200, 0.6); background-color: rgb(14, 50, 56); }
 .ach-tile.near .ach-badge { background-color: rgba(64, 224, 200, 0.28); }
 .ach-tile.near .ach-value { color: rgb(64, 224, 200); }
+
+/* blasting charges (design pass 03.12.) */
+.blast { position: absolute; left: 36px; bottom: 206px; flex-direction: row; align-items: center; padding: 9px 16px 9px 12px; border-radius: 14px; }
+.blast-sticks { flex-direction: row; margin-right: 12px; }
+.blast-stick { width: 13px; height: 34px; margin-right: 4px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.1); justify-content: flex-end; overflow: hidden; border-top-width: 3px; border-top-color: rgba(20, 20, 22, 0.9); }
+.blast-fill { width: 100%; height: 0; background-color: rgba(214, 70, 52, 0.55); }
+.blast-fill.ready { background-color: rgb(226, 52, 36); }
+.blast-title { font-size: 14px; color: rgb(255, 214, 77); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); letter-spacing: 1px; }
+.blast-info { font-size: 12px; -unity-font-style: bold; color: rgba(214, 236, 238, 0.75); margin-top: 1px; }
