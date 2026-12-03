@@ -47,6 +47,15 @@ public static class DesignShots
         g.Player.Teleport(new Vector3(p.x, g.Session.Field.SampleHeight(p.x, p.z) + 0.1f, p.z), p.yaw, p.pitch);
         return $"view {i}";
     }
+
+    /// <summary>Free camera spot: player at (x, z) on the ground, looking along yaw / pitch.</summary>
+    public static string At(float x, float z, float yaw, float pitch)
+    {
+        var g = GameRoot.Instance;
+        UnityEditor.EditorUtility.audioMasterMute = true;
+        g.Player.Teleport(new Vector3(x, g.Session.Field.SampleHeight(x, z) + 0.1f, z), yaw, pitch);
+        return "at";
+    }
 }
 
 public static class DesignUi

@@ -2531,6 +2531,7 @@ namespace KW.Presentation
             Hall = new GameObject("Hall").AddComponent<HallView>();
             Hall.transform.SetParent(transform, false);
             Hall.Init(beltMats);
+            KW.Presentation.World.FloorPaint.Build(Hall.transform, Session.Field);   // design pass 03.12.: tyre tracks, walkway lines
             Atmosphere = new GameObject("HallAir").AddComponent<HallAtmosphere>();
             Atmosphere.transform.SetParent(transform, false);
             Atmosphere.Init(_cam, Player.transform, VolumeMat, MoteMat);

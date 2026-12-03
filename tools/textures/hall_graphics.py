@@ -97,8 +97,56 @@ def chevrons():
     img.save(os.path.join(OUT, "T_Decal_chevron.png"))
 
 
+def tile_noise(w, h, cell, seed, blur=2):
+    """Soft value noise that tiles in both directions (grid wrapped 3x3, middle cropped)."""
+    rng = np.random.default_rng(seed)
+    g = rng.random((max(2, h // cell), max(2, w // cell)))
+    big = Image.fromarray((np.tile(g, (3, 3)) * 255).astype("uint8")).resize((w * 3, h * 3), Image.BICUBIC)
+    big = big.filter(ImageFilter.GaussianBlur(blur))
+    return np.asarray(big.crop((w, h, 2 * w, 2 * h)), dtype=np.float32) / 255.0
+
+
+def tracks():
+    """Tyre tracks of a wheel loader, top view, tileable along v: two 0.6 m tread bands 2.8 m apart (512 px = 2.8 m).
+    Dark, damp, compacted sand with V-shaped lugs; alpha-blended (soft) by its material."""
+    w, h = 512, 1024
+    a = np.zeros((h, w), np.float32)
+    lug = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(lug)
+    for cx in (85, 427):
+        a[:, cx - 55:cx + 55] = 0.5
+        for y in range(0, h + 46, 46):        # chevron lugs every 0.25 m
+            d.polygon([(cx - 52, y), (cx - 6, y - 16), (cx - 6, y - 4), (cx - 52, y + 12)], fill=255)
+            d.polygon([(cx + 52, y), (cx + 6, y - 16), (cx + 6, y - 4), (cx + 52, y + 12)], fill=255)
+    a += np.asarray(lug.filter(ImageFilter.GaussianBlur(1.5)), np.float32) / 255 * 0.42
+    # band edges soft, track fades in and out along its length (dust over older parts), grain
+    a = np.asarray(Image.fromarray((a * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(2.5)), np.float32) / 255
+    a *= 0.62 + 0.55 * tile_noise(w, h, 128, 11, 6)
+    a *= 0.75 + 0.35 * tile_noise(w, h, 6, 12, 0.6)
+    a = np.clip(a, 0, 0.9)
+    img = Image.new("RGBA", (w, h), (50, 40, 31, 0))
+    img.putalpha(Image.fromarray((a * 255).astype("uint8")))
+    img.save(os.path.join(OUT, "T_Decal_tracks.png"))
+
+
+def line():
+    """Sprayed yellow floor line, tileable along v (64 px = 0.15 m, 512 px = 1.2 m): ragged edges, flaked, dusty."""
+    w, h = 64, 512
+    edge = tile_noise(w, h, 8, 21, 1)
+    x = np.abs(np.arange(w) - (w - 1) / 2)[None, :] / (w / 2)
+    m = (x < 0.78 + (edge - 0.5) * 0.25).astype(np.float32)
+    flakes = tile_noise(w, h, 10, 22, 1.2)
+    m *= (flakes < np.percentile(flakes, 88)).astype(np.float32)
+    m *= 0.75 + 0.25 * tile_noise(w, h, 4, 23, 0.5)
+    img = Image.new("RGBA", (w, h), (236, 182, 30, 0))
+    img.putalpha(Image.fromarray((np.clip(m, 0, 1) * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(0.7)))
+    img.save(os.path.join(OUT, "T_Decal_line.png"))
+
+
 if __name__ == "__main__":
     wordmark()
     zones()
     chevrons()
+    tracks()
+    line()
     print("ok", OUT)
