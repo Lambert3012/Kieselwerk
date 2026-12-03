@@ -35,6 +35,7 @@ namespace KW.Presentation.Feedback
             fx._pebbles = fx.MakeMeshSystem("Pebbles", pebbleMat, pebbleMeshes, 0.55f, 9.81f);
             fx._coins = fx.MakeMeshSystem("Coins", coinMat, new[] { MakeCoinMesh() }, 0.9f, 9.81f);
             fx._dust = fx.MakeDust(dustMat);
+            fx._smoke = fx.MakeSmoke(dustMat);
             fx._sparkle = fx.MakeSparkle(coinMat);
             fx._sand = fx.MakeGrains("Sand", dustMat, false);
             fx._sparks = fx.MakeGrains("Sparks", dustMat, true);
@@ -300,6 +301,50 @@ namespace KW.Presentation.Feedback
                 ep.startSize = size * UnityEngine.Random.Range(0.6f, 1.2f);
                 _dust.Emit(ep, 1);
             }
+        }
+
+        ParticleSystem _smoke;
+
+        /// <summary>Diesel exhaust (design pass 03.12.): own system so machine smoke never starves the dig dust.</summary>
+        ParticleSystem MakeSmoke(Material mat)
+        {
+            var ps = MakeDust(mat);
+            ps.gameObject.name = "Smoke";
+            var main = ps.main;
+            main.maxParticles = 260;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 3.0f);
+            main.gravityModifier = -0.06f;
+            var vel = ps.velocityOverLifetime;
+            vel.x = new ParticleSystem.MinMaxCurve(-0.15f, 0.25f);
+            vel.y = new ParticleSystem.MinMaxCurve(0.6f, 1.2f);
+            vel.z = new ParticleSystem.MinMaxCurve(-0.15f, 0.15f);
+            var limit = ps.limitVelocityOverLifetime;
+            limit.limit = 0.9f;
+            limit.dampen = 0.05f;
+            var sol = ps.sizeOverLifetime;
+            sol.enabled = true;
+            sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0, 0.35f), new Keyframe(0.3f, 1f), new Keyframe(1, 2.2f)));
+            // a slower fade than dust: a puff stays visible while it rises and spreads
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var gr = new Gradient();
+            gr.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
+                       new[] { new GradientAlphaKey(0f, 0), new GradientAlphaKey(1f, 0.12f), new GradientAlphaKey(0.55f, 0.6f), new GradientAlphaKey(0f, 1) });
+            col.color = gr;
+            return ps;
+        }
+
+        /// <summary>One puff of exhaust at a stack: dark when the engine pulls hard, a pale haze at idle.</summary>
+        public void Smoke(Vector3 at, float effort)
+        {
+            if (_smoke == null) return;
+            var ep = new ParticleSystem.EmitParams
+            {
+                position = at + UnityEngine.Random.insideUnitSphere * 0.05f,
+                startColor = Color.Lerp(new Color(0.5f, 0.5f, 0.52f, 0.5f), new Color(0.12f, 0.12f, 0.13f, 0.85f), effort),
+                startSize = Mathf.Lerp(0.6f, 1.0f, effort) * UnityEngine.Random.Range(0.8f, 1.2f),
+            };
+            _smoke.Emit(ep, 1);
         }
 
         public void CoinBurst(Vector3 at, int count)

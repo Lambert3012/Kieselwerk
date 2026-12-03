@@ -31,6 +31,9 @@ namespace KW.Presentation.World
             public AudioSource Engine;   // motor loop at the machine (3D)
             public Vector3 LastTip;
             public float Effort;         // 0..1 smoothed: how hard it works right now
+            public Vector3 Stack = new Vector3(float.NaN, 0, 0);   // exhaust outlet (local to StackParent), found on first puff
+            public Transform StackParent;
+            public float SmokeT;
         }
 
         public GameObject[] Prefabs;            // Machine_<id>, name decides the type
@@ -274,6 +277,34 @@ namespace KW.Presentation.World
             return src;
         }
 
+        /// <summary>Diesel machines puff exhaust from the top of the body (design pass 03.12.); electric (servo)
+        /// machines stay clean. Only near the player: a hundred stacks across the hall would just eat particles.</summary>
+        void Exhaust(Rig r, float dt)
+        {
+            if (r.Engine == null || r.Arm == null || r.Engine.clip == _snd.ServoLoop || _fx == null) return;
+            var p = r.Root.position;
+            if (_player != null && (p - _player.position).sqrMagnitude > 55f * 55f) return;
+            if (float.IsNaN(r.Stack.x))
+            {
+                // the exhaust sits on the turret (cab + engine house), rear right, just above its roof - it turns with it
+                var t = r.Root.Find("Turret");
+                if (t == null) t = r.Root.Find("Base");
+                if (t == null) t = r.Root;
+                r.StackParent = t;
+                var mf = t.GetComponent<MeshFilter>();
+                if (mf != null && mf.sharedMesh != null)
+                {
+                    var b = mf.sharedMesh.bounds;
+                    r.Stack = new Vector3(b.center.x + b.extents.x * 0.55f, b.max.y + 0.12f, b.min.z + b.extents.z * 0.3f);
+                }
+                else r.Stack = t.InverseTransformPoint(r.Root.position + Vector3.up * 2.2f);
+            }
+            r.SmokeT -= dt * (0.8f + 3.2f * r.Effort);
+            if (r.SmokeT > 0f) return;
+            r.SmokeT = 0.35f;
+            _fx.Smoke(r.StackParent.TransformPoint(r.Stack), r.Effort);
+        }
+
         void EngineSound(Rig r, bool full, float dt)
         {
             if (r.Engine == null || r.Arm == null) return;
@@ -413,6 +444,7 @@ namespace KW.Presentation.World
                 SkipPile(r);
                 BeaconTick(r, full);
                 EngineSound(r, full, dt);
+                Exhaust(r, dt);
             }
         }
 
