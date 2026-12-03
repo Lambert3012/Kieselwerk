@@ -182,14 +182,18 @@
 .fleet-summary { color: rgb(255, 196, 64); -unity-font-style: bold; margin-top: -8px; }
 .fleet-grid { flex-direction: row; flex-wrap: wrap; }
 .fleet-card {
-    width: 262px; min-height: 236px; margin: 0 14px 14px 0; padding: 14px 16px 46px 16px; border-radius: 16px; background-color: rgb(13, 44, 52);
+    width: 262px; min-height: 270px; margin: 0 14px 14px 0; padding: 14px 16px 46px 16px; border-radius: 16px; background-color: rgb(13, 44, 52);
     border-width: 2px; border-color: rgba(255, 255, 255, 0.06);
 }
 .fleet-card:hover { border-color: rgba(255, 255, 255, 0.22); background-color: rgb(18, 58, 68); }
 .fleet-card.affordable { border-color: rgb(64, 224, 200); }
 .fleet-card.belt { background-color: rgb(16, 50, 56); }
-.fleet-card.locked { opacity: 0.5; }
+.fleet-card.locked { opacity: 0.78; }
+.fleet-card.locked .fleet-art.has-photo { background-color: rgba(64, 224, 200, 0.07); }
 .fleet-art { height: 78px; flex-direction: row; align-items: center; justify-content: space-between; }
+.fleet-art.has-photo { height: 128px; margin: -6px -8px 0 -8px; border-radius: 10px; background-color: rgba(0, 0, 0, 0.22); }
+.fleet-photo { position: absolute; left: 0; top: 0; right: 0; bottom: 0; -unity-background-scale-mode: scale-to-fit; }
+.fleet-art.has-photo .fleet-count { position: absolute; right: 8px; top: 4px; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.7); }
 .fleet-count { font-size: 26px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); color: rgb(64, 224, 200); }
 .fleet-name { font-size: 19px; -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); margin-top: 4px; }
 .fleet-stats { font-size: 13px; color: rgba(246, 243, 236, 0.7); white-space: normal; margin-top: 4px; }

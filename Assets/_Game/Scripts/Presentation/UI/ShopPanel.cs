@@ -43,6 +43,7 @@ namespace KW.Presentation.UI
         {
             public VisualElement Card;
             public GlyphView Glyph;
+            public VisualElement Photo;   // rendered portrait (Resources/Fleet/<id>.png), when there is one
             public Label Count, Stats, Cost, Note;
         }
 
@@ -157,7 +158,19 @@ namespace KW.Presentation.UI
             var art = new VisualElement();
             art.AddToClassList("fleet-art");
             c.Glyph = new GlyphView(glyph, 64);
-            art.Add(c.Glyph);
+            // design pass 03.12.: a rendered 3/4 portrait of the real model (AgentScripts/FleetPortraits.cs +
+            // tools/textures/fleet_crop.py) instead of the line glyph; belt and crane keep their glyph
+            var photo = Resources.Load<Texture2D>("Fleet/" + id);
+            if (photo != null)
+            {
+                c.Photo = new VisualElement();
+                c.Photo.AddToClassList("fleet-photo");
+                c.Photo.style.backgroundImage = new StyleBackground(photo);
+                c.Photo.pickingMode = PickingMode.Ignore;
+                art.Add(c.Photo);
+                art.AddToClassList("has-photo");
+            }
+            else art.Add(c.Glyph);
             c.Count = new Label();
             c.Count.AddToClassList("fleet-count");
             art.Add(c.Count);
@@ -253,6 +266,7 @@ namespace KW.Presentation.UI
                 c.Card.EnableInClassList("locked", locked || soon);
                 c.Card.EnableInClassList("affordable", can);
                 c.Glyph.Set(c.Glyph.Id, locked || soon ? new Color(0.45f, 0.45f, 0.48f) : can ? accent : new Color(0.93f, 0.91f, 0.86f));
+                if (c.Photo != null) c.Photo.style.unityBackgroundImageTintColor = locked || soon ? new Color(0.02f, 0.09f, 0.11f, 0.95f) : Color.white;   // locked = a dark silhouette: you see what is coming, not what it looks like
             }
         }
 

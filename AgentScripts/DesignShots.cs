@@ -65,11 +65,23 @@ public static class DesignUi
             typeof(GameRoot).GetMethod("CloseMenu", NP).Invoke(g, null);
         }
         if (tab == "None") { g.Shop.Close(); g.Hud.Visible = true; return "closed"; }
-        g.Session.State.money = 25000;
+        g.Session.State.money = System.Math.Max(25000, g.Session.State.money);
         g.Shop.Open();
         g.Hud.Visible = false;
         g.Shop.Show((ShopPanel.Tab)System.Enum.Parse(typeof(ShopPanel.Tab), tab));
         if (tab == "Skills") g.Shop.Tree.Fit();
         return "tab " + tab;
+    }
+}
+
+public static class DesignUnlock
+{
+    /// <summary>Unlock the early fleet for screenshots: some skills, money.</summary>
+    public static string Go()
+    {
+        var g = GameRoot.Instance;
+        g.Session.State.SetLevel("shov", 3); foreach (var id in new[] { "tech_arm", "tech_vac", "tech_mini" }) g.Session.State.SetLevel(id, 1);
+        g.Session.State.money = 250000;
+        return "ok";
     }
 }
