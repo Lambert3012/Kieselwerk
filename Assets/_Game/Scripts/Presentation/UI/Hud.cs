@@ -90,6 +90,9 @@ namespace KW.Presentation.UI
             _rush = Panel("rush");
             _rush.Add(_rushText = L("rush-text", ""));
             _rush.style.display = DisplayStyle.None;
+            _golden = Panel("golden");
+            _golden.Add(L("golden-text", T("☀ GOLDENE STUNDE · ×1,25", "☀ GOLDEN HOUR · ×1.25")));
+            _golden.style.display = DisplayStyle.None;
 
             // purchase hint
             _hint = Panel("hint");
@@ -557,6 +560,17 @@ namespace KW.Presentation.UI
         {
             _rush.style.display = secondsLeft > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             if (secondsLeft > 0) _rushText.text = T($"KIESRAUSCH ×3 · {Mathf.CeilToInt(secondsLeft)} s", $"GRAVEL RUSH ×3 · {Mathf.CeilToInt(secondsLeft)} s");
+        }
+
+        VisualElement _golden;
+        bool _goldenOn;
+
+        /// <summary>Badge while the golden hour (DayCycle) raises every price.</summary>
+        public void SetGolden(bool on)
+        {
+            if (on == _goldenOn) return;
+            _goldenOn = on;
+            _golden.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         public void SetNextMilestone(string text) => _mNext.text = text ?? "";

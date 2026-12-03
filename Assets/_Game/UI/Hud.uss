@@ -387,3 +387,7 @@
 .menu-card.main .menu-btn:hover { translate: 8px 0; border-left-width: 8px; border-left-color: rgb(255, 196, 26); }
 .menu-card.main .menu-btn.primary:hover { border-left-color: rgb(255, 255, 255); }
 .menu-card.main .menu-foot { margin-top: 22px; }
+
+/* golden hour badge (DayCycle) - under the gravel rush slot */
+.golden { position: absolute; left: 28px; top: 236px; padding: 7px 14px; background-color: rgba(255, 196, 26, 0.95); border-radius: 10px; border-bottom-width: 4px; border-bottom-color: rgb(184, 124, 0); }
+.golden-text { font-size: 17px; color: rgb(40, 22, 0); -unity-font-definition: url("project://database/Assets/_Game/UI/Fonts/ArchivoBlack-Regular.ttf"); letter-spacing: 1px; }

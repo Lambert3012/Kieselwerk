@@ -774,6 +774,7 @@ namespace KW.Presentation
             var day = KW.Presentation.World.DayCycle.Instance;
             Session.Economy.Boost = (Treasures.RushLeft > 0 ? Session.Config.rushMultiplier : 1)
                                     * (day != null && day.IsGoldenHour ? KW.Presentation.World.DayCycle.GoldenMultiplier : 1);
+            Hud.SetGolden(day != null && day.IsGoldenHour);
             Hud.SetRush(Treasures.RushLeft);
             var nm = Session.NextMilestone;
             Hud.SetNextMilestone(nm == null ? null : Texts.L("Nächster Meilenstein: ", "Next milestone: ") + MilestoneText(nm.fraction) + " · " + Texts.Money(nm.reward));
