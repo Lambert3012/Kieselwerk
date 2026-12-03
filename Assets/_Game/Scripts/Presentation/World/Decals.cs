@@ -44,6 +44,38 @@ namespace KW.Presentation.World
             return t;
         }
 
+        /// <summary>
+        /// A decal in world space (no parent). For an atlas of `cells` equal columns, `cell` picks one (-1 = whole
+        /// texture, tiled `repeat` times across the width; height then follows the given `height`).
+        /// </summary>
+        public static Transform World(string key, Vector3 pos, Vector3 normal, float width, int cell = -1, int cells = 1, float height = 0f, float repeat = 1f)
+        {
+            var m = Mat(key);
+            if (m == null) return null;
+            var holder = new GameObject("Paint_" + key).transform;
+            holder.position = pos;
+            var t = Stick(holder, key, Vector3.zero, normal, width);
+            if (t == null) return null;
+            var tex = m.GetTexture("_BaseMap");
+            float aspect = tex != null ? tex.height / (float)tex.width : 1f;
+            var st = new Vector4(1, 1, 0, 0);
+            if (cell >= 0 && cells > 1)
+            {
+                st = new Vector4(1f / cells, 1, cell / (float)cells, 0);
+                aspect *= cells;
+            }
+            if (height > 0f) { aspect = height / width; st.x = repeat <= 0 ? width / height * (tex != null ? tex.height / (float)tex.width : 1f) : st.x * repeat; }
+            var s = t.localScale;
+            t.localScale = new Vector3(s.x, width * aspect, 1f);
+            if (st != new Vector4(1, 1, 0, 0))
+            {
+                var mpb = new MaterialPropertyBlock();
+                mpb.SetVector("_BaseMap_ST", st);
+                t.GetComponent<MeshRenderer>().SetPropertyBlock(mpb);
+            }
+            return t;
+        }
+
         /// <summary>Signs around the yard: logo on the site container, no-entry signs on the back fence.</summary>
         public static void DressYard()
         {

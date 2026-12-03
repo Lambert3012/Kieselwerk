@@ -15,6 +15,8 @@ Shader "KW/Gravel"
         _SandMap("Sand Albedo", 2D) = "white" {}
         [Normal] _SandNormal("Sand Normal", 2D) = "bump" {}
         _SandTile("Sand tile size (m)", Float) = 3.0
+        _SandTint("Sand tint", Color) = (1,1,1,1)
+        _SandPatches("Damp/dry patches on the yard", Range(0,1)) = 0.3
         _Tint("Gravel tint", Color) = (1,1,1,1)
         _MacroTint("Macro variation", Range(0,1)) = 0.25
         _Smoothness("Smoothness", Range(0,1)) = 0.12
@@ -31,6 +33,8 @@ Shader "KW/Gravel"
             float4 _GravelMap_ST;
             float _GravelTile, _FarTile, _NormalStrength, _SandTile, _MacroTint, _Smoothness, _DugDarken, _AlbedoBoost;
             half4 _Tint;
+            half4 _SandTint;
+            float _SandPatches;
         CBUFFER_END
         // stone bed (PebbleScatter): xyz = centre, w = radius; inside it the ground only shows as the dark gaps
         // between single instanced stones, so the heap reads as loose stones, not a textured surface
@@ -155,6 +159,9 @@ Shader "KW/Gravel"
                          + UnpackNormalScale(SAMPLE_TEXTURE2D(_SandNormal, sampler_SandNormal, pS.zy + 0.21), 0.8) * bw.x
                          + UnpackNormalScale(SAMPLE_TEXTURE2D(_SandNormal, sampler_SandNormal, pS.xy + 0.53), 0.8) * bw.z);
 
+                // yard: big soft damp (darker, cooler) and dusty (lighter) patches, so the floor is never one flat colour
+                float yp = vnoise(i.positionWS.xz / 11.0) * 0.65 + vnoise(i.positionWS.xz / 3.7) * 0.35;
+                sA *= _SandTint.rgb * lerp(half3(0.8, 0.82, 0.86), half3(1.1, 1.07, 1.03), lerp(0.5, yp, _SandPatches));
                 // macro tint: big soft patches of warmer / cooler gravel
                 float m = vnoise(i.positionWS.xz / 23.0) * 0.6 + vnoise(i.positionWS.xz / 7.0) * 0.4;
                 half3 macro = lerp(half3(0.92, 0.95, 1.0), half3(1.08, 1.0, 0.9), m);

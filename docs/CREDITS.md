@@ -7,6 +7,7 @@ bevor sie committet wird. Stand 2026-11-30.
 |---|---|---|---|
 | Archivo, Archivo Black (Schrift) | Omnibus-Type, Google Fonts | SIL OFL 1.1 (`Assets/_Game/UI/Fonts/OFL.txt`) | UI, Figma-Entwürfe, Eingabe-Symbole |
 | Ganges River Pebbles (Kiesel-Scan) | polyhaven.com | CC0 | `Textures/PolyHaven/T_Pebbles_*`, Gelände-Shader |
+| gravelly_sand (Hofboden, Dario Barresi) | polyhaven.com | CC0 | `Textures/PolyHaven/T_YardSand_*`, Gelände-Shader (Sand) |
 | Corrugated Iron 02 (Hallenblech) | polyhaven.com | CC0 | `Textures/PolyHaven/T_Sheet_*`, Lagerhalle |
 | brown_leather (Handschuh) | polyhaven.com | CC0 | `Textures/PolyHaven/T_Leather_*`, Ego-Arme |
 | stretch_poplin (Jackenstoff) | polyhaven.com | CC0 | `Textures/PolyHaven/T_Fabric_*`, Ego-Arme |

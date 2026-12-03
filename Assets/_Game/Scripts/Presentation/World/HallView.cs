@@ -33,6 +33,7 @@ namespace KW.Presentation.World
             Merge(_parts, true);
             Merge(_noShadow, false);
             Colliders();
+            Graphics();
             Light();
         }
 
@@ -66,6 +67,8 @@ namespace KW.Presentation.World
             // galvanised corrugated sheet (Poly Haven scan) when the scene has it, plain white paint otherwise
             string clad = M("Hall_Sheet") != null ? "Hall_Sheet" : "Silo_White";
             string roofMat = M("Hall_Roof") != null ? "Hall_Roof" : clad;
+            // design pass 03.12.: the lower cladding (plinth to window band) is a petrol band, framed by yellow
+            string band = M("Hall_Accent") != null ? "Hall_Accent" : clad;
             // ---- portal frames: I-section columns (flanges + web) and rafters, every bay
             for (float z = Z0; z <= Z1 + 0.1f; z += Bay)
             {
@@ -131,7 +134,8 @@ namespace KW.Presentation.World
                 // cladding 0.8 m thick (inner face unchanged): thinner than the shadow bias of the far cascades and the
                 // sun tunnels through it as streaks on the ribs
                 float cx = x + sx * 0.31f;
-                Box(clad, new Vector3(cx, 7.6f, (Z0 + Z1) * 0.5f), new Vector3(0.8f, 8.8f, len));
+                Box(band, new Vector3(cx, 7.6f, (Z0 + Z1) * 0.5f), new Vector3(0.8f, 8.8f, len));
+                Box(accent, new Vector3(x - sx * 0.22f, 11.95f, (Z0 + Z1) * 0.5f), new Vector3(0.06f, 0.22f, len));
                 Box("Glass", new Vector3(x, 13.5f, (Z0 + Z1) * 0.5f), new Vector3(0.1f, 3f, len), Quaternion.identity, false);
                 Box(clad, new Vector3(cx, 17.3f, (Z0 + Z1) * 0.5f), new Vector3(0.8f, 4.6f, len));
                 // eave closure: roof sheets end at the inner wall line, close the gap up to the cladding
@@ -140,7 +144,7 @@ namespace KW.Presentation.World
                 // real ribs as geometry (strong shadow lines at distance); the scan adds the fine corrugation up close
                     for (float z = Z0; z < Z1; z += 0.9f)
                     {
-                        Box(clad, new Vector3(x - sx * 0.14f, 7.6f, z), new Vector3(0.12f, 8.8f, 0.16f));
+                        Box(band, new Vector3(x - sx * 0.14f, 7.6f, z), new Vector3(0.12f, 8.8f, 0.16f));
                         Box(clad, new Vector3(x - sx * 0.14f, 17.0f, z), new Vector3(0.12f, 4f, 0.16f));
                     }
                 for (float z = Z0; z < Z1; z += 2f)
@@ -160,8 +164,17 @@ namespace KW.Presentation.World
                     float y0 = door ? 13f : 0f;
                     if (y0 < 3.2f) Box(concrete, new Vector3(xm, 1.6f, z), new Vector3(1.5f, 3.2f, 0.5f));
                     float c0 = Mathf.Max(3.2f, y0);
-                    Box(clad, new Vector3(xm, (c0 + h) * 0.5f, z + (south ? -0.31f : 0.31f)), new Vector3(1.5f, h - c0, 0.8f));   // thick: no sun leaking (see long walls)
-                    Box(clad, new Vector3(xm, (c0 + h) * 0.5f, z + (south ? 0.14f : -0.14f)), new Vector3(0.16f, h - c0, 0.12f));
+                    // petrol band up to 12 m like the long walls, light sheet above (the door gap leaves no band)
+                    float b1 = Mathf.Min(12f, h);
+                    float zo = z + (south ? -0.31f : 0.31f), zr = z + (south ? 0.14f : -0.14f);
+                    if (b1 > c0)
+                    {
+                        Box(band, new Vector3(xm, (c0 + b1) * 0.5f, zo), new Vector3(1.5f, b1 - c0, 0.8f));   // thick: no sun leaking (see long walls)
+                        Box(band, new Vector3(xm, (c0 + b1) * 0.5f, zr), new Vector3(0.16f, b1 - c0, 0.12f));
+                    }
+                    float u0 = Mathf.Max(c0, b1);
+                    Box(clad, new Vector3(xm, (u0 + h) * 0.5f, zo), new Vector3(1.5f, h - u0, 0.8f));
+                    Box(clad, new Vector3(xm, (u0 + h) * 0.5f, zr), new Vector3(0.16f, h - u0, 0.12f));
                 }
                 if (south)
                 {
@@ -239,6 +252,29 @@ namespace KW.Presentation.World
             Wall(new Vector3(0, 20f, Z0 - 8f), new Vector3(22f, 40f, 1f));
         }
 
+        /// <summary>
+        /// Painted graphics (design pass 03.12., tools/textures/hall_graphics.py): the KIESELWERK wordmark across the
+        /// north gable behind the mountain, zone letters A-H on the petrol band of both long walls (one per 3 bays) and a
+        /// yellow/black hazard band on every column plinth.
+        /// </summary>
+        void Graphics()
+        {
+            // south gable above the roller door (the mountain hides the north gable from the yard); rib faces at
+            // Z0 - 0.70 (see Build) -> just in front of them, below the roof line at its ends (RoofY(32) = 32 m)
+            Decals.World("wordmark", new Vector3(0, 22.5f, Z0 - 0.6f), Vector3.forward, 64f);
+            int zone = 0;
+            for (float z = Z0 + Bay * 1.5f; z < Z1 - Bay; z += Bay * 3, zone++)
+                foreach (float sx in new[] { -1f, 1f })
+                    Decals.World("zones", new Vector3(sx * (X1 + 0.6f), 7.4f, z), new Vector3(-sx, 0, 0), 5.2f, zone % 8, 8);
+            for (float z = Z0; z <= Z1 + 0.1f; z += Bay)
+                foreach (float sx in new[] { -1f, 1f })
+                {
+                    // concrete plinth 1.6 x 0.8 x 1.2 at x = ±(X1 + 0.6): band on its inner face
+                    var t = Decals.World("chevron", new Vector3(sx * (X1 + 0.6f) - sx * 0.81f, 0.4f, z), new Vector3(-sx, 0, 0), 1.2f, -1, 1, 0.6f, 0f);
+                    if (t != null) t.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+        }
+
         /// <summary>Indoor light: a higher sun shining through the skylights, brighter ambient, a little hall haze.</summary>
         void Light()
         {
@@ -246,12 +282,14 @@ namespace KW.Presentation.World
             if (sun != null)
             {
                 sun.transform.rotation = Quaternion.Euler(52f, 64f, 0);
-                sun.intensity = 2.5f;
+                // design pass 03.12.: stronger, slightly warmer sun against cool blue shade (was flat and milky)
+                sun.intensity = 3.0f;
+                sun.color = new Color(1f, 0.86f, 0.7f);
             }
-            RenderSettings.ambientSkyColor = new Color(0.56f, 0.58f, 0.64f);
-            RenderSettings.ambientEquatorColor = new Color(0.62f, 0.56f, 0.48f);
-            RenderSettings.ambientGroundColor = new Color(0.4f, 0.34f, 0.28f);
-            RenderSettings.fogColor = new Color(0.74f, 0.68f, 0.6f);
+            RenderSettings.ambientSkyColor = new Color(0.36f, 0.46f, 0.66f);
+            RenderSettings.ambientEquatorColor = new Color(0.46f, 0.45f, 0.47f);
+            RenderSettings.ambientGroundColor = new Color(0.22f, 0.2f, 0.19f);
+            RenderSettings.fogColor = new Color(0.66f, 0.72f, 0.8f);
             RenderSettings.fogStartDistance = 40f;
             RenderSettings.fogEndDistance = 420f;
         }

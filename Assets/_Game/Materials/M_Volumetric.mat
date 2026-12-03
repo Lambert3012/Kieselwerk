@@ -26,8 +26,8 @@ Material:
     m_Ints: []
     m_Floats:
     - _Anisotropy: 0.55
-    - _Density: 0.0035
-    - _FloorBoost: 2.5
+    - _Density: 0.0018
+    - _FloorBoost: 1
     - _FloorHeight: 6
     - _MaxDist: 90
     - _Steps: 24

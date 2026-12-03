@@ -54,6 +54,8 @@ namespace KW.EditorTools
             // the storage hall (HallView): galvanised corrugated sheet, Poly Haven "Corrugated Iron 02" (CC0)
             ["Hall_Sheet"] = (new Color(0.8f, 0.81f, 0.8f), 0.45f, 0.55f),
             ["Hall_Roof"] = (new Color(0.62f, 0.64f, 0.65f), 0.4f, 0.6f),
+            // design pass 03.12.: petrol wall band (lower cladding) - a cool brand colour against sand and yellow machines
+            ["Hall_Accent"] = (new Color(0.07f, 0.4f, 0.47f), 0.42f, 0.45f),
         };
 
         [MenuItem("Kieselwerk/Build Slice Scene")]
@@ -70,6 +72,8 @@ namespace KW.EditorTools
             // slot machine reel symbols (Blender planes "Sym_<id>" on the drums): the same icons as the reels on the page
             foreach (var sym in new[] { "kiesel", "quarz", "schaufel", "achat", "ammonit", "diamant" })
                 mats["Sym_" + sym] = SymbolMat(sym);
+            // painted hall graphics (tools/textures/hall_graphics.py): wordmark, zone letters, hazard band
+            foreach (var key in new[] { "wordmark", "zones", "chevron" }) DecalMat(key);
 
             var gravel = ShaderMat("M_Gravel", "KW/Gravel");
             gravel.SetTexture("_GravelMap", PhTex("T_Pebbles_Albedo"));
@@ -78,13 +82,19 @@ namespace KW.EditorTools
             gravel.SetFloat("_GravelTile", 2.6f);
             gravel.SetFloat("_FarTile", 9.1f);
             gravel.SetFloat("_AlbedoBoost", 1.25f);
-            gravel.SetTexture("_SandMap", Tex("T_Yard_Albedo"));
-            gravel.SetTexture("_SandNormal", Tex("T_Yard_Normal"));
+            // yard floor: Poly Haven "gravelly_sand" (CC0) lifted from its red-brown towards light sand, with big
+            // damp/dusty patches (design pass 03.12.; the old generated texture read as dots on a flat colour)
+            gravel.SetTexture("_SandMap", PhTex("T_YardSand_Albedo"));
+            gravel.SetTexture("_SandNormal", PhTex("T_YardSand_Normal"));
+            gravel.SetFloat("_SandTile", 2.5f);
+            gravel.SetColor("_SandTint", new Color(1.2f, 1.33f, 1.5f));
+            gravel.SetFloat("_SandPatches", 0.9f);
             gravel.SetColor("_Tint", new Color(1.0f, 0.96f, 0.9f));
             var ground = LitMat("M_FarGround", new Color(0.86f, 0.84f, 0.8f), 0.08f, 0);
-            ground.SetTexture("_BaseMap", Tex("T_Yard_Albedo"));
+            ground.SetColor("_BaseColor", new Color(1.12f, 1.24f, 1.4f));
+            ground.SetTexture("_BaseMap", PhTex("T_YardSand_Albedo"));
             ground.SetTextureScale("_BaseMap", new Vector2(1600, 1600));
-            ground.SetTexture("_BumpMap", Tex("T_Yard_Normal"));
+            ground.SetTexture("_BumpMap", PhTex("T_YardSand_Normal"));
             ground.SetTextureScale("_BumpMap", new Vector2(1600, 1600));
             ground.SetFloat("_BumpScale", 0.5f);
             ground.EnableKeyword("_NORMALMAP");
@@ -300,8 +310,8 @@ namespace KW.EditorTools
             root.HeroMeshesLow = heroOk ? plainHero.Select(i => HeroMesh(heroLow, "HeroLow", i)).ToArray() : new Mesh[0];
             root.HeroMats = heroOk ? plainHero.Select(i => heroMats[i]).ToArray() : new Material[0];
             root.VolumeMat = ShaderMat("M_Volumetric", "KW/Volumetric");
-            root.VolumeMat.SetFloat("_Density", 0.0035f);
-            root.VolumeMat.SetFloat("_FloorBoost", 2.5f);
+            root.VolumeMat.SetFloat("_Density", 0.0018f);   // design pass 03.12.: clearer air (was milky), shafts stay
+            root.VolumeMat.SetFloat("_FloorBoost", 1.0f);
             root.VolumeMat.SetFloat("_FloorHeight", 6f);
             root.MoteMat = ShaderMat("M_Motes", "KW/Motes");
             root.ArcMat = ShaderMat("M_ThrowArc", "Sprites/Default");   // throw arc (LineRenderer, vertex colours + alpha)
@@ -503,6 +513,41 @@ namespace KW.EditorTools
             return m;
         }
 
+        /// <summary>Cut-out decal material in Resources/Decals (World/Decals loads it by key at run time).</summary>
+        static Material DecalMat(string key)
+        {
+            const string dir = "Assets/_Game/Resources/Decals";
+            var texPath = $"{dir}/T_Decal_{key}.png";
+            var ti = (TextureImporter)AssetImporter.GetAtPath(texPath);
+            if (ti == null) throw new FileNotFoundException(texPath);
+            ti.textureType = TextureImporterType.Default;
+            ti.alphaIsTransparency = true;
+            ti.sRGBTexture = true;
+            ti.mipmapEnabled = true;
+            ti.anisoLevel = 8;
+            ti.maxTextureSize = 4096;
+            ti.wrapMode = key == "chevron" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            ti.SaveAndReimport();
+            var path = $"{dir}/M_Decal_{key}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(texPath));
+            m.SetColor("_BaseColor", Color.white);
+            m.SetFloat("_Smoothness", 0.3f);
+            m.SetFloat("_Metallic", 0f);
+            m.SetFloat("_AlphaClip", 1f);
+            m.SetFloat("_Cutoff", 0.5f);
+            m.EnableKeyword("_ALPHATEST_ON");
+            m.renderQueue = (int)RenderQueue.AlphaTest;
+            m.enableInstancing = true;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
         static Material LitMat(string name, Color c, float smooth, float metal)
         {
             var path = $"{MatDir}/{name}.mat";
@@ -535,7 +580,8 @@ namespace KW.EditorTools
             m.SetFloat("_Smoothness", smooth);
             m.SetFloat("_Metallic", metal);
             m.SetFloat("_Tile", set == "Wood" ? 1.2f : set == "Concrete" ? 2.4f : set == "Sheet" ? 2.7f : 1.6f);
-            m.SetFloat("_AlbedoMix", set == "Paint" ? 0f : set == "Wood" ? 0.85f : set == "Sheet" ? 0.7f : 0.6f);
+            // the petrol wall band is painted sheet: little of the galvanised scan's colour, or the petrol turns grey
+            m.SetFloat("_AlbedoMix", set == "Paint" ? 0f : set == "Wood" ? 0.85f : key == "Hall_Accent" ? 0.15f : set == "Sheet" ? 0.7f : 0.6f);
             m.SetFloat("_DetailContrast", key == "Rubber" ? 0.4f : key.StartsWith("Metal") ? 1.3f : 1f);
             m.SetFloat("_NormalStrength", set == "Paint" ? 0.8f : 1f);
             m.SetFloat("_DustStrength", key == "Silo_White" ? 0.45f : 0.6f);
@@ -717,20 +763,21 @@ namespace KW.EditorTools
             var tone = p.Add<Tonemapping>(true);
             tone.mode.Override(TonemappingMode.Neutral);
             var bloom = p.Add<Bloom>(true);
-            bloom.intensity.Override(0.35f);
+            bloom.intensity.Override(0.5f);
             bloom.threshold.Override(1.05f);
             bloom.scatter.Override(0.65f);
             bloom.tint.Override(new Color(1f, 0.9f, 0.78f));
             var ca = p.Add<ColorAdjustments>(true);
-            ca.postExposure.Override(0.25f);
-            ca.contrast.Override(12f);
-            ca.saturation.Override(-6f);
+            // design pass 03.12.: crisper and cleaner (was milky beige): more contrast, a little colour, cool shadows
+            ca.postExposure.Override(0.08f);
+            ca.contrast.Override(22f);
+            ca.saturation.Override(6f);
             var wb = p.Add<WhiteBalance>(true);
-            wb.temperature.Override(3f);
-            wb.tint.Override(2f);
+            wb.temperature.Override(-3f);
+            wb.tint.Override(0f);
             var smh = p.Add<ShadowsMidtonesHighlights>(true);
-            smh.shadows.Override(new Vector4(0.95f, 0.97f, 1.08f, 0f));      // slightly blue shadows
-            smh.highlights.Override(new Vector4(1.05f, 1.0f, 0.94f, 0f));    // warm highlights
+            smh.shadows.Override(new Vector4(0.9f, 0.98f, 1.14f, 0f));       // blue shadows
+            smh.highlights.Override(new Vector4(1.04f, 1.0f, 0.95f, 0f));    // warm highlights
             var vig = p.Add<Vignette>(true);
             vig.intensity.Override(0.18f);
             vig.smoothness.Override(0.5f);
