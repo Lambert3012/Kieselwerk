@@ -160,6 +160,16 @@ namespace KW.Presentation.World
                 for (float z = Z0; z < Z1; z += 2f)
                     Box(steel, new Vector3(x - sx * 0.1f, 13.5f, z), new Vector3(0.14f, 3f, 0.12f));   // window mullions
             }
+            // ---- corner posts: the gable strips end at X1, the long walls stand further out - an open slit in all
+            // four corners let the sky (red at dusk) show through; a clad corner column closes it
+            foreach (float sx in new[] { -1f, 1f })
+                foreach (float zc in new[] { Z0 - 0.6f, Z1 + 0.6f })
+                {
+                    float cx = sx * (X1 + 0.7f);
+                    Box(band, new Vector3(cx, (3.2f + 12f) * 0.5f, zc), new Vector3(2.2f, 12f - 3.2f, 2.0f));
+                    Box(clad, new Vector3(cx, (12f + Eave + 1f) * 0.5f, zc), new Vector3(2.2f, Eave + 1f - 12f, 2.0f));
+                    Box(concrete, new Vector3(cx, 1.6f, zc), new Vector3(2.2f, 3.2f, 2.0f));
+                }
             // ---- gable walls: vertical ribbed strips up to the roof line; big open roller door in the south
             foreach (float z in new[] { Z0 - 0.9f, Z1 + 0.9f })
             {
